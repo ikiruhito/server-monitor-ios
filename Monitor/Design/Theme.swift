@@ -1,0 +1,97 @@
+import SwiftUI
+
+// MARK: - 调色板（深色 geek 风）
+
+enum Palette {
+    static let bg = Color(hex: 0x07090C)
+    static let bgRaised = Color(hex: 0x0B1016)
+    static let panel = Color(hex: 0x0E131A)
+    static let stroke = Color(hex: 0x1E2731)
+    static let text = Color(hex: 0xDCE6EF)
+    static let dim = Color(hex: 0x7C8B99)
+
+    static let green = Color(hex: 0x3DDC97)
+    static let amber = Color(hex: 0xF5B84C)
+    static let red = Color(hex: 0xFF5D5D)
+    static let cyan = Color(hex: 0x4FD1C5)
+    static let blue = Color(hex: 0x5AA9FF)
+    static let purple = Color(hex: 0xB98BFF)
+}
+
+extension Color {
+    init(hex: UInt32, alpha: Double = 1.0) {
+        let r = Double((hex >> 16) & 0xFF) / 255.0
+        let g = Double((hex >> 8) & 0xFF) / 255.0
+        let b = Double(hex & 0xFF) / 255.0
+        self.init(.sRGB, red: r, green: g, blue: b, opacity: alpha)
+    }
+}
+
+// MARK: - 字体
+
+enum Typo {
+    /// 系统字体，等宽数字。数据面板统一走这里。
+    static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    /// 系统字体，正文/标题。
+    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
+    }
+}
+
+// MARK: - 状态语义
+
+enum StatusPalette {
+    static func color(for raw: String?) -> Color {
+        switch (raw ?? "").lowercased() {
+        case "green", "ok", "active", "enabled", "working", "authorized", "success":
+            return Palette.green
+        case "yellow", "degraded", "warning", "stale", "unknown", "provisional", "idle":
+            return Palette.amber
+        case "red", "down", "critical", "failed", "error", "disabled", "denied":
+            return Palette.red
+        case "maintenance":
+            return Palette.purple
+        case "info", "completed":
+            return Palette.blue
+        default:
+            return Palette.dim
+        }
+    }
+
+    static func label(for raw: String?) -> String {
+        switch (raw ?? "").lowercased() {
+        case "green": return "正常"
+        case "yellow": return "需要关注"
+        case "red": return "故障"
+        case "ok": return "正常"
+        case "active": return "运行中"
+        case "enabled": return "启用"
+        case "disabled": return "停用"
+        case "degraded": return "降级"
+        case "down": return "中断"
+        case "unknown": return "未知"
+        case "stale": return "数据过期"
+        case "warning": return "警告"
+        case "critical": return "严重"
+        case "info": return "信息"
+        case "working": return "工作中"
+        case "idle": return "空闲"
+        case "completed": return "已完成"
+        case "error": return "错误"
+        case "": return "未知"
+        default: return raw ?? "未知"
+        }
+    }
+
+    static func symbol(for raw: String?) -> String {
+        switch (raw ?? "").lowercased() {
+        case "green", "ok", "active", "enabled", "working": return "checkmark.circle.fill"
+        case "yellow", "degraded", "warning", "stale", "unknown", "idle": return "exclamationmark.triangle.fill"
+        case "red", "down", "critical", "failed", "error", "disabled", "denied": return "xmark.octagon.fill"
+        default: return "questionmark.circle.fill"
+        }
+    }
+}

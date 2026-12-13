@@ -1,0 +1,127 @@
+{
+ "generated_ts": 1797181781,
+ "sources": {
+  "llm_stats": {
+   "path": "~/server-monitor/…",
+   "readable": true,
+   "stats_date": "2026-12-13",
+   "stale": true
+  },
+  "newapi_db": {
+   "path": "~/server-monitor/…",
+   "readable": true,
+   "note": null
+  }
+ },
+ "quota": {
+  "groq": {
+   "used_calls": 0,
+   "used_tokens": 0,
+   "remain_req": 1000,
+   "remain_tok": 200000,
+   "limit_req": 1000,
+   "limit_tok": 200000,
+   "per_model": true,
+   "models": {},
+   "note": "proxy calls only; per-model limit"
+  },
+  "gemini": {
+   "used_calls": 0,
+   "used_tokens": 0,
+   "remain_req": 20,
+   "remain_tok": null,
+   "limit_req": 20,
+   "limit_tok": null,
+   "per_model": true,
+   "models": {},
+   "note": "proxy calls only; per-model limit"
+  },
+  "siliconflow": {
+   "used_calls": 0,
+   "used_tokens": 0,
+   "remain_req": null,
+   "remain_tok": null,
+   "limit_req": null,
+   "limit_tok": null,
+   "per_model": false,
+   "models": {},
+   "note": "proxy calls only"
+  }
+ },
+ "providers": [
+  {
+   "id": "workbuddy",
+   "label": "WorkBuddy",
+   "kind": "fallback_provider",
+   "status": "stale",
+   "calls_today": 0,
+   "tokens_today": 0,
+   "limit_req": "unknown",
+   "remain_req": "unknown",
+   "error_rate": "unknown",
+   "note": "stats 文件仅统计代理调用；无错误计数"
+  },
+  {
+   "id": "gemini",
+   "label": "Gemini",
+   "kind": "fallback_provider",
+   "status": "stale",
+   "calls_today": 0,
+   "tokens_today": 0,
+   "limit_req": 20,
+   "remain_req": 20,
+   "error_rate": "unknown",
+   "note": "stats 文件仅统计代理调用；无错误计数"
+  },
+  {
+   "id": "groq",
+   "label": "Groq",
+   "kind": "fallback_provider",
+   "status": "stale",
+   "calls_today": 0,
+   "tokens_today": 0,
+   "limit_req": 1000,
+   "remain_req": 1000,
+   "error_rate": "unknown",
+   "note": "stats 文件仅统计代理调用；无错误计数"
+  },
+  {
+   "id": "siliconflow",
+   "label": "硅基流动",
+   "kind": "fallback_provider",
+   "status": "stale",
+   "calls_today": 0,
+   "tokens_today": 0,
+   "limit_req": null,
+   "remain_req": null,
+   "error_rate": "unknown",
+   "note": "stats 文件仅统计代理调用；无错误计数"
+  },
+  {
+   "id": "newapi_channel:zhipu-free-flash",
+   "label": "zhipu-free-flash",
+   "kind": "newapi_channel",
+   "status": "enabled",
+   "used_quota": 413,
+   "balance": 0.0,
+   "last_test_ts": null,
+   "base_url": "https://open.bigmodel.cn",
+   "note": "只读渠道状态，不含密钥"
+  },
+  {
+   "id": "zhipu",
+   "label": "智谱",
+   "kind": "fallback_provider",
+   "status": "enabled",
+   "calls_today": "unknown",
+   "tokens_today": "unknown",
+   "limit_req": "unknown",
+   "remain_req": "unknown",
+   "error_rate": "unknown",
+   "note": "无 fallback 统计文件，仅展示 New API 渠道状态"
+  }
+ ],
+ "notes": [
+  "stats 文件日期为 2026-12-13，非今日；今日调用量按 0 展示"
+ ]
+}

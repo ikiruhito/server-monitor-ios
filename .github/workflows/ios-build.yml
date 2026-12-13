@@ -1,0 +1,113 @@
+name: iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "Monitor/**"
+      - "Monitor.xcodeproj/**"
+      - ".github/workflows/ios-build.yml"
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned Monitor.ipa
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    env:
+      SCHEME: Monitor
+      PROJECT: Monitor.xcodeproj
+      BUNDLE_ID: fun.purefeed.monitor
+      DERIVED_DATA: build/DerivedData
+      CONFIGURATION: Release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          swift --version
+
+      - name: List available iOS SDKs
+        run: xcodebuild -showsdks || true
+
+      - name: Validate project structure
+        run: python3 tools/validate_project.py
+
+      - name: Build (unsigned, device)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -sdk iphoneos \
+            -derivedDataPath "$DERIVED_DATA" \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            ONLY_ACTIVE_ARCH=NO \
+            clean build
+
+      - name: Verify app bundle
+        run: |
+          APP_PATH="$DERIVED_DATA/Build/Products/$CONFIGURATION-iphoneos/$SCHEME.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::找不到构建产物 $APP_PATH"
+            ls -R "$DERIVED_DATA/Build/Products" || true
+            exit 1
+          fi
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist"
+          file "$APP_PATH/$SCHEME"
+          du -sh "$APP_PATH"
+
+      - name: Package Monitor.ipa (Payload, unsigned)
+        run: |
+          set -euo pipefail
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" "build/Payload/$SCHEME.app"
+          # 未签名的 app 里如果残留 _CodeSignature 会让后续自签工具困惑，先清掉
+          rm -rf "build/Payload/$SCHEME.app/_CodeSignature"
+          cd build
+          zip -qry "$SCHEME.ipa" Payload
+          cd ..
+          ls -lh "build/$SCHEME.ipa"
+          unzip -l "build/$SCHEME.ipa" | head -20
+          # 确认 Payload 结构正确
+          unzip -l "build/$SCHEME.ipa" | grep -q "Payload/$SCHEME.app/$SCHEME" || {
+            echo "::error::ipa 内缺少可执行文件"
+            exit 1
+          }
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Monitor-ipa-${{ github.run_number }}
+          path: build/Monitor.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_number }}
+          path: |
+            ${{ env.DERIVED_DATA }}/Logs/Build
+          if-no-files-found: ignore
+          retention-days: 7

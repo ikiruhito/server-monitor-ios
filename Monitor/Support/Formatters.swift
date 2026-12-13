@@ -1,0 +1,106 @@
+import Foundation
+
+// MARK: - 数值格式化
+//
+// 全部走系统 locale 无关的固定格式，避免中文/英文设备上宽度跳动。
+
+enum Fmt {
+    static func pct(_ flex: Flex) -> String {
+        guard let v = flex.double else { return "—" }
+        return String(format: "%.1f%%", v)
+    }
+
+    static func pct(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.1f%%", value)
+    }
+
+    static func number(_ flex: Flex, decimals: Int = 0) -> String {
+        guard let v = flex.double else { return flex.display }
+        return String(format: "%.\(decimals)f", v)
+    }
+
+    static func mb(_ flex: Flex) -> String {
+        guard let v = flex.double else { return "—" }
+        if v >= 1024 { return String(format: "%.1f GB", v / 1024) }
+        return String(format: "%.0f MB", v)
+    }
+
+    static func gb(_ flex: Flex) -> String {
+        guard let v = flex.double else { return "—" }
+        return String(format: "%.1f GB", v)
+    }
+
+    static func rate(_ flex: Flex) -> String {
+        guard let v = flex.double else { return "—" }
+        return rate(v)
+    }
+
+    static func rate(_ bps: Double) -> String {
+        if bps >= 1024 * 1024 { return String(format: "%.2f MB/s", bps / (1024 * 1024)) }
+        if bps >= 1024 { return String(format: "%.1f KB/s", bps / 1024) }
+        return String(format: "%.0f B/s", bps)
+    }
+
+    static func tokens(_ flex: Flex) -> String {
+        guard let v = flex.double else { return flex.display }
+        if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
+        if v >= 1_000 { return String(format: "%.1fK", v / 1_000) }
+        return String(format: "%.0f", v)
+    }
+
+    static func uptime(_ seconds: Flex) -> String {
+        guard let s = seconds.double, s > 0 else { return "—" }
+        let total = Int(s)
+        let d = total / 86400
+        let h = (total % 86400) / 3600
+        let m = (total % 3600) / 60
+        if d > 0 { return "\(d)天\(h)时" }
+        if h > 0 { return "\(h)时\(m)分" }
+        return "\(m)分"
+    }
+
+    static func ago(_ ts: Int64?) -> String {
+        guard let ts, ts > 0 else { return "—" }
+        let delta = Date().timeIntervalSince1970 - Double(ts)
+        if delta < 5 { return "刚刚" }
+        if delta < 60 { return "\(Int(delta)) 秒前" }
+        if delta < 3600 { return "\(Int(delta / 60)) 分钟前" }
+        if delta < 86400 { return "\(Int(delta / 3600)) 小时前" }
+        return "\(Int(delta / 86400)) 天前"
+    }
+
+    static func ago(_ flex: Flex) -> String {
+        guard let v = flex.double else { return "—" }
+        return ago(Int64(v))
+    }
+
+    static func clock(_ ts: Int64?) -> String {
+        guard let ts, ts > 0 else { return "—" }
+        return Self.clockFormatter.string(from: Date(timeIntervalSince1970: Double(ts)))
+    }
+
+    static func dayTime(_ ts: Int64?) -> String {
+        guard let ts, ts > 0 else { return "—" }
+        return Self.dayTimeFormatter.string(from: Date(timeIntervalSince1970: Double(ts)))
+    }
+
+    static func bytes(_ count: Int64?) -> String {
+        guard let count else { return "—" }
+        if count >= 1024 * 1024 { return String(format: "%.1f MB", Double(count) / (1024 * 1024)) }
+        if count >= 1024 { return String(format: "%.1f KB", Double(count) / 1024) }
+        return "\(count) B"
+    }
+
+    private static let clockFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    private static let dayTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm"
+        return f
+    }()
+}

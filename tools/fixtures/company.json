@@ -1,0 +1,65 @@
+{
+ "generated_ts": 1797181721,
+ "available": true,
+ "source": "ccam+opc+logs",
+ "employees": [
+  {
+   "name": "Selene",
+   "role": "产品经理",
+   "status": "idle",
+   "active_sessions": 0,
+   "sessions_seen": 2,
+   "last_activity_ts": 1797180884,
+   "task": "你是 Selene 产品经理。读任务文档，把一期拆解写到 ~/monitor-tasks.md。",
+   "outputs": [
+    {
+     "name": "monitor-tasks.md",
+     "mtime_ts": 1797178966,
+     "size_bytes": 7477
+    },
+    {
+     "name": "selene-plan.log",
+     "mtime_ts": 1797178973,
+     "size_bytes": 51312
+    },
+    {
+     "name": "server-monitor-plan.md",
+     "mtime_ts": 1797177405,
+     "size_bytes": 15226
+    }
+   ]
+  },
+  {
+   "name": "Luna",
+   "role": "工程师",
+   "status": "working",
+   "active_sessions": 1,
+   "sessions_seen": 3,
+   "last_activity_ts": 1797180879,
+   "task": "你是 Selene 产品经理。读任务文档，把一期拆解写到 ~/monitor-tasks.md。",
+   "outputs": [
+    {
+     "name": "luna-backend.log",
+     "mtime_ts": 1797180809,
+     "size_bytes": 3149
+    },
+    {
+     "name": "monitor-backend-report.md",
+     "mtime_ts": 1797180721,
+     "size_bytes": 12606
+    }
+   ]
+  }
+ ],
+ "unknown": [],
+ "summary": {
+  "total_sessions": 59,
+  "active_sessions": 1,
+  "events_today": 2721,
+  "agents_by_status": {
+   "completed": 72,
+   "error": 3,
+   "working": 1
+  }
+ }
+}

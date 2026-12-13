@@ -1,0 +1,312 @@
+import Foundation
+import SwiftUI
+
+// MARK: - 单区块加载状态
+
+enum SectionState<Value> {
+    case idle
+    case loading
+    case loaded(Value)
+    case failed(APIError)
+
+    var value: Value? {
+        if case .loaded(let v) = self { return v }
+        return nil
+    }
+
+    var error: APIError? {
+        if case .failed(let e) = self { return e }
+        return nil
+    }
+
+    var isLoading: Bool {
+        if case .loading = self { return true }
+        return false
+    }
+
+    var hasLoadedOnce: Bool {
+        switch self {
+        case .loaded, .failed: return true
+        default: return false
+        }
+    }
+}
+
+// MARK: - 全局状态
+
+@MainActor
+final class AppStore: ObservableObject {
+    static let shared = AppStore()
+
+    // 配置
+    @Published private(set) var config: ServerConfig
+    @Published private(set) var isConfigured: Bool
+
+    // 各栏数据
+    @Published var summary: SectionState<Summary> = .idle
+    @Published var services: SectionState<ServicesResponse> = .idle
+    @Published var history: SectionState<HistorySeries> = .idle
+    @Published var logs: SectionState<LogsResponse> = .idle
+    @Published var llm: SectionState<LLMResponse> = .idle
+    @Published var providers: SectionState<ProvidersResponse> = .idle
+    @Published var company: SectionState<CompanyResponse> = .idle
+
+    // 曲线选择
+    @Published var historyMetric: HistoryMetric = .cpu {
+        didSet { Task { await loadHistory() } }
+    }
+    @Published var historyRange: HistoryRange = .h1 {
+        didSet { Task { await loadHistory() } }
+    }
+
+    // 未读日志
+    @Published private(set) var lastReadLogTs: Int64
+
+    // 全局刷新节流
+    @Published private(set) var lastRefreshAt: Date?
+    @Published private(set) var isRefreshing = false
+
+    let client = APIClient()
+    let notifications = NotificationManager.shared
+
+    private var refreshTask: Task<Void, Never>?
+    private var timerTask: Task<Void, Never>?
+
+    // MARK: 初始化
+
+    private init() {
+        let savedURL = Keychain.string(for: .baseURL)
+        let savedToken = Keychain.string(for: .token) ?? ""
+        let url = savedURL ?? ServerConfig.defaultBaseURL
+        self.config = ServerConfig(baseURLString: url, token: savedToken)
+        self.isConfigured = config.isReady
+        self.lastReadLogTs = Int64(Keychain.string(for: .lastReadTs) ?? "") ?? 0
+    }
+
+    // MARK: 配置读写
+
+    func saveConfig(baseURLString: String, token: String) throws {
+        guard let url = ServerConfig.normalize(baseURLString) else {
+            throw APIError.invalidServerURL(baseURLString)
+        }
+        let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        try Keychain.set(url.absoluteString, for: .baseURL)
+        if trimmedToken.isEmpty {
+            Keychain.delete(.token)
+        } else {
+            try Keychain.set(trimmedToken, for: .token)
+        }
+        config = ServerConfig(baseURLString: url.absoluteString, token: trimmedToken)
+        isConfigured = config.isReady
+        resetSections()
+    }
+
+    func clearToken() {
+        Keychain.delete(.token)
+        config = ServerConfig(baseURLString: config.baseURLString, token: "")
+        isConfigured = false
+        resetSections()
+    }
+
+    func resetAll() {
+        Keychain.deleteAll()
+        config = ServerConfig(baseURLString: ServerConfig.defaultBaseURL, token: "")
+        isConfigured = false
+        lastReadLogTs = 0
+        resetSections()
+    }
+
+    private func resetSections() {
+        summary = .idle
+        services = .idle
+        history = .idle
+        logs = .idle
+        llm = .idle
+        providers = .idle
+        company = .idle
+    }
+
+    // MARK: 刷新
+
+    /// 全量刷新。`force=false` 时 20 秒内重复调用直接返回，避免切栏抖动。
+    func refreshAll(force: Bool = false) async {
+        guard isConfigured else { return }
+        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
+            return
+        }
+        refreshTask?.cancel()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.performRefresh()
+        }
+        refreshTask = task
+        await task.value
+    }
+
+    private func performRefresh() async {
+        guard isConfigured else { return }
+        isRefreshing = true
+        defer {
+            isRefreshing = false
+            lastRefreshAt = Date()
+        }
+
+        let cfg = config
+        let client = self.client
+
+        // 总览先走：其它栏的摘要依赖它，但失败也各自独立，互不阻塞。
+        if summary.value == nil { summary = .loading }
+        do {
+            let s = try await client.summary(config: cfg)
+            summary = .loaded(s)
+            notifications.process(summary: s)
+        } catch {
+            summary = .failed(Self.apiError(error))
+        }
+
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.loadServicesIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadHistoryIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadLogsIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadLLMIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadProvidersIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadCompanyIntoState(cfg: cfg, client: client) }
+        }
+    }
+
+    func loadServices() async {
+        guard isConfigured else { return }
+        await loadServicesIntoState(cfg: config, client: client)
+    }
+
+    func loadLogs() async {
+        guard isConfigured else { return }
+        await loadLogsIntoState(cfg: config, client: client)
+    }
+
+    func loadHistory() async {
+        guard isConfigured else { return }
+        await loadHistoryIntoState(cfg: config, client: client)
+    }
+
+    func loadProviders() async {
+        guard isConfigured else { return }
+        await loadProvidersIntoState(cfg: config, client: client)
+    }
+
+    func loadCompany() async {
+        guard isConfigured else { return }
+        await loadCompanyIntoState(cfg: config, client: client)
+    }
+
+    // MARK: 各栏实现
+
+    private func loadServicesIntoState(cfg: ServerConfig, client: APIClient) async {
+        if services.value == nil { services = .loading }
+        do { services = .loaded(try await client.services(config: cfg)) }
+        catch { services = .failed(Self.apiError(error)) }
+    }
+
+    private func loadHistoryIntoState(cfg: ServerConfig, client: APIClient) async {
+        let metric = historyMetric
+        let range = historyRange
+        if history.value == nil { history = .loading }
+        do {
+            let series = try await client.history(config: cfg, metric: metric, range: range)
+            // 防止用户在请求期间又切了参数
+            guard metric == historyMetric, range == historyRange else { return }
+            history = .loaded(series)
+        } catch {
+            guard metric == historyMetric, range == historyRange else { return }
+            history = .failed(Self.apiError(error))
+        }
+    }
+
+    private func loadLogsIntoState(cfg: ServerConfig, client: APIClient) async {
+        if logs.value == nil { logs = .loading }
+        do {
+            let response = try await client.logs(config: cfg)
+            logs = .loaded(response)
+            // 首次装好 app 时把基线定在最新一条，红点只统计「之后新到的」，
+            // 而不是一上来就顶着 80 条未读。
+            if lastReadLogTs == 0,
+               let newest = response.items.compactMap({ $0.ts }).max(), newest > 0 {
+                lastReadLogTs = newest
+                try? Keychain.set(String(newest), for: .lastReadTs)
+            }
+        } catch {
+            logs = .failed(Self.apiError(error))
+        }
+    }
+
+    private func loadLLMIntoState(cfg: ServerConfig, client: APIClient) async {
+        if llm.value == nil { llm = .loading }
+        do { llm = .loaded(try await client.llm(config: cfg)) }
+        catch { llm = .failed(Self.apiError(error)) }
+    }
+
+    private func loadProvidersIntoState(cfg: ServerConfig, client: APIClient) async {
+        if providers.value == nil { providers = .loading }
+        do { providers = .loaded(try await client.providers(config: cfg)) }
+        catch { providers = .failed(Self.apiError(error)) }
+    }
+
+    private func loadCompanyIntoState(cfg: ServerConfig, client: APIClient) async {
+        if company.value == nil { company = .loading }
+        do { company = .loaded(try await client.company(config: cfg)) }
+        catch { company = .failed(Self.apiError(error)) }
+    }
+
+    // MARK: 未读
+
+    /// 未读 = 时间戳晚于「上次打开日志页」的日志条数。
+    var unreadLogCount: Int {
+        guard let items = logs.value?.items else { return 0 }
+        guard lastReadLogTs > 0 else { return items.count }
+        return items.filter { ($0.ts ?? 0) > lastReadLogTs }.count
+    }
+
+    func markLogsRead() {
+        guard let items = logs.value?.items, let newest = items.map({ $0.ts ?? 0 }).max(), newest > 0 else { return }
+        guard newest > lastReadLogTs else { return }
+        lastReadLogTs = newest
+        try? Keychain.set(String(newest), for: .lastReadTs)
+    }
+
+    // MARK: 定时刷新
+
+    func startAutoRefresh() {
+        guard timerTask == nil else { return }
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 30 * 1_000_000_000)
+                guard !Task.isCancelled else { break }
+                guard let self else { break }
+                await self.refreshAll(force: true)
+            }
+        }
+    }
+
+    func stopAutoRefresh() {
+        timerTask?.cancel()
+        timerTask = nil
+    }
+
+    // MARK: 便捷
+
+    /// 总览整体灯：优先用后端 status；后端没有时按 reasons 兜底。
+    var overallStatus: String {
+        if let s = summary.value?.status, !s.isEmpty { return s }
+        return "unknown"
+    }
+
+    var overallReasons: [String] {
+        summary.value?.reasons ?? []
+    }
+
+    static func apiError(_ error: Error) -> APIError {
+        if let e = error as? APIError { return e }
+        if error is CancellationError { return .cancelled }
+        return .unknown((error as NSError).localizedDescription)
+    }
+}
