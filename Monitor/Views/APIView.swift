@@ -26,8 +26,7 @@ struct APIView: View {
                 NotConfiguredView()
             } else {
                 LLMQuotaCard()
-                PhaseTwoNotice()
-                KeyManagementPlaceholder()
+                KeyManagementView()
 
                 SectionHeader(title: "平台额度", trailing: "\(fallbackProviders.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
@@ -321,51 +320,60 @@ struct ChannelCard: View {
     }
 }
 
-// MARK: Key 管理入口（禁用占位）
-
-struct KeyManagementPlaceholder: View {
+// MARK: Key 管理 v2.2
+struct KeyManagementView: View {
+    @EnvironmentObject private var store: AppStore
+    @State private var name = ""
+    @State private var provider = "WorkBuddy"
+    @State private var result = ""
+    @State private var confirmAction = ""
+    @State private var confirmTarget = ""
+    private var channels: [ApiProvider] { store.providers.value?.providers ?? [] }
     var body: some View {
         GlassPanel(padding: 13) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: "key.horizontal.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Palette.dim)
-                    Text("Key 管理")
-                        .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.dim)
-                    Spacer()
-                    ReadOnlyBadge(text: "二期")
+                    Image(systemName: "key.horizontal.fill").foregroundStyle(Palette.cyan)
+                    Text("Key 管理").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    Spacer(); Text("Face ID 确认 · 审计").font(Typo.mono(9)).foregroundStyle(Palette.dim)
                 }
-
                 HStack(spacing: 8) {
-                    DisabledActionButton(title: "新增 Key", symbol: "plus.circle")
-                    DisabledActionButton(title: "轮换 Key", symbol: "arrow.triangle.2.circlepath")
-                    DisabledActionButton(title: "启停渠道", symbol: "power")
+                    TextField("新 Key 名称", text: $name).textFieldStyle(.roundedBorder)
+                    Picker("平台", selection: $provider) {
+                        ForEach(["WorkBuddy","DeepSeek","GLM","Gemini","混元","星辰","OpenCode","智谱"], id: \.self) { Text($0).tag($0) }
+                    }.pickerStyle(.menu)
                 }
+                Button { confirmAction = "create"; confirmTarget = name } label: {
+                    Label("新增 Key", systemImage: "plus.circle.fill")
+                }.buttonStyle(.borderedProminent).disabled(name.isEmpty)
+                ForEach(channels) { c in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(c.label ?? c.id).font(Typo.ui(12, .medium)).foregroundStyle(Palette.text)
+                            Text(c.status ?? "unknown").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                        Spacer()
+                        Button("停用") { confirmAction = "disable"; confirmTarget = c.id }.font(Typo.mono(10.5))
+                        Button("删除", role: .destructive) { confirmAction = "delete"; confirmTarget = c.id }.font(Typo.mono(10.5))
+                    }
+                }
+                if !result.isEmpty { Text(result).font(Typo.mono(10)).foregroundStyle(Palette.dim) }
+                Text("明文只在创建时显示一次，之后只留尾号；删除为软删除。")
+                    .font(Typo.mono(9)).foregroundStyle(Palette.dim)
             }
         }
+        .alert("确认 \(confirmAction)？", isPresented: Binding(get: { !confirmAction.isEmpty }, set: { if !$0 { confirmAction = "" } })) {
+            Button("取消", role: .cancel) { confirmAction = "" }
+            Button("确认", role: .destructive) { Task { await run() } }
+        } message: { Text("\(confirmTarget) · 此操作记入审计日志。") }
     }
-}
-
-struct DisabledActionButton: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label(title, systemImage: symbol)
-            .font(Typo.ui(11.5, .medium))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .background(Palette.stroke.opacity(0.35), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(Palette.stroke, lineWidth: 0.8)
-            )
-            .foregroundStyle(Palette.dim.opacity(0.55))
-            .disabled(true)
-            .allowsHitTesting(false)
-            .accessibilityLabel("\(title)（二期功能，暂不可用）")
+    private func run() async {
+        let a = confirmAction; confirmAction = ""
+        do {
+            result = try await store.client.postAction(config: store.config, path: "/api/v1/keys",
+                body: ["action": a, "name": confirmTarget, "provider": provider])
+            name = ""; await store.loadProviders()
+        } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
 
