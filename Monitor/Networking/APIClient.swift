@@ -46,8 +46,10 @@ enum APIError: LocalizedError, Equatable {
             return "接口不存在：\(path)"
         case .rateLimited:
             return "请求过于频繁，请稍后再试（429）"
-        case .server(let code, _):
-            return "服务器内部错误（\(code)）"
+        case .server(let code, let detail):
+            if let detail, !detail.isEmpty { return "\(detail)（\(code)）" }
+            return code == 400 ? "请求内容有问题，请检查后重试（400）"
+                               : "服务器出错，请稍后再试（\(code)）"
         case .badResponse(let why):
             return "服务器返回了无法解析的内容（\(why)）"
         case .decoding(let why):
@@ -267,8 +269,13 @@ final class APIClient {
         let text = String(data: data, encoding: .utf8) ?? ""
         switch http.statusCode {
         case 200...299:
-            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let msg = (obj["message"] as? String) ?? (obj["detail"] as? String) { return msg }
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let msg = (obj["message"] as? String) ?? (obj["detail"] as? String)
+                if let task = obj["task"] as? [String: Any], let tid = task["id"] as? String {
+                    return (msg ?? "已受理") + "\n任务号 \(tid)"
+                }
+                if let msg { return msg }
+            }
             return text.isEmpty ? "已受理" : String(text.prefix(200))
         case 401: throw APIError.unauthorized
         case 403: throw APIError.forbidden
@@ -276,6 +283,43 @@ final class APIClient {
         case 429: throw APIError.rateLimited
         default: throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data) ?? String(text.prefix(120)))
         }
+    }
+
+    /// 最高优先级进度回执：最新任务状态/六人进度/结果/额度报告
+    func prioritySummary(config: ServerConfig) async throws -> String {
+        let base = try require(config)
+        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+            throw APIError.invalidServerURL(config.baseURLString)
+        }
+        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
+        comps.path = prefix + "/api/v1/priority"
+        guard let url = comps.url else { throw APIError.invalidServerURL(config.baseURLString) }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 30
+        if !config.token.isEmpty { req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization") }
+        let (data, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw APIError.server(code: (response as? HTTPURLResponse)?.statusCode ?? 0,
+                                  detail: Self.errorDetail(from: data))
+        }
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tasks = obj["tasks"] as? [[String: Any]], let t = tasks.first else {
+            return "暂无最高优先级任务"
+        }
+        var lines = ["任务：\(t["title"] as? String ?? "")",
+                     "状态：\(t["status"] as? String ?? "") · 进度 \(t["progress"] as? String ?? "-")"]
+        if let members = t["members"] as? [String: Any] {
+            for name in ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"] {
+                guard let m = members[name] as? [String: Any] else { continue }
+                let st = m["status"] as? String ?? ""
+                let reply = (m["reply"] as? String ?? "").prefix(160)
+                lines.append("\(name)：\(st)\(reply.isEmpty ? "" : " — \(reply)")")
+            }
+        }
+        if let report = t["quota_report"] as? [String: Any], !report.isEmpty {
+            lines.append("额度报告：\(report)")
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: 校验连通性（设置页「保存并校验」用）
