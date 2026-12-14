@@ -108,7 +108,7 @@ enum TeamViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-// MARK: - 真人头像（打包在 Assets.xcassets，休息灰显）
+// MARK: - 真人头像（打包在 Assets.xcassets，休息保留彩色+月亮角标，禁止灰度）
 
 struct TeamAvatarView: View {
     let name: String?
@@ -129,8 +129,7 @@ struct TeamAvatarView: View {
                     .scaledToFill()
                     .frame(width: size, height: size)
                     .clipShape(Circle())
-                    .saturation(resting ? 0 : 1)
-                    .opacity(resting ? 0.75 : 1)
+                    .opacity(resting ? 0.88 : 1)
             } else {
                 ZStack {
                     Circle().fill(ring.opacity(0.14)).frame(width: size, height: size)
@@ -141,9 +140,20 @@ struct TeamAvatarView: View {
             }
         }
         .overlay(
-            Circle().strokeBorder((resting ? Palette.dim : ring).opacity(0.45), lineWidth: 1)
+            Circle().strokeBorder(resting ? Palette.dim.opacity(0.35) : ring.opacity(0.7), lineWidth: resting ? 1 : 1.5)
                 .frame(width: size, height: size)
         )
+        .overlay(alignment: .bottomTrailing) {
+            if resting {
+                Image(systemName: "moon.fill")
+                    .font(.system(size: max(8, size * 0.28), weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(max(2, size * 0.07))
+                    .background(Palette.blue, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.25), lineWidth: 0.5))
+                    .offset(x: size * 0.06, y: size * 0.06)
+            }
+        }
         .frame(width: size, height: size)
     }
 }
