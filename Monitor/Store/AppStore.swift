@@ -59,7 +59,7 @@ final class AppStore: ObservableObject {
     @Published var historyMetric: HistoryMetric = .cpu {
         didSet { Task { await loadHistory() } }
     }
-    @Published var historyRange: HistoryRange = .h1 {
+    @Published var historyRange: HistoryRange = .h24 {
         didSet { Task { await loadHistory() } }
     }
 
