@@ -287,92 +287,41 @@ struct Vitals: Decodable {
 }
 
 struct ServiceItem: Decodable, Identifiable {
-    var serviceId: String?
     var unit: String?
     var label: String?
-    var purpose: String?
-    var kind: String?
     var core: Bool?
-    var danger: String?
-    var owner: String?
-    var ownerNote: String?
-    var keep: String?
-    var orphan: Bool?
-    var stateHint: String?
-    var unitKey: String?
     var activeState: String?
     var subState: String?
-    var status: String?
     var memoryMb: Flex
     var restarts: Flex
     var uptimeS: Flex
-    var sampleAgeS: Flex
     var ok: Bool?
-    var healthOk: Bool?
-    var ports: [ServicePort]
-    var deps: [String]
-    var probes: [ServiceProbe]
-    var interfaces: [ServiceInterface]
-    var ops: [String]
-    var opsNote: String?
-    var note: String?
-    var registered: Bool?
 
-    var id: String { serviceId ?? unit ?? label ?? UUID().uuidString }
+    var id: String { unit ?? label ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case unit, label, purpose, kind, core, danger, owner, keep, orphan, status, ok, ports, deps, probes, interfaces, ops, note, registered
-        case serviceId = "id"
-        case ownerNote = "owner_note"
-        case stateHint = "state_hint"
-        case unitKey = "unit_key"
+        case unit, label, core, ok
         case activeState = "active_state"
         case subState = "sub_state"
         case memoryMb = "memory_mb"
         case restarts
         case uptimeS = "uptime_s"
-        case sampleAgeS = "sample_age_s"
-        case healthOk = "health_ok"
-        case opsNote = "ops_note"
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        serviceId = c.flexOpt(String.self, forKey: .serviceId)
         unit = try c.decodeIfPresent(String.self, forKey: .unit)
         label = try c.decodeIfPresent(String.self, forKey: .label)
-        purpose = c.flexOpt(String.self, forKey: .purpose)
-        kind = c.flexOpt(String.self, forKey: .kind)
         core = try c.decodeIfPresent(Bool.self, forKey: .core)
-        danger = c.flexOpt(String.self, forKey: .danger)
-        owner = c.flexOpt(String.self, forKey: .owner)
-        ownerNote = c.flexOpt(String.self, forKey: .ownerNote)
-        keep = c.flexOpt(String.self, forKey: .keep)
-        orphan = try c.decodeIfPresent(Bool.self, forKey: .orphan)
-        stateHint = c.flexOpt(String.self, forKey: .stateHint)
-        unitKey = c.flexOpt(String.self, forKey: .unitKey)
         activeState = try c.decodeIfPresent(String.self, forKey: .activeState)
         subState = try c.decodeIfPresent(String.self, forKey: .subState)
-        status = c.flexOpt(String.self, forKey: .status)
         memoryMb = Flex.decodeOrNone(c, .memoryMb)
         restarts = Flex.decodeOrNone(c, .restarts)
         uptimeS = Flex.decodeOrNone(c, .uptimeS)
-        sampleAgeS = Flex.decodeOrNone(c, .sampleAgeS)
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
-        healthOk = try c.decodeIfPresent(Bool.self, forKey: .healthOk)
-        ports = c.flexOpt([ServicePort].self, forKey: .ports) ?? []
-        deps = c.flexOpt([String].self, forKey: .deps) ?? []
-        probes = c.flexOpt([ServiceProbe].self, forKey: .probes) ?? []
-        interfaces = c.flexOpt([ServiceInterface].self, forKey: .interfaces) ?? []
-        ops = c.flexOpt([String].self, forKey: .ops) ?? []
-        opsNote = c.flexOpt(String.self, forKey: .opsNote)
-        note = c.flexOpt(String.self, forKey: .note)
-        registered = try c.decodeIfPresent(Bool.self, forKey: .registered)
     }
 
     var isOK: Bool { ok ?? (activeState == "active") }
-    var isDangerous: Bool { (danger ?? "").lowercased() == "high" || danger?.lowercased() == "critical" }
-    var canOperate: Bool { registered != false && ops.contains(where: { ["start", "stop", "restart"].contains($0) }) }
 }
 
 struct SummaryAlerts: Decodable {
@@ -643,27 +592,20 @@ struct HistoryPoint: Decodable, Identifiable {
 struct ServicesResponse: Decodable {
     var generatedTs: Int64?
     var collectedTs: Int64?
-    var healthTs: Int64?
-    var registry: ServiceRegistryInfo?
     var items: [ServiceItem]
-    var unregistered: [UnregisteredService]
     var health: [String: ProbeHealth]
 
     enum CodingKeys: String, CodingKey {
-        case registry, items, unregistered, health
+        case items, health
         case generatedTs = "generated_ts"
         case collectedTs = "collected_ts"
-        case healthTs = "health_ts"
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         collectedTs = try c.decodeIfPresent(Int64.self, forKey: .collectedTs)
-        healthTs = try c.decodeIfPresent(Int64.self, forKey: .healthTs)
-        registry = c.flexOpt(ServiceRegistryInfo.self, forKey: .registry)
         items = c.flexOpt([ServiceItem].self, forKey: .items) ?? []
-        unregistered = c.flexOpt([UnregisteredService].self, forKey: .unregistered) ?? []
         health = c.flexOpt([String: ProbeHealth].self, forKey: .health) ?? [:]
     }
 }
@@ -721,6 +663,10 @@ struct LogItem: Decodable, Identifiable {
     var outputs: [String]
     var evidence: [String]
     var notification: String?
+    var kindLabel: String?
+    var sourceLabel: String?
+    var actionLabel: String?
+    var repeatCount: Int?
 
     var id: String {
         if let eventId, !eventId.isEmpty { return eventId }
@@ -734,6 +680,10 @@ struct LogItem: Decodable, Identifiable {
         case taskId = "task_id"
         case processBypass = "process_bypass"
         case backfilled = "backfilled"
+        case kindLabel = "kind_label"
+        case sourceLabel = "source_label"
+        case actionLabel = "action_label"
+        case repeatCount = "repeat_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -818,6 +768,38 @@ struct LogItem: Decodable, Identifiable {
 
 // MARK: - LLM
 
+/// 分模型额度行（quota-v2 model_rows）
+struct QuotaModelRow: Decodable, Identifiable {
+    var model: String
+    var calls: Flex
+    var tokens: Flex
+    var tokensIn: Flex
+    var tokensOut: Flex
+    var limitReq: Flex
+    var remainReq: Flex
+    var estimate: Bool?
+    var id: String { model }
+    enum CodingKeys: String, CodingKey {
+        case model, calls, tokens, estimate
+        case tokensIn = "tokens_in"
+        case tokensOut = "tokens_out"
+        case limitReq = "limit_req"
+        case remainReq = "remain_req"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        model = try c.decodeIfPresent(String.self, forKey: .model) ?? "unknown"
+        calls = Flex.decodeOrNone(c, .calls)
+        tokens = Flex.decodeOrNone(c, .tokens)
+        tokensIn = Flex.decodeOrNone(c, .tokensIn)
+        tokensOut = Flex.decodeOrNone(c, .tokensOut)
+        limitReq = Flex.decodeOrNone(c, .limitReq)
+        remainReq = Flex.decodeOrNone(c, .remainReq)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+    }
+}
+
+
 struct LLMProvider: Decodable, Identifiable {
     var provider: String?
     var label: String?
@@ -833,11 +815,23 @@ struct LLMProvider: Decodable, Identifiable {
     var errorRate: Flex
     var models: [String]
     var note: String?
+    var idKey: String?
+    var estimate: Bool?
+    var perModel: Bool?
+    var source: String?
+    var tokensInToday: Flex
+    var tokensOutToday: Flex
+    var modelRows: [QuotaModelRow]
 
-    var id: String { provider ?? label ?? UUID().uuidString }
+    var id: String { idKey ?? provider ?? label ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case provider, label, status, models, note
+        case provider, label, status, models, note, estimate, source
+        case idKey = "id"
+        case perModel = "per_model"
+        case tokensInToday = "tokens_in_today"
+        case tokensOutToday = "tokens_out_today"
+        case modelRows = "model_rows"
         case callsToday = "calls_today"
         case tokensToday = "tokens_today"
         case callsInFile = "calls_in_file"
@@ -865,6 +859,13 @@ struct LLMProvider: Decodable, Identifiable {
         errorRate = Flex.decodeOrNone(c, .errorRate)
         models = c.flexOpt([String].self, forKey: .models) ?? []
         note = c.flexOpt(String.self, forKey: .note)
+        idKey = try c.decodeIfPresent(String.self, forKey: .idKey)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+        perModel = try c.decodeIfPresent(Bool.self, forKey: .perModel)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        tokensInToday = Flex.decodeOrNone(c, .tokensInToday)
+        tokensOutToday = Flex.decodeOrNone(c, .tokensOutToday)
+        modelRows = c.flexOpt([QuotaModelRow].self, forKey: .modelRows) ?? []
     }
 }
 
@@ -914,11 +915,21 @@ struct ApiProvider: Decodable, Identifiable {
     var baseURL: String?
     var errorRate: Flex
     var note: String?
+    var estimate: Bool?
+    var perModel: Bool?
+    var source: String?
+    var tokensInToday: Flex
+    var tokensOutToday: Flex
+    var modelRows: [QuotaModelRow]
 
     var id: String { idKey ?? label ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case label, kind, status, balance, note
+        case label, kind, status, balance, note, estimate, source
+        case perModel = "per_model"
+        case tokensInToday = "tokens_in_today"
+        case tokensOutToday = "tokens_out_today"
+        case modelRows = "model_rows"
         case idKey = "id"
         case callsToday = "calls_today"
         case tokensToday = "tokens_today"
@@ -948,6 +959,12 @@ struct ApiProvider: Decodable, Identifiable {
         baseURL = c.flexOpt(String.self, forKey: .baseURL)
         errorRate = Flex.decodeOrNone(c, .errorRate)
         note = c.flexOpt(String.self, forKey: .note)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+        perModel = try c.decodeIfPresent(Bool.self, forKey: .perModel)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        tokensInToday = Flex.decodeOrNone(c, .tokensInToday)
+        tokensOutToday = Flex.decodeOrNone(c, .tokensOutToday)
+        modelRows = c.flexOpt([QuotaModelRow].self, forKey: .modelRows) ?? []
     }
 
     var isChannel: Bool { kind == "newapi_channel" }
@@ -1027,10 +1044,9 @@ struct CompanyResponse: Decodable {
     var events: [CompanyEvent]
     var unknown: [String]
     var summary: CompanySummary?
-    var cooperation: Cooperation?
 
     enum CodingKeys: String, CodingKey {
-        case available, source, sources, employees, events, unknown, summary, stale, cooperation
+        case available, source, sources, employees, events, unknown, summary, stale
         case generatedTs = "generated_ts"
         case dataAgeS = "data_age_s"
         case staleReason = "stale_reason"
@@ -1049,7 +1065,6 @@ struct CompanyResponse: Decodable {
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
         unknown = c.flexOpt([String].self, forKey: .unknown) ?? []
         summary = c.flexOpt(CompanySummary.self, forKey: .summary)
-        cooperation = c.flexOpt(Cooperation.self, forKey: .cooperation)
     }
 
     /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
@@ -1091,8 +1106,6 @@ struct Employee: Decodable, Identifiable {
     var statusSource: String?
     /// 状态判定口径（后端给的一句说明，例如「会话已结束，最近活动 128s 前」）。
     var statusReason: String?
-    var also: String?
-    var runtime: String?
     var activeSessions: Flex
     var sessionsSeen: Flex
     var lastActivityTs: Flex
@@ -1103,17 +1116,13 @@ struct Employee: Decodable, Identifiable {
     var taskSource: String?
     var outputs: [EmployeeOutput]
     var outputsTotal: Flex
-    var workSeconds: Flex
-    var resting: Bool?
-    var statusSources: [String]
-    var ideaText: String?
     var idea: EmployeeIdea?
     var events: [CompanyEvent]
 
     var id: String { name ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case name, role, status, state, task, outputs, idea, events, also, runtime, resting
+        case name, role, status, state, task, outputs, idea, events
         case roleFull = "role_full"
         case statusReason = "status_reason"
         case statusSource = "status_source"
@@ -1124,9 +1133,6 @@ struct Employee: Decodable, Identifiable {
         case lastActivitySource = "last_activity_source"
         case taskSource = "task_source"
         case outputsTotal = "outputs_total"
-        case workSeconds = "work_seconds"
-        case statusSources = "status_sources"
-        case ideaText = "idea_text"
     }
 
     init(from decoder: Decoder) throws {
@@ -1138,8 +1144,6 @@ struct Employee: Decodable, Identifiable {
         state = c.flexOpt(String.self, forKey: .state)
         statusSource = c.flexOpt(String.self, forKey: .statusSource)
         statusReason = c.flexOpt(String.self, forKey: .statusReason)
-        also = c.flexOpt(String.self, forKey: .also)
-        runtime = c.flexOpt(String.self, forKey: .runtime)
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         sessionsSeen = Flex.decodeOrNone(c, .sessionsSeen)
         lastActivityTs = Flex.decodeOrNone(c, .lastActivityTs)
@@ -1149,10 +1153,6 @@ struct Employee: Decodable, Identifiable {
         taskSource = c.flexOpt(String.self, forKey: .taskSource)
         outputs = c.flexOpt([EmployeeOutput].self, forKey: .outputs) ?? []
         outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
-        workSeconds = Flex.decodeOrNone(c, .workSeconds)
-        resting = try c.decodeIfPresent(Bool.self, forKey: .resting)
-        statusSources = c.flexOpt([String].self, forKey: .statusSources) ?? []
-        ideaText = c.flexOpt(String.self, forKey: .ideaText)
         idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
     }
@@ -1166,8 +1166,7 @@ struct Employee: Decodable, Identifiable {
     var isWorking: Bool { effectiveStatus == "working" }
 
     var isResting: Bool {
-        if resting == true { return true }
-        return ["idle", "completed", "recent"].contains(effectiveStatus)
+        ["idle", "completed", "recent"].contains(effectiveStatus)
     }
 
     /// 连续工作起点：后端 work_started_ts 优先；旧后端用最近一条进行中事件兜底。
@@ -1277,6 +1276,10 @@ struct CompanyEvent: Decodable, Identifiable {
         case taskId = "task_id"
         case processBypass = "process_bypass"
         case backfilled = "backfilled"
+        case kindLabel = "kind_label"
+        case sourceLabel = "source_label"
+        case actionLabel = "action_label"
+        case repeatCount = "repeat_count"
     }
 
     init(from decoder: Decoder) throws {
