@@ -6,13 +6,14 @@ import SwiftUI
 @MainActor
 struct NekoMoniApp: App {
     @StateObject private var store = AppStore.shared
+    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootTabView()
                 .environmentObject(store)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(AppearanceMode(rawValue: appearanceRaw)?.colorScheme)
                 .onChange(of: scenePhase) { _, phase in handle(phase) }
                 .tint(Palette.cyan)
                 .task {
