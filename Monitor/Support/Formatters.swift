@@ -104,3 +104,27 @@ enum Fmt {
         return f
     }()
 }
+
+// MARK: - App 版本（单一来源：Info.plist，不硬编码）
+
+enum AppVersion {
+    /// CFBundleShortVersionString，例如 "1.1.0"。
+    static var marketing: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+            ?? "unknown"
+    }
+
+    /// CFBundleVersion，例如 "2"。
+    static var build: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "unknown"
+    }
+
+    /// 对外展示：去掉末位的 .0，1.1.0 -> 1.1，1.0.0 -> 1.0。
+    static var display: String {
+        var parts = marketing.split(separator: ".").map(String.init)
+        while parts.count > 2, parts.last == "0" { parts.removeLast() }
+        return parts.isEmpty ? marketing : parts.joined(separator: ".")
+    }
+
+    static var full: String { "\(display) (\(build))" }
+}

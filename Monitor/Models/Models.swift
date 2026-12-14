@@ -112,6 +112,8 @@ struct Summary: Decodable {
     var alerts: SummaryAlerts?
     var llm: SummaryLLM?
     var quietHours: QuietHours?
+    var company: SummaryCompany?
+    var policy: AlertPolicy?
 
     enum CodingKeys: String, CodingKey {
         case generatedTs = "generated_ts"
@@ -124,6 +126,8 @@ struct Summary: Decodable {
         case alerts
         case llm
         case quietHours = "quiet_hours"
+        case company
+        case policy
     }
 
     init(from decoder: Decoder) throws {
@@ -138,6 +142,8 @@ struct Summary: Decodable {
         alerts = try c.decodeIfPresent(SummaryAlerts.self, forKey: .alerts)
         llm = try c.decodeIfPresent(SummaryLLM.self, forKey: .llm)
         quietHours = try c.decodeIfPresent(QuietHours.self, forKey: .quietHours)
+        company = c.flexOpt(SummaryCompany.self, forKey: .company)
+        policy = c.flexOpt(AlertPolicy.self, forKey: .policy)
     }
 }
 
@@ -220,6 +226,7 @@ struct Vitals: Decodable {
     var diskUsedGb: Flex
     var diskFreeGb: Flex
     var diskPct: Flex
+    var diskPctDisplay: Flex
     var netRxBps: Flex
     var netTxBps: Flex
     var netRxTotalMb: Flex
@@ -242,6 +249,7 @@ struct Vitals: Decodable {
         case diskUsedGb = "disk_used_gb"
         case diskFreeGb = "disk_free_gb"
         case diskPct = "disk_pct"
+        case diskPctDisplay = "disk_pct_display"
         case netRxBps = "net_rx_bps"
         case netTxBps = "net_tx_bps"
         case netRxTotalMb = "net_rx_total_mb"
@@ -268,6 +276,7 @@ struct Vitals: Decodable {
         diskUsedGb = Flex.decodeOrNone(c, .diskUsedGb)
         diskFreeGb = Flex.decodeOrNone(c, .diskFreeGb)
         diskPct = Flex.decodeOrNone(c, .diskPct)
+        diskPctDisplay = Flex.decodeOrNone(c, .diskPctDisplay)
         netRxBps = Flex.decodeOrNone(c, .netRxBps)
         netTxBps = Flex.decodeOrNone(c, .netTxBps)
         netRxTotalMb = Flex.decodeOrNone(c, .netRxTotalMb)
@@ -416,11 +425,120 @@ struct QuietHours: Decodable {
     var inMaintenance: Bool?
     var start: Int?
     var end: Int?
+    /// 后端返回的「不可静默」kind 列表（T09/A10）。为空说明后端没给，不要拿本地硬编码冒充。
+    var neverSilenced: [String]
+    var silencedKinds: [PolicyKind]
+    var policySource: String?
+    var memLowNote: String?
+    var dedupeMinutes: Flex
+    var nonCorePush: Bool?
 
     enum CodingKeys: String, CodingKey {
         case start, end
         case inQuiet = "in_quiet"
         case inMaintenance = "in_maintenance"
+        case neverSilenced = "never_silenced"
+        case silencedKinds = "silenced_kinds"
+        case policySource = "policy_source"
+        case memLowNote = "mem_low_note"
+        case dedupeMinutes = "dedupe_minutes"
+        case nonCorePush = "non_core_push"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        inQuiet = try c.decodeIfPresent(Bool.self, forKey: .inQuiet)
+        inMaintenance = try c.decodeIfPresent(Bool.self, forKey: .inMaintenance)
+        start = try c.decodeIfPresent(Int.self, forKey: .start)
+        end = try c.decodeIfPresent(Int.self, forKey: .end)
+        neverSilenced = c.flexOpt([String].self, forKey: .neverSilenced) ?? []
+        silencedKinds = c.flexOpt([PolicyKind].self, forKey: .silencedKinds) ?? []
+        policySource = c.flexOpt(String.self, forKey: .policySource)
+        memLowNote = c.flexOpt(String.self, forKey: .memLowNote)
+        dedupeMinutes = Flex.decodeOrNone(c, .dedupeMinutes)
+        nonCorePush = try c.decodeIfPresent(Bool.self, forKey: .nonCorePush)
+    }
+}
+
+struct PolicyKind: Decodable, Identifiable {
+    var kind: String?
+    var label: String?
+    var id: String { kind ?? label ?? UUID().uuidString }
+}
+
+/// 后端告警策略（/summary.policy）。设置页优先读它，读不到再退到 quiet_hours。
+struct AlertPolicy: Decodable {
+    var source: String?
+    var neverSilenced: [String]
+    var neverSilencedLabels: [PolicyKind]
+    var silencedKinds: [PolicyKind]
+    var memLowNote: String?
+    var dedupeMinutes: Flex
+    var quietStart: Int?
+    var quietEnd: Int?
+    var maintenanceWindow: String?
+    var nonCorePush: Bool?
+    var recoveryNotify: String?
+
+    enum CodingKeys: String, CodingKey {
+        case source, thresholds
+        case neverSilenced = "never_silenced"
+        case neverSilencedLabels = "never_silenced_labels"
+        case silencedKinds = "silenced_kinds"
+        case memLowNote = "mem_low_note"
+        case dedupeMinutes = "dedupe_minutes"
+        case quietStart = "quiet_start"
+        case quietEnd = "quiet_end"
+        case maintenanceWindow = "maintenance_window"
+        case nonCorePush = "non_core_push"
+        case recoveryNotify = "recovery_notify"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        source = c.flexOpt(String.self, forKey: .source)
+        neverSilenced = c.flexOpt([String].self, forKey: .neverSilenced) ?? []
+        neverSilencedLabels = c.flexOpt([PolicyKind].self, forKey: .neverSilencedLabels) ?? []
+        silencedKinds = c.flexOpt([PolicyKind].self, forKey: .silencedKinds) ?? []
+        memLowNote = c.flexOpt(String.self, forKey: .memLowNote)
+        dedupeMinutes = Flex.decodeOrNone(c, .dedupeMinutes)
+        quietStart = try c.decodeIfPresent(Int.self, forKey: .quietStart)
+        quietEnd = try c.decodeIfPresent(Int.self, forKey: .quietEnd)
+        maintenanceWindow = c.flexOpt(String.self, forKey: .maintenanceWindow)
+        nonCorePush = try c.decodeIfPresent(Bool.self, forKey: .nonCorePush)
+        recoveryNotify = c.flexOpt(String.self, forKey: .recoveryNotify)
+    }
+}
+
+/// /summary.company —— 公司数据新鲜度（T11）。
+struct SummaryCompany: Decodable {
+    var generatedTs: Int64?
+    var dataAgeS: Flex
+    var stale: Bool?
+    var staleReason: String?
+    var activeSessions: Flex
+    var employeesWorking: String?
+    var unknownCount: Flex
+
+    enum CodingKeys: String, CodingKey {
+        case stale
+        case generatedTs = "generated_ts"
+        case dataAgeS = "data_age_s"
+        case staleReason = "stale_reason"
+        case activeSessions = "active_sessions"
+        case employeesWorking = "employees_working"
+        case unknownCount = "unknown_count"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
+        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        staleReason = c.flexOpt(String.self, forKey: .staleReason)
+        activeSessions = Flex.decodeOrNone(c, .activeSessions)
+        employeesWorking = c.flexOpt(String.self, forKey: .employeesWorking)
+        unknownCount = Flex.decodeOrNone(c, .unknownCount)
     }
 }
 
@@ -498,10 +616,17 @@ struct LogsResponse: Decodable {
     var generatedTs: Int64?
     var count: Int?
     var items: [LogItem]
+    var source: String?
+    var deduped: Flex
+    var companyEvents: Flex
+    var lastTs: Flex
 
     enum CodingKeys: String, CodingKey {
-        case count, items
+        case count, items, source
         case generatedTs = "generated_ts"
+        case deduped
+        case companyEvents = "company_events"
+        case lastTs = "last_ts"
     }
 
     init(from decoder: Decoder) throws {
@@ -509,6 +634,10 @@ struct LogsResponse: Decodable {
         generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         count = try c.decodeIfPresent(Int.self, forKey: .count)
         items = c.flexOpt([LogItem].self, forKey: .items) ?? []
+        source = c.flexOpt(String.self, forKey: .source)
+        deduped = Flex.decodeOrNone(c, .deduped)
+        companyEvents = Flex.decodeOrNone(c, .companyEvents)
+        lastTs = Flex.decodeOrNone(c, .lastTs)
     }
 }
 
@@ -522,11 +651,31 @@ struct LogItem: Decodable, Identifiable {
     var pushed: Flex
     var silenced: Flex
     var maintenance: Flex
+    /// v1.1：来源与公司事件字段
+    var source: String?
+    var detail: String?
+    var eventId: String?
+    var taskId: String?
+    var actor: String?
+    var status: String?
+    var processBypass: Bool?
+    var backfilled: Bool?
+    var outputs: [String]
+    var evidence: [String]
+    var notification: String?
 
-    var id: String { "\(ts ?? 0)-\(type ?? "")-\(kind ?? "")-\(action ?? "")-\(message ?? "")" }
+    var id: String {
+        if let eventId, !eventId.isEmpty { return eventId }
+        return "\(ts ?? 0)-\(type ?? "")-\(kind ?? "")-\(action ?? "")-\(message ?? "")"
+    }
 
     enum CodingKeys: String, CodingKey {
         case ts, type, kind, severity, action, message, pushed, silenced, maintenance
+        case source, detail, actor, status, outputs, evidence, notification
+        case eventId = "event_id"
+        case taskId = "task_id"
+        case processBypass = "process_bypass"
+        case backfilled = "backfilled"
     }
 
     init(from decoder: Decoder) throws {
@@ -540,11 +689,24 @@ struct LogItem: Decodable, Identifiable {
         pushed = Flex.decodeOrNone(c, .pushed)
         silenced = Flex.decodeOrNone(c, .silenced)
         maintenance = Flex.decodeOrNone(c, .maintenance)
+        source = c.flexOpt(String.self, forKey: .source)
+        detail = c.flexOpt(String.self, forKey: .detail)
+        eventId = c.flexOpt(String.self, forKey: .eventId)
+        taskId = c.flexOpt(String.self, forKey: .taskId)
+        actor = c.flexOpt(String.self, forKey: .actor)
+        status = c.flexOpt(String.self, forKey: .status)
+        processBypass = try c.decodeIfPresent(Bool.self, forKey: .processBypass)
+        backfilled = try c.decodeIfPresent(Bool.self, forKey: .backfilled)
+        outputs = c.flexOpt([String].self, forKey: .outputs) ?? []
+        evidence = c.flexOpt([String].self, forKey: .evidence) ?? []
+        notification = c.flexOpt(String.self, forKey: .notification)
     }
 
     var date: Date { Date(timeIntervalSince1970: TimeInterval(ts ?? 0)) }
 
     var isAlert: Bool { type == "alert" }
+    var isCompany: Bool { type == "company" }
+    var isCleanup: Bool { kind == "company_cleanup" }
     var isRecovered: Bool { action == "recovered" }
     var isTriggered: Bool { action == "triggered" || action == "renotify" || action == "escalated" }
 
@@ -558,6 +720,8 @@ struct LogItem: Decodable, Identifiable {
         case "audit": return "checkmark.seal.fill"
         case "service": return "gearshape.2.fill"
         case "alert": return "bell.badge.fill"
+        case "company_cleanup": return "trash.slash.fill"
+        case "company": return "building.2.fill"
         default: return "dot.radiowaves.left.and.right"
         }
     }
@@ -766,13 +930,20 @@ struct CompanyResponse: Decodable {
     var generatedTs: Int64?
     var available: Bool?
     var source: String?
+    var sources: CompanySources?
+    var dataAgeS: Flex
+    var stale: Bool?
+    var staleReason: String?
     var employees: [Employee]
+    var events: [CompanyEvent]
     var unknown: [String]
     var summary: CompanySummary?
 
     enum CodingKeys: String, CodingKey {
-        case available, source, employees, unknown, summary
+        case available, source, sources, employees, events, unknown, summary, stale
         case generatedTs = "generated_ts"
+        case dataAgeS = "data_age_s"
+        case staleReason = "stale_reason"
     }
 
     init(from decoder: Decoder) throws {
@@ -780,9 +951,41 @@ struct CompanyResponse: Decodable {
         generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         available = try c.decodeIfPresent(Bool.self, forKey: .available)
         source = try c.decodeIfPresent(String.self, forKey: .source)
+        sources = c.flexOpt(CompanySources.self, forKey: .sources)
+        dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
+        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        staleReason = c.flexOpt(String.self, forKey: .staleReason)
         employees = c.flexOpt([Employee].self, forKey: .employees) ?? []
+        events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
         unknown = c.flexOpt([String].self, forKey: .unknown) ?? []
         summary = c.flexOpt(CompanySummary.self, forKey: .summary)
+    }
+
+    /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
+    var ageSeconds: Int? {
+        if let v = dataAgeS.int { return v }
+        guard let g = generatedTs else { return nil }
+        return max(0, Int(Date().timeIntervalSince1970) - Int(g))
+    }
+
+    var isStale: Bool { stale == true || (ageSeconds ?? 0) > 30 }
+}
+
+struct CompanySources: Decodable {
+    var ccam: Bool?
+    var files: Bool?
+    var events: Bool?
+    var opc: Bool?
+
+    enum CodingKeys: String, CodingKey { case ccam, files, events, opc }
+
+    var readableList: [String] {
+        var out: [String] = []
+        if ccam == true { out.append("ccam") }
+        if files == true { out.append("文件") }
+        if events == true { out.append("事件账本") }
+        if opc == true { out.append("opc") }
+        return out
     }
 }
 
@@ -793,16 +996,24 @@ struct Employee: Decodable, Identifiable {
     var activeSessions: Flex
     var sessionsSeen: Flex
     var lastActivityTs: Flex
+    var lastActivitySource: String?
     var task: String?
+    var taskSource: String?
     var outputs: [EmployeeOutput]
+    var outputsTotal: Flex
+    var idea: EmployeeIdea?
+    var events: [CompanyEvent]
 
     var id: String { name ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case name, role, status, task, outputs
+        case name, role, status, task, outputs, idea, events
         case activeSessions = "active_sessions"
         case sessionsSeen = "sessions_seen"
         case lastActivityTs = "last_activity_ts"
+        case lastActivitySource = "last_activity_source"
+        case taskSource = "task_source"
+        case outputsTotal = "outputs_total"
     }
 
     init(from decoder: Decoder) throws {
@@ -813,32 +1024,156 @@ struct Employee: Decodable, Identifiable {
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         sessionsSeen = Flex.decodeOrNone(c, .sessionsSeen)
         lastActivityTs = Flex.decodeOrNone(c, .lastActivityTs)
+        lastActivitySource = c.flexOpt(String.self, forKey: .lastActivitySource)
         task = c.flexOpt(String.self, forKey: .task)
+        taskSource = c.flexOpt(String.self, forKey: .taskSource)
         outputs = c.flexOpt([EmployeeOutput].self, forKey: .outputs) ?? []
+        outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
+        idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
+        events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
     }
+}
+
+/// 一句话想法（后端约每分钟一次，工作时才调用模型）。
+struct EmployeeIdea: Decodable {
+    var text: String?
+    var state: String?
+    var source: String?
+    var generatedTs: Int64?
+    var model: String?
+    var error: String?
+    var calls: Flex
+    var ageS: Flex
+
+    enum CodingKeys: String, CodingKey {
+        case text, state, source, model, error, calls
+        case generatedTs = "generated_ts"
+        case ageS = "age_s"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = c.flexOpt(String.self, forKey: .text)
+        state = c.flexOpt(String.self, forKey: .state)
+        source = c.flexOpt(String.self, forKey: .source)
+        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        model = c.flexOpt(String.self, forKey: .model)
+        error = c.flexOpt(String.self, forKey: .error)
+        calls = Flex.decodeOrNone(c, .calls)
+        ageS = Flex.decodeOrNone(c, .ageS)
+    }
+
+    /// 有句子就显示句子；没有就降级显示阶段状态，不刷错误。
+    var display: String {
+        if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return text
+        }
+        switch (state ?? "").lowercased() {
+        case "working": return "正在工作，想法稍后生成"
+        case "idle", "idle_cached": return "空闲中"
+        case "degraded": return "暂时无法总结，先看阶段状态"
+        default: return "暂无想法"
+        }
+    }
+
+    var isPlaceholder: Bool {
+        guard let text else { return true }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+struct CompanyEvent: Decodable, Identifiable {
+    var eventId: String?
+    var ts: Int64?
+    var actor: String?
+    var role: String?
+    var type: String?
+    var taskId: String?
+    var title: String?
+    var status: String?
+    var summary: String?
+    var outputs: [String]
+    var evidence: [String]
+    var processBypass: Bool?
+    var backfilled: Bool?
+    var reviewer: String?
+
+    var id: String { eventId ?? "\(ts ?? 0)-\(type ?? "")" }
+
+    enum CodingKeys: String, CodingKey {
+        case ts, actor, role, type, title, status, summary, outputs, evidence, reviewer
+        case eventId = "event_id"
+        case taskId = "task_id"
+        case processBypass = "process_bypass"
+        case backfilled = "backfilled"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        eventId = c.flexOpt(String.self, forKey: .eventId)
+        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        actor = c.flexOpt(String.self, forKey: .actor)
+        role = c.flexOpt(String.self, forKey: .role)
+        type = c.flexOpt(String.self, forKey: .type)
+        taskId = c.flexOpt(String.self, forKey: .taskId)
+        title = c.flexOpt(String.self, forKey: .title)
+        status = c.flexOpt(String.self, forKey: .status)
+        summary = c.flexOpt(String.self, forKey: .summary)
+        outputs = c.flexOpt([String].self, forKey: .outputs) ?? []
+        evidence = c.flexOpt([String].self, forKey: .evidence) ?? []
+        processBypass = try c.decodeIfPresent(Bool.self, forKey: .processBypass)
+        backfilled = try c.decodeIfPresent(Bool.self, forKey: .backfilled)
+        reviewer = c.flexOpt(String.self, forKey: .reviewer)
+    }
+
+    var isCleanup: Bool { type == "cleanup" }
 }
 
 struct EmployeeOutput: Decodable, Identifiable {
     var name: String?
     var mtimeTs: Int64?
     var sizeBytes: Int64?
+    var kind: String?
+    var kindLabel: String?
+    var taskId: String?
+    var summary: String?
+    var eventId: String?
+    var path: String?
 
     var id: String { name ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case name
+        case name, kind, summary, path
         case mtimeTs = "mtime_ts"
         case sizeBytes = "size_bytes"
+        case kindLabel = "kind_label"
+        case taskId = "task_id"
+        case eventId = "event_id"
+    }
+
+    init(from decoder: Decoder) throws {
+        let k = try decoder.container(keyedBy: CodingKeys.self)
+        name = k.flexOpt(String.self, forKey: .name)
+        mtimeTs = try k.decodeIfPresent(Int64.self, forKey: .mtimeTs)
+        sizeBytes = try k.decodeIfPresent(Int64.self, forKey: .sizeBytes)
+        kind = k.flexOpt(String.self, forKey: .kind)
+        kindLabel = k.flexOpt(String.self, forKey: .kindLabel)
+        taskId = k.flexOpt(String.self, forKey: .taskId)
+        summary = k.flexOpt(String.self, forKey: .summary)
+        eventId = k.flexOpt(String.self, forKey: .eventId)
+        path = k.flexOpt(String.self, forKey: .path)
     }
 }
 
 struct CompanySummary: Decodable {
+    var scope: String?
     var totalSessions: Flex
     var activeSessions: Flex
     var eventsToday: Flex
     var agentsByStatus: [String: Flex]
 
     enum CodingKeys: String, CodingKey {
+        case scope
         case totalSessions = "total_sessions"
         case activeSessions = "active_sessions"
         case eventsToday = "events_today"
@@ -847,10 +1182,95 @@ struct CompanySummary: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        scope = c.flexOpt(String.self, forKey: .scope)
         totalSessions = Flex.decodeOrNone(c, .totalSessions)
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         eventsToday = Flex.decodeOrNone(c, .eventsToday)
         agentsByStatus = c.flexOpt([String: Flex].self, forKey: .agentsByStatus) ?? [:]
+    }
+}
+
+// MARK: - 版本检查（追加需求 A）
+
+struct VersionResponse: Decodable {
+    var generatedTs: Int64?
+    var serverVersion: String?
+    var latest: AppVersionInfo?
+    var clientVersion: String?
+    var updateAvailable: Bool?
+    var compare: String?
+    var checkNote: String?
+
+    enum CodingKeys: String, CodingKey {
+        case latest, compare
+        case generatedTs = "generated_ts"
+        case serverVersion = "server_version"
+        case clientVersion = "client_version"
+        case updateAvailable = "update_available"
+        case checkNote = "check_note"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        serverVersion = c.flexOpt(String.self, forKey: .serverVersion)
+        latest = c.flexOpt(AppVersionInfo.self, forKey: .latest)
+        clientVersion = c.flexOpt(String.self, forKey: .clientVersion)
+        updateAvailable = try c.decodeIfPresent(Bool.self, forKey: .updateAvailable)
+        compare = c.flexOpt(String.self, forKey: .compare)
+        checkNote = c.flexOpt(String.self, forKey: .checkNote)
+    }
+}
+
+struct AppVersionInfo: Decodable {
+    var latestVersion: String?
+    var build: Flex
+    var minIos: String?
+    var releasedTs: Flex
+    var notes: [String]
+    var ipa: IPADownload?
+    var source: String?
+
+    enum CodingKeys: String, CodingKey {
+        case build, notes, ipa, source
+        case latestVersion = "latest_version"
+        case minIos = "min_ios"
+        case releasedTs = "released_ts"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        latestVersion = c.flexOpt(String.self, forKey: .latestVersion)
+        build = Flex.decodeOrNone(c, .build)
+        minIos = c.flexOpt(String.self, forKey: .minIos)
+        releasedTs = Flex.decodeOrNone(c, .releasedTs)
+        notes = c.flexOpt([String].self, forKey: .notes) ?? []
+        ipa = c.flexOpt(IPADownload.self, forKey: .ipa)
+        source = c.flexOpt(String.self, forKey: .source)
+    }
+}
+
+struct IPADownload: Decodable {
+    var filename: String?
+    var url: String?
+    var sha256: String?
+    var sizeBytes: Flex
+    var available: Bool?
+    var notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case filename, url, sha256, available, notes
+        case sizeBytes = "size_bytes"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        filename = c.flexOpt(String.self, forKey: .filename)
+        url = c.flexOpt(String.self, forKey: .url)
+        sha256 = c.flexOpt(String.self, forKey: .sha256)
+        sizeBytes = Flex.decodeOrNone(c, .sizeBytes)
+        available = try c.decodeIfPresent(Bool.self, forKey: .available)
+        notes = c.flexOpt(String.self, forKey: .notes)
     }
 }
 

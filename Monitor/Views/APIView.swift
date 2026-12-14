@@ -78,12 +78,21 @@ struct LLMQuotaCard: View {
 
     private var llm: LLMResponse? { store.llm.value }
 
+    /// 统计文件非今日时，标题直接说明日期，避免把过期值当成今日。
+    private var staleSubtitle: String? {
+        guard let llm else { return nil }
+        if llm.stale.bool == true {
+            return "统计日期 \(llm.statsDate ?? "unknown")（非今日）"
+        }
+        return llm.statsDate
+    }
+
     var body: some View {
         GlassPanel(tint: Palette.blue) {
             VStack(alignment: .leading, spacing: 11) {
                 SectionHeader(
-                    title: "今日额度",
-                    trailing: llm?.statsDate,
+                    title: "额度统计",
+                    trailing: staleSubtitle,
                     trailingColor: llm?.stale.bool == true ? Palette.amber : Palette.dim,
                     symbol: "gauge.with.dots.needle.50percent"
                 )
@@ -133,12 +142,21 @@ struct QuotaLine: View {
                     .font(Typo.ui(12.5, .medium))
                     .foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
-                Text("\(provider.callsToday.display) calls")
-                    .font(Typo.mono(11, .medium))
-                    .foregroundStyle(Palette.cyan)
-                Text("· \(Fmt.tokens(provider.tokensToday)) tok")
-                    .font(Typo.mono(10))
-                    .foregroundStyle(Palette.dim)
+                if provider.callsToday.isUnknown {
+                    Text("— calls")
+                        .font(Typo.mono(11, .medium))
+                        .foregroundStyle(Palette.dim)
+                    Text("· 文件内 \(provider.callsInFile.display) calls（\(provider.statsDate ?? "unknown")）")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim.opacity(0.85))
+                } else {
+                    Text("\(provider.callsToday.display) calls")
+                        .font(Typo.mono(11, .medium))
+                        .foregroundStyle(Palette.cyan)
+                    Text("· \(Fmt.tokens(provider.tokensToday)) tok")
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.dim)
+                }
             }
             if let fraction {
                 HStack(spacing: 6) {
@@ -199,8 +217,9 @@ struct ProviderCard: View {
                 }
 
                 HStack(spacing: 0) {
-                    StatCell(title: "今日调用", value: provider.callsToday.display, accent: accent)
-                    StatCell(title: "今日 token", value: Fmt.tokens(provider.tokensToday), accent: accent)
+                    StatCell(title: provider.callsToday.isUnknown ? "今日调用（未知）" : "今日调用",
+                             value: provider.callsToday.display, accent: accent)
+                    StatCell(title: "今日 token", value: provider.tokensToday.isUnknown ? "—" : Fmt.tokens(provider.tokensToday), accent: accent)
                     StatCell(title: "剩余请求", value: provider.remainReq.display, accent: accent)
                     StatCell(title: "错误率", value: provider.errorRate.isUnknown ? "—" : provider.errorRate.display, accent: accent)
                 }

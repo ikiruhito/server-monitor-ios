@@ -66,6 +66,11 @@ do {
     check(!s.services.isEmpty, "summary.services")
     check(s.deeptutor?.overall != nil, "summary.deeptutor.overall")
     print("    状态=\(s.status ?? "?") 原因=\(s.reasons.joined(separator: "; "))")
+    check(s.selfInfo?.version == serverVersion, "summary.self.version 与 health 一致")
+    check(s.vitals?.diskPctDisplay.int != nil, "disk_pct_display 是整数", s.vitals?.diskPctDisplay.display ?? "nil")
+    check(s.company?.stale != true, "summary.company 未过期")
+    print("    磁盘 display=\(s.vitals?.diskPctDisplay.display ?? "—")% 精确=\(s.vitals?.diskPct.display ?? "—")")
+    print("    公司数据年龄=\(s.company?.dataAgeS.display ?? "—")s 活跃=\(s.company?.employeesWorking ?? "—")")
     print("    CPU=\(Fmt.pct(s.vitals?.cpuPct ?? Flex.none)) 内存=\(Fmt.pct(s.vitals?.memPct ?? Flex.none)) 磁盘=\(Fmt.pct(s.vitals?.diskPct ?? Flex.none))")
 } catch {
     check(false, "summary 请求", "\(error)")
@@ -89,7 +94,24 @@ do {
     let l = try await client.logs(config: config, limit: 20)
     check(!l.items.isEmpty, "logs.items", "\(l.items.count)")
     check(l.items.contains { $0.isAlert }, "logs 含 alert 类型")
+    check(l.items.contains { $0.isCompany }, "logs 含公司事件")
+    check(l.items.contains { $0.isCleanup }, "logs 含清理事件")
+    if let last = l.items.first?.ts {
+        print("    最后一条 \(Fmt.clock(last)) · 来源 \(l.items.first?.source ?? "?") · 已合并 \(l.deduped.display) 条")
+    }
 } catch { check(false, "logs 请求", "\(error)") }
+
+do {
+    for src in [LogSource.company, .cleanup, .alerts, .system] {
+        let l = try await client.logs(config: config, limit: 20, source: src)
+        check(l.source == src.rawValue, "logs?source=\(src.rawValue) 生效", l.source ?? "nil")
+        let ok = src == .cleanup ? l.items.allSatisfy { $0.isCleanup }
+            : (src == .alerts ? l.items.allSatisfy { $0.isAlert }
+               : (src == .company ? l.items.allSatisfy { $0.isCompany }
+                  : l.items.allSatisfy { !$0.isAlert && !$0.isCompany }))
+        check(ok, "logs?source=\(src.rawValue) 过滤正确", "\(l.items.count) 条")
+    }
+} catch { check(false, "logs 来源筛选", "\(error)") }
 
 do {
     let llm = try await client.llm(config: config)
@@ -105,7 +127,32 @@ do {
 do {
     let c = try await client.company(config: config)
     check(!c.employees.isEmpty, "company.employees", "\(c.employees.count)")
+    check(c.ageSeconds != nil, "company.data_age_s", "\(c.ageSeconds ?? -1)")
+    check((c.ageSeconds ?? 999) <= 30, "公司快照年龄 ≤30s", "\(c.ageSeconds ?? -1)s")
+    check(c.isStale == false, "公司数据未过期")
+    check(c.sources?.ccam == true, "company.sources.ccam 可读")
+    check(c.employees.contains { $0.name == "Selene" }, "含 Selene")
+    check(c.employees.contains { $0.name == "Luna" }, "含 Luna")
+    for e in c.employees {
+        print("    \(e.name ?? "?") · \(e.status ?? "?") · active=\(e.activeSessions.display) · 最近活动 \(Fmt.clock(e.lastActivityTs.int.map(Int64.init))) · 产出 \(e.outputs.count)/\(e.outputsTotal.display)")
+        print("      想法：\(e.idea?.display ?? "无")")
+        check(e.outputs.allSatisfy { $0.kindLabel != nil }, "\(e.name ?? "?") 产出带类型")
+    }
+    if let cleanup = c.events.first(where: { $0.isCleanup }) {
+        check(cleanup.processBypass == true, "清理事件标 process_bypass")
+        check(cleanup.backfilled == true, "清理事件标 backfilled")
+        print("    清理：\(cleanup.title ?? "") · \(cleanup.actor ?? "") · 证据 \(cleanup.evidence.count) 条")
+    } else {
+        check(false, "公司事件含清理补录")
+    }
 } catch { check(false, "company 请求", "\(error)") }
+
+do {
+    let v = try await client.version(config: config, current: "1.1.0")
+    check(v.latest?.latestVersion != nil, "version.latest", v.latest?.latestVersion ?? "nil")
+    check(v.updateAvailable == false, "1.1.0 对当前最新版无更新", "\(v.updateAvailable.map(String.init) ?? "nil")")
+    check(v.serverVersion == serverVersion, "version.server_version 与 health 一致")
+} catch { check(false, "version 请求", "\(error)") }
 
 print("\n== 校验连通性（设置页同一条路径）==")
 do {

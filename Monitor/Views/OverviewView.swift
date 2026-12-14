@@ -17,6 +17,7 @@ struct OverviewView: View {
                 StatusHeroCard()
                 DeepTutorCard()
                 VitalsCard()
+                CompanyFreshnessCard()
                 ChartCard()
                 ServicesCard()
                 QuotaSummaryCard()
@@ -248,7 +249,7 @@ struct VitalsCard: View {
                     )
                     BigStat(
                         title: "磁盘",
-                        value: v?.diskPct.display ?? "—",
+                        value: diskDisplayValue,
                         unit: "%",
                         caption: diskCaption,
                         color: diskColor,
@@ -304,6 +305,13 @@ struct VitalsCard: View {
         return "\(Fmt.mb(used)) / \(Fmt.mb(total))"
     }
 
+    /// 主数字取整数百分比，与 df 的 Use% 一致（A02）；API 的精确值只在 caption 里体现。
+    private var diskDisplayValue: String {
+        if let rounded = v?.diskPctDisplay.int { return String(rounded) }
+        if let raw = v?.diskPct.double { return String(Int(raw.rounded())) }
+        return "—"
+    }
+
     private var diskCaption: String {
         guard let used = v?.diskUsedGb, let total = v?.diskTotalGb else { return "—" }
         return "\(Fmt.gb(used)) / \(Fmt.gb(total))"
@@ -347,6 +355,48 @@ struct MiniFact: View {
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: 公司数据新鲜度（T11）
+
+struct CompanyFreshnessCard: View {
+    @EnvironmentObject private var store: AppStore
+
+    private var c: SummaryCompany? { store.summary.value?.company }
+
+    private var stale: Bool { c?.stale == true }
+
+    private var tint: Color { stale ? Palette.amber : Palette.green }
+
+    var body: some View {
+        GlassPanel(tint: tint) {
+            VStack(alignment: .leading, spacing: 9) {
+                SectionHeader(
+                    title: "公司数据",
+                    trailing: stale ? "已过期" : "新鲜",
+                    trailingColor: tint,
+                    symbol: "building.2.crop.circle"
+                )
+                HStack(spacing: 0) {
+                    StatCell(title: "截至", value: Fmt.clock(c?.generatedTs), accent: Palette.text)
+                    StatCell(title: "数据年龄", value: ageText, accent: tint)
+                    StatCell(title: "活跃会话", value: c?.activeSessions.display ?? "—", accent: Palette.cyan)
+                    StatCell(title: "缺口", value: c?.unknownCount.display ?? "—", accent: Palette.amber)
+                }
+                Text(stale
+                     ? (c?.staleReason ?? "公司页数据已过期，员工状态可能不是最新的")
+                     : "公司页与总览同一份快照；超过 120 秒未更新会在这里提示。")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(stale ? Palette.amber.opacity(0.9) : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var ageText: String {
+        guard let a = c?.dataAgeS.int else { return "—" }
+        return a < 60 ? "\(a)s" : "\(a / 60) 分钟"
     }
 }
 
@@ -696,9 +746,10 @@ struct QuotaSummaryCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.summary.value?.llm?.stale.bool == true {
-                    Text("统计文件非今日，今日调用量按 0 展示")
+                    Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")（非今日）：今日调用量未知，不显示 0")
                         .font(Typo.mono(10))
                         .foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 8) {
                     if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
@@ -740,8 +791,9 @@ struct FooterStamp: View {
             Text("只读 · TLS 1.2+ · token 存 Keychain")
                 .font(Typo.mono(9.5))
             Spacer()
+            Text("app \(AppVersion.display)").font(Typo.mono(9.5))
             if let v = store.summary.value?.selfInfo?.version {
-                Text("v\(v)").font(Typo.mono(9.5))
+                Text("· 后端 v\(v)").font(Typo.mono(9.5))
             }
         }
         .foregroundStyle(Palette.dim.opacity(0.75))

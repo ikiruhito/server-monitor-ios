@@ -1,4 +1,4 @@
-# Monitor · iOS 原生监控客户端
+# Monitor · iOS 原生监控客户端（v1.1）
 
 配合 `~/server-monitor`（Python 后端）的 iOS 客户端。**Swift + SwiftUI 原生实现**，
 没有 WebView、没有 Flutter/RN、没有网页套壳。
@@ -6,8 +6,11 @@
 - Bundle ID：`fun.purefeed.monitor`
 - 显示名：`Monitor`
 - 最低系统：**iOS 17.0**
+- 版本：**1.1.0（build 2）**，`MARKETING_VERSION=1.1.0`、`CURRENT_PROJECT_VERSION=2`
 - 五栏：总览 / 日志 / API / 公司 / 设置
 - 一期**全只读**：所有接口都是 GET，写操作在二期（界面已预留并明确禁用）
+- v1.1 新增：应用内版本检查与 IPA 下载、公司页新鲜度/清理事件/一句话想法、
+  日志来源筛选、磁盘整数显示、过期统计不零填充、策略来自后端
 
 ---
 
@@ -186,9 +189,12 @@ ideviceinstaller -i Monitor-signed.ipa
    确认每个对象引用都有定义、没有孤儿对象、工程引用的文件都在磁盘上、
    Sources/Resources 阶段覆盖全部源文件、关键 build settings 正确
 2. **语法解析**：对 `Monitor/**/*.swift` 逐个 `swiftc -parse`
-3. **解码与纯函数测试**（112 项）：用 `tools/fixtures/*.json`（真实后端响应）
+3. **解码与纯函数测试**（169 项）：用 `tools/fixtures/*.json`（真实后端响应）
    验证每个模型都能解出来；再喂退化响应（`null` / `"unknown"` / 字段缺失 /
-   未知新字段）确认不会炸整页；最后测地址规范化、格式化、错误文案脱敏
+   未知新字段）确认不会炸整页；覆盖公司页五类场景（活跃/完成/stale/缺 ccam/清理补录）、
+   日志去重与来源、版本检查（有新版本/无 IPA）；最后测地址规范化、格式化、错误文案脱敏
+4. **真实后端联调**（52 项，后端可达时自动跑）：8 个端点 + 来源筛选 +
+   401 / 断网 / 非法地址三条错误路径
 
 联调（需要后端在跑）：
 
@@ -239,10 +245,20 @@ python3 tools/validate_project.py
 | `/logs?limit=` | 日志时间线（告警 + 事件合并，触发/恢复成对展示） |
 | `/llm` | API 栏今日额度 |
 | `/api-providers` | API 栏平台卡 + 渠道卡 |
-| `/company` | 公司栏 Selene / Luna |
+| `/company` | 公司栏：员工状态/产出/一句话想法/清理事件 + 新鲜度 |
+| `/version?current=` | 设置页「关于」的版本检查与 IPA 下载 |
+| `/downloads/<file>.ipa` | IPA 下载（`Link` 直接打开，走同一条 tailnet 入口） |
 
 `/alerts`、`/processes`、`POST /alerts/test` 一期 app 未接入（面板够用，
 写操作与测试推送留二期）。
+
+### 版本检查（v1.1）
+
+- 当前版本从 `Bundle.main` 读（`AppVersion.marketing`），**不再硬编码**。
+- 进设置页自动检查一次，可手动「检查更新」。
+- 后端返回 `update_available=true` 时显示红点 + 版本号 + 更新说明 + 下载按钮；
+  否则显示「已是最新版本」。
+- IPA 未上传时按钮不出现，改为提示「IPA 暂不可下载」，不假装可点。
 
 ---
 
@@ -266,6 +282,9 @@ python3 tools/validate_project.py
 
 ## 已知限制
 
+- 本机是 Linux，没有 Xcode，**没有实跑过 `xcodebuild`**；CI workflow 已加版本断言
+  （`CFBundleShortVersionString=1.1.0`、`CFBundleVersion=2`、Bundle ID、显示名），
+  构建失败会直接 fail。真机编译需在 Mac 或 CI 上确认一次。
 - 一期**只读**，不能新增/轮换 Key、不能启停渠道
 - 本地通知依赖 app 刷新（30s 定时或前台），不做远程推送（后端用 Bark）
 - 后台刷新由系统调度（`BGAppRefreshTask`，最早 15 分钟），不保证准点

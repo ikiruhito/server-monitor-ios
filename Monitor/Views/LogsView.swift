@@ -4,15 +4,7 @@ import SwiftUI
 
 struct LogsView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var filter: LogFilter = .all
-
-    enum LogFilter: String, CaseIterable, Identifiable {
-        case all = "全部"
-        case alerts = "告警"
-        case events = "事件"
-
-        var id: String { rawValue }
-    }
+    @State private var filter: LogSource = .all
 
     private var allItems: [LogItem] { store.logs.value?.items ?? [] }
 
@@ -20,12 +12,20 @@ struct LogsView: View {
         switch filter {
         case .all: return allItems
         case .alerts: return allItems.filter { $0.isAlert }
-        case .events: return allItems.filter { !$0.isAlert }
+        case .company: return allItems.filter { $0.isCompany }
+        case .cleanup: return allItems.filter { $0.isCleanup }
+        case .system: return allItems.filter { !$0.isAlert && !$0.isCompany }
         }
     }
 
     private var activeAlerts: [AlertStateRow] {
         (store.summary.value?.alerts?.active ?? []).filter { ($0.state ?? "") == "triggered" }
+    }
+
+    /// 同刻 alert+event 已被后端合成一条，这里把合并条数标出来，避免「怎么少了两条」的疑问。
+    private var dedupeNote: String {
+        guard let d = store.logs.value?.deduped.int, d > 0 else { return "" }
+        return " · 已合并 \(d) 条同刻通知"
     }
 
     var body: some View {
@@ -43,8 +43,8 @@ struct LogsView: View {
 
                 HStack(spacing: 6) {
                     Picker("筛选", selection: $filter) {
-                        ForEach(LogFilter.allCases) { f in
-                            Text(f.rawValue).tag(f)
+                        ForEach(LogSource.allCases) { f in
+                            Text(f.title).tag(f)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -76,7 +76,7 @@ struct LogsView: View {
 
                 if let gen = store.logs.value?.generatedTs {
                     HStack {
-                        Text("共 \(allItems.count) 条 · 更新于 \(Fmt.clock(gen))")
+                        Text("共 \(allItems.count) 条 · 更新于 \(Fmt.clock(gen))" + dedupeNote)
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim.opacity(0.8))
                         Spacer()
@@ -179,7 +179,9 @@ struct TimelineEntry: View {
 
     private var accent: Color {
         if pair.recovery != nil { return Palette.green }
+        if pair.trigger.isCleanup { return Palette.amber }
         if pair.trigger.isAlert { return StatusPalette.color(for: pair.trigger.severity) }
+        if pair.trigger.isCompany { return Palette.purple }
         return Palette.blue
     }
 
@@ -219,11 +221,27 @@ struct TimelineEntry: View {
                     if pair.trigger.silenced.bool == true {
                         TagChip(text: "静默", color: Palette.amber)
                     }
+                    if pair.trigger.processBypass == true {
+                        TagChip(text: "绕过流程", color: Palette.red)
+                    }
+                    if pair.trigger.backfilled == true {
+                        TagChip(text: "补录", color: Palette.amber)
+                    }
+                    if let actor = pair.trigger.actor, pair.trigger.isCompany {
+                        TagChip(text: actor, color: Palette.purple)
+                    }
+                    if let taskId = pair.trigger.taskId, !taskId.isEmpty {
+                        TagChip(text: taskId, color: Palette.blue)
+                    }
                     Spacer(minLength: 2)
                     if pair.trigger.isAlert {
                         Text(pair.trigger.pushed.bool == true ? "已推送" : "未推送")
                             .font(Typo.mono(9))
                             .foregroundStyle(pair.trigger.pushed.bool == true ? Palette.green : Palette.dim)
+                    } else if let src = pair.trigger.source {
+                        Text(src)
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim.opacity(0.75))
                     }
                 }
 
@@ -231,6 +249,14 @@ struct TimelineEntry: View {
                     .font(Typo.ui(12.5))
                     .foregroundStyle(Palette.text.opacity(0.94))
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let detail = pair.trigger.detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.dim.opacity(0.95))
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 if let recovery = pair.recovery {
                     HStack(spacing: 5) {

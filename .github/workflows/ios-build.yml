@@ -23,6 +23,9 @@ jobs:
       SCHEME: Monitor
       PROJECT: Monitor.xcodeproj
       BUNDLE_ID: fun.purefeed.monitor
+      EXPECTED_SHORT_VERSION: "1.1.0"
+      EXPECTED_BUILD: "2"
+      EXPECTED_DISPLAY_NAME: "Monitor"
       DERIVED_DATA: build/DerivedData
       CONFIGURATION: Release
 
@@ -76,6 +79,22 @@ jobs:
           file "$APP_PATH/$SCHEME"
           du -sh "$APP_PATH"
 
+      - name: Assert version (T01/T10)
+        run: |
+          set -euo pipefail
+          APP_PATH="$DERIVED_DATA/Build/Products/$CONFIGURATION-iphoneos/$SCHEME.app"
+          PLIST="$APP_PATH/Info.plist"
+          SHORT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          BID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST")
+          NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")
+          echo "short=$SHORT build=$BUILD id=$BID name=$NAME"
+          [ "$SHORT" = "$EXPECTED_SHORT_VERSION" ] || { echo "::error::CFBundleShortVersionString=$SHORT，期望 $EXPECTED_SHORT_VERSION"; exit 1; }
+          [ "$BUILD" = "$EXPECTED_BUILD" ] || { echo "::error::CFBundleVersion=$BUILD，期望 $EXPECTED_BUILD"; exit 1; }
+          [ "$BID" = "$BUNDLE_ID" ] || { echo "::error::CFBundleIdentifier=$BID，期望 $BUNDLE_ID"; exit 1; }
+          [ "$NAME" = "$EXPECTED_DISPLAY_NAME" ] || { echo "::error::CFBundleDisplayName=$NAME，期望 $EXPECTED_DISPLAY_NAME"; exit 1; }
+          echo "APP_SHORT_VERSION=$SHORT" >> "$GITHUB_ENV"
+
       - name: Package Monitor.ipa (Payload, unsigned)
         run: |
           set -euo pipefail
@@ -94,11 +113,21 @@ jobs:
             exit 1
           }
 
+      - name: Checksum IPA
+        run: |
+          set -euo pipefail
+          cd build
+          sha256sum Monitor.ipa | tee Monitor.ipa.sha256
+          echo "IPA_SHA256=$(cut -d' ' -f1 Monitor.ipa.sha256)" >> "$GITHUB_ENV"
+          ls -lh Monitor.ipa
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Monitor-ipa-${{ github.run_number }}
-          path: build/Monitor.ipa
+          name: Monitor-ipa-${{ env.EXPECTED_SHORT_VERSION }}-${{ github.run_number }}
+          path: |
+            build/Monitor.ipa
+            build/Monitor.ipa.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -106,8 +135,21 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-logs-${{ github.run_number }}
+          name: build-logs-${{ env.EXPECTED_SHORT_VERSION }}-${{ github.run_number }}
           path: |
             ${{ env.DERIVED_DATA }}/Logs/Build
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Monitor IPA"
+            echo ""
+            echo "- 版本：${{ env.EXPECTED_SHORT_VERSION }} (build ${{ env.EXPECTED_BUILD }})"
+            echo "- Bundle ID：${{ env.BUNDLE_ID }}"
+            echo "- 签名：未签名（CODE_SIGNING_ALLOWED=NO），需自签后安装"
+            echo "- SHA256：${IPA_SHA256:-（未生成）}"
+            echo "- artifact：Monitor-ipa-${{ env.EXPECTED_SHORT_VERSION }}-${{ github.run_number }}"
+          } >> "$GITHUB_STEP_SUMMARY"

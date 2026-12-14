@@ -9,6 +9,10 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# v1.1 版本断言（T01/T10）：工程文件、Info.plist、workflow 三处必须一致
+EXPECTED_MARKETING_VERSION = "1.1.0"
+EXPECTED_BUILD = "2"
 PBX = os.path.join(ROOT, "Monitor.xcodeproj", "project.pbxproj")
 
 
@@ -213,6 +217,8 @@ def main():
             continue
         checks = {
             "PRODUCT_BUNDLE_IDENTIFIER": "fun.purefeed.monitor",
+            "MARKETING_VERSION": EXPECTED_MARKETING_VERSION,
+            "CURRENT_PROJECT_VERSION": EXPECTED_BUILD,
             "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
             "INFOPLIST_FILE": "Monitor/Info.plist",
             "GENERATE_INFOPLIST_FILE": "NO",
@@ -227,6 +233,21 @@ def main():
                 got = proj_settings.get(key)
             if got != want:
                 problems.append("%s: %s = %r，期望 %r" % (name, key, got, want))
+
+    # 5.1) Info.plist 版本必须与 build settings 一致
+    plist_path = os.path.join(ROOT, "Monitor", "Info.plist")
+    if os.path.exists(plist_path):
+        ptext = open(plist_path, encoding="utf-8").read()
+        short = re.search(r"<key>CFBundleShortVersionString</key>\s*<string>([^<]*)</string>", ptext)
+        build = re.search(r"<key>CFBundleVersion</key>\s*<string>([^<]*)</string>", ptext)
+        if not short or short.group(1) != EXPECTED_MARKETING_VERSION:
+            problems.append("Info.plist CFBundleShortVersionString = %r，期望 %r"
+                            % (short.group(1) if short else None, EXPECTED_MARKETING_VERSION))
+        if not build or build.group(1) != EXPECTED_BUILD:
+            problems.append("Info.plist CFBundleVersion = %r，期望 %r"
+                            % (build.group(1) if build else None, EXPECTED_BUILD))
+    else:
+        problems.append("缺少 Monitor/Info.plist")
 
     # 6) scheme 存在且指向正确 target
     scheme = os.path.join(ROOT, "Monitor.xcodeproj", "xcshareddata", "xcschemes", "Monitor.xcscheme")

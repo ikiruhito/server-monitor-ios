@@ -198,11 +198,15 @@ final class APIClient {
         )
     }
 
-    func logs(config: ServerConfig, limit: Int = 80) async throws -> LogsResponse {
-        try await get(
+    func logs(config: ServerConfig, limit: Int = 80, source: LogSource = .all) async throws -> LogsResponse {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if source != .all {
+            query.append(URLQueryItem(name: "source", value: source.rawValue))
+        }
+        return try await get(
             baseURL: try require(config),
             path: "/api/v1/logs",
-            query: [URLQueryItem(name: "limit", value: String(limit))],
+            query: query,
             token: config.token
         )
     }
@@ -217,6 +221,29 @@ final class APIClient {
 
     func company(config: ServerConfig) async throws -> CompanyResponse {
         try await get(baseURL: try require(config), path: "/api/v1/company", token: config.token)
+    }
+
+    /// 应用内版本检查（追加需求 A）。current 传 App 的 CFBundleShortVersionString。
+    func version(config: ServerConfig, current: String) async throws -> VersionResponse {
+        try await get(
+            baseURL: try require(config),
+            path: "/api/v1/version",
+            query: [URLQueryItem(name: "current", value: current)],
+            token: config.token
+        )
+    }
+
+    /// 把后端返回的相对 IPA 路径拼成完整下载 URL（走同一条 Tailscale 入口）。
+    func downloadURL(config: ServerConfig, path: String) -> URL? {
+        guard let base = config.baseURL else { return nil }
+        if path.lowercased().hasPrefix("http://") || path.lowercased().hasPrefix("https://") {
+            return URL(string: path)
+        }
+        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return nil }
+        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
+        comps.path = prefix + (path.hasPrefix("/") ? path : "/" + path)
+        comps.queryItems = nil
+        return comps.url
     }
 
     // MARK: 校验连通性（设置页「保存并校验」用）
@@ -277,7 +304,7 @@ final class APIClient {
         req.httpMethod = "GET"
         req.timeoutInterval = 10
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("Monitor-iOS/1.0", forHTTPHeaderField: "User-Agent")
+        req.setValue("Monitor-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         if let token, !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -393,6 +420,27 @@ enum HistoryMetric: String, CaseIterable, Identifiable {
         case .swap: return "arrow.left.arrow.right"
         case .disk: return "internaldrive"
         case .net: return "network"
+        }
+    }
+}
+
+/// 日志来源筛选（与后端 /logs?source= 一致）。
+enum LogSource: String, CaseIterable, Identifiable {
+    case all = "all"
+    case alerts = "alerts"
+    case company = "company"
+    case cleanup = "cleanup"
+    case system = "system"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "全部"
+        case .alerts: return "告警"
+        case .company: return "公司"
+        case .cleanup: return "清理"
+        case .system: return "系统"
         }
     }
 }

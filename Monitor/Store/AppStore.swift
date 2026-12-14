@@ -50,6 +50,10 @@ final class AppStore: ObservableObject {
     @Published var llm: SectionState<LLMResponse> = .idle
     @Published var providers: SectionState<ProvidersResponse> = .idle
     @Published var company: SectionState<CompanyResponse> = .idle
+    @Published var version: SectionState<VersionResponse> = .idle
+    @Published var logSource: LogSource = .all {
+        didSet { Task { await loadLogs() } }
+    }
 
     // 曲线选择
     @Published var historyMetric: HistoryMetric = .cpu {
@@ -78,9 +82,8 @@ final class AppStore: ObservableObject {
         let savedURL = Keychain.string(for: .baseURL)
         let savedToken = Keychain.string(for: .token) ?? ""
         let url = savedURL ?? ServerConfig.defaultBaseURL
-        let cfg = ServerConfig(baseURLString: url, token: savedToken)
-        self.config = cfg
-        self.isConfigured = cfg.isReady
+        self.config = ServerConfig(baseURLString: url, token: savedToken)
+        self.isConfigured = config.isReady
         self.lastReadLogTs = Int64(Keychain.string(for: .lastReadTs) ?? "") ?? 0
     }
 
@@ -125,6 +128,7 @@ final class AppStore: ObservableObject {
         llm = .idle
         providers = .idle
         company = .idle
+        version = .idle
     }
 
     // MARK: 刷新
@@ -172,6 +176,7 @@ final class AppStore: ObservableObject {
             group.addTask { await self.loadLLMIntoState(cfg: cfg, client: client) }
             group.addTask { await self.loadProvidersIntoState(cfg: cfg, client: client) }
             group.addTask { await self.loadCompanyIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadVersionIntoState(cfg: cfg, client: client) }
         }
     }
 
@@ -200,6 +205,11 @@ final class AppStore: ObservableObject {
         await loadCompanyIntoState(cfg: config, client: client)
     }
 
+    func loadVersion() async {
+        guard isConfigured else { return }
+        await loadVersionIntoState(cfg: config, client: client)
+    }
+
     // MARK: 各栏实现
 
     private func loadServicesIntoState(cfg: ServerConfig, client: APIClient) async {
@@ -225,8 +235,10 @@ final class AppStore: ObservableObject {
 
     private func loadLogsIntoState(cfg: ServerConfig, client: APIClient) async {
         if logs.value == nil { logs = .loading }
+        let source = logSource
         do {
-            let response = try await client.logs(config: cfg)
+            let response = try await client.logs(config: cfg, source: source)
+            guard source == logSource else { return }
             logs = .loaded(response)
             // 首次装好 app 时把基线定在最新一条，红点只统计「之后新到的」，
             // 而不是一上来就顶着 80 条未读。
@@ -236,6 +248,7 @@ final class AppStore: ObservableObject {
                 try? Keychain.set(String(newest), for: .lastReadTs)
             }
         } catch {
+            guard source == logSource else { return }
             logs = .failed(Self.apiError(error))
         }
     }
@@ -256,6 +269,15 @@ final class AppStore: ObservableObject {
         if company.value == nil { company = .loading }
         do { company = .loaded(try await client.company(config: cfg)) }
         catch { company = .failed(Self.apiError(error)) }
+    }
+
+    private func loadVersionIntoState(cfg: ServerConfig, client: APIClient) async {
+        if version.value == nil { version = .loading }
+        do {
+            version = .loaded(try await client.version(config: cfg, current: AppVersion.marketing))
+        } catch {
+            version = .failed(Self.apiError(error))
+        }
     }
 
     // MARK: 未读
@@ -303,6 +325,15 @@ final class AppStore: ObservableObject {
 
     var overallReasons: [String] {
         summary.value?.reasons ?? []
+    }
+
+    /// 有新版才亮红点（后端明确返回 update_available=true）。
+    var hasAppUpdate: Bool {
+        version.value?.updateAvailable == true
+    }
+
+    var latestAppVersion: String? {
+        version.value?.latest?.latestVersion
     }
 
     static func apiError(_ error: Error) -> APIError {

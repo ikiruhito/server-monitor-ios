@@ -386,7 +386,7 @@ struct QuietHoursSection: View {
                     Text("静默期间仍然推送（不可静默）")
                         .font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.amber)
-                    ForEach(Self.neverSilenced, id: \.self) { item in
+                    ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "exclamationmark.shield.fill")
                                 .font(.system(size: 8))
@@ -395,27 +395,81 @@ struct QuietHoursSection: View {
                             Text(item)
                                 .font(Typo.mono(10))
                                 .foregroundStyle(Palette.text.opacity(0.85))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                }
+
+                if !silencedKinds.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("静默但照常落库（silenced=1）")
+                            .font(Typo.mono(10, .semibold))
+                            .foregroundStyle(Palette.dim)
+                        ForEach(silencedKinds, id: \.self) { item in
+                            Text("· \(item)")
+                                .font(Typo.mono(10))
+                                .foregroundStyle(Palette.dim.opacity(0.9))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                if let note = quiet?.memLowNote, !note.isEmpty {
+                    Text(note)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text("其余告警静默但照常落库并标 silenced；维护窗口内的异常标 maintenance，窗口结束仍异常再升级推送。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("静默时段由服务器 config.json 控制，改完需重启 server-monitor。")
+                Text(policyFooter)
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private static let neverSilenced = [
-        "核心服务 down（deeptutor / llm-fallback / wb2api / nginx）",
-        "DeepTutor 前后端探活失败或超 5s",
-        "根分区已用 > 90%",
-        "可用内存 < 10%（连续 3 次采样）"
+    /// 只认后端返回的名单（T09/A10）。后端没给就明说「后端未提供」，不拿本地硬编码冒充。
+    private var neverSilenced: [String] {
+        guard let q = quiet else { return ["后端未提供策略字段（旧版本），请升级 server-monitor"] }
+        if !q.neverSilenced.isEmpty {
+            let labels = Dictionary(uniqueKeysWithValues: q.silencedKinds.compactMap { k -> (String, String)? in
+                guard let kind = k.kind, let label = k.label else { return nil }
+                return (kind, label)
+            })
+            return q.neverSilenced.map { kind in
+                let label = Self.kindLabels[kind] ?? labels[kind] ?? kind
+                return "\(label)（\(kind)）"
+            }
+        }
+        return ["后端未提供策略字段（旧版本），请升级 server-monitor"]
+    }
+
+    private var silencedKinds: [String] {
+        (quiet?.silencedKinds ?? []).compactMap { k in
+            guard let kind = k.kind else { return nil }
+            let label = k.label ?? Self.kindLabels[kind] ?? kind
+            return "\(label)（\(kind)）"
+        }
+    }
+
+    private static let kindLabels: [String: String] = [
+        "service_down": "核心服务 down",
+        "probe_fail": "DeepTutor 探活失败或超 5s",
+        "disk_high": "根分区已用 > 90%",
+        "mem_low": "可用内存 < 10%（连续 3 次采样）",
+        "service_degraded": "非核心服务异常",
     ]
+
+    private var policyFooter: String {
+        guard let q = quiet else { return "静默时段由服务器 config.json 控制。" }
+        let src = q.policySource ?? "后端 API"
+        return "策略来源：\(src)（实时读取，不在此页硬编码）。"
+    }
 
     private var statusText: String? {
         guard let q = quiet else { return nil }
@@ -435,6 +489,10 @@ struct QuietHoursSection: View {
 // MARK: 告警说明
 
 struct AlertPolicySection: View {
+    @EnvironmentObject private var store: AppStore
+
+    private var policy: AlertPolicy? { store.summary.value?.policy }
+
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
@@ -457,13 +515,25 @@ struct AlertPolicySection: View {
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
-                MetricRow(label: "去重窗口", value: "同一告警 30 分钟内只推一次")
-                MetricRow(label: "恢复通知", value: "仅对确实推送过的触发发一条")
+                MetricRow(label: "去重窗口", value: dedupeText)
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条")
                 MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
-                MetricRow(label: "非核心服务", value: "只黄灯，默认不推送")
+                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15")
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim)
+                if policy == nil {
+                    Text("后端未返回 policy 字段，以上为静态说明（非实时配置）。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
+    }
+
+    private var dedupeText: String {
+        if let m = policy?.dedupeMinutes.int { return "同一告警 \(m) 分钟内只推一次" }
+        return "同一告警 30 分钟内只推一次"
     }
 
     struct Rule {
@@ -481,27 +551,206 @@ struct AlertPolicySection: View {
     ]
 }
 
-// MARK: 关于
+// MARK: 关于 + 版本检查（追加需求 A）
 
 struct AboutSection: View {
     @EnvironmentObject private var store: AppStore
 
+    @State private var isChecking = false
+    @State private var downloadURL: URL? = nil
+    @State private var checkResult: String? = nil
+
+    private var version: VersionResponse? { store.version.value }
+    private var latest: AppVersionInfo? { version?.latest }
+    private var ipa: IPADownload? { latest?.ipa }
+
+    private var updateAvailable: Bool { store.hasAppUpdate }
+
     var body: some View {
-        GlassPanel {
+        GlassPanel(tint: updateAvailable ? Palette.red : nil) {
             VStack(alignment: .leading, spacing: 9) {
-                SectionHeader(title: "关于", symbol: "info.circle")
-                MetricRow(label: "App", value: "Monitor 1.0.0")
+                SectionHeader(
+                    title: "关于",
+                    trailing: updateAvailable ? "有新版本" : nil,
+                    trailingColor: Palette.red,
+                    symbol: "info.circle"
+                )
+
+                // 当前版本：从 Bundle 读，不硬编码
+                HStack(spacing: 8) {
+                    Text("Monitor \(AppVersion.full)")
+                        .font(Typo.mono(13, .semibold))
+                        .foregroundStyle(Palette.text)
+                    Text("v\(AppVersion.display)")
+                        .font(Typo.mono(9.5, .medium))
+                        .foregroundStyle(Palette.cyan)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(Palette.cyan.opacity(0.12), in: Capsule())
+                    Spacer()
+                    Button {
+                        Task { await checkUpdate(force: true) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if isChecking {
+                                ProgressView().controlSize(.mini).tint(Palette.dim)
+                            } else {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 9))
+                            }
+                            Text(isChecking ? "检查中" : "检查更新")
+                                .font(Typo.mono(10, .medium))
+                        }
+                        .foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isChecking)
+                }
+
                 MetricRow(label: "Bundle ID", value: "fun.purefeed.monitor")
-                MetricRow(label: "构建", value: "SwiftUI 原生 · iOS 17+")
+                MetricRow(label: "构建", value: "SwiftUI 原生 · iOS 17+ · build \(AppVersion.build)")
                 MetricRow(label: "后端版本", value: store.summary.value?.selfInfo?.version ?? "—")
                 MetricRow(label: "传输", value: "TLS 1.2+ · 仅 tailnet")
                 MetricRow(label: "写操作", value: "二期开放（当前全只读）", valueColor: Palette.dim)
+
+                Divider().overlay(Palette.stroke.opacity(0.6))
+
+                updateBlock
 
                 Text("界面使用系统字体、SF Symbols、Swift Charts；iOS 26+ 在可用时使用 Liquid Glass 材质。无 WebView、无跨平台框架。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        .task { await checkUpdate(force: false) }
+    }
+
+    @ViewBuilder
+    private var updateBlock: some View {
+        if updateAvailable {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(Palette.red)
+                        .frame(width: 7, height: 7)
+                        .shadow(color: Palette.red, radius: 4)
+                    Text("有新版本 \(latest?.latestVersion ?? "—")")
+                        .font(Typo.ui(12.5, .semibold))
+                        .foregroundStyle(Palette.text)
+                    if let build = latest?.build.display {
+                        Text("build \(build)")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Spacer()
+                }
+
+                if let notes = latest?.notes, !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(notes.prefix(5), id: \.self) { n in
+                            Text("· \(n)")
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(Palette.dim.opacity(0.95))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                if let url = downloadURL {
+                    Link(destination: url) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down.circle.fill")
+                            Text("下载 IPA（自签覆盖安装）")
+                                .font(Typo.ui(12, .semibold))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .foregroundStyle(Palette.bg)
+                    }
+                    if let size = ipa?.sizeBytes, !size.isUnknown {
+                        Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("下载后在 Mac/Windows 用自签工具重签，再覆盖安装；安装前请确认来源是服务器 tailnet 入口。")
+                        .font(Typo.mono(9))
+                        .foregroundStyle(Palette.dim.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let note = ipa?.notes ?? latest?.notes.last, !(ipa?.available ?? false) {
+                    Text("IPA 暂不可下载：\(note)")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("后端未提供下载地址。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber.opacity(0.9))
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.red.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Palette.red.opacity(0.22), lineWidth: 0.8)
+            )
+        } else {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Palette.green)
+                Text(checkText)
+                    .font(Typo.mono(10))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var shaLine: String {
+        guard let sha = ipa?.sha256, !sha.isEmpty else { return "" }
+        return " · sha256 \(sha.prefix(12))…"
+    }
+
+    private var checkText: String {
+        if let checkResult { return checkResult }
+        if let err = store.version.error { return "版本检查失败：\(err.message)" }
+        if version != nil {
+            return "已是最新版本 \(latest?.latestVersion ?? AppVersion.display)"
+        }
+        return "版本检查中…"
+    }
+
+    private func checkUpdate(force: Bool) async {
+        guard store.isConfigured else {
+            checkResult = "未配置服务器，无法检查更新"
+            return
+        }
+        if isChecking { return }
+        isChecking = true
+        defer { isChecking = false }
+        if force { await store.loadVersion() }
+        await store.loadVersion()
+
+        guard let v = store.version.value else {
+            checkResult = "版本检查失败，稍后重试"
+            downloadURL = nil
+            return
+        }
+        if v.updateAvailable == true {
+            if let path = v.latest?.ipa?.url,
+               v.latest?.ipa?.available == true {
+                downloadURL = store.client.downloadURL(config: store.config, path: path)
+            } else {
+                downloadURL = nil
+            }
+            checkResult = nil
+        } else {
+            downloadURL = nil
+            checkResult = "已是最新版本 \(v.latest?.latestVersion ?? AppVersion.display)"
         }
     }
 }
