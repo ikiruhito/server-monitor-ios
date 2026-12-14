@@ -326,7 +326,7 @@ struct NotificationsSection: View {
                         symbol: "bell.slash.fill",
                         color: Palette.amber,
                         title: "通知权限已拒绝",
-                        detail: "app 内所有状态与日志仍正常刷新，只是不会主动弹通知。到 系统设置 → 通知 → Monitor 打开即可。"
+                        detail: "app 内所有状态与日志仍正常刷新，只是不会主动弹通知。到 系统设置 → 通知 → NekoMoni 打开即可。"
                     )
                 case .notDetermined, .unknown:
                     Button {
@@ -578,7 +578,7 @@ struct AboutSection: View {
 
                 // 当前版本：从 Bundle 读，不硬编码
                 HStack(spacing: 8) {
-                    Text("Monitor \(AppVersion.full)")
+                    Text("NekoMoni \(AppVersion.full)")
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Text("v\(AppVersion.display)")
