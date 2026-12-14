@@ -79,7 +79,7 @@ func teamAccent(_ name: String?) -> Color {
 }
 func workDuration(_ e: Employee, now: Date) -> String? {
     guard e.status == "working" else { return nil }
-    let start = e.workStartedTs ?? e.lastActivityTs.int.map(Int64.init)
+    let start = e.workStartedTs.int.map(Int64.init) ?? e.lastActivityTs.int.map(Int64.init)
     guard let s = start, s > 0 else { return "工作中" }
     let sec = max(0, Int(now.timeIntervalSince1970) - Int(s))
     if sec < 3600 { return "已连续工作 \(max(1, sec / 60)) 分钟" }
