@@ -202,13 +202,7 @@ struct GraphNodeView: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            ZStack {
-                Circle().fill(color.opacity(0.16)).frame(width: 34, height: 34)
-                Circle().strokeBorder(color.opacity(0.55), lineWidth: 1).frame(width: 34, height: 34)
-                Text(String((employee.name ?? "?").prefix(1)))
-                    .font(Typo.mono(13, .semibold))
-                    .foregroundStyle(color)
-            }
+            TeamAvatarView(name: employee.name, size: 36, resting: employee.isResting, ring: color)
             Text(employee.name ?? "—")
                 .font(Typo.ui(11.5, .semibold))
                 .foregroundStyle(Palette.text)
