@@ -188,15 +188,17 @@ struct TeamMemberCard: View {
     }
 
     private var ideaText: String {
-        if let idea = employee.idea, !idea.isPlaceholder {
-            return idea.display
+        // 只显示最近 30 分钟内的想法；旧想法不上屏
+        if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
+            return TeamTextClean.oneLine(idea.display, limit: 60)
         }
-        if resting { return "休息中，暂无想法" }
-        return employee.idea?.display ?? "暂无想法"
+        if resting { return "休息中" }
+        if employee.isWorking { return "正在工作…" }
+        return "暂无想法"
     }
 
     private var ideaIsPlaceholder: Bool {
-        employee.idea?.isPlaceholder ?? true
+        !(employee.idea?.isFresh ?? false) || (employee.idea?.isPlaceholder ?? true)
     }
 
     private var taskLine: String {
@@ -370,9 +372,9 @@ struct TeamMemberDetailView: View {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
-                            Text(TeamTextClean.oneLine(employee.idea?.display ?? "暂无想法", limit: 90))
+                            Text(detailIdeaText)
                                 .font(Typo.ui(13))
-                                .foregroundStyle((employee.idea?.isPlaceholder ?? true) ? Palette.dim : Palette.text)
+                                .foregroundStyle(detailIdeaIsPlaceholder ? Palette.dim : Palette.text)
                                 .lineLimit(2)
                         }
                     }
@@ -417,7 +419,7 @@ struct TeamMemberDetailView: View {
                             if let messageError { V22WriteError(text: messageError) }
                             if !conversation.isEmpty {
                                 Divider().overlay(Palette.stroke)
-                                ForEach(conversation.suffix(3)) { msg in
+                                ForEach(conversation.suffix(5)) { msg in
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
@@ -437,6 +439,34 @@ struct TeamMemberDetailView: View {
                                     .padding(.vertical, 2)
                                 }
                             }
+                        }
+                    }
+
+                    if conversation.count > 5 {
+                        GlassPanel {
+                            DisclosureGroup {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ForEach(conversation.dropLast(5).suffix(10)) { msg in
+                                        HStack(spacing: 5) {
+                                            Text(msg.from ?? "—")
+                                                .font(Typo.mono(9, .semibold))
+                                                .foregroundStyle(Palette.dim)
+                                            Text(TeamTextClean.messageText(msg.text))
+                                                .font(Typo.ui(11))
+                                                .foregroundStyle(Palette.dim)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                                        }
+                                    }
+                                }
+                                .padding(.top, 7)
+                            } label: {
+                                Text("更早对话 \(conversation.count - 5) 条")
+                                    .font(Typo.mono(10))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            .tint(Palette.cyan)
                         }
                     }
 
@@ -517,6 +547,19 @@ struct TeamMemberDetailView: View {
         } message: {
             Text("消息会异步执行并写入审计；额度与超时由后端控制。")
         }
+    }
+
+    private var detailIdeaText: String {
+        if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
+            return TeamTextClean.oneLine(idea.display, limit: 90)
+        }
+        if employee.isResting { return "休息中" }
+        if employee.isWorking { return "正在工作…" }
+        return "暂无想法"
+    }
+
+    private var detailIdeaIsPlaceholder: Bool {
+        !(employee.idea?.isFresh ?? false) || (employee.idea?.isPlaceholder ?? true)
     }
 
     private var sortedOutputs: [EmployeeOutput] {

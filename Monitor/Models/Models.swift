@@ -1251,6 +1251,14 @@ struct EmployeeIdea: Decodable {
         guard let text else { return true }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    /// 想法只在生成后 30 分钟内有效；无时间戳视为过期，不上屏。
+    var isFresh: Bool {
+        if let age = ageS.int { return age >= 0 && age <= 30 * 60 }
+        guard let generatedTs, generatedTs > 0 else { return false }
+        let age = Int64(Date().timeIntervalSince1970) - generatedTs
+        return age >= 0 && age <= 30 * 60
+    }
 }
 
 struct CompanyEvent: Decodable, Identifiable {
