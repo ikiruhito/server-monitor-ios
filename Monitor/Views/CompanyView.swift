@@ -108,6 +108,46 @@ enum TeamViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+// MARK: - 真人头像（打包在 Assets.xcassets，休息灰显）
+
+struct TeamAvatarView: View {
+    let name: String?
+    var size: CGFloat = 34
+    var resting: Bool = false
+    var ring: Color = Palette.cyan
+
+    private var assetName: String? {
+        guard let name, !name.isEmpty else { return nil }
+        return "avatar-\(name.lowercased())"
+    }
+
+    var body: some View {
+        Group {
+            if let assetName {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+                    .saturation(resting ? 0 : 1)
+                    .opacity(resting ? 0.75 : 1)
+            } else {
+                ZStack {
+                    Circle().fill(ring.opacity(0.14)).frame(width: size, height: size)
+                    Text(String((name ?? "?").prefix(1)))
+                        .font(Typo.mono(size * 0.42, .semibold))
+                        .foregroundStyle(resting ? Palette.dim : ring)
+                }
+            }
+        }
+        .overlay(
+            Circle().strokeBorder((resting ? Palette.dim : ring).opacity(0.45), lineWidth: 1)
+                .frame(width: size, height: size)
+        )
+        .frame(width: size, height: size)
+    }
+}
+
 // MARK: - 小卡
 
 struct TeamMemberCard: View {
@@ -155,17 +195,7 @@ struct TeamMemberCard: View {
         GlassPanel(tint: resting ? Palette.dim : accent, padding: 12) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(alignment: .top, spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .fill((resting ? Palette.dim : accent).opacity(0.14))
-                            .frame(width: 34, height: 34)
-                        Circle()
-                            .strokeBorder((resting ? Palette.dim : accent).opacity(0.32), lineWidth: 1)
-                            .frame(width: 34, height: 34)
-                        Text(String((employee.name ?? "?").prefix(1)))
-                            .font(Typo.mono(14, .semibold))
-                            .foregroundStyle(resting ? Palette.dim : accent)
-                    }
+                    TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(employee.name ?? "—")
                             .font(Typo.ui(14, .semibold))
@@ -287,6 +317,7 @@ struct TeamMemberDetailView: View {
                     GlassPanel(tint: StatusPalette.teamColor(for: status)) {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top, spacing: 10) {
+                                TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.teamColor(for: status))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(employee.name ?? "—")
                                         .font(Typo.ui(20, .semibold))
