@@ -9,11 +9,33 @@ struct SettingsView: View {
         ScreenScaffold(title: "设置") {
             await store.notifications.refreshPermission()
         } content: {
+            AppearanceSection()
             ConnectionSection()
             NotificationsSection()
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }
+    }
+}
+
+
+// MARK: 外观（跟随系统 / 白天 / 夜间）
+
+struct AppearanceSection: View {
+    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "外观", symbol: "circle.lefthalf.filled")
+                Picker("外观", selection: $appearanceRaw) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.label).tag(mode.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+        }
     }
 }
 
