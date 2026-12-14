@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - API 栏（额度 / 渠道 / Key 管理入口，全部只读）
+// MARK: - API 栏（额度 / 渠道，全部只读）
 
 struct APIView: View {
     @EnvironmentObject private var store: AppStore
@@ -26,7 +26,6 @@ struct APIView: View {
                 NotConfiguredView()
             } else {
                 LLMQuotaCard()
-                KeyManagementView()
 
                 SectionHeader(title: "平台额度", trailing: "\(fallbackProviders.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
@@ -97,7 +96,7 @@ struct LLMQuotaCard: View {
                 )
 
                 if let err = store.llm.error, llm == nil {
-                    ErrorStateView(error: err, compact: true) { Task { await store.loadProviders() } }
+                    ErrorStateView(error: err, compact: true) { Task { await store.refreshAll(force: true) } }
                 } else if let llm {
                     if llm.providers.isEmpty {
                         Text("后端未读到 fallback 统计文件，额度未知。不推测。")
@@ -116,6 +115,10 @@ struct LLMQuotaCard: View {
                             .foregroundStyle(Palette.amber.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Text("标注「估算」的来自统计文件；读不到的量显示未知，不补 0。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     LoadingRow()
                 }
@@ -128,9 +131,41 @@ struct QuotaLine: View {
     let provider: LLMProvider
 
     private var fraction: Double? {
-        guard let limit = provider.limitReq.double, limit > 0 else { return nil }
-        let remain = provider.remainReq.double ?? limit
+        guard let limit = provider.limitReq.double, limit > 0,
+              let remain = provider.remainReq.double else { return nil }
         return min(max((limit - remain) / limit, 0), 1)
+    }
+
+    private var isEstimated: Bool {
+        provider.estimate == true ||
+            (provider.callsToday.isUnknown && !provider.callsInFile.isUnknown)
+    }
+
+    private var callsText: String {
+        if !provider.callsToday.isUnknown { return "\(provider.callsToday.display) 次" }
+        if !provider.callsInFile.isUnknown {
+            return "估算 \(provider.callsInFile.display) 次"
+        }
+        return "未知"
+    }
+
+    private var tokensText: String {
+        if !provider.tokensToday.isUnknown { return "\(Fmt.tokens(provider.tokensToday)) tok" }
+        if !provider.tokensInFile.isUnknown {
+            return "估算 \(Fmt.tokens(provider.tokensInFile)) tok"
+        }
+        return "未知"
+    }
+
+    private var quotaText: String {
+        if provider.perModel == true { return "额度 分模型（见下行）" }
+        guard !provider.remainReq.isUnknown, !provider.limitReq.isUnknown else { return "额度 未知" }
+        return "剩 \(provider.remainReq.display)/\(provider.limitReq.display)"
+    }
+
+    private var inOutText: String? {
+        guard !provider.tokensInToday.isUnknown || !provider.tokensOutToday.isUnknown else { return nil }
+        return "入 \(Fmt.tokens(provider.tokensInToday)) · 出 \(Fmt.tokens(provider.tokensOutToday))"
     }
 
     var body: some View {
@@ -141,21 +176,15 @@ struct QuotaLine: View {
                     .font(Typo.ui(12.5, .medium))
                     .foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
-                if provider.callsToday.isUnknown {
-                    Text("— calls")
-                        .font(Typo.mono(11, .medium))
-                        .foregroundStyle(Palette.dim)
-                    Text("· 文件内 \(provider.callsInFile.display) calls（\(provider.statsDate ?? "unknown")）")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim.opacity(0.85))
-                } else {
-                    Text("\(provider.callsToday.display) calls")
-                        .font(Typo.mono(11, .medium))
-                        .foregroundStyle(Palette.cyan)
-                    Text("· \(Fmt.tokens(provider.tokensToday)) tok")
-                        .font(Typo.mono(10))
-                        .foregroundStyle(Palette.dim)
+                if isEstimated {
+                    TagChip(text: "估算", color: Palette.amber)
                 }
+                Text(callsText)
+                    .font(Typo.mono(11, .medium))
+                    .foregroundStyle(provider.callsToday.isUnknown ? Palette.amber : Palette.cyan)
+                Text("· \(tokensText)")
+                    .font(Typo.mono(10))
+                    .foregroundStyle(Palette.dim)
             }
             if let fraction {
                 HStack(spacing: 6) {
@@ -165,13 +194,78 @@ struct QuotaLine: View {
                         height: 4,
                         showTicks: false
                     )
-                    Text("剩 \(provider.remainReq.display)/\(provider.limitReq.display)")
+                    Text(quotaText)
                         .font(Typo.mono(9))
                         .foregroundStyle(Palette.dim)
                         .frame(width: 96, alignment: .trailing)
                 }
+            } else {
+                HStack {
+                    Text(quotaText)
+                        .font(Typo.mono(9))
+                        .foregroundStyle(Palette.dim)
+                    Spacer()
+                    if let date = provider.statsDate, !date.isEmpty {
+                        Text("统计 \(date)")
+                            .font(Typo.mono(8.5))
+                            .foregroundStyle(Palette.dim.opacity(0.75))
+                    }
+                }
+            }
+            if let inOutText {
+                HStack {
+                    Text(inOutText)
+                        .font(Typo.mono(9))
+                        .foregroundStyle(Palette.dim)
+                    Spacer()
+                }
+                .padding(.leading, 13)
+            }
+            if !provider.modelRows.isEmpty {
+                ModelRowsView(rows: provider.modelRows)
             }
         }
+    }
+}
+
+// MARK: 分模型行
+
+struct ModelRowsView: View {
+    let rows: [QuotaModelRow]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(rows.prefix(6)) { r in
+                HStack(spacing: 5) {
+                    Text(r.model)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 4)
+                    if r.estimate == true {
+                        TagChip(text: "估算", color: Palette.amber)
+                    }
+                    Text("\(r.calls.display) 次")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.text)
+                    if !r.tokensIn.isUnknown || !r.tokensOut.isUnknown {
+                        Text("入 \(Fmt.tokens(r.tokensIn)) 出 \(Fmt.tokens(r.tokensOut))")
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim)
+                    } else if !r.tokens.isUnknown {
+                        Text("\(Fmt.tokens(r.tokens)) tok")
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim)
+                    }
+                    if !r.remainReq.isUnknown && !r.limitReq.isUnknown {
+                        Text("剩 \(r.remainReq.display)/\(r.limitReq.display)")
+                            .font(Typo.mono(9.5, .medium))
+                            .foregroundStyle(Palette.cyan)
+                    }
+                }
+            }
+        }
+        .padding(.leading, 13)
     }
 }
 
@@ -216,13 +310,38 @@ struct ProviderCard: View {
                 }
 
                 HStack(spacing: 0) {
-                    StatCell(title: provider.callsToday.isUnknown ? "今日调用（未知）" : "今日调用",
-                             value: provider.callsToday.display, accent: accent)
-                    StatCell(title: "今日 token", value: provider.tokensToday.isUnknown ? "—" : Fmt.tokens(provider.tokensToday), accent: accent)
-                    StatCell(title: "剩余请求", value: provider.remainReq.display, accent: accent)
-                    StatCell(title: "错误率", value: provider.errorRate.isUnknown ? "—" : provider.errorRate.display, accent: accent)
+                    StatCell(title: "今日调用",
+                             value: provider.callsToday.isUnknown ? "未知" : provider.callsToday.display,
+                             accent: provider.callsToday.isUnknown ? Palette.amber : accent)
+                    StatCell(title: "今日 token",
+                             value: provider.tokensToday.isUnknown ? "未知" : Fmt.tokens(provider.tokensToday),
+                             accent: provider.tokensToday.isUnknown ? Palette.amber : accent)
+                    StatCell(title: "剩余请求",
+                             value: provider.remainReq.isUnknown ? "未知" : provider.remainReq.display,
+                             accent: provider.remainReq.isUnknown ? Palette.amber : accent)
+                    StatCell(title: "错误率",
+                             value: provider.errorRate.isUnknown ? "未知" : provider.errorRate.display,
+                             accent: provider.errorRate.isUnknown ? Palette.amber : accent)
                 }
 
+                HStack(spacing: 6) {
+                    Text(quotaText)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
+                    if estimated {
+                        TagChip(text: "估算", color: Palette.amber)
+                    }
+                    Spacer(minLength: 2)
+                }
+
+                if !provider.tokensInToday.isUnknown || !provider.tokensOutToday.isUnknown {
+                    Text("输入 \(Fmt.tokens(provider.tokensInToday)) · 输出 \(Fmt.tokens(provider.tokensOutToday))")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
+                }
+                if !provider.modelRows.isEmpty {
+                    ModelRowsView(rows: provider.modelRows)
+                }
                 if let note = provider.note, !note.isEmpty {
                     Text(note)
                         .font(Typo.mono(9.5))
@@ -235,6 +354,23 @@ struct ProviderCard: View {
 
     private var initial: String {
         String((provider.label ?? provider.idKey ?? "?").prefix(1)).uppercased()
+    }
+
+    private var estimated: Bool {
+        provider.estimate == true ||
+            (provider.callsToday.isUnknown && !provider.tokensToday.isUnknown)
+    }
+
+    private var quotaText: String {
+        if provider.perModel == true { return "额度 分模型（见下行）" }
+        if let limit = provider.limitReq.double, limit > 0,
+           let remain = provider.remainReq.double {
+            return "额度 剩 \(String(format: "%.0f", remain))/\(String(format: "%.0f", limit))"
+        }
+        if let limit = provider.limitReq.double, limit > 0 {
+            return "额度 上限 \(String(format: "%.0f", limit)) · 余量未知"
+        }
+        return "额度 未知"
     }
 }
 
@@ -287,93 +423,20 @@ struct ChannelCard: View {
                 }
 
                 HStack(spacing: 0) {
-                    StatCell(title: "已用额度", value: channel.usedQuota.display, accent: Palette.amber)
-                    StatCell(title: "余额", value: channel.balance.display, accent: Palette.green)
+                    StatCell(title: "已用额度",
+                             value: channel.usedQuota.isUnknown ? "未知" : channel.usedQuota.display,
+                             accent: Palette.amber)
+                    StatCell(title: "余额",
+                             value: channel.balance.isUnknown ? "未知" : channel.balance.display,
+                             accent: channel.balance.isUnknown ? Palette.amber : Palette.green)
                     StatCell(
                         title: "最近测试",
-                        value: channel.lastTestTs.double == nil ? "—" : Fmt.ago(Int64(channel.lastTestTs.double ?? 0)),
-                        accent: Palette.text
+                        value: channel.lastTestTs.double == nil ? "未知" : Fmt.ago(Int64(channel.lastTestTs.double ?? 0)),
+                        accent: channel.lastTestTs.double == nil ? Palette.amber : Palette.text
                     )
                 }
-
-                // Key 打码展示：一期只读，不展示也不请求任何密钥。
-                HStack(spacing: 7) {
-                    Text("KEY")
-                        .font(Typo.mono(9, .semibold))
-                        .foregroundStyle(Palette.dim)
-                    Text("••••••••••••••••")
-                        .font(Typo.mono(11))
-                        .foregroundStyle(Palette.dim.opacity(0.8))
-                    Spacer()
-                    ReadOnlyBadge(text: "不可查看")
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(Palette.bgRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                Text("一期接口不返回密钥；二期查看全文需二次确认、30s 或切后台自动回打码、复制后 15s 清空剪贴板。")
-                    .font(Typo.mono(9))
-                    .foregroundStyle(Palette.dim.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-// MARK: Key 管理 v2.2
-struct KeyManagementView: View {
-    @EnvironmentObject private var store: AppStore
-    @State private var name = ""
-    @State private var provider = "WorkBuddy"
-    @State private var result = ""
-    @State private var confirmAction = ""
-    @State private var confirmTarget = ""
-    private var channels: [ApiProvider] { store.providers.value?.providers ?? [] }
-    var body: some View {
-        GlassPanel(padding: 13) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "key.horizontal.fill").foregroundStyle(Palette.cyan)
-                    Text("Key 管理").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                    Spacer(); Text("Face ID 确认 · 审计").font(Typo.mono(9)).foregroundStyle(Palette.dim)
-                }
-                HStack(spacing: 8) {
-                    TextField("新 Key 名称", text: $name).textFieldStyle(.roundedBorder)
-                    Picker("平台", selection: $provider) {
-                        ForEach(["WorkBuddy","DeepSeek","GLM","Gemini","混元","星辰","OpenCode","智谱"], id: \.self) { Text($0).tag($0) }
-                    }.pickerStyle(.menu)
-                }
-                Button { confirmAction = "create"; confirmTarget = name } label: {
-                    Label("新增 Key", systemImage: "plus.circle.fill")
-                }.buttonStyle(.borderedProminent).disabled(name.isEmpty)
-                ForEach(channels) { c in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(c.label ?? c.id).font(Typo.ui(12, .medium)).foregroundStyle(Palette.text)
-                            Text(c.status ?? "unknown").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
-                        }
-                        Spacer()
-                        Button("停用") { confirmAction = "disable"; confirmTarget = c.id }.font(Typo.mono(10.5))
-                        Button("删除", role: .destructive) { confirmAction = "delete"; confirmTarget = c.id }.font(Typo.mono(10.5))
-                    }
-                }
-                if !result.isEmpty { Text(result).font(Typo.mono(10)).foregroundStyle(Palette.dim) }
-                Text("明文只在创建时显示一次，之后只留尾号；删除为软删除。")
-                    .font(Typo.mono(9)).foregroundStyle(Palette.dim)
-            }
-        }
-        .alert("确认 \(confirmAction)？", isPresented: Binding(get: { !confirmAction.isEmpty }, set: { if !$0 { confirmAction = "" } })) {
-            Button("取消", role: .cancel) { confirmAction = "" }
-            Button("确认", role: .destructive) { Task { await run() } }
-        } message: { Text("\(confirmTarget) · 此操作记入审计日志。") }
-    }
-    private func run() async {
-        let a = confirmAction; confirmAction = ""
-        do {
-            result = try await store.client.postAction(config: store.config, path: "/api/v1/keys",
-                body: ["action": a, "name": confirmTarget, "provider": provider])
-            name = ""; await store.loadProviders()
-        } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
 
@@ -387,10 +450,10 @@ struct SourcesNote: View {
             Text("数据来源")
                 .font(Typo.mono(9.5, .semibold))
                 .foregroundStyle(Palette.dim)
-            bullet("llm-fallback 统计文件（只读）")
-            bullet("New API 渠道表（只读，不含 key 列）")
+            bullet("全入口统计：wb2api 日志 / llm-fallback / DeepTutor usage / OpenCode 本地库")
+            bullet("New API 渠道额度（只读，不含密钥）")
             if store.providers.value?.newAPIReadable == false {
-                bullet("New API 数据库当前不可读 → 渠道状态标 unknown")
+                bullet("New API 数据库当前不可读 → 渠道状态标为未知")
             }
             bullet("接口不写回、不预测额度耗尽")
         }
