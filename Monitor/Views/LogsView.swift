@@ -230,15 +230,15 @@ struct TimelineEntry: View {
                     if let actor = pair.trigger.actor, pair.trigger.isCompany {
                         TagChip(text: actor, color: Palette.purple)
                     }
-                    if let taskId = pair.trigger.taskId, !taskId.isEmpty {
-                        TagChip(text: taskId, color: Palette.blue)
+                    if let n = pair.trigger.repeatCount, n > 1 {
+                        TagChip(text: "合并 \(n) 条", color: Palette.amber)
                     }
                     Spacer(minLength: 2)
                     if pair.trigger.isAlert {
                         Text(pair.trigger.pushed.bool == true ? "已推送" : "未推送")
                             .font(Typo.mono(9))
                             .foregroundStyle(pair.trigger.pushed.bool == true ? Palette.green : Palette.dim)
-                    } else if let src = pair.trigger.source {
+                    } else if let src = pair.trigger.sourceLabel {
                         Text(src)
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.dim.opacity(0.75))
@@ -251,11 +251,16 @@ struct TimelineEntry: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let detail = pair.trigger.detail, !detail.isEmpty {
-                    Text(detail)
-                        .font(Typo.mono(10))
-                        .foregroundStyle(Palette.dim.opacity(0.95))
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DisclosureGroup {
+                        Text(detail)
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.dim.opacity(0.95))
+                            .fixedSize(horizontal: false, vertical: true)
+                    } label: {
+                        Text("详情")
+                            .font(Typo.ui(10))
+                            .foregroundStyle(Palette.dim)
+                    }
                 }
 
                 if let recovery = pair.recovery {
@@ -284,6 +289,6 @@ struct TimelineEntry: View {
     private var severityText: String {
         if pair.recovery != nil { return "已恢复" }
         if pair.trigger.isTriggered { return StatusPalette.label(for: pair.trigger.severity) }
-        return pair.trigger.kind ?? pair.trigger.type ?? "事件"
+        return pair.trigger.kindLabel ?? "事件"
     }
 }
