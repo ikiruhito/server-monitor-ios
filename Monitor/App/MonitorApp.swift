@@ -55,38 +55,19 @@ struct RootTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             OverviewView()
-                .tabItem {
-                    Label("总览", systemImage: "gauge.with.dots.needle.67percent")
-                }
-                .tag(0)
-
-            LogsView()
-                .tabItem {
-                    Label("日志", systemImage: "list.bullet.rectangle.portrait")
-                }
-                .badge(store.unreadLogCount)
-                .tag(1)
-
-            APIView()
-                .tabItem {
-                    Label("API", systemImage: "cpu")
-                }
-                .tag(2)
-
+                .tabItem { Label("总览", systemImage: "gauge.with.dots.needle.67percent") }.tag(0)
+            TasksView()
+                .tabItem { Label("任务", systemImage: "checklist") }.tag(1)
             CompanyView()
-                .tabItem {
-                    Label("团队", systemImage: "person.3.fill")
-                }
-                .tag(3)
-
-            SettingsView()
-                .tabItem {
-                    Label("设置", systemImage: "slider.horizontal.3")
-                }
-                .tag(4)
+                .tabItem { Label("团队", systemImage: "person.3.fill") }.tag(2)
+            ResourceView()
+                .tabItem { Label("资源", systemImage: "cpu") }.tag(3)
+            EventsView()
+                .tabItem { Label("事件", systemImage: "list.bullet.rectangle.portrait") }
+                .badge(store.unreadLogCount).tag(4)
         }
         .onChange(of: selection) { _, newValue in
-            if newValue == 1 {
+            if newValue == 4 {
                 Task {
                     await store.loadLogs()
                     store.markLogsRead()

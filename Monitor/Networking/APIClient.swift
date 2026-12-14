@@ -378,6 +378,33 @@ final class APIClient {
         )
     }
 
+
+    // MARK: v3
+    func v3Cockpit(config: ServerConfig) async throws -> V3Cockpit {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/cockpit", token: config.token) }
+    func v3Tasks(config: ServerConfig) async throws -> V3TasksResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/tasks", token: config.token) }
+    func v3Events(config: ServerConfig) async throws -> V3EventsResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/events",
+                      query: [URLQueryItem(name: "limit", value: "100")], token: config.token) }
+    func v3Approvals(config: ServerConfig) async throws -> V3ApprovalsResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/approvals", token: config.token) }
+    func v3Search(config: ServerConfig, q: String) async throws -> V3SearchResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/search",
+                      query: [URLQueryItem(name: "q", value: q)], token: config.token) }
+    func v3Analysis(config: ServerConfig, q: String) async throws -> V3Analysis {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/analysis",
+                      query: [URLQueryItem(name: "q", value: q)], token: config.token) }
+    func v3CreateTask(config: ServerConfig, title: String, assignee: String) async throws -> V3WriteResponse {
+        try await post(config: config, path: "/api/v1/v3/tasks",
+                       body: ["title": title, "assignee": assignee], acceptClientErrors: true) }
+    func v3Transition(config: ServerConfig, taskId: String, toState: String) async throws -> V3WriteResponse {
+        try await post(config: config, path: "/api/v1/v3/tasks/transition",
+                       body: ["task_id": taskId, "to_state": toState], acceptClientErrors: true) }
+    func v3Decide(config: ServerConfig, approvalId: String, approve: Bool) async throws -> V3WriteResponse {
+        try await post(config: config, path: "/api/v1/v3/approvals/decide",
+                       body: ["approval_id": approvalId, "approve": approve], acceptClientErrors: true) }
+
     // MARK: 底层
 
     private func require(_ config: ServerConfig) throws -> URL {

@@ -12,6 +12,7 @@
 		A1453432313A9DA827F47262 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EB7834F0542B0CB2C72B9D /* Glass.swift */; };
 		A10A6034521CFD3E66E8B468 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1495B1086EF0D4B5B6C50C3 /* Models.swift */; };
 		A1A0EFBB4E64AB8535360D7B /* V22Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A18181DE0BADA80AC6CD8CC0 /* V22Models.swift */; };
+		A16EAB9B727182FACFB29206 /* V3Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A134F5669B5427D624B73D0B /* V3Models.swift */; };
 		A133EAEE2356CABE76F84BCE /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19AB463FEF7A271D83A6AF9 /* APIClient.swift */; };
 		A19CB21A092C900F08236EB1 /* BiometricAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A148A30DD2EC1883B1DB7E22 /* BiometricAuth.swift */; };
 		A129FCEFAB196EF5B72D2B5F /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1351BA749FCBE6D871DF58C /* Keychain.swift */; };
@@ -32,6 +33,7 @@
 		A1761C33931AB4B9BCF4D0DD /* PriorityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C7C821F8BC59072F1895ED /* PriorityViews.swift */; };
 		A15972A79770732B2FABB2AB /* CollaborationGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */; };
 		A169407A7B70EBAA8F343DCB /* ServerControlCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */; };
+		A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD4ECF6D0A399B4A536266 /* V3Views.swift */; };
 		A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A15606FC5F67E3820637CC4B /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -42,6 +44,7 @@
 		A1EB7834F0542B0CB2C72B9D /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		A1495B1086EF0D4B5B6C50C3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		A18181DE0BADA80AC6CD8CC0 /* V22Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V22Models.swift; sourceTree = "<group>"; };
+		A134F5669B5427D624B73D0B /* V3Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V3Models.swift; sourceTree = "<group>"; };
 		A19AB463FEF7A271D83A6AF9 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		A148A30DD2EC1883B1DB7E22 /* BiometricAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricAuth.swift; sourceTree = "<group>"; };
 		A1351BA749FCBE6D871DF58C /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
@@ -62,6 +65,7 @@
 		A1C7C821F8BC59072F1895ED /* PriorityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriorityViews.swift; sourceTree = "<group>"; };
 		A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollaborationGraphView.swift; sourceTree = "<group>"; };
 		A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerControlCard.swift; sourceTree = "<group>"; };
+		A1AD4ECF6D0A399B4A536266 /* V3Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V3Views.swift; sourceTree = "<group>"; };
 		A15606FC5F67E3820637CC4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A18019E0C309D6A4CCB51371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -123,6 +127,7 @@
 			children = (
 				A1495B1086EF0D4B5B6C50C3 /* Models.swift */,
 				A18181DE0BADA80AC6CD8CC0 /* V22Models.swift */,
+				A134F5669B5427D624B73D0B /* V3Models.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -171,6 +176,7 @@
 				A1C7C821F8BC59072F1895ED /* PriorityViews.swift */,
 				A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */,
 				A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */,
+				A1AD4ECF6D0A399B4A536266 /* V3Views.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -258,6 +264,7 @@
 				A1453432313A9DA827F47262 /* Glass.swift in Sources */,
 				A10A6034521CFD3E66E8B468 /* Models.swift in Sources */,
 				A1A0EFBB4E64AB8535360D7B /* V22Models.swift in Sources */,
+				A16EAB9B727182FACFB29206 /* V3Models.swift in Sources */,
 				A133EAEE2356CABE76F84BCE /* APIClient.swift in Sources */,
 				A19CB21A092C900F08236EB1 /* BiometricAuth.swift in Sources */,
 				A129FCEFAB196EF5B72D2B5F /* Keychain.swift in Sources */,
@@ -278,6 +285,7 @@
 				A1761C33931AB4B9BCF4D0DD /* PriorityViews.swift in Sources */,
 				A15972A79770732B2FABB2AB /* CollaborationGraphView.swift in Sources */,
 				A169407A7B70EBAA8F343DCB /* ServerControlCard.swift in Sources */,
+				A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -443,7 +451,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -453,7 +461,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 3.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -513,7 +521,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -523,7 +531,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 3.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

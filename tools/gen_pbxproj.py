@@ -24,6 +24,7 @@ SOURCES = [
     "Monitor/Design/Glass.swift",
     "Monitor/Models/Models.swift",
     "Monitor/Models/V22Models.swift",
+    "Monitor/Models/V3Models.swift",
     "Monitor/Networking/APIClient.swift",
     "Monitor/Networking/BiometricAuth.swift",
     "Monitor/Networking/Keychain.swift",
@@ -44,6 +45,7 @@ SOURCES = [
     "Monitor/Views/PriorityViews.swift",
     "Monitor/Views/CollaborationGraphView.swift",
     "Monitor/Views/ServerControlCard.swift",
+    "Monitor/Views/V3Views.swift",
 ]
 
 RESOURCES = ["Monitor/Assets.xcassets"]
@@ -51,7 +53,7 @@ RESOURCES = ["Monitor/Assets.xcassets"]
 GROUPS = {
     "App": ["Monitor/App/MonitorApp.swift"],
     "Design": ["Monitor/Design/Theme.swift", "Monitor/Design/Glass.swift"],
-    "Models": ["Monitor/Models/Models.swift", "Monitor/Models/V22Models.swift"],
+    "Models": ["Monitor/Models/Models.swift", "Monitor/Models/V22Models.swift", "Monitor/Models/V3Models.swift"],
     "Networking": ["Monitor/Networking/APIClient.swift", "Monitor/Networking/BiometricAuth.swift", "Monitor/Networking/Keychain.swift"],
     "Store": ["Monitor/Store/AppStore.swift", "Monitor/Store/AppStoreV22.swift"],
     "Support": ["Monitor/Support/Formatters.swift", "Monitor/Support/NotificationManager.swift"],
@@ -69,6 +71,7 @@ GROUPS = {
         "Monitor/Views/PriorityViews.swift",
         "Monitor/Views/CollaborationGraphView.swift",
         "Monitor/Views/ServerControlCard.swift",
+    "Monitor/Views/V3Views.swift",
     ],
 }
 
@@ -335,14 +338,14 @@ def build():
         ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
         ("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME", "AccentColor"),
         ("CODE_SIGN_STYLE", "Automatic"),
-        ("CURRENT_PROJECT_VERSION", "3"),
+        ("CURRENT_PROJECT_VERSION", "5"),
         ("DEVELOPMENT_ASSET_PATHS", '""'),
         ("ENABLE_PREVIEWS", "YES"),
         ("GENERATE_INFOPLIST_FILE", "NO"),
         ("INFOPLIST_FILE", "Monitor/Info.plist"),
         ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
         ("LD_RUNPATH_SEARCH_PATHS", '(\n\t\t\t\t\t"$(inherited)",\n\t\t\t\t\t"@executable_path/Frameworks",\n\t\t\t\t)'),
-        ("MARKETING_VERSION", "2.2.0"),
+        ("MARKETING_VERSION", "3.0.0"),
         ("PRODUCT_BUNDLE_IDENTIFIER", BUNDLE_ID),
         ("PRODUCT_NAME", '"$(TARGET_NAME)"'),
         ("SUPPORTED_PLATFORMS", '"iphoneos iphonesimulator"'),
