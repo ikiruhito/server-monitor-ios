@@ -1,559 +1,353 @@
 import SwiftUI
 
-// MARK: - 公司栏：Selene / Luna 只读汇总
+// MARK: - 团队栏 v2.2：卡片网格 / 合作图 / 最高优先级 / 直聊
 
 struct CompanyView: View {
     @EnvironmentObject private var store: AppStore
+    @State private var selected: Employee?
+    @State private var showPriority = false
+    @State private var showGraph = true
 
     private var company: CompanyResponse? { store.company.value }
-
     private var employees: [Employee] {
-        // 固定顺序：Selene（产品经理）在前，Luna（工程师）在后，其余按后端顺序补上。
-        let order = ["Selene", "Luna"]
-        let known = order.compactMap { name in
-            company?.employees.first { $0.name == name }
+        let order = ["Selene", "Rhea", "Nova", "Atlas", "Vega", "Lyra"]
+        return (company?.employees ?? []).sorted {
+            let aw = $0.status == "working", bw = $1.status == "working"
+            if aw != bw { return aw }
+            return (order.firstIndex(of: $0.name ?? "") ?? 99) < (order.firstIndex(of: $1.name ?? "") ?? 99)
         }
-        let rest = (company?.employees ?? []).filter { !order.contains($0.name ?? "") }
-        return known + rest
-    }
-
-    private var cleanupEvents: [CompanyEvent] {
-        (company?.events ?? []).filter { $0.isCleanup }.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
     }
 
     var body: some View {
-        ScreenScaffold(title: "公司") {
+        ScreenScaffold(title: "团队") {
             await store.loadCompany()
             await store.refreshAll()
         } content: {
             if !store.isConfigured {
                 NotConfiguredView()
             } else {
-                FreshnessBanner(company: company, error: store.company.error)
-                CompanySummaryCard(summary: company?.summary, available: company?.available)
-
+                PriorityButton { showPriority = true }
                 if let err = store.company.error, employees.isEmpty {
                     GlassPanel { ErrorStateView(error: err) { Task { await store.loadCompany() } } }
                 }
-
                 if employees.isEmpty && store.company.isLoading {
-                    GlassPanel { LoadingRow(text: "读取员工活动…") }
+                    GlassPanel { LoadingRow(text: "读取团队状态…") }
                 }
-
-                ForEach(employees) { employee in
-                    EmployeeCard(employee: employee)
-                }
-
-                ForEach(cleanupEvents) { ev in
-                    CleanupEventCard(event: ev)
-                }
-
-                if !(company?.unknown.isEmpty ?? true) {
-                    GlassPanel {
-                        VStack(alignment: .leading, spacing: 6) {
-                            SectionHeader(title: "数据缺口", symbol: "questionmark.circle")
-                            ForEach(company?.unknown ?? [], id: \.self) { u in
-                                Text("· \(u)")
-                                    .font(Typo.mono(10.5))
-                                    .foregroundStyle(Palette.amber.opacity(0.9))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Text("读不到的项标 unknown，不推测。")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.dim)
-                        }
+                SectionHeader(title: "成员", trailing: "\(employees.filter { $0.status == "working" }.count) 工作中 · \(employees.filter { $0.status != "working" }.count) 休息", symbol: "person.3.fill")
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(employees) { e in
+                        EmployeeMiniCard(employee: e).onTapGesture { selected = e }
                     }
                 }
-
-                PrivacyNote()
+                HStack {
+                    SectionHeader(title: "合作图", symbol: "point.3.connected.trianglepath.dotted")
+                    Button(showGraph ? "收起" : "展开") { withAnimation { showGraph.toggle() } }
+                        .font(Typo.mono(10.5)).foregroundStyle(Palette.blue)
+                }
+                if showGraph { CollaborationGraph(employees: employees) }
+                if company?.isStale == true {
+                    Text("团队数据已过期，状态可能不是最新的").font(Typo.mono(10)).foregroundStyle(Palette.amber)
+                }
             }
         }
+        .sheet(item: $selected) { e in EmployeeDetail(employee: e) }
+        .sheet(isPresented: $showPriority) { PrioritySheet(employees: employees) }
     }
 }
 
-// MARK: 新鲜度（T05/A06）
+func teamRole(_ e: Employee) -> String {
+    switch e.name {
+    case "Selene": return "产品经理 · 分配师"
+    case "Rhea": return "主力工程师"
+    case "Nova": return "维修工程师兼管家"
+    case "Atlas": return "插件 / 框架工程师"
+    case "Vega": return "代码审查与结对工程师"
+    case "Lyra": return "研究员"
+    default: return e.role ?? "—"
+    }
+}
+func teamAccent(_ name: String?) -> Color {
+    switch name {
+    case "Selene": return Palette.purple
+    case "Rhea": return Palette.cyan
+    case "Nova": return Palette.green
+    case "Atlas": return Palette.blue
+    case "Vega": return Palette.amber
+    case "Lyra": return Palette.red
+    default: return Palette.blue
+    }
+}
+func workDuration(_ e: Employee, now: Date) -> String? {
+    guard e.status == "working" else { return nil }
+    let start = e.workStartedTs ?? e.lastActivityTs.int.map(Int64.init)
+    guard let s = start, s > 0 else { return "工作中" }
+    let sec = max(0, Int(now.timeIntervalSince1970) - Int(s))
+    if sec < 3600 { return "已连续工作 \(max(1, sec / 60)) 分钟" }
+    return "已连续工作 \(sec / 3600) 小时 \((sec % 3600) / 60) 分钟"
+}
 
-struct FreshnessBanner: View {
-    let company: CompanyResponse?
-    let error: APIError?
-
-    private var age: Int? { company?.ageSeconds }
-    private var stale: Bool { company?.isStale ?? false }
-
+struct PriorityButton: View {
+    var action: () -> Void
     var body: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: stale ? "exclamationmark.triangle.fill" : "clock.arrow.circlepath")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(stale ? Palette.amber : Palette.green)
-
-            VStack(alignment: .leading, spacing: 3) {
-                if let err = error, company == nil {
-                    Text(err.message)
-                        .font(Typo.ui(12.5, .semibold))
-                        .foregroundStyle(Palette.text)
-                    Text(err.hint)
-                        .font(Typo.ui(11))
-                        .foregroundStyle(Palette.dim)
-                } else {
-                    HStack(spacing: 6) {
-                        Text(dataLine)
-                            .font(Typo.mono(11.5, .medium))
-                            .foregroundStyle(Palette.text)
-                        if stale {
-                            Text("数据已过期")
-                                .font(Typo.mono(9.5, .semibold))
-                                .foregroundStyle(Palette.amber)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Palette.amber.opacity(0.14), in: Capsule())
-                        }
-                    }
-                    Text(subLine)
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(stale ? Palette.amber.opacity(0.9) : Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+        Button(action: action) {
+            HStack {
+                Image(systemName: "bolt.fill")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("最高优先级").font(Typo.ui(15, .bold))
+                    Text("全员 + 所有可用模型额度").font(Typo.mono(9.5)).opacity(0.85)
                 }
+                Spacer()
+                Image(systemName: "chevron.right")
             }
-            Spacer(minLength: 4)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            (stale ? Palette.amber : Palette.green).opacity(0.07),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder((stale ? Palette.amber : Palette.green).opacity(0.22), lineWidth: 0.8)
-        )
-    }
-
-    private var dataLine: String {
-        guard let gen = company?.generatedTs else { return "尚未取到公司数据" }
-        return "数据截至 \(Fmt.clock(gen)) · 30s 刷新"
-    }
-
-    private var subLine: String {
-        var parts: [String] = []
-        if let age { parts.append("数据年龄 \(age)s") }
-        if let reason = company?.staleReason, !reason.isEmpty {
-            parts.append(reason)
-        } else if let src = company?.sources {
-            let list = src.readableList
-            parts.append("来源：" + (list.isEmpty ? "unknown" : list.joined(separator: "+")))
-        }
-        return parts.joined(separator: " · ")
+            .foregroundStyle(.white).padding(14)
+            .background(LinearGradient(colors: [Palette.red, Palette.amber], startPoint: .leading, endPoint: .trailing),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }.buttonStyle(.plain)
     }
 }
 
-// MARK: 汇总（口径明确，不与员工卡混用）
-
-struct CompanySummaryCard: View {
-    let summary: CompanySummary?
-    let available: Bool?
-
-    var body: some View {
-        GlassPanel(tint: Palette.purple) {
-            VStack(alignment: .leading, spacing: 11) {
-                SectionHeader(
-                    title: "全公司口径",
-                    trailing: available == true ? "ccam 在线" : "ccam 不可读",
-                    trailingColor: available == true ? Palette.green : Palette.amber,
-                    symbol: "building.2.fill"
-                )
-                HStack(spacing: 0) {
-                    StatCell(title: "总会话", value: summary?.totalSessions.display ?? "—", accent: Palette.purple)
-                    StatCell(title: "活跃", value: summary?.activeSessions.display ?? "—", accent: Palette.green)
-                    StatCell(title: "今日事件", value: summary?.eventsToday.display ?? "—", accent: Palette.cyan)
-                }
-                if let byStatus = summary?.agentsByStatus, !byStatus.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(byStatus.sorted { $0.key < $1.key }, id: \.key) { pair in
-                            TagChip(text: "\(pair.key) \(pair.value.display)", color: StatusPalette.color(for: pair.key))
-                        }
-                    }
-                }
-                Text(summary?.scope ?? "数字来自 ccam 全局统计，含非 Selene/Luna 的会话；员工卡只看两人。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
-// MARK: 员工卡
-
-struct EmployeeCard: View {
+struct EmployeeMiniCard: View {
     let employee: Employee
-
-    private var accent: Color {
-        switch employee.name {
-        case "Selene": return Palette.purple
-        case "Luna": return Palette.cyan
-        default: return Palette.blue
-        }
-    }
-
-    private var statusRaw: String {
-        employee.status ?? "unknown"
-    }
-
-    private var lastActivityTs: Int64? {
-        employee.lastActivityTs.int.map(Int64.init)
-    }
-
+    private var working: Bool { employee.status == "working" }
     var body: some View {
-        GlassPanel(tint: accent, padding: 14) {
-            VStack(alignment: .leading, spacing: 11) {
-                HStack(spacing: 10) {
+        TimelineView(.periodic(from: .now, by: 60)) { ctx in
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 7) {
                     ZStack {
-                        Circle()
-                            .fill(accent.opacity(0.14))
-                            .frame(width: 38, height: 38)
-                        Circle()
-                            .strokeBorder(accent.opacity(0.35), lineWidth: 1)
-                            .frame(width: 38, height: 38)
-                        Text(String((employee.name ?? "?").prefix(1)))
-                            .font(Typo.mono(16, .semibold))
-                            .foregroundStyle(accent)
+                        Circle().fill(teamAccent(employee.name).opacity(working ? 0.2 : 0.08)).frame(width: 32, height: 32)
+                        Text(String((employee.name ?? "?").prefix(1))).font(Typo.mono(14, .semibold))
+                            .foregroundStyle(working ? teamAccent(employee.name) : Palette.dim)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(employee.name ?? "—")
-                            .font(Typo.ui(15, .semibold))
-                            .foregroundStyle(Palette.text)
-                        Text(employee.role ?? "—")
-                            .font(Typo.mono(10))
-                            .foregroundStyle(Palette.dim)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(employee.name ?? "—").font(Typo.ui(13.5, .semibold)).foregroundStyle(working ? Palette.text : Palette.dim)
+                        Text(teamRole(employee)).font(Typo.mono(8.5)).foregroundStyle(Palette.dim).lineLimit(1)
                     }
-                    Spacer()
-                    HStack(spacing: 5) {
-                        StatusDot(status: statusRaw, size: 7, pulse: statusRaw == "working")
-                        Text(StatusPalette.label(for: statusRaw))
-                            .font(Typo.mono(10.5, .medium))
-                            .foregroundStyle(StatusPalette.color(for: statusRaw))
-                    }
+                    Spacer(minLength: 0)
                 }
-
-                // 状态判定口径（V11-02）：让人能看出「刚结束 / 已完成 / 空闲」的依据，
-                // 而不是猜。后端没给就不占位。
-                if let reason = employee.statusReason, !reason.isEmpty {
-                    Text(reason)
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim.opacity(0.8))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    Image(systemName: working ? "circle.fill" : "moon.zzz.fill").font(.system(size: 8))
+                    Text(working ? (workDuration(employee, now: ctx.date) ?? "工作中") : "休息中")
+                        .font(Typo.mono(9.5, .medium)).lineLimit(1)
+                }.foregroundStyle(working ? Palette.green : Palette.dim)
+                if let idea = employee.idea?.display, employee.idea?.isPlaceholder != true {
+                    Text(idea).font(Typo.ui(11)).foregroundStyle(Palette.text.opacity(0.9)).lineLimit(2)
+                } else if let task = employee.task, !task.isEmpty, task != "unknown" {
+                    Text(task).font(Typo.mono(9.5)).foregroundStyle(Palette.dim).lineLimit(2)
+                } else {
+                    Text(working ? "正在干活" : "暂无任务").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
+                Spacer(minLength: 0)
+            }
+            .padding(11).frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+            .background(Palette.panel.opacity(working ? 1 : 0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(working ? teamAccent(employee.name).opacity(0.4) : Palette.stroke, lineWidth: 0.8))
+            .opacity(working ? 1 : 0.75)
+        }
+    }
+}
 
-                HStack(spacing: 0) {
-                    StatCell(title: "活跃会话", value: employee.activeSessions.display, accent: accent)
-                    StatCell(title: "会话总数", value: employee.sessionsSeen.display, accent: Palette.text)
-                    StatCell(title: "最近活动", value: Fmt.ago(lastActivityTs), accent: Palette.text)
-                }
-                HStack(spacing: 5) {
-                    Text(lastActivityLine)
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim.opacity(0.85))
-                    Spacer(minLength: 2)
-                    if let src = employee.lastActivitySource, !src.isEmpty {
-                        TagChip(text: sourceLabel(src), color: Palette.dim)
-                    }
-                }
-
-                IdeaBlock(idea: employee.idea, accent: accent)
-
-                if let task = employee.task, !task.isEmpty, task != "unknown" {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Text("当前任务")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.dim)
-                            if let src = employee.taskSource, src.hasPrefix("event:") {
-                                TagChip(text: "事件账本", color: Palette.blue)
+// MARK: 合作图
+struct CollaborationGraph: View {
+    let employees: [Employee]
+    private var names: [String] { ["Selene", "Rhea", "Nova", "Atlas", "Vega", "Lyra"] }
+    private func emp(_ n: String) -> Employee? { employees.first { $0.name == n } }
+    private func working(_ n: String) -> Bool { emp(n)?.status == "working" }
+    private var edges: [(String, String, String)] {
+        var e: [(String, String, String)] = []
+        for n in names where n != "Selene" && working(n) { e.append(("Selene", n, "分配")) }
+        if working("Vega") && working("Rhea") { e.append(("Vega", "Rhea", "审查")) }
+        if working("Lyra") { e.append(("Lyra", "Selene", "挑刺验收")) }
+        if working("Nova") { e.append(("Nova", "Rhea", "盯进度")) }
+        if working("Atlas") && working("Rhea") { e.append(("Atlas", "Rhea", "框架协作")) }
+        return e
+    }
+    var body: some View {
+        GlassPanel(padding: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { geo in
+                    let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+                    let r = min(geo.size.width, geo.size.height) / 2 - 34
+                    let pos: [String: CGPoint] = Dictionary(uniqueKeysWithValues: names.enumerated().map { i, n in
+                        let a = Double(i) / Double(names.count) * 2 * .pi - .pi / 2
+                        return (n, CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a)))
+                    })
+                    ZStack {
+                        ForEach(Array(edges.enumerated()), id: \.offset) { _, e in
+                            if let a = pos[e.0], let b = pos[e.1] {
+                                Path { p in p.move(to: a); p.addLine(to: b) }
+                                    .stroke(Palette.cyan.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
+                                Text(e.2).font(Typo.mono(8)).foregroundStyle(Palette.cyan)
+                                    .position(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+                                    .background(Palette.bg.opacity(0.8))
                             }
                         }
-                        Text(task)
-                            .font(Typo.mono(10.5))
-                            .foregroundStyle(Palette.text.opacity(0.9))
-                            .lineLimit(4)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.bgRaised.opacity(0.55), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
-
-                if !employee.outputs.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 5) {
-                            Text("产出")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.dim)
-                            Spacer(minLength: 2)
-                            Text("显示 \(employee.outputs.count)/\(employee.outputsTotal.display)")
-                                .font(Typo.mono(9))
-                                .foregroundStyle(Palette.dim.opacity(0.8))
-                        }
-                        ForEach(employee.outputs) { out in
-                            OutputRow(output: out, accent: accent)
+                        ForEach(names, id: \.self) { n in
+                            VStack(spacing: 1) {
+                                ZStack {
+                                    Circle().fill(teamAccent(n).opacity(working(n) ? 0.25 : 0.06)).frame(width: 40, height: 40)
+                                    Circle().strokeBorder(working(n) ? teamAccent(n) : Palette.stroke, lineWidth: 1.2).frame(width: 40, height: 40)
+                                    Text(String(n.prefix(1))).font(Typo.mono(15, .semibold))
+                                        .foregroundStyle(working(n) ? teamAccent(n) : Palette.dim)
+                                }
+                                Text(n).font(Typo.mono(9, .semibold)).foregroundStyle(working(n) ? Palette.text : Palette.dim)
+                                Text(working(n) ? "工作中" : "休息").font(Typo.mono(8)).foregroundStyle(working(n) ? Palette.green : Palette.dim)
+                            }.position(pos[n] ?? c)
                         }
                     }
-                }
+                }.frame(height: 300)
+                Text("连线只画真实协作：分配 / 审查 / 挑刺验收 / 盯进度 / 框架协作。休息者灰显无连线。")
+                    .font(Typo.mono(9)).foregroundStyle(Palette.dim)
             }
-        }
-    }
-
-    private var lastActivityLine: String {
-        guard let ts = lastActivityTs else { return "最近活动时间未知" }
-        return "\(Fmt.clock(ts)) · \(Fmt.dayTime(ts))"
-    }
-
-    private func sourceLabel(_ raw: String) -> String {
-        if raw.hasPrefix("ccam") { return "ccam" }
-        if raw == "file_mtime" { return "文件" }
-        if raw.hasPrefix("company_event") { return "事件" }
-        return raw
-    }
-}
-
-// MARK: 一句话想法（追加需求 B）
-
-struct IdeaBlock: View {
-    let idea: EmployeeIdea?
-    let accent: Color
-
-    private var isPlaceholder: Bool { idea?.isPlaceholder ?? true }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 5) {
-                Image(systemName: "quote.bubble.fill")
-                    .font(.system(size: 8.5))
-                    .foregroundStyle(accent.opacity(0.9))
-                Text("一句话想法")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim)
-                Spacer(minLength: 2)
-                if let model = idea?.model, !model.isEmpty, !isPlaceholder {
-                    Text(model)
-                        .font(Typo.mono(8.5))
-                        .foregroundStyle(Palette.dim.opacity(0.7))
-                }
-                if let gen = idea?.generatedTs, !isPlaceholder {
-                    Text(Fmt.ago(gen))
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim.opacity(0.8))
-                }
-            }
-            Text(idea?.display ?? "暂无想法")
-                .font(Typo.ui(12.5))
-                .foregroundStyle(isPlaceholder ? Palette.dim : Palette.text.opacity(0.95))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(accent.opacity(isPlaceholder ? 0.04 : 0.09),
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(accent.opacity(isPlaceholder ? 0.12 : 0.22), lineWidth: 0.7)
-        )
-    }
-}
-
-// MARK: 产出行
-
-struct OutputRow: View {
-    let output: EmployeeOutput
-    let accent: Color
-    @State private var showDetail = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.15)) { showDetail.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 9))
-                        .foregroundStyle(accent.opacity(0.8))
-                        .frame(width: 11)
-                    Text(output.name ?? "—")
-                        .font(Typo.mono(10.5))
-                        .foregroundStyle(Palette.text.opacity(0.88))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer(minLength: 4)
-                    if let kind = output.kindLabel, !kind.isEmpty {
-                        TagChip(text: kind, color: accent.opacity(0.9))
-                    }
-                    if let taskId = output.taskId, !taskId.isEmpty {
-                        Text(taskId)
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    Text(Fmt.bytes(output.sizeBytes))
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
-                    Text(Fmt.ago(output.mtimeTs))
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
-                        .frame(width: 58, alignment: .trailing)
-                }
-            }
-            .buttonStyle(.plain)
-
-            if let summary = output.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 17)
-            }
-
-            if showDetail {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("路径（只读）")
-                        .font(Typo.mono(8.5))
-                        .foregroundStyle(Palette.dim.opacity(0.7))
-                    Text(output.path ?? "unknown")
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.cyan.opacity(0.85))
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let mtime = output.mtimeTs {
-                        Text("mtime \(Fmt.dayTime(mtime)) · \(Fmt.bytes(output.sizeBytes))")
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    if let eid = output.eventId, !eid.isEmpty {
-                        Text("关联事件 \(eid)")
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.dim)
-                    }
-                }
-                .padding(7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.bgRaised.opacity(0.7),
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .padding(.leading, 17)
-            }
-        }
-    }
-
-    private var symbol: String {
-        switch (output.kind ?? "").lowercased() {
-        case "task": return "checklist"
-        case "report": return "doc.text.fill"
-        case "accept": return "checkmark.seal.fill"
-        case "log": return "text.alignleft"
-        case "plan": return "map.fill"
-        default: return "doc.text"
         }
     }
 }
 
-// MARK: 清理事件卡（补录 / 绕过流程）
-
-struct CleanupEventCard: View {
-    let event: CompanyEvent
-    @State private var expanded = false
-
+// MARK: 成员详情 + 直聊 + 产出折叠
+struct EmployeeDetail: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    let employee: Employee
+    @State private var message = ""
+    @State private var result = ""
+    @State private var sending = false
     var body: some View {
-        GlassPanel(tint: Palette.amber, padding: 14) {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 8) {
-                    Image(systemName: "trash.slash.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.amber)
-                    Text(event.title ?? "磁盘清理")
-                        .font(Typo.ui(13.5, .semibold))
-                        .foregroundStyle(Palette.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    if event.processBypass == true {
-                        TagChip(text: "绕过流程", color: Palette.red)
-                    }
-                    if event.backfilled == true {
-                        TagChip(text: "补录", color: Palette.amber)
-                    }
-                }
-
-                HStack(spacing: 0) {
-                    StatCell(title: "执行人", value: event.actor ?? "—", accent: Palette.text)
-                    StatCell(title: "时间", value: Fmt.clock(event.ts), accent: Palette.text)
-                    StatCell(title: "状态", value: StatusPalette.label(for: event.status), accent: Palette.green)
-                }
-
-                if let summary = event.summary, !summary.isEmpty {
-                    Text(summary)
-                        .font(Typo.ui(11.5))
-                        .foregroundStyle(Palette.text.opacity(0.9))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if !event.outputs.isEmpty {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("清理项")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                        ForEach(event.outputs, id: \.self) { item in
-                            Text("· \(item)")
-                                .font(Typo.mono(10))
-                                .foregroundStyle(Palette.text.opacity(0.85))
-                                .fixedSize(horizontal: false, vertical: true)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Text(String((employee.name ?? "?").prefix(1))).font(Typo.mono(22, .bold))
+                            .foregroundStyle(teamAccent(employee.name))
+                        VStack(alignment: .leading) {
+                            Text(employee.name ?? "—").font(Typo.ui(18, .semibold)).foregroundStyle(Palette.text)
+                            Text(teamRole(employee)).font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            Text(employee.status == "working" ? (workDuration(employee, now: Date()) ?? "工作中") : "休息中")
+                                .font(Typo.mono(10.5)).foregroundStyle(employee.status == "working" ? Palette.green : Palette.dim)
                         }
                     }
-                }
+                    if let idea = employee.idea?.display, employee.idea?.isPlaceholder != true {
+                        GlassPanel { Text(idea).font(Typo.ui(13)).foregroundStyle(Palette.text) }
+                    }
+                    if let task = employee.task, !task.isEmpty, task != "unknown" {
+                        GlassPanel { VStack(alignment: .leading, spacing: 4) {
+                            Text("当前任务").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                            Text(task).font(Typo.mono(11.5)).foregroundStyle(Palette.text)
+                        } }
+                    }
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("直接发消息").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                            TextField("给 \(employee.name ?? "") 的指令…", text: $message, axis: .vertical)
+                                .textFieldStyle(.roundedBorder).lineLimit(2...4)
+                            Button { Task { await send() } } label: {
+                                Label(sending ? "发送中…" : "发送", systemImage: "paperplane.fill")
+                            }.buttonStyle(.borderedProminent).disabled(message.isEmpty || sending)
+                            if !result.isEmpty { Text(result).font(Typo.mono(10)).foregroundStyle(Palette.dim) }
+                        }
+                    }
+                    if !employee.outputs.isEmpty {
+                        DisclosureGroup("产出（\(employee.outputs.count)）") {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(employee.outputs) { o in
+                                    HStack { Text(o.name ?? "—").font(Typo.mono(10.5)).lineLimit(1)
+                                        Spacer(); Text(Fmt.ago(o.mtimeTs)).font(Typo.mono(9.5)).foregroundStyle(Palette.dim) }
+                                }
+                            }.padding(.top, 6)
+                        }.font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    }
+                }.padding(16)
+            }
+            .background(Palette.bg)
+            .navigationTitle(employee.name ?? "成员").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("关闭") { dismiss() } }
+        }.preferredColorScheme(.dark)
+    }
+    private func send() async {
+        sending = true; defer { sending = false }
+        do {
+            result = try await store.client.postAction(config: store.config, path: "/api/v1/team/message",
+                body: ["to": employee.name ?? "", "message": message])
+            message = ""
+        } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
+    }
+}
 
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() }
-                } label: {
-                    Text(expanded ? "收起证据" : "查看证据（\(event.evidence.count) 条）")
-                        .font(Typo.mono(10, .medium))
-                        .foregroundStyle(Palette.blue)
-                }
-                .buttonStyle(.plain)
-
-                if expanded {
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(event.evidence, id: \.self) { ev in
-                            HStack(alignment: .top, spacing: 5) {
-                                Text("·").font(Typo.mono(9)).foregroundStyle(Palette.dim)
-                                Text(ev)
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(Palette.dim.opacity(0.95))
-                                    .textSelection(.enabled)
-                                    .fixedSize(horizontal: false, vertical: true)
+// MARK: 最高优先级
+struct PrioritySheet: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    let employees: [Employee]
+    @State private var mode = 0
+    @State private var text = ""
+    @State private var picked = ""
+    @State private var confirm = false
+    @State private var result = ""
+    @State private var sending = false
+    private var tasks: [String] { employees.compactMap { e in
+        guard let t = e.task, !t.isEmpty, t != "unknown" else { return nil }
+        return "\(e.name ?? "")：\(t)"
+    } }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Label("最高优先级", systemImage: "bolt.fill").font(Typo.ui(20, .bold)).foregroundStyle(Palette.red)
+                    Text("利用所有人员和所有可用模型额度。Selene 先读额度，再自己判断谁用什么模型。其他非必要任务暂停让路，DeepTutor 保底。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    Picker("入口", selection: $mode) {
+                        Text("直接发送消息").tag(0)
+                        Text("选择进行中任务").tag(1)
+                    }.pickerStyle(.segmented)
+                    if mode == 0 {
+                        TextField("要集中资源做什么…", text: $text, axis: .vertical)
+                            .textFieldStyle(.roundedBorder).lineLimit(3...6)
+                    } else if tasks.isEmpty {
+                        Text("当前没有进行中任务可加速").font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                    } else {
+                        ForEach(tasks, id: \.self) { t in
+                            Button { picked = t } label: {
+                                HStack { Image(systemName: picked == t ? "checkmark.circle.fill" : "circle")
+                                    Text(t).font(Typo.mono(11)).lineLimit(2); Spacer() }
+                                    .foregroundStyle(picked == t ? Palette.cyan : Palette.text).padding(10)
+                                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 10))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    GlassPanel(padding: 11) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("额度快照（分配依据）").font(Typo.mono(10.5, .semibold)).foregroundStyle(Palette.dim)
+                            ForEach(store.providers.value?.providers ?? []) { p in
+                                HStack { Text(p.label ?? p.id).font(Typo.mono(10.5))
+                                    Spacer()
+                                    Text(p.remainReq.isUnknown ? "今日 \(p.callsToday.display) 次" : "剩 \(p.remainReq.display)/\(p.limitReq.display)")
+                                        .font(Typo.mono(10.5)).foregroundStyle(Palette.cyan) }
                             }
-                        }
-                        if let reviewer = event.reviewer, !reviewer.isEmpty {
-                            Text("复核：\(reviewer)")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.amber.opacity(0.9))
+                            Text("OpenCode 免费池为公共额度，可分配给任何人；估算口径，不显示假精确。")
+                                .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                         }
                     }
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.bgRaised.opacity(0.65),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
+                    Button(role: .destructive) { confirm = true } label: {
+                        Label(sending ? "启动中…" : "启动最高优先级", systemImage: "bolt.fill")
+                            .frame(maxWidth: .infinity).padding(.vertical, 6)
+                    }.buttonStyle(.borderedProminent).tint(Palette.red)
+                        .disabled(sending || (mode == 0 ? text.isEmpty : picked.isEmpty))
+                    if !result.isEmpty { Text(result).font(Typo.mono(11)).foregroundStyle(Palette.text) }
+                }.padding(16)
             }
-        }
+            .background(Palette.bg)
+            .navigationTitle("最高优先级").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("关闭") { dismiss() } }
+            .alert("确认启动最高优先级？", isPresented: $confirm) {
+                Button("取消", role: .cancel) {}
+                Button("启动", role: .destructive) { Task { await run() } }
+            } message: { Text("全员全额度集中此任务，其他非必要任务暂停，完成后自动恢复并出额度报告。") }
+        }.preferredColorScheme(.dark)
     }
-}
-
-struct PrivacyNote: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "eye.slash")
-                .font(.system(size: 11))
-                .foregroundStyle(Palette.dim)
-            Text("只展示谁在跑什么、状态与产出。一句话想法由后端把会话日志尾巴脱敏（Key/token/密码）后总结，app 不读取对话原文。")
-                .font(Typo.mono(9.5))
-                .foregroundStyle(Palette.dim.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 4)
+    private func run() async {
+        sending = true; defer { sending = false }
+        do {
+            result = try await store.client.postAction(config: store.config, path: "/api/v1/priority",
+                body: ["mode": mode == 0 ? "message" : "task", "task": mode == 0 ? text : picked])
+        } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
