@@ -65,12 +65,16 @@ extension AppStore {
     }
 
     @discardableResult
-    func rebootServer() async throws -> WriteResponse {
+    func rebootServer(confirmText: String) async throws -> WriteResponse {
+        let confirmation = confirmText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !confirmation.isEmpty else {
+            throw APIError.badResponse("请输入“重启”以确认")
+        }
         let result = try await performOps(
             action: "server_reboot",
             params: ["danger_confirmed": true],
             reason: "重启整台服务器（5 秒后执行）",
-            confirmText: "重启"
+            confirmText: confirmation
         )
         return result
     }

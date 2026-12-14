@@ -4,6 +4,7 @@ struct ServerControlCard: View {
     @EnvironmentObject private var store: AppStore
     @State private var expanded = false
     @State private var showConfirm = false
+    @State private var confirmText = ""
     @State private var isRebooting = false
     @State private var rebootStartedAt: Date?
     @State private var rebootBaselineTs: Int64?
@@ -51,6 +52,7 @@ struct ServerControlCard: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
+                            confirmText = ""
                             showConfirm = true
                         } label: {
                             Label("重启服务器", systemImage: "power")
@@ -67,11 +69,15 @@ struct ServerControlCard: View {
                 }
             }
         }
-        .alert("重启整台服务器？", isPresented: $showConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("继续并 Face ID", role: .destructive) { Task { await reboot() } }
-        } message: {
-            Text("所有服务会短暂中断。该动作需要 Face ID，并写入审计；请确认你确实要重启服务器。")
+        .sheet(isPresented: $showConfirm, onDismiss: { confirmText = "" }) {
+            RebootConfirmationSheet(confirmText: $confirmText) {
+                let typed = confirmText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard typed == rebootConfirmPhrase else { return }
+                showConfirm = false
+                Task { await reboot(confirmText: typed) }
+            } onCancel: {
+                showConfirm = false
+            }
         }
         .task(id: isRebooting) {
             guard isRebooting else { return }
@@ -96,10 +102,15 @@ struct ServerControlCard: View {
         return "重启中，等待服务器回来并自动重连（\(elapsed)s）…"
     }
 
-    private func reboot() async {
+    private func reboot(confirmText typed: String) async {
         errorText = nil
+        let confirmation = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard confirmation == rebootConfirmPhrase else {
+            errorText = "请输入“重启”后再继续。"
+            return
+        }
         do {
-            let result = try await store.rebootServer()
+            let result = try await store.rebootServer(confirmText: confirmation)
             if result.simulated == true || result.rebooted == false {
                 isRebooting = false
                 note = result.note ?? "演练模式：后端未真重启，状态机已走完。"
@@ -113,5 +124,79 @@ struct ServerControlCard: View {
         } catch {
             errorText = AppStore.apiError(error).message
         }
+    }
+}
+
+private let rebootConfirmPhrase = "重启"
+
+private struct RebootConfirmationSheet: View {
+    @Binding var confirmText: String
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    private var confirmed: Bool {
+        confirmText.trimmingCharacters(in: .whitespacesAndNewlines) == rebootConfirmPhrase
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                GlassPanel(tint: Palette.red) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("重启整台服务器？")
+                            .font(Typo.ui(18, .semibold))
+                            .foregroundStyle(Palette.text)
+                        Text("所有服务会短暂中断，5 秒后执行。该动作需要 Face ID，并写入审计。")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("手动输入“重启”确认")
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(Palette.amber)
+                            TextField(rebootConfirmPhrase, text: $confirmText)
+                                .font(Typo.mono(11))
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .padding(8)
+                                .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                Button {
+                    onConfirm()
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "faceid")
+                        Text("Face ID 确认并重启")
+                            .font(Typo.ui(13, .semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(Palette.red, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .foregroundStyle(Palette.bg)
+                }
+                .disabled(!confirmed)
+
+                Button("取消") { onCancel() }
+                    .font(Typo.ui(12, .medium))
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(16)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("二次确认")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { onCancel() }.foregroundStyle(Palette.cyan)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .preferredColorScheme(.dark)
     }
 }
