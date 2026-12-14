@@ -58,8 +58,9 @@ enum APIError: LocalizedError, Equatable {
             return "需要 Face ID 确认"
         case .faceIDUnavailable(let why):
             return "Face ID 不可用：\(why)"
-        case .server(let code, _):
-            return "服务器内部错误（\(code)）"
+        case .server(let code, let detail):
+            if code == 400 { return detail.isEmpty ? "请求内容有问题，请检查后重试（400）" : detail }
+            return detail.isEmpty ? "服务器出错（\(code)）" : "\(detail)（\(code)）"
         case .badResponse(let why):
             return "服务器返回了无法解析的内容（\(why)）"
         case .decoding(let why):
