@@ -56,6 +56,9 @@ enum StatusPalette {
             return Palette.purple
         case "info", "completed":
             return Palette.blue
+        case "recent":
+            // 任务刚结束的过渡态（V11-02）：用青色区分「空闲」和「已完成」
+            return Palette.cyan
         default:
             return Palette.dim
         }
@@ -79,6 +82,8 @@ enum StatusPalette {
         case "info": return "信息"
         case "working": return "工作中"
         case "idle": return "空闲"
+        // V11-02：后端状态机新增的过渡态，之前会直接漏出英文 "recent"
+        case "recent": return "刚结束"
         case "completed": return "已完成"
         case "error": return "错误"
         case "": return "未知"
@@ -91,6 +96,8 @@ enum StatusPalette {
         case "green", "ok", "active", "enabled", "working": return "checkmark.circle.fill"
         case "yellow", "degraded", "warning", "stale", "unknown", "idle": return "exclamationmark.triangle.fill"
         case "red", "down", "critical", "failed", "error", "disabled", "denied": return "xmark.octagon.fill"
+        case "recent": return "clock.fill"
+        case "completed": return "checkmark.seal.fill"
         default: return "questionmark.circle.fill"
         }
     }

@@ -225,7 +225,32 @@ do {
     check(c.employees.last?.idea?.display == "空闲中", "Luna 无想法时降级为阶段状态",
           c.employees.last?.idea?.display ?? "nil")
     check(c.employees.last?.idea?.isPlaceholder == true, "Luna 想法标占位")
+    check(c.employees.first?.statusReason == nil, "无 status_reason 时不崩（字段可缺）")
 } catch { check(false, "活跃场景解码", "\(error)") }
+
+// 1.1) V11-02 状态机：working/recent/completed/idle 四态 + status_reason 口径
+let statusMachine = """
+{"generated_ts":1797205000,"available":true,"data_age_s":2,"stale":false,
+ "employees":[
+   {"name":"Selene","status":"completed","status_reason":"会话已结束，最近活动 128s 前",
+    "active_sessions":0,"sessions_seen":2,"last_activity_ts":1797204872,"outputs":[],"outputs_total":0,"events":[]},
+   {"name":"Luna","status":"recent","status_reason":"最近活动 20s 前，仍在结束宽限 60s 内",
+    "active_sessions":0,"sessions_seen":4,"last_activity_ts":1797204980,"outputs":[],"outputs_total":0,"events":[]},
+   {"name":"Nova","status":"idle","status_reason":"无活跃会话，最近活动 9000s 前",
+    "active_sessions":0,"sessions_seen":1,"last_activity_ts":1797196000,"outputs":[],"outputs_total":0,"events":[]}],
+ "events":[],"unknown":[]}
+""".data(using: .utf8)!
+do {
+    let c = try JSONDecoder().decode(CompanyResponse.self, from: statusMachine)
+    check(c.employees.count == 3, "状态机三员工解出")
+    check(c.employees.first?.status == "completed", "completed 解出")
+    check(c.employees.first?.statusReason?.contains("会话已结束") == true,
+          "completed 带 status_reason", c.employees.first?.statusReason ?? "nil")
+    check(c.employees[1].status == "recent", "recent 解出")
+    check(c.employees[1].statusReason?.contains("宽限") == true, "recent 带宽限说明")
+    check(c.employees[2].status == "idle", "idle 解出")
+    check(c.employees.allSatisfy { !($0.statusReason ?? "").isEmpty }, "每人都带口径说明")
+} catch { check(false, "状态机场景解码", "\(error)") }
 
 // 2) stale
 let staleCompany = """

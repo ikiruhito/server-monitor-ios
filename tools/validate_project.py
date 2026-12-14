@@ -260,6 +260,10 @@ def main():
         if "__TARGET_ID__" in stext:
             problems.append("scheme 里还有未替换的占位符")
 
+    # 7) 状态文案覆盖（V11-02）：后端可能返回的每个状态都必须在 StatusPalette 有中文标签，
+    #    否则 UI 会把英文原样漏出去（v1.1 验收时 `recent` 就是这么漏的）。
+    problems.extend(check_status_labels())
+
     print("对象数：%d，被引用：%d，工程内文件：%d，源文件：%d，资源：%d"
           % (len(objects), len(referenced), len(files), len(source_files), len(resource_files)))
     if problems:
@@ -268,7 +272,40 @@ def main():
             print("  ✗ " + p)
         return 1
     print("\n✓ pbxproj 引用完整，文件齐全，构建阶段覆盖全部源文件")
+    print("✓ 状态文案覆盖完整（含 recent/completed）")
     return 0
+
+
+# 后端会返回的状态值（company 员工状态机 + 通用健康状态）。
+# 与 server-monitor/monitor.py 的 _employee_status 保持一致，新增状态必须同步这里和 Theme.swift。
+REQUIRED_STATUS_LABELS = [
+    "working", "recent", "completed", "idle", "unknown",
+    "green", "yellow", "red", "degraded", "stale",
+    "active", "enabled", "disabled", "down", "warning", "critical",
+    "info", "error",
+]
+
+
+def check_status_labels():
+    """StatusPalette.label 必须为每个后端状态给出中文，且不能只是回退原文。"""
+    out = []
+    path = os.path.join(ROOT, "Monitor", "Design", "Theme.swift")
+    if not os.path.exists(path):
+        return ["缺少 Monitor/Design/Theme.swift"]
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r"static func label\(for raw: String\?\) -> String \{(.*?)\n    \}",
+                  text, re.S)
+    if not m:
+        return ["Theme.swift 里找不到 StatusPalette.label"]
+    body = m.group(1)
+    cases = dict(re.findall(r'case "([a-z_]+)":\s*return "([^"]*)"', body))
+    for raw in REQUIRED_STATUS_LABELS:
+        label = cases.get(raw)
+        if label is None:
+            out.append("StatusPalette.label 缺少 %r（UI 会漏出英文原文）" % raw)
+        elif not re.search(r"[一-龥]", label):
+            out.append("StatusPalette.label 的 %r 文案不是中文：%r" % (raw, label))
+    return out
 
 
 def settings_of(objects, list_id, cfg_name):

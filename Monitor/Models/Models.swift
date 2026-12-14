@@ -993,6 +993,8 @@ struct Employee: Decodable, Identifiable {
     var name: String?
     var role: String?
     var status: String?
+    /// 状态判定口径（后端给的一句说明，例如「会话已结束，最近活动 128s 前」）。
+    var statusReason: String?
     var activeSessions: Flex
     var sessionsSeen: Flex
     var lastActivityTs: Flex
@@ -1008,6 +1010,7 @@ struct Employee: Decodable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case name, role, status, task, outputs, idea, events
+        case statusReason = "status_reason"
         case activeSessions = "active_sessions"
         case sessionsSeen = "sessions_seen"
         case lastActivityTs = "last_activity_ts"
@@ -1021,6 +1024,7 @@ struct Employee: Decodable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name)
         role = try c.decodeIfPresent(String.self, forKey: .role)
         status = try c.decodeIfPresent(String.self, forKey: .status)
+        statusReason = c.flexOpt(String.self, forKey: .statusReason)
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         sessionsSeen = Flex.decodeOrNone(c, .sessionsSeen)
         lastActivityTs = Flex.decodeOrNone(c, .lastActivityTs)

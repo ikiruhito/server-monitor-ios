@@ -305,10 +305,11 @@ struct VitalsCard: View {
         return "\(Fmt.mb(used)) / \(Fmt.mb(total))"
     }
 
-    /// 主数字取整数百分比，与 df 的 Use% 一致（A02）；API 的精确值只在 caption 里体现。
+    /// 主数字取整数百分比，与 GNU df 的 Use% 一致（A02/V11-01）；API 的精确值只在 caption 里体现。
     private var diskDisplayValue: String {
         if let rounded = v?.diskPctDisplay.int { return String(rounded) }
-        if let raw = v?.diskPct.double { return String(Int(raw.rounded())) }
+        // 后端没给 display 时按 df 的口径向上取整兜底，避免两处口径不一致
+        if let raw = v?.diskPct.double { return String(Int(raw.rounded(.up))) }
         return "—"
     }
 

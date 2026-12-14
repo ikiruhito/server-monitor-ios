@@ -235,6 +235,16 @@ struct EmployeeCard: View {
                     }
                 }
 
+                // 状态判定口径（V11-02）：让人能看出「刚结束 / 已完成 / 空闲」的依据，
+                // 而不是猜。后端没给就不占位。
+                if let reason = employee.statusReason, !reason.isEmpty {
+                    Text(reason)
+                        .font(Typo.mono(9))
+                        .foregroundStyle(Palette.dim.opacity(0.8))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 HStack(spacing: 0) {
                     StatCell(title: "活跃会话", value: employee.activeSessions.display, accent: accent)
                     StatCell(title: "会话总数", value: employee.sessionsSeen.display, accent: Palette.text)
