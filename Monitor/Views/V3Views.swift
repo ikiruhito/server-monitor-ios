@@ -160,9 +160,13 @@ struct EventsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Circle().fill(sevColor(e.severity)).frame(width: 8, height: 8)
-                                    Text(e.message ?? "—").font(.subheadline)
+                                    Text(e.title ?? e.message ?? "—").font(.subheadline)
+                                    Spacer()
+                                    if let n = e.count, n > 1 {
+                                        Text("×\(n)").font(.caption.bold()).foregroundStyle(Palette.amber)
+                                    }
                                 }
-                                Text("\(e.eventType ?? "—") · \(e.source ?? "—")\(e.agentId.map{" · "+$0.capitalized} ?? "")")
+                                Text("\(e.sourceLabel ?? "系统")\(e.agentId.map{" · "+$0.capitalized} ?? "")")
                                     .font(.caption).foregroundStyle(Palette.dim)
                             }
                         }

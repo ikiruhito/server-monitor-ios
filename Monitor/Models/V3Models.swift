@@ -35,10 +35,12 @@ struct V3TasksResponse: Decodable { let count: Int?; let items: [V3Task]; let by
 struct V3Event: Decodable, Identifiable {
     let eventId: String; let eventType: String?; let severity: String?; let source: String?
     let ts: Int64?; let agentId: String?; let taskId: String?; let correlationId: String?; let message: String?
+    let title: String?; let count: Int?; let sourceLabel: String?
     var id: String { eventId }
     enum CodingKeys: String, CodingKey { case eventId = "event_id"; case eventType = "event_type"
         case severity, source, ts; case agentId = "agent_id"; case taskId = "task_id"
-        case correlationId = "correlation_id"; case message }
+        case correlationId = "correlation_id"; case message, title, count
+        case sourceLabel = "source_label" }
 }
 struct V3EventsResponse: Decodable { let count: Int?; let items: [V3Event] }
 

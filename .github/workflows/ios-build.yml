@@ -23,8 +23,8 @@ jobs:
       SCHEME: Monitor
       PROJECT: Monitor.xcodeproj
       BUNDLE_ID: fun.purefeed.monitor
-      EXPECTED_SHORT_VERSION: "3.0.2"
-      EXPECTED_BUILD: "7"
+      EXPECTED_SHORT_VERSION: "3.0.3"
+      EXPECTED_BUILD: "8"
       EXPECTED_DISPLAY_NAME: "NekoMoni"
       DERIVED_DATA: build/DerivedData
       CONFIGURATION: Release
