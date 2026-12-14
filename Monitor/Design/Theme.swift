@@ -1,21 +1,56 @@
 import SwiftUI
+import UIKit
 
-// MARK: - 调色板（深色 geek 风）
+// MARK: - 外观模式（跟随系统 / 白天 / 夜间，默认跟随系统）
+
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: return "跟随系统"
+        case .light: return "白天"
+        case .dark: return "夜间"
+        }
+    }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+    static let storageKey = "appearanceMode"
+}
+
+// MARK: - 调色板（深/浅双模式，UIColor 动态色随外观切换）
 
 enum Palette {
-    static let bg = Color(hex: 0x07090C)
-    static let bgRaised = Color(hex: 0x0B1016)
-    static let panel = Color(hex: 0x0E131A)
-    static let stroke = Color(hex: 0x1E2731)
-    static let text = Color(hex: 0xDCE6EF)
-    static let dim = Color(hex: 0x7C8B99)
+    private static func dyn(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: UIColor { trait in
+            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255,
+                alpha: 1
+            )
+        })
+    }
 
-    static let green = Color(hex: 0x3DDC97)
-    static let amber = Color(hex: 0xF5B84C)
-    static let red = Color(hex: 0xFF5D5D)
-    static let cyan = Color(hex: 0x4FD1C5)
-    static let blue = Color(hex: 0x5AA9FF)
-    static let purple = Color(hex: 0xB98BFF)
+    static let bg = dyn(light: 0xF2F4F7, dark: 0x07090C)
+    static let bgRaised = dyn(light: 0xE9EDF2, dark: 0x0B1016)
+    static let panel = dyn(light: 0xFFFFFF, dark: 0x0E131A)
+    static let stroke = dyn(light: 0xD6DEE7, dark: 0x1E2731)
+    static let text = dyn(light: 0x14202B, dark: 0xDCE6EF)
+    static let dim = dyn(light: 0x5B6B7A, dark: 0x7C8B99)
+
+    static let green = dyn(light: 0x0E9F6E, dark: 0x3DDC97)
+    static let amber = dyn(light: 0xB7791F, dark: 0xF5B84C)
+    static let red = dyn(light: 0xD92D20, dark: 0xFF5D5D)
+    static let cyan = dyn(light: 0x0E7C86, dark: 0x4FD1C5)
+    static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
+    static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
 }
 
 extension Color {
