@@ -228,7 +228,7 @@ struct HighestPrioritySheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        
         .task { await store.loadPriority() }
         .alert("启动全系统最高优先级？", isPresented: $showConfirm) {
             Button("取消", role: .cancel) {}
