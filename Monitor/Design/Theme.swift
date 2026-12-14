@@ -48,7 +48,7 @@ enum StatusPalette {
         switch (raw ?? "").lowercased() {
         case "green", "ok", "active", "enabled", "working", "authorized", "success":
             return Palette.green
-        case "yellow", "degraded", "warning", "stale", "unknown", "provisional", "idle":
+        case "yellow", "degraded", "warning", "stale", "unknown", "provisional":
             return Palette.amber
         case "red", "down", "critical", "failed", "error", "disabled", "denied":
             return Palette.red
@@ -81,7 +81,7 @@ enum StatusPalette {
         case "critical": return "严重"
         case "info": return "信息"
         case "working": return "工作中"
-        case "idle": return "空闲"
+        case "idle": return "休息中"
         // V11-02：后端状态机新增的过渡态，之前会直接漏出英文 "recent"
         case "recent": return "刚结束"
         case "completed": return "已完成"
@@ -94,7 +94,8 @@ enum StatusPalette {
     static func symbol(for raw: String?) -> String {
         switch (raw ?? "").lowercased() {
         case "green", "ok", "active", "enabled", "working": return "checkmark.circle.fill"
-        case "yellow", "degraded", "warning", "stale", "unknown", "idle": return "exclamationmark.triangle.fill"
+        case "yellow", "degraded", "warning", "stale", "unknown": return "exclamationmark.triangle.fill"
+        case "idle": return "moon.zzz.fill"
         case "red", "down", "critical", "failed", "error", "disabled", "denied": return "xmark.octagon.fill"
         case "recent": return "clock.fill"
         case "completed": return "checkmark.seal.fill"
