@@ -74,7 +74,7 @@ struct RootTabView: View {
 
             CompanyView()
                 .tabItem {
-                    Label("公司", systemImage: "building.2")
+                    Label("团队", systemImage: "person.3.fill")
                 }
                 .tag(3)
 
