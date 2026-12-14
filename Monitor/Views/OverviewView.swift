@@ -17,10 +17,9 @@ struct OverviewView: View {
                 StatusHeroCard()
                 DeepTutorCard()
                 VitalsCard()
-                CompanyFreshnessCard()
                 ChartCard()
                 ServicesCard()
-                QuotaSummaryCard()
+                ServerRestartCard()
                 FooterStamp()
             }
         }
@@ -410,7 +409,7 @@ struct ChartCard: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 11) {
                 SectionHeader(
-                    title: "曲线",
+                    title: "24h 曲线",
                     trailing: store.history.value.map { "\($0.points.count) 点" },
                     symbol: "chart.xyaxis.line"
                 )
@@ -713,6 +712,59 @@ struct ServiceRowView: View {
             }
         }
         .padding(.vertical, 6)
+        .contextMenu {
+            Button { act("start") } label: { Label("启动", systemImage: "play.fill") }
+            Button { act("stop") } label: { Label("停止", systemImage: "stop.fill") }
+            Button { act("restart") } label: { Label("重启", systemImage: "arrow.clockwise") }
+        }
+        .alert(actionTitle, isPresented: $confirm) {
+            Button("取消", role: .cancel) {}
+            Button("确认", role: .destructive) { Task { await run() } }
+        } message: { Text(result.isEmpty ? "对 \(item.label ?? item.unit ?? "") 执行 \(pending)，将记入审计日志。" : result) }
+    }
+    @EnvironmentObject private var store: AppStore
+    @State private var confirm = false
+    @State private var pending = ""
+    @State private var result = ""
+    private var actionTitle: String { pending.isEmpty ? "服务操作" : "\(pending) 服务" }
+    private func act(_ a: String) { pending = a; result = ""; confirm = true }
+    private func run() async {
+        do { result = try await store.client.postAction(config: store.config, path: "/api/v1/services/action", body: ["unit": item.unit ?? "", "action": pending]); await store.loadServices() }
+        catch { result = (error as? APIError)?.message ?? error.localizedDescription }
+        confirm = true; pending = ""
+    }
+}
+
+// MARK: 服务器重启（v2.2）
+struct ServerRestartCard: View {
+    @EnvironmentObject private var store: AppStore
+    @State private var confirm1 = false
+    @State private var confirm2 = false
+    @State private var result = ""
+    var body: some View {
+        GlassPanel(tint: Palette.red, padding: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("服务器重启").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    Text(result.isEmpty ? "双重确认 · 记入审计 · 重启后自动重连" : result).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+                Spacer()
+                Button(role: .destructive) { confirm1 = true } label: { Label("重启", systemImage: "power") }
+                    .buttonStyle(.borderedProminent).tint(Palette.red)
+            }
+        }
+        .alert("重启服务器？", isPresented: $confirm1) {
+            Button("取消", role: .cancel) {}
+            Button("继续", role: .destructive) { confirm2 = true }
+        } message: { Text("所有服务将中断数分钟，DeepTutor 学习也会暂停。") }
+        .alert("再次确认重启", isPresented: $confirm2) {
+            Button("取消", role: .cancel) {}
+            Button("立即重启", role: .destructive) { Task { await run() } }
+        } message: { Text("此操作记入审计日志。") }
+    }
+    private func run() async {
+        do { result = try await store.client.postAction(config: store.config, path: "/api/v1/server/restart", body: ["confirm": "true"]) }
+        catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
 
