@@ -45,24 +45,6 @@ struct APIView: View {
                     }
                 }
 
-                SectionHeader(title: "New API 渠道", trailing: "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
-                    .padding(.top, 6)
-                if channels.isEmpty {
-                    GlassPanel {
-                        EmptyStateView(
-                            symbol: "link.badge.plus",
-                            title: "渠道不可读",
-                            detail: store.providers.value?.newAPIReadable == false
-                                ? "后端读不到 New API 数据库，渠道状态标记为 unknown。"
-                                : "后端未返回渠道数据。"
-                        )
-                    }
-                } else {
-                    ForEach(channels) { c in
-                        ChannelCard(channel: c)
-                    }
-                }
-
                 SourcesNote()
             }
         }
@@ -451,10 +433,6 @@ struct SourcesNote: View {
                 .font(Typo.mono(9.5, .semibold))
                 .foregroundStyle(Palette.dim)
             bullet("全入口统计：wb2api 日志 / llm-fallback / DeepTutor usage / OpenCode 本地库")
-            bullet("New API 渠道额度（只读，不含密钥）")
-            if store.providers.value?.newAPIReadable == false {
-                bullet("New API 数据库当前不可读 → 渠道状态标为未知")
-            }
             bullet("接口不写回、不预测额度耗尽")
         }
         .padding(.horizontal, 4)
