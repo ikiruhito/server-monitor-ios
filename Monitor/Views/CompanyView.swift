@@ -364,29 +364,23 @@ struct TeamMemberDetailView: View {
                                     .foregroundStyle(Palette.dim)
                             }
 
-                            if let reason = employee.statusReason, !reason.isEmpty {
-                                Text(reason)
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(Palette.dim)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
                         }
                     }
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
-                            Text(employee.idea?.display ?? "暂无想法")
+                            Text(TeamTextClean.oneLine(employee.idea?.display ?? "暂无想法", limit: 90))
                                 .font(Typo.ui(13))
                                 .foregroundStyle((employee.idea?.isPlaceholder ?? true) ? Palette.dim : Palette.text)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(2)
                         }
                     }
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "当前任务", symbol: "checklist")
-                            Text(currentTaskText)
+                            Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
                                 .font(Typo.mono(11))
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -423,19 +417,19 @@ struct TeamMemberDetailView: View {
                             if let messageError { V22WriteError(text: messageError) }
                             if !conversation.isEmpty {
                                 Divider().overlay(Palette.stroke)
-                                ForEach(conversation.suffix(8)) { msg in
+                                ForEach(conversation.suffix(3)) { msg in
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(9, .semibold))
                                                 .foregroundStyle(msg.from == "Liliana" ? Palette.cyan : Palette.purple)
-                                            Text(msg.status ?? "")
+                                            Text(TeamTextClean.messageStatus(msg.status))
                                                 .font(Typo.mono(8))
-                                                .foregroundStyle(msg.status == "failed" ? Palette.red : Palette.dim)
+                                                .foregroundStyle(msg.status == "failed" ? Palette.amber : Palette.dim)
                                             Spacer()
                                             Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }
-                                        Text(msg.text ?? "—")
+                                        Text(TeamTextClean.messageText(msg.text))
                                             .font(Typo.ui(11))
                                             .foregroundStyle(Palette.text.opacity(0.9))
                                             .fixedSize(horizontal: false, vertical: true)
@@ -446,27 +440,59 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    if !employee.outputs.isEmpty {
+                    if !sortedOutputs.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
-                                SectionHeader(
-                                    title: "产出",
-                                    trailing: "\(employee.outputs.count)/\(employee.outputsTotal.display)",
-                                    symbol: "doc.on.doc.fill"
-                                )
-                                ForEach(employee.outputs) { output in
+                                SectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
+                                ForEach(Array(sortedOutputs.prefix(3))) { output in
                                     TeamOutputRow(output: output)
+                                }
+                                if sortedOutputs.count > 3 {
+                                    DisclosureGroup {
+                                        VStack(alignment: .leading, spacing: 7) {
+                                            ForEach(Array(sortedOutputs.dropFirst(3).prefix(10))) { output in
+                                                TeamOutputRow(output: output)
+                                            }
+                                        }
+                                        .padding(.top, 7)
+                                    } label: {
+                                        Text("更早产出 \(sortedOutputs.count - 3) 个")
+                                            .font(Typo.mono(10))
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                    .tint(Palette.cyan)
                                 }
                             }
                         }
                     }
 
-                    if !employee.events.isEmpty {
+                    if !sortedEvents.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
-                                ForEach(employee.events) { event in
-                                    TeamEventRow(event: event)
+                                if recentEvents.isEmpty {
+                                    Text("24 小时内暂无事件")
+                                        .font(Typo.ui(11.5))
+                                        .foregroundStyle(Palette.dim)
+                                } else {
+                                    ForEach(Array(recentEvents.prefix(3))) { event in
+                                        TeamEventRow(event: event)
+                                    }
+                                }
+                                if !olderEvents.isEmpty {
+                                    DisclosureGroup {
+                                        VStack(alignment: .leading, spacing: 7) {
+                                            ForEach(Array(olderEvents.prefix(10))) { event in
+                                                TeamEventRow(event: event)
+                                            }
+                                        }
+                                        .padding(.top, 7)
+                                    } label: {
+                                        Text("更早事件 \(olderEvents.count) 条")
+                                            .font(Typo.mono(10))
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                    .tint(Palette.cyan)
                                 }
                             }
                         }
@@ -484,7 +510,6 @@ struct TeamMemberDetailView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .task { await store.loadTeamMessages() }
         .alert("发送给 \(employee.name ?? "成员")？", isPresented: $showSendConfirm) {
             Button("取消", role: .cancel) {}
@@ -492,6 +517,24 @@ struct TeamMemberDetailView: View {
         } message: {
             Text("消息会异步执行并写入审计；额度与超时由后端控制。")
         }
+    }
+
+    private var sortedOutputs: [EmployeeOutput] {
+        employee.outputs.sorted { ($0.mtimeTs ?? 0) > ($1.mtimeTs ?? 0) }
+    }
+
+    private var sortedEvents: [CompanyEvent] {
+        employee.events.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
+    }
+
+    private var recentEvents: [CompanyEvent] {
+        let cutoff = Int64(Date().timeIntervalSince1970) - 24 * 60 * 60
+        return sortedEvents.filter { ($0.ts ?? 0) >= cutoff }
+    }
+
+    private var olderEvents: [CompanyEvent] {
+        let recentIds = Set(recentEvents.prefix(3).map(\.id))
+        return sortedEvents.filter { !recentIds.contains($0.id) }
     }
 
     private var conversation: [TeamMessage] {
@@ -532,31 +575,22 @@ struct TeamOutputRow: View {
     let output: EmployeeOutput
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Image(systemName: "doc.text")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Palette.blue.opacity(0.85))
-                Text(output.name ?? "—")
-                    .font(Typo.mono(10.5))
-                    .foregroundStyle(Palette.text.opacity(0.9))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 4)
-                if let kind = output.kindLabel, !kind.isEmpty {
-                    TagChip(text: kind, color: Palette.blue)
-                }
-                Text(Fmt.ago(output.mtimeTs))
-                    .font(Typo.mono(9))
-                    .foregroundStyle(Palette.dim)
+        HStack(spacing: 6) {
+            Image(systemName: "doc.text")
+                .font(.system(size: 9))
+                .foregroundStyle(Palette.blue.opacity(0.85))
+            Text(TeamTextClean.outputTitle(output.name))
+                .font(Typo.ui(11.5))
+                .foregroundStyle(Palette.text.opacity(0.92))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            if let kind = output.kindLabel, !kind.isEmpty {
+                TagChip(text: kind, color: Palette.blue)
             }
-            if let summary = output.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 15)
-            }
+            Text(Fmt.ago(output.mtimeTs))
+                .font(Typo.mono(9))
+                .foregroundStyle(Palette.dim)
         }
     }
 }
@@ -565,23 +599,95 @@ struct TeamEventRow: View {
     let event: CompanyEvent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Text(event.title ?? "事件")
-                    .font(Typo.ui(11.5, .medium))
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(2)
-                Spacer(minLength: 4)
-                Text(Fmt.clock(event.ts))
-                    .font(Typo.mono(9))
-                    .foregroundStyle(Palette.dim)
-            }
-            if let summary = event.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        HStack(alignment: .top, spacing: 6) {
+            Text(TeamTextClean.eventTitle(event.title))
+                .font(Typo.ui(11.5))
+                .foregroundStyle(Palette.text.opacity(0.92))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            Text(Fmt.ago(event.ts))
+                .font(Typo.mono(9))
+                .foregroundStyle(Palette.dim)
         }
+    }
+}
+
+// MARK: - 人话化（技术噪音不上屏）
+
+enum TeamTextClean {
+    static func oneLine(_ raw: String, limit: Int = 60) -> String {
+        var text = raw
+        // 去掉脱敏标记、路径、长数字串与账本式更正句
+        text = text.replacingOccurrences(of: "<redacted-token>", with: "")
+        text = text.replacingOccurrences(of: "redacted-token", with: "")
+        if let range = text.range(of: "的 ts 误写") {
+            text = String(text[..<range.lowerBound])
+        }
+        text = text.replacingOccurrences(
+            of: #"(~|/)[A-Za-z0-9_./-]+"#, with: "", options: .regularExpression)
+        text = text.replacingOccurrences(
+            of: #"[0-9]{9,}"#, with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "`", with: "")
+        text = text.components(separatedBy: .newlines).first ?? text
+        text = text.replacingOccurrences(
+            of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return "—" }
+        if text.count > limit {
+            return String(text.prefix(limit)) + "…"
+        }
+        return text
+    }
+
+    static func outputTitle(_ name: String?) -> String {
+        guard var base = name, !base.isEmpty else { return "未命名产出" }
+        for ext in [".md", ".log", ".txt", ".json", ".swift", ".py"] {
+            if base.lowercased().hasSuffix(ext) { base = String(base.dropLast(ext.count)) }
+        }
+        let words: [String: String] = [
+            "monitor": "NekoMoni", "nekomoni": "NekoMoni", "acceptance": "验收报告",
+            "accept": "验收记录", "plan": "计划", "tasks": "任务清单",
+            "task": "任务", "prompt": "任务书", "report": "报告",
+            "audit": "审计", "review": "审查", "smoke": "冒烟", "test": "测试",
+            "ios": "iOS", "v11": "v1.1", "v22": "v2.2", "v3": "v3.0",
+            "selene": "", "rhea": "", "nova": "", "atlas": "", "vega": "", "lyra": ""
+        ]
+        let parts = base.split(whereSeparator: { $0 == "-" || $0 == "_" }).map { part -> String in
+            let key = part.lowercased()
+            if let mapped = words[key] { return mapped }
+            return String(part)
+        }.filter { !$0.isEmpty }
+        let title = parts.joined(separator: " ")
+        return oneLine(title.isEmpty ? "产出" : title, limit: 36)
+    }
+
+    static func eventTitle(_ title: String?) -> String {
+        oneLine(title ?? "事件", limit: 42)
+    }
+
+    static func messageStatus(_ status: String?) -> String {
+        switch (status ?? "").lowercased() {
+        case "queued", "pending": return "已排队"
+        case "running", "working": return "执行中"
+        case "replied", "completed", "done": return "已回复"
+        case "failed", "error": return "未完成"
+        default: return ""
+        }
+    }
+
+    static func messageText(_ text: String?) -> String {
+        guard let text, !text.isEmpty else { return "—" }
+        if text.contains("TimeoutExpired") { return "这次没跑完（超时），可重新发送。" }
+        if text.contains("退出码") { return "这次没跑完，可重新发送。" }
+        // 最高优先级派活模板只留任务本身
+        var cleaned = text
+        if cleaned.hasPrefix("【最高优先级】") {
+            cleaned = cleaned.replacingOccurrences(
+                of: #"模型：[^。]+。"#, with: "", options: .regularExpression)
+            cleaned = cleaned.replacingOccurrences(
+                of: #"你的子任务：[^。]+。"#, with: "", options: .regularExpression)
+        }
+        return oneLine(cleaned, limit: 120)
     }
 }

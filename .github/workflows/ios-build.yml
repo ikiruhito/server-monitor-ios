@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: ios-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -23,8 +23,8 @@ jobs:
       SCHEME: Monitor
       PROJECT: Monitor.xcodeproj
       BUNDLE_ID: fun.purefeed.monitor
-      EXPECTED_SHORT_VERSION: "3.0.1"
-      EXPECTED_BUILD: "6"
+      EXPECTED_SHORT_VERSION: "3.0.2"
+      EXPECTED_BUILD: "7"
       EXPECTED_DISPLAY_NAME: "NekoMoni"
       DERIVED_DATA: build/DerivedData
       CONFIGURATION: Release
