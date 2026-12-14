@@ -387,6 +387,8 @@ final class APIClient {
     func v3Events(config: ServerConfig) async throws -> V3EventsResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/events",
                       query: [URLQueryItem(name: "limit", value: "100")], token: config.token) }
+    func v3Resources(config: ServerConfig) async throws -> V3Resources {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/resources", token: config.token) }
     func v3Approvals(config: ServerConfig) async throws -> V3ApprovalsResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/approvals", token: config.token) }
     func v3Search(config: ServerConfig, q: String) async throws -> V3SearchResponse {

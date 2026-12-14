@@ -59,3 +59,46 @@ struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let resul
     enum CodingKeys: String, CodingKey { case ok, error, result; case emergencyStop = "emergency_stop" } }
 
 struct V3Analysis: Decodable { let answer: String?; let mode: String? }
+
+struct V3Quality: Decodable {
+    let value: Flex
+    let quality: String?
+    let source: String?
+    enum CodingKeys: String, CodingKey { case value, quality, source }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        value = Flex.decodeOrNone(c, .value)
+        quality = try c.decodeIfPresent(String.self, forKey: .quality)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+    }
+    var label: String {
+        ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算","unknown":"未知","stale":"过期"][quality ?? ""] ?? (quality ?? "未知")
+    }
+}
+struct V3Provider: Decodable, Identifiable {
+    let providerId: String?; let name: String?
+    let callsToday: V3Quality?; let tokensToday: V3Quality?
+    let remaining: V3Quality?; let cacheHitRate: V3Quality?
+    let models: [String]?
+    var id: String { providerId ?? name ?? UUID().uuidString }
+    enum CodingKeys: String, CodingKey {
+        case name, models
+        case providerId = "provider_id"; case callsToday = "calls_today"
+        case tokensToday = "tokens_today"; case remaining; case cacheHitRate = "cache_hit_rate"
+    }
+}
+struct V3Channel: Decodable, Identifiable {
+    let channelId: Int?; let name: String?; let baseURL: String?
+    let models: [String]?; let enabled: Bool?; let quality: String?
+    var id: String { "\(channelId ?? 0)-\(name ?? "")" }
+    enum CodingKeys: String, CodingKey {
+        case name, models, enabled, quality
+        case channelId = "channel_id"; case baseURL = "base_url"
+    }
+}
+struct V3Resources: Decodable {
+    let generatedTs: Int64?; let providers: [V3Provider]?; let channels: [V3Channel]?
+    enum CodingKeys: String, CodingKey {
+        case providers; case generatedTs = "generated_ts"; case channels = "new_api_channels"
+    }
+}

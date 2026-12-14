@@ -185,6 +185,21 @@ struct EventsView: View {
 }
 
 struct ResourceView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var res: V3Resources?
+    @State private var resError: String?
+    @State private var loading = false
+
+    private var providers: [V3Provider] { res?.providers ?? [] }
+    private var channels: [V3Channel] { res?.channels ?? [] }
+    private var services: [ServiceItem] { store.services.value?.items ?? [] }
+    private var timers: [TimerItem] {
+        (store.timers.value?.timers ?? []).sorted {
+            ($0.nextTs.double ?? .greatestFiniteMagnitude) < ($1.nextTs.double ?? .greatestFiniteMagnitude)
+        }
+    }
+    private var runningCount: Int { services.filter { $0.ok == true }.count }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -192,19 +207,171 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
-                            Text("口径: 精确=官方接口 · 本地=请求记录 · 估算=推算 · 未知=无法确认 · 过期=超有效期。未知不补 0。")
+                            Text("今日 \(providers.count) 个 Provider · \(channels.count) 个 New API 渠道 · 服务 \(runningCount)/\(services.count) 运行 · 定时 \(timers.count) 个")
                                 .font(.caption).foregroundStyle(Palette.dim)
+                            Text("口径: 精确=官方接口 · 本地=请求记录 · 估算=推算 · 未知=无法确认。未知不补 0。")
+                                .font(.caption2).foregroundStyle(Palette.dim.opacity(0.8))
                         }
                     }
-                    NavigationLink("AI Provider / 额度 / Key") { APIView() }
-                    NavigationLink("服务注册表 / 启停") { ServicesView() }
-                    NavigationLink("定时任务 / 接口") { TimersView() }
+                    if let e = resError { V3Card { Text(e).foregroundStyle(Palette.amber).font(.caption) } }
+
+                    SectionHeader(title: "AI Provider", trailing: "\(providers.count) 个", symbol: "cpu.fill")
+                    if providers.isEmpty {
+                        V3Card { Text(loading ? "加载中…" : "暂无 Provider 数据").foregroundStyle(Palette.dim).font(.caption) }
+                    }
+                    ForEach(providers) { p in
+                        V3Card {
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold())
+                                    Spacer()
+                                    Text(p.callsToday?.label ?? "未知").font(.caption2.bold())
+                                        .foregroundStyle(Palette.cyan)
+                                }
+                                HStack(spacing: 10) {
+                                    metric("今日调用", callsText(p.callsToday))
+                                    metric("Token", tokenText(p.tokensToday))
+                                    metric("缓存命中", cacheText(p.cacheHitRate))
+                                    metric("剩余", remainText(p.remaining))
+                                }
+                                if let ms = p.models, !ms.isEmpty {
+                                    Text(ms.prefix(4).joined(separator: " · "))
+                                        .font(.caption2).foregroundStyle(Palette.dim).lineLimit(1)
+                                }
+                            }
+                        }
+                    }
+
+                    SectionHeader(title: "New API 渠道", trailing: "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                    if channels.isEmpty {
+                        V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
+                    }
+                    ForEach(channels) { c in
+                        V3Card {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Circle().fill(c.enabled == true ? Palette.green : Palette.dim)
+                                        .frame(width: 8, height: 8)
+                                    Text(c.name ?? "—").font(.subheadline.bold())
+                                    Spacer()
+                                    Text(c.enabled == true ? "启用" : "停用").font(.caption2)
+                                        .foregroundStyle(c.enabled == true ? Palette.green : Palette.dim)
+                                    Text("精确").font(.caption2.bold()).foregroundStyle(Palette.cyan)
+                                }
+                                if let ms = c.models, !ms.isEmpty {
+                                    Text(ms.joined(separator: " · "))
+                                        .font(.caption2).foregroundStyle(Palette.dim).lineLimit(2)
+                                }
+                            }
+                        }
+                    }
+                    NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
+
+                    SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
+                    if services.isEmpty {
+                        V3Card { Text(loading ? "加载中…" : "暂无服务数据").foregroundStyle(Palette.dim).font(.caption) }
+                    } else {
+                        V3Card {
+                            VStack(alignment: .leading, spacing: 7) {
+                                ForEach(services.prefix(12)) { s in
+                                    HStack(spacing: 7) {
+                                        Circle().fill(s.ok == true ? Palette.green : Palette.red)
+                                            .frame(width: 7, height: 7)
+                                        Text(s.label ?? s.unit ?? s.serviceId ?? "—")
+                                            .font(.caption).lineLimit(1)
+                                        Spacer()
+                                        if !s.memoryMb.isUnknown {
+                                            Text("\(s.memoryMb.display) MB").font(.caption2).foregroundStyle(Palette.dim)
+                                        }
+                                        Text(s.activeState ?? s.status ?? "未知").font(.caption2)
+                                            .foregroundStyle(s.ok == true ? Palette.green : Palette.red)
+                                    }
+                                }
+                                if services.count > 12 {
+                                    Text("还有 \(services.count - 12) 个，点下方查看全部")
+                                        .font(.caption2).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        }
+                    }
+                    NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
+
+                    SectionHeader(title: "定时任务", trailing: "\(timers.count) 个", symbol: "timer")
+                    if timers.isEmpty {
+                        V3Card { Text(loading ? "加载中…" : "暂无定时任务").foregroundStyle(Palette.dim).font(.caption) }
+                    } else {
+                        V3Card {
+                            VStack(alignment: .leading, spacing: 7) {
+                                ForEach(timers.prefix(10)) { t in
+                                    HStack(spacing: 7) {
+                                        Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.cyan)
+                                        Text(t.unit ?? "—").font(.caption).lineLimit(1)
+                                        Spacer()
+                                        Text(nextText(t)).font(.caption2).foregroundStyle(Palette.dim)
+                                    }
+                                }
+                                if timers.count > 10 {
+                                    Text("还有 \(timers.count - 10) 个").font(.caption2).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        }
+                    }
+                    NavigationLink { TimersView() } label: { linkRow("定时任务详情") }
                 }.padding()
             }
             .background(Palette.bg)
             .navigationTitle("资源")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsLink() } }
+            .refreshable { await load() }
+            .task { await load() }
         }
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.caption2).foregroundStyle(Palette.dim)
+            Text(value).font(.caption.bold()).lineLimit(1)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func linkRow(_ title: String) -> some View {
+        HStack { Text(title).font(.caption.bold()); Spacer()
+            Image(systemName: "chevron.right").font(.caption2) }
+            .foregroundStyle(Palette.cyan).padding(.vertical, 2)
+    }
+    private func callsText(_ q: V3Quality?) -> String {
+        guard let q, !q.value.isUnknown else { return "未知" }
+        return "\(q.value.display) 次"
+    }
+    private func tokenText(_ q: V3Quality?) -> String {
+        guard let q, !q.value.isUnknown else { return "未知" }
+        return Fmt.tokens(q.value)
+    }
+    private func cacheText(_ q: V3Quality?) -> String {
+        guard let q, let v = q.value.double else { return "未知" }
+        return v <= 1 ? String(format: "%.1f%%", v * 100) : String(format: "%.1f%%", v)
+    }
+    private func remainText(_ q: V3Quality?) -> String {
+        guard let q, !q.value.isUnknown else { return "未知" }
+        return q.value.display
+    }
+    private func nextText(_ t: TimerItem) -> String {
+        guard let ts = t.nextTs.double, ts > 0 else { return "下次 未知" }
+        let d = Date(timeIntervalSince1970: ts)
+        let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"
+        return "下次 " + f.string(from: d)
+    }
+    private func load() async {
+        loading = true; defer { loading = false }
+        async let a: Void = store.loadServices()
+        async let b: Void = store.loadTimers()
+        async let c: Void = store.loadProviders()
+        do {
+            res = try await store.client.v3Resources(config: store.config)
+            resError = nil
+        } catch {
+            resError = (error as? APIError)?.message ?? "资源接口加载失败，显示已有数据"
+        }
+        _ = await (a, b, c)
     }
 }
 
