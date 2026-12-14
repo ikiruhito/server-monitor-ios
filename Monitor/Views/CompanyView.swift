@@ -266,7 +266,7 @@ struct EmployeeDetail: View {
         sending = true; defer { sending = false }
         do {
             result = try await store.client.postAction(config: store.config, path: "/api/v1/team/message",
-                body: ["to": employee.name ?? "", "message": message])
+                body: ["to": employee.name ?? "", "text": message, "message": message])
             message = ""
         } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
@@ -346,8 +346,19 @@ struct PrioritySheet: View {
     private func run() async {
         sending = true; defer { sending = false }
         do {
+            let content = mode == 0 ? text : picked
             result = try await store.client.postAction(config: store.config, path: "/api/v1/priority",
-                body: ["mode": mode == 0 ? "message" : "task", "task": mode == 0 ? text : picked])
+                body: ["mode": mode == 0 ? "message" : "task",
+                       "title": String(content.prefix(60)), "text": content,
+                       "task": content, "message": content])
+            // 回执后轮询进度，让 app 能看到六人派活和结果
+            for _ in 0..<12 {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                if let summary = try? await store.client.prioritySummary(config: store.config) {
+                    result = summary
+                    if summary.contains("状态：completed") || summary.contains("状态：cancelled") { break }
+                }
+            }
         } catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
