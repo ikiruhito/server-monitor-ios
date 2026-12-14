@@ -510,7 +510,7 @@ struct AlertPolicy: Decodable {
     }
 }
 
-/// /summary.company —— 公司数据新鲜度（T11）。
+/// /summary.company —— 团队数据新鲜度（旧字段保留解码，不在首屏渲染）。
 struct SummaryCompany: Decodable {
     var generatedTs: Int64?
     var dataAgeS: Flex
@@ -651,7 +651,7 @@ struct LogItem: Decodable, Identifiable {
     var pushed: Flex
     var silenced: Flex
     var maintenance: Flex
-    /// v1.1：来源与公司事件字段
+    /// v1.1：来源与团队事件字段
     var source: String?
     var detail: String?
     var eventId: String?
@@ -710,6 +710,37 @@ struct LogItem: Decodable, Identifiable {
     var isRecovered: Bool { action == "recovered" }
     var isTriggered: Bool { action == "triggered" || action == "renotify" || action == "escalated" }
 
+    /// 首屏人话标题：优先 message；缺字段时给中文兜底，不漏英文技术字段。
+    var humanTitle: String {
+        let raw = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !raw.isEmpty {
+            return isRecovered ? "\(raw)（已恢复）" : raw
+        }
+        if isRecovered { return "异常已恢复" }
+        if isAlert { return "监控告警" }
+        if isCleanup { return "磁盘清理" }
+        if isCompany { return "团队操作" }
+        return "系统事件"
+    }
+
+    /// 谁：actor 为 monitor 时显示「监控」，空值显示「系统」。
+    var whoLabel: String {
+        let raw = (actor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty { return "系统" }
+        if raw.lowercased() == "monitor" { return "监控" }
+        return raw
+    }
+
+    var isAnomaly: Bool {
+        if isAlert { return true }
+        return ["critical", "warning", "error"].contains((severity ?? "").lowercased())
+    }
+
+    var isOperation: Bool {
+        if isAnomaly { return false }
+        return isCompany || isCleanup || type == "event" || kind == "service"
+    }
+
     var symbol: String {
         if isAlert {
             if isRecovered { return "arrow.uturn.backward.circle.fill" }
@@ -729,6 +760,38 @@ struct LogItem: Decodable, Identifiable {
 
 // MARK: - LLM
 
+/// 分模型额度行（quota-v2 model_rows）
+struct QuotaModelRow: Decodable, Identifiable {
+    var model: String
+    var calls: Flex
+    var tokens: Flex
+    var tokensIn: Flex
+    var tokensOut: Flex
+    var limitReq: Flex
+    var remainReq: Flex
+    var estimate: Bool?
+    var id: String { model }
+    enum CodingKeys: String, CodingKey {
+        case model, calls, tokens, estimate
+        case tokensIn = "tokens_in"
+        case tokensOut = "tokens_out"
+        case limitReq = "limit_req"
+        case remainReq = "remain_req"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        model = try c.decodeIfPresent(String.self, forKey: .model) ?? "unknown"
+        calls = Flex.decodeOrNone(c, .calls)
+        tokens = Flex.decodeOrNone(c, .tokens)
+        tokensIn = Flex.decodeOrNone(c, .tokensIn)
+        tokensOut = Flex.decodeOrNone(c, .tokensOut)
+        limitReq = Flex.decodeOrNone(c, .limitReq)
+        remainReq = Flex.decodeOrNone(c, .remainReq)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+    }
+}
+
+
 struct LLMProvider: Decodable, Identifiable {
     var provider: String?
     var label: String?
@@ -744,11 +807,23 @@ struct LLMProvider: Decodable, Identifiable {
     var errorRate: Flex
     var models: [String]
     var note: String?
+    var idKey: String?
+    var estimate: Bool?
+    var perModel: Bool?
+    var source: String?
+    var tokensInToday: Flex
+    var tokensOutToday: Flex
+    var modelRows: [QuotaModelRow]
 
-    var id: String { provider ?? label ?? UUID().uuidString }
+    var id: String { idKey ?? provider ?? label ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case provider, label, status, models, note
+        case provider, label, status, models, note, estimate, source
+        case idKey = "id"
+        case perModel = "per_model"
+        case tokensInToday = "tokens_in_today"
+        case tokensOutToday = "tokens_out_today"
+        case modelRows = "model_rows"
         case callsToday = "calls_today"
         case tokensToday = "tokens_today"
         case callsInFile = "calls_in_file"
@@ -776,6 +851,13 @@ struct LLMProvider: Decodable, Identifiable {
         errorRate = Flex.decodeOrNone(c, .errorRate)
         models = c.flexOpt([String].self, forKey: .models) ?? []
         note = c.flexOpt(String.self, forKey: .note)
+        idKey = try c.decodeIfPresent(String.self, forKey: .idKey)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+        perModel = try c.decodeIfPresent(Bool.self, forKey: .perModel)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        tokensInToday = Flex.decodeOrNone(c, .tokensInToday)
+        tokensOutToday = Flex.decodeOrNone(c, .tokensOutToday)
+        modelRows = c.flexOpt([QuotaModelRow].self, forKey: .modelRows) ?? []
     }
 }
 
@@ -825,11 +907,21 @@ struct ApiProvider: Decodable, Identifiable {
     var baseURL: String?
     var errorRate: Flex
     var note: String?
+    var estimate: Bool?
+    var perModel: Bool?
+    var source: String?
+    var tokensInToday: Flex
+    var tokensOutToday: Flex
+    var modelRows: [QuotaModelRow]
 
     var id: String { idKey ?? label ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case label, kind, status, balance, note
+        case label, kind, status, balance, note, estimate, source
+        case perModel = "per_model"
+        case tokensInToday = "tokens_in_today"
+        case tokensOutToday = "tokens_out_today"
+        case modelRows = "model_rows"
         case idKey = "id"
         case callsToday = "calls_today"
         case tokensToday = "tokens_today"
@@ -859,6 +951,12 @@ struct ApiProvider: Decodable, Identifiable {
         baseURL = c.flexOpt(String.self, forKey: .baseURL)
         errorRate = Flex.decodeOrNone(c, .errorRate)
         note = c.flexOpt(String.self, forKey: .note)
+        estimate = try c.decodeIfPresent(Bool.self, forKey: .estimate)
+        perModel = try c.decodeIfPresent(Bool.self, forKey: .perModel)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        tokensInToday = Flex.decodeOrNone(c, .tokensInToday)
+        tokensOutToday = Flex.decodeOrNone(c, .tokensOutToday)
+        modelRows = c.flexOpt([QuotaModelRow].self, forKey: .modelRows) ?? []
     }
 
     var isChannel: Bool { kind == "newapi_channel" }
@@ -924,7 +1022,7 @@ struct ProvidersResponse: Decodable {
     }
 }
 
-// MARK: - 公司
+// MARK: - 团队（后端路径仍为 /api/v1/company）
 
 struct CompanyResponse: Decodable {
     var generatedTs: Int64?
@@ -936,7 +1034,6 @@ struct CompanyResponse: Decodable {
     var staleReason: String?
     var employees: [Employee]
     var events: [CompanyEvent]
-    var workStartedTs: Int64?
     var unknown: [String]
     var summary: CompanySummary?
 
@@ -993,12 +1090,19 @@ struct CompanySources: Decodable {
 struct Employee: Decodable, Identifiable {
     var name: String?
     var role: String?
+    /// 后端若下发全称角色（含兼任），优先使用；旧后端缺失时前端按六人名单兜底。
+    var roleFull: String?
     var status: String?
+    /// 统一状态源字段。后端开始下发后优先于 status，避免状态与任务各说各话。
+    var state: String?
+    var statusSource: String?
     /// 状态判定口径（后端给的一句说明，例如「会话已结束，最近活动 128s 前」）。
     var statusReason: String?
     var activeSessions: Flex
     var sessionsSeen: Flex
     var lastActivityTs: Flex
+    /// 本轮连续工作起点。缺失时从最近一条 in_progress/task_started 事件兜底。
+    var workStartedTs: Flex
     var lastActivitySource: String?
     var task: String?
     var taskSource: String?
@@ -1006,31 +1110,36 @@ struct Employee: Decodable, Identifiable {
     var outputsTotal: Flex
     var idea: EmployeeIdea?
     var events: [CompanyEvent]
-    var workStartedTs: Int64?
 
     var id: String { name ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
-        case name, role, status, task, outputs, idea, events
+        case name, role, status, state, task, outputs, idea, events
+        case roleFull = "role_full"
         case statusReason = "status_reason"
+        case statusSource = "status_source"
         case activeSessions = "active_sessions"
         case sessionsSeen = "sessions_seen"
         case lastActivityTs = "last_activity_ts"
+        case workStartedTs = "work_started_ts"
         case lastActivitySource = "last_activity_source"
         case taskSource = "task_source"
         case outputsTotal = "outputs_total"
-        case workStartedTs = "work_started_ts"
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decodeIfPresent(String.self, forKey: .name)
         role = try c.decodeIfPresent(String.self, forKey: .role)
+        roleFull = c.flexOpt(String.self, forKey: .roleFull)
         status = try c.decodeIfPresent(String.self, forKey: .status)
+        state = c.flexOpt(String.self, forKey: .state)
+        statusSource = c.flexOpt(String.self, forKey: .statusSource)
         statusReason = c.flexOpt(String.self, forKey: .statusReason)
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         sessionsSeen = Flex.decodeOrNone(c, .sessionsSeen)
         lastActivityTs = Flex.decodeOrNone(c, .lastActivityTs)
+        workStartedTs = Flex.decodeOrNone(c, .workStartedTs)
         lastActivitySource = c.flexOpt(String.self, forKey: .lastActivitySource)
         task = c.flexOpt(String.self, forKey: .task)
         taskSource = c.flexOpt(String.self, forKey: .taskSource)
@@ -1038,7 +1147,52 @@ struct Employee: Decodable, Identifiable {
         outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
         idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
-        workStartedTs = c.flexOpt(Int64.self, forKey: .workStartedTs)
+    }
+
+    /// 统一状态：state（新）优先，旧后端回退 status。
+    var effectiveStatus: String {
+        let raw = (state?.isEmpty == false ? state : status) ?? ""
+        return raw.isEmpty ? "unknown" : raw.lowercased()
+    }
+
+    var isWorking: Bool { effectiveStatus == "working" }
+
+    var isResting: Bool {
+        ["idle", "completed", "recent"].contains(effectiveStatus)
+    }
+
+    /// 连续工作起点：后端 work_started_ts 优先；旧后端用最近一条进行中事件兜底。
+    var workStartTs: Int64? {
+        if let ts = workStartedTs.int, ts > 0 { return Int64(ts) }
+        let starts = events.compactMap { event -> Int64? in
+            guard let ts = event.ts, ts > 0 else { return nil }
+            let status = (event.status ?? "").lowercased()
+            let type = (event.type ?? "").lowercased()
+            let activeStatuses = ["in_progress", "working", "running", "active", "started"]
+            if activeStatuses.contains(status) { return ts }
+            if ["task_started", "started"].contains(type),
+               !["completed", "failed", "cancelled", "canceled", "aborted", "error", "stopped"].contains(status) {
+                return ts
+            }
+            return nil
+        }
+        return starts.max()
+    }
+
+    /// 角色全称（含兼任）。后端 role_full 优先，旧后端按六人名单兜底。
+    var roleDisplay: String {
+        if let roleFull, !roleFull.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return roleFull
+        }
+        switch name {
+        case "Selene": return "产品经理（兼规划、分配师）"
+        case "Rhea": return "主力工程师（兼 iOS）"
+        case "Vega": return "代码审查（兼测试）"
+        case "Atlas": return "架构师（兼无障碍、合规）"
+        case "Nova": return "维修管家（兼 DevOps、安全巡检）"
+        case "Lyra": return "研究员（兼设计评审、反方）"
+        default: return role ?? "—"
+        }
     }
 }
 
