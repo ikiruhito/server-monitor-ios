@@ -663,6 +663,10 @@ struct LogItem: Decodable, Identifiable {
     var outputs: [String]
     var evidence: [String]
     var notification: String?
+    var kindLabel: String?
+    var sourceLabel: String?
+    var actionLabel: String?
+    var repeatCount: Int?
 
     var id: String {
         if let eventId, !eventId.isEmpty { return eventId }
@@ -676,6 +680,10 @@ struct LogItem: Decodable, Identifiable {
         case taskId = "task_id"
         case processBypass = "process_bypass"
         case backfilled = "backfilled"
+        case kindLabel = "kind_label"
+        case sourceLabel = "source_label"
+        case actionLabel = "action_label"
+        case repeatCount = "repeat_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -1268,6 +1276,10 @@ struct CompanyEvent: Decodable, Identifiable {
         case taskId = "task_id"
         case processBypass = "process_bypass"
         case backfilled = "backfilled"
+        case kindLabel = "kind_label"
+        case sourceLabel = "source_label"
+        case actionLabel = "action_label"
+        case repeatCount = "repeat_count"
     }
 
     init(from decoder: Decoder) throws {
