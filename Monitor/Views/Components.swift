@@ -286,49 +286,6 @@ struct LoadingRow: View {
     }
 }
 
-/// 只读标记：写操作在二期开放。
-struct ReadOnlyBadge: View {
-    var text: String = "只读"
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold))
-            Text(text).font(Typo.mono(9.5, .medium))
-        }
-        .foregroundStyle(Palette.dim)
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
-        .background(Palette.stroke.opacity(0.5), in: Capsule())
-    }
-}
-
-/// 二期功能占位：可见但禁用，并注明原因（I6 的要求）。
-struct PhaseTwoNotice: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "lock.shield")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.amber)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("写操作二期开放")
-                    .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(Palette.text)
-                Text("新增/轮换 Key、启停渠道等写接口尚未提供。一期只读；二期要求：仅私有网络可用、独立管理 token、二次确认、15 分钟会话、全量审计。")
-                    .font(Typo.ui(11))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Palette.amber.opacity(0.22), lineWidth: 0.8)
-        )
-    }
-}
-
 /// 配置缺失提示（未填服务器/ token）。
 struct NotConfiguredView: View {
     var body: some View {
@@ -341,7 +298,7 @@ struct NotConfiguredView: View {
                         .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.text)
                 }
-                Text("到「设置」填入服务器地址与 ios 客户端 token。token 只保存在 Keychain，不会写入 UserDefaults。")
+                Text("到「设置」填入服务器地址与 Token。")
                     .font(Typo.ui(12))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)

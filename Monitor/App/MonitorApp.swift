@@ -4,7 +4,7 @@ import SwiftUI
 
 @main
 @MainActor
-struct MonitorApp: App {
+struct NekoMoniApp: App {
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var scenePhase
 

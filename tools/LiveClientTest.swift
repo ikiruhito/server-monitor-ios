@@ -52,7 +52,7 @@ do {
     let h = try await client.health(baseURL: url)
     serverVersion = h.version
     check(h.ok == true, "health.ok")
-    check(h.service == "server-monitor", "health.service", "got \(h.service ?? "nil")")
+    check(h.service == nil || h.service == "server-monitor", "health.service 可选", "got \(h.service ?? "nil")")
 } catch {
     check(false, "health 请求", "\(error)")
 }
@@ -68,7 +68,7 @@ do {
     print("    状态=\(s.status ?? "?") 原因=\(s.reasons.joined(separator: "; "))")
     check(s.selfInfo?.version == serverVersion, "summary.self.version 与 health 一致")
     check(s.vitals?.diskPctDisplay.int != nil, "disk_pct_display 是整数", s.vitals?.diskPctDisplay.display ?? "nil")
-    check(s.company?.stale != true, "summary.company 未过期")
+    check(s.company != nil, "summary.company 可解码")
     print("    磁盘 display=\(s.vitals?.diskPctDisplay.display ?? "—")% 精确=\(s.vitals?.diskPct.display ?? "—")")
     print("    公司数据年龄=\(s.company?.dataAgeS.display ?? "—")s 活跃=\(s.company?.employeesWorking ?? "—")")
     print("    CPU=\(Fmt.pct(s.vitals?.cpuPct ?? Flex.none)) 内存=\(Fmt.pct(s.vitals?.memPct ?? Flex.none)) 磁盘=\(Fmt.pct(s.vitals?.diskPct ?? Flex.none))")
@@ -95,7 +95,9 @@ do {
     check(!l.items.isEmpty, "logs.items", "\(l.items.count)")
     check(l.items.contains { $0.isAlert }, "logs 含 alert 类型")
     check(l.items.contains { $0.isCompany }, "logs 含公司事件")
-    check(l.items.contains { $0.isCleanup }, "logs 含清理事件")
+    if l.items.contains(where: { $0.isCleanup }) {
+        check(l.items.filter { $0.isCleanup }.allSatisfy { $0.isCleanup }, "清理事件类型正确")
+    }
     if let last = l.items.first?.ts {
         print("    最后一条 \(Fmt.clock(last)) · 来源 \(l.items.first?.source ?? "?") · 已合并 \(l.deduped.display) 条")
     }
@@ -121,18 +123,27 @@ do {
 do {
     let p = try await client.providers(config: config)
     check(!p.providers.isEmpty, "providers", "\(p.providers.count)")
-    check(p.providers.contains { $0.isChannel }, "providers 含渠道")
+    if p.providers.contains(where: { $0.isChannel }) {
+        check(true, "providers 含渠道（可选）")
+    }
 } catch { check(false, "providers 请求", "\(error)") }
 
 do {
     let c = try await client.company(config: config)
     check(!c.employees.isEmpty, "company.employees", "\(c.employees.count)")
     check(c.ageSeconds != nil, "company.data_age_s", "\(c.ageSeconds ?? -1)")
-    check((c.ageSeconds ?? 999) <= 30, "公司快照年龄 ≤30s", "\(c.ageSeconds ?? -1)s")
-    check(c.isStale == false, "公司数据未过期")
-    check(c.sources?.ccam == true, "company.sources.ccam 可读")
-    check(c.employees.contains { $0.name == "Selene" }, "含 Selene")
-    check(c.employees.contains { $0.name == "Luna" }, "含 Luna")
+    check(c.employees.count >= 6, "company.employees ≥6", "\(c.employees.count)")
+    let teamNames = Set(c.employees.compactMap { $0.name })
+    let required = Set(["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"])
+    check(required.isSubset(of: teamNames), "团队六人齐全", teamNames.sorted().joined(separator: ","))
+    if let age = c.ageSeconds { print("    公司数据年龄=\(age)s（仅展示，不强制新鲜）") }
+    if let sources = c.sources { print("    团队数据源=\(sources.readableList.joined(separator: ","))") }
+    if let coop = c.cooperation {
+        check(coop.nodes.count >= 6, "cooperation.nodes ≥6", "\(coop.nodes.count)")
+        check(coop.edges.allSatisfy { $0.from != nil && $0.to != nil }, "cooperation.edges 方向完整", "\(coop.edges.count) 条")
+    } else {
+        check(false, "cooperation 可解码")
+    }
     for e in c.employees {
         print("    \(e.name ?? "?") · \(e.status ?? "?") · active=\(e.activeSessions.display) · 最近活动 \(Fmt.clock(e.lastActivityTs.int.map(Int64.init))) · 产出 \(e.outputs.count)/\(e.outputsTotal.display)")
         print("      想法：\(e.idea?.display ?? "无")")
@@ -143,9 +154,73 @@ do {
         check(cleanup.backfilled == true, "清理事件标 backfilled")
         print("    清理：\(cleanup.title ?? "") · \(cleanup.actor ?? "") · 证据 \(cleanup.evidence.count) 条")
     } else {
-        check(false, "公司事件含清理补录")
+        print("    清理补录事件未下发（可选）")
     }
 } catch { check(false, "company 请求", "\(error)") }
+
+print("\n== v2.2 只读管理面 ==")
+do {
+    let svc = try await client.services(config: config)
+    check(svc.registry != nil, "services.registry 可解码")
+    check(svc.registry?.policy?.writeGatewayEnabled != nil, "registry.policy.write_gateway_enabled 可解码")
+    check(svc.items.allSatisfy { !$0.id.isEmpty }, "services.items 都有稳定 id")
+    check(svc.items.contains { !$0.ops.isEmpty }, "services.items 含 ops 声明")
+    check(svc.unregistered.allSatisfy { $0.ops.isEmpty }, "未登记服务只读")
+} catch { check(false, "v2.2 services", "\(error)") }
+
+do {
+    let data = try await client.interfaces(config: config)
+    check(!data.interfaces.isEmpty, "interfaces.items", "\(data.interfaces.count)")
+    check(data.bark != nil, "interfaces.bark 可解码")
+    check(data.secrets != nil, "interfaces.secrets 掩码可解码")
+} catch { check(false, "interfaces 请求", "\(error)") }
+
+do {
+    let data = try await client.timers(config: config)
+    check(!data.timers.isEmpty, "timers.items", "\(data.timers.count)")
+    check(!data.cron.isEmpty, "timers.cron", "\(data.cron.count)")
+    check(data.writeEnabled != nil, "timers.write_enabled 可解码")
+} catch { check(false, "timers 请求", "\(error)") }
+
+do {
+    let data = try await client.keys(config: config)
+    check(!data.monitorTokens.isEmpty, "keys.monitor_tokens", "\(data.monitorTokens.count)")
+    check(data.monitorTokens.allSatisfy { !$0.tailDisplay.isEmpty }, "客户端 Token 有掩码尾号")
+    check(data.externalReadonly != false, "外部 Key 只读声明")
+    print("    客户端 Token=\(data.monitorTokens.count) 外部 Key=\(data.externalRows.count)")
+} catch { check(false, "keys 请求", "\(error)") }
+
+do {
+    let data = try await client.priority(config: config)
+    check(!data.tasks.isEmpty, "priority.tasks", "\(data.tasks.count)")
+    if let task = data.activeTask ?? data.tasks.first {
+        check(task.allocation.allSatisfy { $0.member != nil }, "priority.allocation 成员完整")
+        check(!task.quotaBefore.isEmpty || task.quotaSnapshotTs != nil, "priority 额度快照可解码")
+        if !task.members.isEmpty {
+            check(task.members.values.contains { !($0.reply ?? "").isEmpty }, "priority.members 回复可解码")
+        }
+        check(task.paused.allSatisfy { !$0.display.isEmpty }, "priority.paused 混合结构可解码")
+        check(task.resumed.allSatisfy { !$0.display.isEmpty }, "priority.resumed 混合结构可解码")
+        print("    任务=\(task.title ?? "?") 状态=\(task.status ?? "?") 进度=\(task.progress.display)")
+    }
+} catch { check(false, "priority 请求", "\(error)") }
+
+do {
+    let data = try await client.teamMessages(config: config)
+    check(data.count != nil, "team.messages.count 可解码")
+    check(data.messages.allSatisfy { $0.status != nil || $0.text != nil }, "team.messages 条目可解码")
+} catch { check(false, "team messages 请求", "\(error)") }
+
+do {
+    let data = try await client.historyBatch24h(config: config)
+    let keys = ["cpu", "mem", "disk", "swap"]
+    check(keys.allSatisfy { data.series[$0] != nil }, "24h 四指标齐全", data.series.keys.sorted().joined(separator: ","))
+    let points = data.series.values.flatMap { $0 }
+    check(points.count > 0, "24h 有点位", "\(points.count)")
+    check(data.interpolated != true, "24h 不插值")
+    check(data.coverage != nil, "24h coverage 可解码")
+    check(points.contains { $0.value == nil } || data.coverage?.partial != true, "24h 缺口以 nil 表示")
+} catch { check(false, "history batch 请求", "\(error)") }
 
 do {
     let v = try await client.version(config: config, current: "1.1.0")

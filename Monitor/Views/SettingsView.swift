@@ -10,10 +10,7 @@ struct SettingsView: View {
             await store.notifications.refreshPermission()
         } content: {
             ConnectionSection()
-            TokenSection()
             NotificationsSection()
-            QuietHoursSection()
-            AlertPolicySection()
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }
@@ -108,12 +105,6 @@ struct ConnectionSection: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    HStack(spacing: 5) {
-                        Image(systemName: "key.fill").font(.system(size: 8))
-                        Text("仅存 Keychain（WhenUnlockedThisDeviceOnly），不写 UserDefaults，不进日志")
-                            .font(Typo.mono(9))
-                    }
-                    .foregroundStyle(Palette.dim.opacity(0.85))
                 }
 
                 HStack(spacing: 8) {
@@ -317,7 +308,7 @@ struct NotificationsSection: View {
 
                 switch store.notifications.permission {
                 case .authorized, .provisional:
-                    Text("新的严重告警会在 app 刷新时以本地通知提醒。后端 Bark 推送仍独立工作，两者互不替代。")
+                    Text("新的严重告警会在刷新时以本地通知提醒。")
                         .font(Typo.ui(11.5))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -326,7 +317,7 @@ struct NotificationsSection: View {
                         symbol: "bell.slash.fill",
                         color: Palette.amber,
                         title: "通知权限已拒绝",
-                        detail: "app 内所有状态与日志仍正常刷新，只是不会主动弹通知。到 系统设置 → 通知 → NekoMoni 打开即可。"
+                        detail: "状态与日志仍正常刷新。到 系统设置 → 通知 → NekoMoni 打开即可。"
                     )
                 case .notDetermined, .unknown:
                     Button {
@@ -344,10 +335,6 @@ struct NotificationsSection: View {
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                 }
-
-                Divider().overlay(Palette.stroke.opacity(0.6))
-                MetricRow(label: "后台刷新", value: "15 分钟一次（系统调度）")
-                MetricRow(label: "远程推送", value: "由后端 Bark 负责", valueColor: Palette.dim)
             }
         }
     }
@@ -607,20 +594,9 @@ struct AboutSection: View {
                     .disabled(isChecking)
                 }
 
-                MetricRow(label: "Bundle ID", value: "fun.purefeed.monitor")
-                MetricRow(label: "构建", value: "SwiftUI 原生 · iOS 17+ · build \(AppVersion.build)")
-                MetricRow(label: "后端版本", value: store.summary.value?.selfInfo?.version ?? "—")
-                MetricRow(label: "传输", value: "TLS 1.2+ · 仅 tailnet")
-                MetricRow(label: "写操作", value: "二期开放（当前全只读）", valueColor: Palette.dim)
-
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 updateBlock
-
-                Text("界面使用系统字体、SF Symbols、Swift Charts；iOS 26+ 在可用时使用 Liquid Glass 材质。无 WebView、无跨平台框架。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .task { await checkUpdate(force: false) }

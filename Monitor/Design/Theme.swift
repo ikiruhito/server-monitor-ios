@@ -50,6 +50,8 @@ enum StatusPalette {
             return Palette.green
         case "yellow", "degraded", "warning", "stale", "unknown", "provisional":
             return Palette.amber
+        case "idle":
+            return Palette.dim
         case "red", "down", "critical", "failed", "error", "disabled", "denied":
             return Palette.red
         case "maintenance":
@@ -100,6 +102,39 @@ enum StatusPalette {
         case "recent": return "clock.fill"
         case "completed": return "checkmark.seal.fill"
         default: return "questionmark.circle.fill"
+        }
+    }
+
+    // MARK: 团队页状态（休息与工作中分开，unknown 不冒充休息）
+
+    static func isTeamResting(_ raw: String?) -> Bool {
+        ["idle", "completed", "recent"].contains((raw ?? "").lowercased())
+    }
+
+    static func teamColor(for raw: String?) -> Color {
+        switch (raw ?? "").lowercased() {
+        case "working": return Palette.green
+        case "idle", "completed", "recent": return Palette.dim
+        case "unknown", "": return Palette.amber
+        default: return color(for: raw)
+        }
+    }
+
+    static func teamLabel(for raw: String?) -> String {
+        switch (raw ?? "").lowercased() {
+        case "working": return "工作中"
+        case "idle", "completed", "recent": return "休息中"
+        case "unknown", "": return "未知"
+        default: return label(for: raw)
+        }
+    }
+
+    static func teamSymbol(for raw: String?) -> String {
+        switch (raw ?? "").lowercased() {
+        case "working": return "checkmark.circle.fill"
+        case "idle", "completed", "recent": return "moon.zzz.fill"
+        case "unknown", "": return "questionmark.circle.fill"
+        default: return symbol(for: raw)
         }
     }
 }

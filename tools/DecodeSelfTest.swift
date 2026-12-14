@@ -118,6 +118,15 @@ if let co = decode(CompanyResponse.self, "company") {
     check(cleanup?.backfilled == true, "cleanup.backfilled")
     check(cleanup?.evidence.isEmpty == false, "cleanup.evidence 非空")
     check(co.employees.contains { $0.idea != nil }, "employee.idea 存在")
+    check(co.employees.count == 6, "六人成员表", "got \(co.employees.count)")
+    check(co.employees.map { $0.name ?? "" } == ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"],
+          "成员顺序由后端驱动")
+    check(co.employees.first?.roleDisplay.contains("兼") == true, "角色全称含兼任")
+    let rhea = co.employees.first { $0.name == "Rhea" }
+    check(rhea?.effectiveStatus == "working", "Rhea 统一状态 working")
+    check(rhea?.workStartTs != nil, "Rhea 连续工作起点可解")
+    check(co.employees.first { $0.name == "Selene" }?.isResting == true, "Selene 休息态")
+    check(co.employees.first { $0.name == "Lyra" }?.effectiveStatus == "unknown", "Lyra unknown 不冒充休息")
 }
 
 if let ver = decode(VersionResponse.self, "version") {
@@ -137,6 +146,121 @@ if let hn = decode(HistorySeries.self, "history_net") {
     check(hn.points.first?.rx != nil, "history_net 点有 rx")
     check(hn.points.first?.tx != nil, "history_net 点有 tx")
 }
+
+let servicesV22 = """
+{"generated_ts":1,"registry":{"policy":{"write_gateway_enabled":false,"danger_extra_warning":["nginx"]}},
+ "items":[{"id":"demo","label":"Demo","purpose":"演示","kind":"service","core":true,"danger":"high",
+           "unit":"demo.service","active_state":"active","status":"ok","ops":["status","restart"],
+           "ops_note":"只读","ports":[{"port":8080,"bind":"127.0.0.1","role":"HTTP"}],
+           "probes":[{"name":"p","label":"探针","ok":true,"status_code":200,"latency_ms":1.2}],
+           "interfaces":[{"id":"i","kind":"http","public":"https://x","auth":"none"}],"registered":true}],
+ "unregistered":[{"id":"mystery","unit":"mystery.service","active_state":"active","ops":[],"registered":false}],
+ "health":{}}
+""".data(using: .utf8)!
+do {
+    let s = try JSONDecoder().decode(ServicesResponse.self, from: servicesV22)
+    check(s.items.first?.serviceId == "demo", "services v2 id")
+    check(s.items.first?.danger == "high" && s.items.first?.isDangerous == true, "services danger")
+    check(s.items.first?.ops.contains("restart") == true, "services ops")
+    check(s.items.first?.ports.first?.port.int == 8080, "services ports")
+    check(s.registry?.policy?.writeGatewayEnabled == false, "write_gateway_enabled 如实解码")
+    check(s.unregistered.first?.registered == false, "未登记服务只读")
+} catch { check(false, "services v2 解码", "\(error)") }
+
+let cooperationJSON = """
+{"employees":[
+  {"name":"Selene","status":"working","work_started_ts":100,"resting":false,"outputs":[],"events":[]},
+  {"name":"Rhea","status":"idle","resting":true,"outputs":[],"events":[]}],
+ "cooperation":{"nodes":[{"name":"Selene","role":"PM"},{"name":"Rhea","role":"工程师"}],
+ "edges":[{"from":"Selene","to":"Rhea","kind":"assigns","task":"任务 A","ts":10},
+          {"from":"Selene","to":"Rhea","kind":"collaborates","task":"任务 B","ts":11}]}}
+""".data(using: .utf8)!
+do {
+    let c = try JSONDecoder().decode(CompanyResponse.self, from: cooperationJSON)
+    check(c.employees.first?.workStartTs == 100, "work_started_ts")
+    check(c.employees.last?.isResting == true, "resting=true 灰显")
+    check(c.cooperation?.edges.count == 2, "cooperation edges")
+    check(c.cooperation?.edges.first?.humanKind == "分配", "边类型人话")
+    check(c.cooperation?.edges.last?.isBidirectional == true, "共同协作双向")
+} catch { check(false, "cooperation 解码", "\(error)") }
+
+let interfacesV22 = """
+{"interfaces":[{"service_id":"demo","service":"Demo","id":"demo-web","kind":"http",
+ "public":"https://x","upstream":"http://127.0.0.1:1","auth":"无鉴权","status":"ok"}],
+ "counts":{"total":1,"no_auth":1,"unknown_auth":0},
+ "bark":{"send_entry":{"type":"unix_socket","path":"/run/bark.sock","exists":true,"connectable":true,"credential_exposed":false},
+ "callers":[{"caller":"server-monitor","label":"告警","via":"helper"}],
+ "ledger_readonly":true,"ledger_summary":{"ok":3,"skip":1,"fail":0,"window":"最近 4 条"},
+ "ledger":[],"failures":[],"ledger_problems":[]}}
+""".data(using: .utf8)!
+do {
+    let i = try JSONDecoder().decode(InterfacesResponse.self, from: interfacesV22)
+    check(i.interfaces.first?.publicEntry == "https://x", "interfaces public")
+    check(i.bark?.sendEntry?.credentialExposed == false, "Bark 不暴露凭据")
+    check(i.counts?.noAuth.int == 1, "interfaces counts")
+} catch { check(false, "interfaces 解码", "\(error)") }
+
+let timersV22 = """
+{"timers":[{"unit":"x.timer","activates":"x.service","next_ts":200,"last_ts":100,"control":"read-only","registered":true,"ops":["status"]}],
+ "counts":{"timers":1,"controllable_safe":0,"controllable_danger":0,"read_only":1,"unregistered":0,"cron":1},
+ "cron":[{"source":"crontab","line":"* * * * * x","control":"read-only","ops":["status"]}],
+ "external":[{"source":"muse","available":false,"note":"未提供"}],"write_enabled":false,"problems":[]}
+""".data(using: .utf8)!
+do {
+    let t = try JSONDecoder().decode(TimersResponse.self, from: timersV22)
+    check(t.timers.first?.nextTs.int == 200, "timers next_ts")
+    check(t.writeEnabled == false, "timers write_enabled=false")
+    check(t.external.first?.available == false, "external timer 未提供")
+} catch { check(false, "timers 解码", "\(error)") }
+
+let keysV22 = """
+{"monitor_tokens":[{"name":"ios","disabled":false,"masked":"••••••••abcd","scope":"read","managed":false}],
+ "external_keys":[{"id":1,"name":"test","disabled":false,"remain_quota":-413,"used_quota":413,"expired_time":-1,"masked":"••••••••wxyz"}],
+ "external_readonly":true}
+""".data(using: .utf8)!
+do {
+    let k = try JSONDecoder().decode(KeysResponse.self, from: keysV22)
+    check(k.externalRows.first?.tailDisplay == "••••••••wxyz", "外部 Key 掩码")
+    check(k.externalRows.first?.expiredTime.int == -1, "Key 过期字段")
+    check(k.monitorTokens.first?.name == "ios", "客户端 token 列表")
+    check(k.monitorTokens.first?.tailDisplay == "••••••••abcd", "客户端 token 尾号")
+    check(k.externalReadonly == true, "外部 Key 只读")
+} catch { check(false, "keys 解码", "\(error)") }
+
+let priorityV22 = """
+{"tasks":[{"id":"pri-1","title":"集中加速","status":"running","created_ts":100,
+ "allocation":[{"member":"Selene","model":"m1","provider":"WorkBuddy","subtask":"拆解","reason":"主力"}],
+ "progress":"1/6","members":{"Selene":{"status":"replied","model":"m1","reply":"完成","done_ts":101}},
+ "quota_snapshot_ts":99,"quota_before":{"workbuddy":10},
+ "quota_report":{"generated_ts":102,"entries":{"workbuddy":{"before":10,"after":13,"delta":3}},"note":"ok"},
+ "paused":["普通任务",{"kind":"chat_queue","note":"直聊暂停"}],
+ "resumed":[{"kind":"priority_task","id":"p2","title":"普通任务2"}]}]}
+""".data(using: .utf8)!
+do {
+    let p = try JSONDecoder().decode(PriorityResponse.self, from: priorityV22)
+    check(p.activeTask?.allocation.first?.model == "m1", "priority allocation")
+    check(p.activeTask?.progress.display == "1/6", "priority 整体进度")
+    check(p.activeTask?.members["Selene"]?.reply == "完成", "priority 成员回复")
+    check(p.activeTask?.quotaReport.first?.key == "workbuddy", "quota report key 保留")
+    check(p.activeTask?.quotaReport.first?.delta.int == 3, "quota delta")
+    check(p.activeTask?.paused.first?.display == "普通任务", "暂停清单字符串")
+    check(p.activeTask?.paused.last?.display == "直聊暂停 · chat_queue", "暂停清单对象")
+    check(p.activeTask?.resumed.first?.display == "普通任务2", "恢复清单对象")
+} catch { check(false, "priority 解码", "\(error)") }
+
+let batchV22 = """
+{"range":"24h","bucket_seconds":60,"series":{"cpu":[{"ts":1,"value":null},{"ts":2,"value":10},{"ts":3,"value":20},{"ts":4,"value":null},{"ts":5,"value":30}]},
+ "series_meta":{"cpu":{"unit":"%","buckets":5,"buckets_with_data":3,"points":5,"gaps":[{"start_ts":1,"end_ts":1,"missing_buckets":1}]}},
+ "coverage":{"sample_interval_s":30,"retention_days":7,"sample_count":3,"covered_seconds":180,"requested_seconds":300,"partial":true,"empty":false,"stale":false,"age_s":2},
+ "interpolated":false}
+""".data(using: .utf8)!
+do {
+    let b = try JSONDecoder().decode(HistoryBatchResponse.self, from: batchV22)
+    check(b.series["cpu"]?.count == 5, "batch series")
+    check(b.series["cpu"]?.filter { $0.value == nil }.count == 2, "gap 保留为 nil")
+    check(b.coverage?.partial == true && b.interpolated == false, "coverage 如实 / 不插值")
+    check(b.seriesMeta["cpu"]?.gaps.first?.missingBuckets.int == 1, "gap meta")
+} catch { check(false, "history batch 解码", "\(error)") }
 
 if let lg = decode(LogsResponse.self, "logs") {
     check(!lg.items.isEmpty, "logs.items", "got \(lg.items.count)")
@@ -184,6 +308,16 @@ do {
 } catch {
     check(false, "空对象 summary 解码", "\(error)")
 }
+
+do {
+    _ = try JSONDecoder().decode(ServicesResponse.self, from: emptyObject)
+    _ = try JSONDecoder().decode(InterfacesResponse.self, from: emptyObject)
+    _ = try JSONDecoder().decode(TimersResponse.self, from: emptyObject)
+    _ = try JSONDecoder().decode(KeysResponse.self, from: emptyObject)
+    _ = try JSONDecoder().decode(PriorityResponse.self, from: emptyObject)
+    _ = try JSONDecoder().decode(HistoryBatchResponse.self, from: emptyObject)
+    check(true, "v2.2 新模型空对象不抛错")
+} catch { check(false, "v2.2 新模型空对象", "\(error)") }
 
 let extraFields = """
 {"status":"green","reasons":["ok"],"brand_new_field":{"a":1},"vitals":{"cpu_pct":1.5,"future_metric":9}}
@@ -379,6 +513,10 @@ check(Fmt.tokens(Flex.number(1_380_888)) == "1.38M", "tokens 缩写", Fmt.tokens
 check(Fmt.rate(131_050.6).hasSuffix("KB/s"), "rate KB/s", Fmt.rate(131_050.6))
 check(Fmt.uptime(Flex.number(41241)) == "11时27分", "uptime", Fmt.uptime(Flex.number(41241)))
 check(Fmt.uptime(Flex.number(275274)) == "3天4时", "uptime 天", Fmt.uptime(Flex.number(275274)))
+let workNow = Date(timeIntervalSince1970: 1797207200)
+check(Fmt.workDuration(since: 1797200000, now: workNow) == "2小时0分钟", "连续工作 小时+分钟")
+check(Fmt.workDuration(since: 1797207000, now: workNow) == "3分钟", "连续工作 不足1小时")
+check(Fmt.workDuration(since: nil, now: workNow) == "—", "连续工作缺起点显示破折号")
 check(Flex.number(3).display == "3", "整数不带小数")
 check(Flex.text("unknown").display == "—", "unknown 显示破折号")
 check(Flex.number(0).bool == false && Flex.number(1).bool == true, "0/1 转 bool")
@@ -395,6 +533,7 @@ check(APIError.offline("x").symbol == "wifi.slash", "断网图标")
 let allErrors: [APIError] = [
     .notConfigured, .invalidServerURL("https://a"), .offline("d"), .timeout,
     .unauthorized, .forbidden, .notFound("/api/v1/x"), .rateLimited,
+    .conflict("c"), .confirmationExpired, .faceIDRequired, .faceIDUnavailable("x"),
     .server(code: 500, detail: "e"), .badResponse("b"), .decoding("c"),
     .tls("t"), .cancelled, .unknown("u")
 ]

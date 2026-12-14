@@ -40,28 +40,11 @@ trap 'rm -rf "$TMP"' EXIT
 cp tools/DecodeSelfTest.swift "$TMP/main.swift"
 "$SWIFTC" -swift-version 5 \
   Monitor/Models/Models.swift \
+  Monitor/Models/V22Models.swift \
   Monitor/Networking/APIClient.swift \
   Monitor/Support/Formatters.swift \
   "$TMP/main.swift" \
   -o "$TMP/selftest"
-
-echo
-echo "== 4. 真实后端联调（可选）=="
-BASE="${MONITOR_BASE:-http://127.0.0.1:8420}"
-TOKENS="${MONITOR_TOKENS:-$HOME/server-monitor/tokens.json}"
-if [ -f "$TOKENS" ] && curl -sf -o /dev/null --max-time 3 "$BASE/api/v1/health"; then
-  mkdir -p "$TMP/live"
-  cp tools/LiveClientTest.swift "$TMP/live/main.swift"
-  "$SWIFTC" -swift-version 5 \
-    Monitor/Models/Models.swift \
-    Monitor/Networking/APIClient.swift \
-    Monitor/Support/Formatters.swift \
-    "$TMP/live/main.swift" \
-    -o "$TMP/livebin"
-  "$TMP/livebin" "$BASE" "$TOKENS"
-else
-  echo "  跳过：后端不可达（$BASE）或读不到 $TOKENS"
-fi
 "$TMP/selftest"
 
 echo
@@ -73,6 +56,7 @@ if [ -f "$TOKENS" ] && curl -sf -o /dev/null --max-time 3 "$BASE/api/v1/health";
   cp tools/LiveClientTest.swift "$TMP/live/main.swift"
   "$SWIFTC" -swift-version 5 \
     Monitor/Models/Models.swift \
+    Monitor/Models/V22Models.swift \
     Monitor/Networking/APIClient.swift \
     Monitor/Support/Formatters.swift \
     "$TMP/live/main.swift" \

@@ -51,6 +51,13 @@ final class AppStore: ObservableObject {
     @Published var providers: SectionState<ProvidersResponse> = .idle
     @Published var company: SectionState<CompanyResponse> = .idle
     @Published var version: SectionState<VersionResponse> = .idle
+    @Published var interfaces: SectionState<InterfacesResponse> = .idle
+    @Published var timers: SectionState<TimersResponse> = .idle
+    @Published var keys: SectionState<KeysResponse> = .idle
+    @Published var priority: SectionState<PriorityResponse> = .idle
+    @Published var teamMessages: SectionState<TeamMessagesResponse> = .idle
+    @Published var historyBatch: SectionState<HistoryBatchResponse> = .idle
+    @Published var writeInFlight = false
     @Published var logSource: LogSource = .all {
         didSet { Task { await loadLogs() } }
     }
@@ -59,7 +66,7 @@ final class AppStore: ObservableObject {
     @Published var historyMetric: HistoryMetric = .cpu {
         didSet { Task { await loadHistory() } }
     }
-    @Published var historyRange: HistoryRange = .h24 {
+    @Published var historyRange: HistoryRange = .h1 {
         didSet { Task { await loadHistory() } }
     }
 
@@ -131,6 +138,12 @@ final class AppStore: ObservableObject {
         providers = .idle
         company = .idle
         version = .idle
+        interfaces = .idle
+        timers = .idle
+        keys = .idle
+        priority = .idle
+        teamMessages = .idle
+        historyBatch = .idle
     }
 
     // MARK: 刷新
@@ -179,6 +192,7 @@ final class AppStore: ObservableObject {
             group.addTask { await self.loadProvidersIntoState(cfg: cfg, client: client) }
             group.addTask { await self.loadCompanyIntoState(cfg: cfg, client: client) }
             group.addTask { await self.loadVersionIntoState(cfg: cfg, client: client) }
+            group.addTask { await self.loadPriorityIntoState(cfg: cfg, client: client) }
         }
     }
 
@@ -210,6 +224,46 @@ final class AppStore: ObservableObject {
     func loadVersion() async {
         guard isConfigured else { return }
         await loadVersionIntoState(cfg: config, client: client)
+    }
+
+    func loadInterfaces() async {
+        guard isConfigured else { return }
+        if interfaces.value == nil { interfaces = .loading }
+        do { interfaces = .loaded(try await client.interfaces(config: config)) }
+        catch { interfaces = .failed(Self.apiError(error)) }
+    }
+
+    func loadTimers() async {
+        guard isConfigured else { return }
+        if timers.value == nil { timers = .loading }
+        do { timers = .loaded(try await client.timers(config: config)) }
+        catch { timers = .failed(Self.apiError(error)) }
+    }
+
+    func loadKeys() async {
+        guard isConfigured else { return }
+        if keys.value == nil { keys = .loading }
+        do { keys = .loaded(try await client.keys(config: config)) }
+        catch { keys = .failed(Self.apiError(error)) }
+    }
+
+    func loadPriority() async {
+        guard isConfigured else { return }
+        await loadPriorityIntoState(cfg: config, client: client)
+    }
+
+    func loadTeamMessages() async {
+        guard isConfigured else { return }
+        if teamMessages.value == nil { teamMessages = .loading }
+        do { teamMessages = .loaded(try await client.teamMessages(config: config)) }
+        catch { teamMessages = .failed(Self.apiError(error)) }
+    }
+
+    func loadHistoryBatch24h() async {
+        guard isConfigured else { return }
+        if historyBatch.value == nil { historyBatch = .loading }
+        do { historyBatch = .loaded(try await client.historyBatch24h(config: config)) }
+        catch { historyBatch = .failed(Self.apiError(error)) }
     }
 
     // MARK: 各栏实现
@@ -280,6 +334,12 @@ final class AppStore: ObservableObject {
         } catch {
             version = .failed(Self.apiError(error))
         }
+    }
+
+    private func loadPriorityIntoState(cfg: ServerConfig, client: APIClient) async {
+        if priority.value == nil { priority = .loading }
+        do { priority = .loaded(try await client.priority(config: cfg)) }
+        catch { priority = .failed(Self.apiError(error)) }
     }
 
     // MARK: 未读

@@ -1,16 +1,24 @@
-# Monitor · iOS 原生监控客户端（v1.1）
+# NekoMoni · iOS 原生监控客户端（v2.2）
 
 配合 `~/server-monitor`（Python 后端）的 iOS 客户端。**Swift + SwiftUI 原生实现**，
 没有 WebView、没有 Flutter/RN、没有网页套壳。
 
 - Bundle ID：`fun.purefeed.monitor`
-- 显示名：`Monitor`
+- 显示名：`NekoMoni`
 - 最低系统：**iOS 17.0**
-- 版本：**1.1.0（build 2）**，`MARKETING_VERSION=1.1.0`、`CURRENT_PROJECT_VERSION=2`
-- 五栏：总览 / 日志 / API / 公司 / 设置
-- 一期**全只读**：所有接口都是 GET，写操作在二期（界面已预留并明确禁用）
-- v1.1 新增：应用内版本检查与 IPA 下载、公司页新鲜度/清理事件/一句话想法、
-  日志来源筛选、磁盘整数显示、过期统计不零填充、策略来自后端
+- 版本：**2.2.0（build 3）**，`MARKETING_VERSION=2.2.0`、`CURRENT_PROJECT_VERSION=3`
+- 五栏：总览 / 日志 / API / 团队 / 设置
+- 写操作统一走 `POST /api/v1/ops/prepare` → Face ID → `POST /api/v1/ops/execute`（一次性 nonce + 确认词），不降级
+- v2.2 第一批：信息减法、团队两列卡片、连续工作时长、一句话想法、额度估算/未知口径
+- v2.2 第二批：合作图、服务注册表动态渲染、接口/Bark/定时任务、Key 管理、24h 四指标、服务器重启、团队直聊、最高优先级
+
+### v2.2 第二批边界
+
+- 合作图只画后端任务账本里的真实关系；休息成员灰显且不连线；最高优先级运行时追加模型额度节点。
+- 服务列表完全由 `/api/v1/services` 驱动；核心服务与未登记单元按后端策略只读，危险服务额外警告。
+- Key 管理只管理 NekoMoni 客户端 Token；外部服务 Key 只读。列表只显示后端掩码尾号。
+- 24h 曲线使用批量 `/history?range=24h&metrics=cpu,mem,disk,swap`，空桶保持缺口，不插值。
+- 所有新增字段可选解码；缺失显示“未知/未下发”，不补 0。写操作仍受后端 token scope 与 Tailscale 网络范围约束。
 
 ---
 
@@ -27,10 +35,13 @@ monitor-ios/
 │   │   ├── Theme.swift                     # 深色 geek 调色板、等宽字体、状态语义
 │   │   └── Glass.swift                     # Liquid Glass 封装（iOS 26+）/ 材质降级
 │   ├── Models/Models.swift                 # 全部 API 模型 + 容错解码
+│   ├── Models/V22Models.swift              # v2.2 写回执/注册表/Key/最高优先级/合作图/24h
 │   ├── Networking/
 │   │   ├── APIClient.swift                 # URLSession、错误模型、TLS 1.2+、地址规范化
+│   │   ├── BiometricAuth.swift             # Face ID 闸门（不降级）
 │   │   └── Keychain.swift                  # token 唯一存储位置
 │   ├── Store/AppStore.swift                # 单例状态、并发刷新、未读计数
+│   ├── Store/AppStoreV22.swift             # 写网关/Key/直聊/最高优先级动作
 │   ├── Support/
 │   │   ├── Formatters.swift                # 百分比/字节/速率/时长格式化
 │   │   └── NotificationManager.swift       # 本地通知 + 后台刷新

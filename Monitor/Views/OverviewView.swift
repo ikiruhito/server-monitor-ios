@@ -5,6 +5,8 @@ import SwiftUI
 
 struct OverviewView: View {
     @EnvironmentObject private var store: AppStore
+    @State private var showPriority = false
+    @State private var priorityToOpen: PriorityTask?
 
     var body: some View {
         ScreenScaffold(title: "总览") {
@@ -15,18 +17,112 @@ struct OverviewView: View {
                 OverviewSkeleton()
             } else {
                 StatusHeroCard()
+                PriorityEntryButton { showPriority = true }
+                if let active = store.priority.value?.activeTask {
+                    PriorityStatusCard(task: active) { priorityToOpen = active }
+                }
                 DeepTutorCard()
                 VitalsCard()
-                ChartCard()
-                ServicesCard()
-                ServerRestartCard()
-                FooterStamp()
+                HistoryTrendEntryCard()
+                ServicesSummaryCard()
+                ServerControlCard()
             }
         }
         .task {
             await store.refreshAll()
             await store.startAutoRefresh()
         }
+        .sheet(isPresented: $showPriority) {
+            HighestPrioritySheet()
+                .environmentObject(store)
+        }
+        .sheet(item: $priorityToOpen) { task in
+            NavigationStack { PriorityProgressView(task: task) }
+                .environmentObject(store)
+        }
+    }
+}
+
+// MARK: 二级入口
+
+struct HistoryTrendEntryCard: View {
+    var body: some View {
+        NavigationLink {
+            HistoryDetailView()
+        } label: {
+            GlassPanel {
+                HStack(spacing: 10) {
+                    Image(systemName: "chart.xyaxis.line")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Palette.cyan)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("24h 趋势")
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.text)
+                        Text("CPU / 内存 / 磁盘 / Swap · 缺口断开")
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.dim)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct ServicesSummaryCard: View {
+    @EnvironmentObject private var store: AppStore
+
+    private var response: ServicesResponse? { store.services.value }
+    private var items: [ServiceItem] { response?.items ?? [] }
+    private var down: [ServiceItem] { items.filter { ($0.status ?? "").lowercased() == "down" } }
+
+    var body: some View {
+        NavigationLink {
+            ServicesView()
+        } label: {
+            GlassPanel(tint: down.isEmpty ? nil : Palette.red) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "server.rack")
+                            .foregroundStyle(down.isEmpty ? Palette.green : Palette.red)
+                        Text("服务")
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.text)
+                        Spacer()
+                        Text(summaryText)
+                            .font(Typo.mono(10, .medium))
+                            .foregroundStyle(down.isEmpty ? Palette.green : Palette.red)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Palette.dim)
+                    }
+                    if !down.isEmpty {
+                        Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.red)
+                            .lineLimit(1)
+                    } else {
+                        Text("注册表动态驱动；点开看每项状态与启停")
+                            .font(Typo.mono(9))
+                            .foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var summaryText: String {
+        if items.isEmpty {
+            return store.services.isLoading ? "读取中" : "未知"
+        }
+        let ok = items.filter { ($0.status ?? "").lowercased() == "ok" }.count
+        return "\(ok)/\(items.count) 正常"
     }
 }
 
@@ -68,22 +164,11 @@ struct StatusHeroCard: View {
                         Text(headline)
                             .font(Typo.ui(19, .semibold))
                             .foregroundStyle(Palette.text)
-                        Text(status.uppercased())
-                            .font(Typo.mono(10.5, .medium))
-                            .tracking(1.6)
-                            .foregroundStyle(tint)
+                        Text("后端结论")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
                     }
                     Spacer()
-                    if let age = store.summary.value?.selfInfo?.sampleAgeS {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("样本")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.dim)
-                            Text("\(age)s")
-                                .font(Typo.mono(13, .medium))
-                                .foregroundStyle(age > 90 ? Palette.red : Palette.text)
-                        }
-                    }
                 }
 
                 if case .failed(let err) = store.summary {
@@ -92,21 +177,19 @@ struct StatusHeroCard: View {
                         Task { await store.refreshAll(force: true) }
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(store.overallReasons.prefix(4).enumerated()), id: \.offset) { item in
-                            HStack(alignment: .top, spacing: 7) {
-                                Rectangle()
-                                    .fill(tint.opacity(0.8))
-                                    .frame(width: 2, height: 12)
-                                    .padding(.top, 3)
-                                Text(item.element)
-                                    .font(Typo.ui(12.5))
-                                    .foregroundStyle(Palette.text.opacity(0.92))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                    if let first = store.overallReasons.first, !first.isEmpty {
+                        HStack(alignment: .top, spacing: 7) {
+                            Rectangle()
+                                .fill(tint.opacity(0.8))
+                                .frame(width: 2, height: 12)
+                                .padding(.top, 3)
+                            Text(first)
+                                .font(Typo.ui(12.5))
+                                .foregroundStyle(Palette.text.opacity(0.92))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .padding(.leading, 1)
                     }
-                    .padding(.leading, 1)
                 }
 
                 if let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
@@ -137,7 +220,7 @@ struct DeepTutorCard: View {
         GlassPanel(tint: Palette.cyan) {
             VStack(alignment: .leading, spacing: 11) {
                 SectionHeader(
-                    title: "DEEPTUTOR",
+                    title: "DEEPTUTOR 健康",
                     trailing: StatusPalette.label(for: dt?.overall),
                     trailingColor: StatusPalette.color(for: dt?.overall),
                     symbol: "graduationcap.fill"
@@ -163,43 +246,15 @@ struct ProbeTile: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 5) {
-                StatusDot(status: statusRaw, size: 7)
-                Text(title)
-                    .font(Typo.mono(10.5))
-                    .foregroundStyle(Palette.dim)
-                Spacer(minLength: 2)
-                if let code = probe?.statusCode, !code.isUnknown {
-                    Text("HTTP \(code.display)")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
-                }
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                if let ms = probe?.latencyMs, !ms.isUnknown {
-                    Text(ms.display)
-                        .font(Typo.mono(17, .semibold))
-                        .foregroundStyle(StatusPalette.color(for: statusRaw))
-                    Text("ms")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
-                } else {
-                    Text("—")
-                        .font(Typo.mono(17, .semibold))
-                        .foregroundStyle(Palette.dim)
-                }
-            }
-            if let err = probe?.error, !err.isEmpty {
-                Text(err)
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.red.opacity(0.9))
-                    .lineLimit(1)
-            } else {
-                Text(StatusPalette.label(for: statusRaw))
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim)
-            }
+        HStack(spacing: 6) {
+            StatusDot(status: statusRaw, size: 7)
+            Text(title)
+                .font(Typo.ui(12.5, .medium))
+                .foregroundStyle(Palette.text)
+            Spacer(minLength: 2)
+            Text(StatusPalette.label(for: statusRaw))
+                .font(Typo.mono(10.5, .medium))
+                .foregroundStyle(StatusPalette.color(for: statusRaw))
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -220,76 +275,56 @@ struct VitalsCard: View {
 
     var body: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 13) {
-                SectionHeader(
-                    title: "体征",
-                    trailing: Fmt.ago(v?.ts),
-                    symbol: "waveform.path.ecg"
-                )
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "体征", symbol: "waveform.path.ecg")
 
-                HStack(spacing: 12) {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: 14, alignment: .top),
+                        GridItem(.flexible(), spacing: 14, alignment: .top)
+                    ],
+                    spacing: 14
+                ) {
                     BigStat(
                         title: "CPU",
                         value: v?.cpuPct.display ?? "—",
                         unit: "%",
-                        caption: loadText,
                         color: cpuColor,
-                        fraction: (v?.cpuPct.double ?? 0) / 100,
+                        fraction: fraction(v?.cpuPct),
                         meterColor: cpuColor
                     )
                     BigStat(
                         title: "内存",
                         value: v?.memPct.display ?? "—",
                         unit: "%",
-                        caption: memCaption,
                         color: memColor,
-                        fraction: (v?.memPct.double ?? 0) / 100,
+                        fraction: fraction(v?.memPct),
                         meterColor: memColor
                     )
                     BigStat(
                         title: "磁盘",
                         value: diskDisplayValue,
                         unit: "%",
-                        caption: diskCaption,
                         color: diskColor,
-                        fraction: (v?.diskPct.double ?? 0) / 100,
+                        fraction: fraction(v?.diskPct),
                         meterColor: diskColor
                     )
-                }
-
-                Divider().overlay(Palette.stroke.opacity(0.7))
-
-                HStack(spacing: 12) {
                     BigStat(
-                        title: "SWAP",
+                        title: "Swap",
                         value: v?.swapPct.display ?? "—",
                         unit: "%",
-                        caption: Fmt.mb(v?.swapUsedMb ?? Flex.none),
                         color: swapColor,
-                        fraction: (v?.swapPct.double ?? 0) / 100,
+                        fraction: fraction(v?.swapPct),
                         meterColor: swapColor
                     )
-                    BigStat(
-                        title: "网络 ↓",
-                        value: Fmt.rate(v?.netRxBps ?? Flex.none),
-                        caption: "累计 " + Fmt.mb(v?.netRxTotalMb ?? Flex.none),
-                        color: Palette.cyan
-                    )
-                    BigStat(
-                        title: "网络 ↑",
-                        value: Fmt.rate(v?.netTxBps ?? Flex.none),
-                        caption: "累计 " + Fmt.mb(v?.netTxTotalMb ?? Flex.none),
-                        color: Palette.blue
-                    )
-                }
-
-                HStack(spacing: 10) {
-                    MiniFact(label: "负载", value: loadText, color: Palette.text)
-                    MiniFact(label: "进程", value: v?.procs.display ?? "—", color: Palette.text)
-                    MiniFact(label: "运行", value: Fmt.uptime(v?.uptimeS ?? Flex.none), color: Palette.text)
                 }
             }
         }
+    }
+
+    private func fraction(_ flex: Flex?) -> Double? {
+        guard let value = flex?.double else { return nil }
+        return min(max(value / 100, 0), 1)
     }
 
     private var loadText: String {
@@ -318,22 +353,22 @@ struct VitalsCard: View {
     }
 
     private var cpuColor: Color {
-        let p = v?.cpuPct.double ?? 0
+        guard let p = v?.cpuPct.double else { return Palette.dim }
         return p > 85 ? Palette.red : (p > 60 ? Palette.amber : Palette.green)
     }
 
     private var memColor: Color {
-        let avail = v?.memAvailablePct.double ?? 100
+        guard let avail = v?.memAvailablePct.double else { return Palette.dim }
         return avail < 10 ? Palette.red : (avail < 20 ? Palette.amber : Palette.green)
     }
 
     private var diskColor: Color {
-        let p = v?.diskPct.double ?? 0
+        guard let p = v?.diskPct.double else { return Palette.dim }
         return p > 90 ? Palette.red : (p > 80 ? Palette.amber : Palette.green)
     }
 
     private var swapColor: Color {
-        let p = v?.swapPct.double ?? 0
+        guard let p = v?.swapPct.double else { return Palette.dim }
         return p > 80 ? Palette.amber : Palette.cyan
     }
 }
@@ -358,48 +393,6 @@ struct MiniFact: View {
     }
 }
 
-// MARK: 公司数据新鲜度（T11）
-
-struct CompanyFreshnessCard: View {
-    @EnvironmentObject private var store: AppStore
-
-    private var c: SummaryCompany? { store.summary.value?.company }
-
-    private var stale: Bool { c?.stale == true }
-
-    private var tint: Color { stale ? Palette.amber : Palette.green }
-
-    var body: some View {
-        GlassPanel(tint: tint) {
-            VStack(alignment: .leading, spacing: 9) {
-                SectionHeader(
-                    title: "公司数据",
-                    trailing: stale ? "已过期" : "新鲜",
-                    trailingColor: tint,
-                    symbol: "building.2.crop.circle"
-                )
-                HStack(spacing: 0) {
-                    StatCell(title: "截至", value: Fmt.clock(c?.generatedTs), accent: Palette.text)
-                    StatCell(title: "数据年龄", value: ageText, accent: tint)
-                    StatCell(title: "活跃会话", value: c?.activeSessions.display ?? "—", accent: Palette.cyan)
-                    StatCell(title: "缺口", value: c?.unknownCount.display ?? "—", accent: Palette.amber)
-                }
-                Text(stale
-                     ? (c?.staleReason ?? "公司页数据已过期，员工状态可能不是最新的")
-                     : "公司页与总览同一份快照；超过 120 秒未更新会在这里提示。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(stale ? Palette.amber.opacity(0.9) : Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var ageText: String {
-        guard let a = c?.dataAgeS.int else { return "—" }
-        return a < 60 ? "\(a)s" : "\(a / 60) 分钟"
-    }
-}
-
 // MARK: 曲线
 
 struct ChartCard: View {
@@ -409,7 +402,7 @@ struct ChartCard: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 11) {
                 SectionHeader(
-                    title: "24h 曲线",
+                    title: "曲线",
                     trailing: store.history.value.map { "\($0.points.count) 点" },
                     symbol: "chart.xyaxis.line"
                 )
@@ -712,59 +705,6 @@ struct ServiceRowView: View {
             }
         }
         .padding(.vertical, 6)
-        .contextMenu {
-            Button { act("start") } label: { Label("启动", systemImage: "play.fill") }
-            Button { act("stop") } label: { Label("停止", systemImage: "stop.fill") }
-            Button { act("restart") } label: { Label("重启", systemImage: "arrow.clockwise") }
-        }
-        .alert(actionTitle, isPresented: $confirm) {
-            Button("取消", role: .cancel) {}
-            Button("确认", role: .destructive) { Task { await run() } }
-        } message: { Text(result.isEmpty ? "对 \(item.label ?? item.unit ?? "") 执行 \(pending)，将记入审计日志。" : result) }
-    }
-    @EnvironmentObject private var store: AppStore
-    @State private var confirm = false
-    @State private var pending = ""
-    @State private var result = ""
-    private var actionTitle: String { pending.isEmpty ? "服务操作" : "\(pending) 服务" }
-    private func act(_ a: String) { pending = a; result = ""; confirm = true }
-    private func run() async {
-        do { result = try await store.client.postAction(config: store.config, path: "/api/v1/services/action", body: ["unit": item.unit ?? "", "action": pending]); await store.loadServices() }
-        catch { result = (error as? APIError)?.message ?? error.localizedDescription }
-        confirm = true; pending = ""
-    }
-}
-
-// MARK: 服务器重启（v2.2）
-struct ServerRestartCard: View {
-    @EnvironmentObject private var store: AppStore
-    @State private var confirm1 = false
-    @State private var confirm2 = false
-    @State private var result = ""
-    var body: some View {
-        GlassPanel(tint: Palette.red, padding: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("服务器重启").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                    Text(result.isEmpty ? "双重确认 · 记入审计 · 重启后自动重连" : result).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
-                }
-                Spacer()
-                Button(role: .destructive) { confirm1 = true } label: { Label("重启", systemImage: "power") }
-                    .buttonStyle(.borderedProminent).tint(Palette.red)
-            }
-        }
-        .alert("重启服务器？", isPresented: $confirm1) {
-            Button("取消", role: .cancel) {}
-            Button("继续", role: .destructive) { confirm2 = true }
-        } message: { Text("所有服务将中断数分钟，DeepTutor 学习也会暂停。") }
-        .alert("再次确认重启", isPresented: $confirm2) {
-            Button("取消", role: .cancel) {}
-            Button("立即重启", role: .destructive) { Task { await run() } }
-        } message: { Text("此操作记入审计日志。") }
-    }
-    private func run() async {
-        do { result = try await store.client.postAction(config: store.config, path: "/api/v1/server/restart", body: ["confirm": "true"]) }
-        catch { result = (error as? APIError)?.message ?? error.localizedDescription }
     }
 }
 
@@ -860,7 +800,7 @@ struct OverviewSkeleton: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 LoadingRow(text: "等待配置服务器…")
-                Text("配置完成后这里会显示整体状态灯、DeepTutor 卡、体征、服务列表与额度摘要。")
+                Text("配置完成后这里会显示状态结论、DeepTutor 健康与四项体征。")
                     .font(Typo.ui(12))
                     .foregroundStyle(Palette.dim)
             }

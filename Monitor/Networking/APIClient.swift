@@ -19,6 +19,10 @@ enum APIError: LocalizedError, Equatable {
     case forbidden
     case notFound(String)
     case rateLimited
+    case conflict(String)
+    case confirmationExpired
+    case faceIDRequired
+    case faceIDUnavailable(String)
     case server(code: Int, detail: String?)
     case badResponse(String)
     case decoding(String)
@@ -46,10 +50,16 @@ enum APIError: LocalizedError, Equatable {
             return "接口不存在：\(path)"
         case .rateLimited:
             return "请求过于频繁，请稍后再试（429）"
-        case .server(let code, let detail):
-            if let detail, !detail.isEmpty { return "\(detail)（\(code)）" }
-            return code == 400 ? "请求内容有问题，请检查后重试（400）"
-                               : "服务器出错，请稍后再试（\(code)）"
+        case .conflict(let why):
+            return "操作冲突：\(why)"
+        case .confirmationExpired:
+            return "确认码已过期，请重新发起"
+        case .faceIDRequired:
+            return "需要 Face ID 确认"
+        case .faceIDUnavailable(let why):
+            return "Face ID 不可用：\(why)"
+        case .server(let code, _):
+            return "服务器内部错误（\(code)）"
         case .badResponse(let why):
             return "服务器返回了无法解析的内容（\(why)）"
         case .decoding(let why):
@@ -82,6 +92,14 @@ enum APIError: LocalizedError, Equatable {
             return "后端版本可能较旧，升级 server-monitor 后再试。"
         case .rateLimited:
             return "测试推送每小时上限 10 次，等待一会儿。"
+        case .conflict:
+            return "目标状态已变化，刷新后重试。"
+        case .confirmationExpired:
+            return "二次确认有 3 分钟时效，请重新操作。"
+        case .faceIDRequired:
+            return "到系统设置确认已启用 Face ID，并重试。"
+        case .faceIDUnavailable:
+            return "请先在设备上设置 Face ID；本 app 不降级为无确认写操作。"
         case .server(_, let detail):
             if let detail, !detail.isEmpty {
                 return "后端返回：\(detail)。详情见 journalctl -u server-monitor。"
@@ -109,6 +127,9 @@ enum APIError: LocalizedError, Equatable {
         case .unauthorized, .forbidden: return "key.slash"
         case .notFound: return "questionmark.folder"
         case .rateLimited: return "hand.raised.fill"
+        case .conflict: return "arrow.triangle.2.circlepath"
+        case .confirmationExpired, .faceIDRequired: return "faceid"
+        case .faceIDUnavailable: return "faceid"
         case .server, .badResponse, .decoding: return "exclamationmark.icloud"
         case .tls: return "lock.slash"
         case .cancelled: return "xmark"
@@ -156,8 +177,7 @@ struct ServerConfig: Equatable {
 
 // MARK: - API 客户端
 
-/// 只读客户端。全部走 URLSession + async/await，超时 10s，无缓存。
-/// 刻意不实现任何 POST/PUT/DELETE：一期写操作不开放（见 README「二期」）。
+/// 统一客户端。读操作 GET，写操作统一走 `post`，共用鉴权与错误映射。
 final class APIClient {
     private let session: URLSession
 
@@ -188,6 +208,88 @@ final class APIClient {
 
     func services(config: ServerConfig) async throws -> ServicesResponse {
         try await get(baseURL: try require(config), path: "/api/v1/services", token: config.token)
+    }
+
+    func interfaces(config: ServerConfig) async throws -> InterfacesResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/interfaces", token: config.token)
+    }
+
+    func timers(config: ServerConfig) async throws -> TimersResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/timers", token: config.token)
+    }
+
+    func keys(config: ServerConfig) async throws -> KeysResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/keys", token: config.token)
+    }
+
+    func priority(config: ServerConfig) async throws -> PriorityResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/priority", token: config.token)
+    }
+
+    func teamMessages(config: ServerConfig) async throws -> TeamMessagesResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/team/messages", token: config.token)
+    }
+
+    func historyBatch24h(config: ServerConfig) async throws -> HistoryBatchResponse {
+        try await get(
+            baseURL: try require(config),
+            path: "/api/v1/history",
+            query: [URLQueryItem(name: "range", value: "24h"),
+                    URLQueryItem(name: "metrics", value: "cpu,mem,disk,swap")],
+            token: config.token
+        )
+    }
+
+    // MARK: 统一写通道
+
+    func opsPrepare(config: ServerConfig, action: String, params: [String: Any]) async throws -> WriteResponse {
+        try await post(config: config, path: "/api/v1/ops/prepare", body: [
+            "action": action,
+            "params": params
+        ])
+    }
+
+    func opsExecute(
+        config: ServerConfig,
+        confirmId: String,
+        nonce: String,
+        confirmText: String?
+    ) async throws -> WriteResponse {
+        var body: [String: Any] = [
+            "confirm_id": confirmId,
+            "nonce": nonce,
+            "face_id": true
+        ]
+        if let confirmText, !confirmText.isEmpty { body["confirm_text"] = confirmText }
+        return try await post(
+            config: config,
+            path: "/api/v1/ops/execute",
+            body: body,
+            acceptClientErrors: true
+        )
+    }
+
+    func rebootStatus(config: ServerConfig) async throws -> RebootStatus {
+        try await get(baseURL: try require(config), path: "/api/v1/reboot", token: config.token)
+    }
+
+    func sendTeamMessage(config: ServerConfig, to: String, text: String) async throws -> WriteResponse {
+        try await post(
+            config: config,
+            path: "/api/v1/team/message",
+            body: ["to": to, "text": text, "face_id": true],
+            acceptClientErrors: true
+        )
+    }
+
+    func createPriority(config: ServerConfig, title: String, text: String, existingTaskId: String?) async throws -> WriteResponse {
+        var body: [String: Any] = ["title": title, "text": text, "face_id": true]
+        if let existingTaskId, !existingTaskId.isEmpty { body["existing_task_id"] = existingTaskId }
+        return try await post(config: config, path: "/api/v1/priority", body: body, acceptClientErrors: true)
+    }
+
+    func cancelPriority(config: ServerConfig, id: String) async throws -> WriteResponse {
+        try await post(config: config, path: "/api/v1/priority/cancel", body: ["id": id, "face_id": true], acceptClientErrors: true)
     }
 
     func history(config: ServerConfig, metric: HistoryMetric, range: HistoryRange) async throws -> HistorySeries {
@@ -246,80 +348,6 @@ final class APIClient {
         comps.path = prefix + (path.hasPrefix("/") ? path : "/" + path)
         comps.queryItems = nil
         return comps.url
-    }
-
-    /// v2.2 写操作（最高优先级/直聊/服务启停/重启/Key管理）。后端基础版，未上线时如实报错。
-    func postAction(config: ServerConfig, path: String, body: [String: String]) async throws -> String {
-        let base = try require(config)
-        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { throw APIError.invalidServerURL(config.baseURLString) }
-        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
-        comps.path = prefix + path
-        guard let url = comps.url else { throw APIError.invalidServerURL(config.baseURLString) }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 30
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        if !config.token.isEmpty { req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization") }
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let data: Data; let response: URLResponse
-        do { (data, response) = try await session.data(for: req) }
-        catch let err as URLError { throw Self.mapURLError(err) }
-        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse("非 HTTP 响应") }
-        let text = String(data: data, encoding: .utf8) ?? ""
-        switch http.statusCode {
-        case 200...299:
-            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                let msg = (obj["message"] as? String) ?? (obj["detail"] as? String)
-                if let task = obj["task"] as? [String: Any], let tid = task["id"] as? String {
-                    return (msg ?? "已受理") + "\n任务号 \(tid)"
-                }
-                if let msg { return msg }
-            }
-            return text.isEmpty ? "已受理" : String(text.prefix(200))
-        case 401: throw APIError.unauthorized
-        case 403: throw APIError.forbidden
-        case 404: throw APIError.notFound(path)
-        case 429: throw APIError.rateLimited
-        default: throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data) ?? String(text.prefix(120)))
-        }
-    }
-
-    /// 最高优先级进度回执：最新任务状态/六人进度/结果/额度报告
-    func prioritySummary(config: ServerConfig) async throws -> String {
-        let base = try require(config)
-        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
-            throw APIError.invalidServerURL(config.baseURLString)
-        }
-        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
-        comps.path = prefix + "/api/v1/priority"
-        guard let url = comps.url else { throw APIError.invalidServerURL(config.baseURLString) }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 30
-        if !config.token.isEmpty { req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization") }
-        let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw APIError.server(code: (response as? HTTPURLResponse)?.statusCode ?? 0,
-                                  detail: Self.errorDetail(from: data))
-        }
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tasks = obj["tasks"] as? [[String: Any]], let t = tasks.first else {
-            return "暂无最高优先级任务"
-        }
-        var lines = ["任务：\(t["title"] as? String ?? "")",
-                     "状态：\(t["status"] as? String ?? "") · 进度 \(t["progress"] as? String ?? "-")"]
-        if let members = t["members"] as? [String: Any] {
-            for name in ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"] {
-                guard let m = members[name] as? [String: Any] else { continue }
-                let st = m["status"] as? String ?? ""
-                let reply = (m["reply"] as? String ?? "").prefix(160)
-                lines.append("\(name)：\(st)\(reply.isEmpty ? "" : " — \(reply)")")
-            }
-        }
-        if let report = t["quota_report"] as? [String: Any], !report.isEmpty {
-            lines.append("额度报告：\(report)")
-        }
-        return lines.joined(separator: "\n")
     }
 
     // MARK: 校验连通性（设置页「保存并校验」用）
@@ -418,6 +446,77 @@ final class APIClient {
             throw APIError.rateLimited
         case 400...499:
             throw APIError.badResponse("HTTP \(http.statusCode)")
+        default:
+            throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data))
+        }
+    }
+
+    /// 统一 POST 通道。写操作不各写一套请求构造；4xx 按可读语义映射。
+    private func post<T: Decodable>(
+        config: ServerConfig,
+        path: String,
+        body: [String: Any],
+        acceptClientErrors: Bool = false
+    ) async throws -> T {
+        guard let base = config.baseURL else { throw APIError.notConfigured }
+        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+            throw APIError.invalidServerURL(base.absoluteString)
+        }
+        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
+        comps.path = prefix + path
+        guard let url = comps.url else { throw APIError.invalidServerURL(base.absoluteString) }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 30
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
+        do {
+            req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+        } catch {
+            throw APIError.badResponse("写请求编码失败")
+        }
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: req)
+        } catch let err as URLError {
+            throw Self.mapURLError(err)
+        } catch is CancellationError {
+            throw APIError.cancelled
+        } catch {
+            throw APIError.unknown((error as NSError).localizedDescription)
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            throw APIError.badResponse("非 HTTP 响应")
+        }
+
+        if (200...299).contains(http.statusCode) || (acceptClientErrors && (400...499).contains(http.statusCode)) {
+            do {
+                return try JSONDecoder().decode(T.self, from: data)
+            } catch {
+                throw APIError.decoding(Self.describeDecoding(error))
+            }
+        }
+
+        let detail = Self.errorDetail(from: data) ?? ""
+        switch http.statusCode {
+        case 401: throw APIError.unauthorized
+        case 403: throw APIError.forbidden
+        case 404: throw APIError.notFound(path)
+        case 409: throw APIError.conflict(detail.isEmpty ? "状态已变化" : detail)
+        case 410: throw APIError.confirmationExpired
+        case 428: throw APIError.faceIDRequired
+        case 429: throw APIError.rateLimited
+        case 400...499:
+            let lower = detail.lowercased()
+            if lower.contains("expired") || detail.contains("过期") { throw APIError.confirmationExpired }
+            if lower.contains("face id") || lower.contains("face_id") { throw APIError.faceIDRequired }
+            throw APIError.badResponse(detail.isEmpty ? "HTTP \(http.statusCode)" : detail)
         default:
             throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data))
         }
