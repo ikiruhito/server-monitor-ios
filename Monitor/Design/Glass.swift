@@ -8,6 +8,7 @@ import SwiftUI
 /// 用 `#if compiler(>=6.2)` 而不是只看 `#available`，是为了让工程在
 /// 没有 iOS 26 SDK 的 Xcode（例如 GitHub macos-latest 上的 Xcode 16）也能编译。
 struct GlassSurface: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 18
     var tint: Color? = nil
 
@@ -46,14 +47,14 @@ struct GlassSurface: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
+                            colors: colorScheme == .dark ? [Color.white.opacity(0.10), Color.white.opacity(0.02)] : [Palette.stroke.opacity(0.9), Palette.stroke.opacity(0.5)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
                         lineWidth: 1
                     )
             )
-            .shadow(color: .black.opacity(0.35), radius: 14, x: 0, y: 8)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 14, x: 0, y: 8)
     }
 }
 
