@@ -246,6 +246,38 @@ final class APIClient {
         return comps.url
     }
 
+    /// v2.2 写操作（最高优先级/直聊/服务启停/重启/Key管理）。后端基础版，未上线时如实报错。
+    func postAction(config: ServerConfig, path: String, body: [String: String]) async throws -> String {
+        let base = try require(config)
+        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { throw APIError.invalidServerURL(config.baseURLString) }
+        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
+        comps.path = prefix + path
+        guard let url = comps.url else { throw APIError.invalidServerURL(config.baseURLString) }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 30
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if !config.token.isEmpty { req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization") }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let data: Data; let response: URLResponse
+        do { (data, response) = try await session.data(for: req) }
+        catch let err as URLError { throw Self.mapURLError(err) }
+        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse("非 HTTP 响应") }
+        let text = String(data: data, encoding: .utf8) ?? ""
+        switch http.statusCode {
+        case 200...299:
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let msg = (obj["message"] as? String) ?? (obj["detail"] as? String) { return msg }
+            return text.isEmpty ? "已受理" : String(text.prefix(200))
+        case 401: throw APIError.unauthorized
+        case 403: throw APIError.forbidden
+        case 404: throw APIError.notFound(path)
+        case 429: throw APIError.rateLimited
+        default: throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data) ?? String(text.prefix(120)))
+        }
+    }
+
     // MARK: 校验连通性（设置页「保存并校验」用）
 
     struct ValidationResult: Equatable {
@@ -304,7 +336,7 @@ final class APIClient {
         req.httpMethod = "GET"
         req.timeoutInterval = 10
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("Monitor-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         if let token, !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -438,7 +470,7 @@ enum LogSource: String, CaseIterable, Identifiable {
         switch self {
         case .all: return "全部"
         case .alerts: return "告警"
-        case .company: return "公司"
+        case .company: return "团队"
         case .cleanup: return "清理"
         case .system: return "系统"
         }
