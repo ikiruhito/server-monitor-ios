@@ -82,8 +82,10 @@ final class AppStore: ObservableObject {
         let savedURL = Keychain.string(for: .baseURL)
         let savedToken = Keychain.string(for: .token) ?? ""
         let url = savedURL ?? ServerConfig.defaultBaseURL
-        self.config = ServerConfig(baseURLString: url, token: savedToken)
-        self.isConfigured = config.isReady
+        // 先构造局部变量：此时 self 尚未完成初始化，不能通过 self.config 读回。
+        let cfg = ServerConfig(baseURLString: url, token: savedToken)
+        self.config = cfg
+        self.isConfigured = cfg.isReady
         self.lastReadLogTs = Int64(Keychain.string(for: .lastReadTs) ?? "") ?? 0
     }
 
