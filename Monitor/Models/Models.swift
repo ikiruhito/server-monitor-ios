@@ -936,6 +936,7 @@ struct CompanyResponse: Decodable {
     var staleReason: String?
     var employees: [Employee]
     var events: [CompanyEvent]
+    var workStartedTs: Int64?
     var unknown: [String]
     var summary: CompanySummary?
 
@@ -1005,6 +1006,7 @@ struct Employee: Decodable, Identifiable {
     var outputsTotal: Flex
     var idea: EmployeeIdea?
     var events: [CompanyEvent]
+    var workStartedTs: Int64?
 
     var id: String { name ?? UUID().uuidString }
 
@@ -1017,6 +1019,7 @@ struct Employee: Decodable, Identifiable {
         case lastActivitySource = "last_activity_source"
         case taskSource = "task_source"
         case outputsTotal = "outputs_total"
+        case workStartedTs = "work_started_ts"
     }
 
     init(from decoder: Decoder) throws {
@@ -1035,6 +1038,7 @@ struct Employee: Decodable, Identifiable {
         outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
         idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
+        workStartedTs = c.flexOpt(Int64.self, forKey: .workStartedTs)
     }
 }
 
