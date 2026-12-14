@@ -98,7 +98,16 @@ struct CompanyView: View {
             }
             .environmentObject(store)
         }
-        .task { await store.loadPriority() }
+        .task {
+            await store.loadCompany()
+            await store.loadPriority()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if Task.isCancelled { break }
+                await store.loadCompany()
+                await store.loadPriority()
+            }
+        }
     }
 }
 
