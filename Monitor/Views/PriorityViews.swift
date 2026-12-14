@@ -165,11 +165,11 @@ struct HighestPrioritySheet: View {
                                                         Image(systemName: selectedTaskID == task.id ? "checkmark.circle.fill" : "circle")
                                                             .foregroundStyle(selectedTaskID == task.id ? Palette.cyan : Palette.dim)
                                                         VStack(alignment: .leading, spacing: 2) {
-                                                            Text(task.title?.isEmpty == false ? (task.title ?? "") : (task.text ?? "未命名任务"))
+                                                            Text(task.title.isEmpty ? (task.text.isEmpty ? "未命名任务" : task.text) : task.title)
                                                                 .font(Typo.ui(11.5, .medium))
                                                                 .foregroundStyle(Palette.text)
                                                                 .lineLimit(2)
-                                                            Text(task.id ?? "—")
+                                                            Text(task.id)
                                                                 .font(Typo.mono(8.5))
                                                                 .foregroundStyle(Palette.dim)
                                                         }
