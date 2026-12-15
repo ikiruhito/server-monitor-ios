@@ -16,10 +16,7 @@ struct V3Task: Decodable, Identifiable {
     struct Run: Decodable, Identifiable { let runId: String; let state: String?; let startedTs: Int64?; let endedTs: Int64?; let summary: String?; let agentId: String?
         var id: String { runId }
         enum CodingKeys: String, CodingKey { case runId = "run_id"; case state; case startedTs = "started_ts"; case endedTs = "ended_ts"; case summary; case agentId = "agent_id" }
-        var priorityLabel: String {
-        ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? (priority ?? "—")
-    }
-    var stateLabel: String {
+        var stateLabel: String {
             ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
              "queued":"排队中","awaiting_acceptance":"待验收"][state ?? ""] ?? (state ?? "未知")
         } }
@@ -32,6 +29,9 @@ struct V3Task: Decodable, Identifiable {
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee
         case dependsOn = "depends_on"; case createdTs = "created_ts"; case updatedTs = "updated_ts"
         case acceptance, artifacts, runs; case stopCondition = "stop_condition" }
+    var priorityLabel: String {
+        ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? (priority ?? "—")
+    }
     var stateLabel: String {
         ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中",
          "waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成",
