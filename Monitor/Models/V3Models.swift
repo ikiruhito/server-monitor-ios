@@ -346,13 +346,13 @@ struct V3AgentCard: Decodable, Identifiable {
     private static func stringList(_ c: KeyedDecodingContainer<CodingKeys>,
                                    _ keys: [CodingKeys]) -> [String] {
         for key in keys {
-            if let arr = try? c.decodeIfPresent([String].self, forKey: key), let arr, !arr.isEmpty {
+            if let arr = try? c.decodeIfPresent([String].self, forKey: key), !arr.isEmpty {
                 return arr
             }
-            if let named = try? c.decodeIfPresent([Named].self, forKey: key), let named, !named.isEmpty {
+            if let named = try? c.decodeIfPresent([Named].self, forKey: key), !named.isEmpty {
                 return named.compactMap { $0.name ?? $0.title }.filter { !$0.isEmpty }
             }
-            if let one = try? c.decodeIfPresent(String.self, forKey: key), let one, !one.isEmpty {
+            if let one = try? c.decodeIfPresent(String.self, forKey: key), !one.isEmpty {
                 return [one]
             }
         }
@@ -362,7 +362,7 @@ struct V3AgentCard: Decodable, Identifiable {
                                   _ keys: [CodingKeys]) -> String? {
         for key in keys {
             if let v = try? c.decodeIfPresent(String.self, forKey: key),
-               let v, !v.isEmpty { return v }
+               !v.isEmpty { return v }
         }
         return nil
     }
@@ -395,7 +395,7 @@ struct V3AgentCardsResponse: Decodable {
         var raw: [V3AgentCard] = []
         for key in [CodingKeys.items, .cards, .agentCards] {
             if let v = try? c.decodeIfPresent([V3AgentCard].self, forKey: key),
-               let v, !v.isEmpty { raw = v; break }
+               !v.isEmpty { raw = v; break }
         }
         cards = raw.filter(\.isValid)
     }
