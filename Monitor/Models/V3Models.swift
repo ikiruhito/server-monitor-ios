@@ -345,7 +345,7 @@ struct V3Channel: Decodable, Identifiable {
     let balance: Double?; let balanceQuality: String?
     let balanceUpdatedTs: Int64?; let balanceNote: String?
     let lastTestTs: Int64?; let verification: String?
-    let lastLatencyMs: Double?; let lastLatencyTs: Int64?; let lastLatencySource: String?
+    let lastLatencyMs: Double?; let lastLatencyTs: Int64?; let lastLatencyModel: String?; let lastLatencySource: String?
     let collectedTs: Int64?
     var id: String { "\(channelId ?? 0)-\(name ?? "")" }
     enum CodingKeys: String, CodingKey {
@@ -362,6 +362,7 @@ struct V3Channel: Decodable, Identifiable {
         case balanceNote = "balance_note"
         case lastTestTs = "last_test_ts"; case collectedTs = "collected_ts"
         case lastLatencyMs = "last_latency_ms"; case lastLatencyTs = "last_latency_ts"
+        case lastLatencyModel = "last_latency_model"
         case lastLatencySource = "last_latency_source"
     }
 }

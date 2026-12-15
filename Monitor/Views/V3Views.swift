@@ -368,24 +368,36 @@ enum QuotaFmt {
 struct QuotaMetric: View {
     let title: String; let value: String; var sub: String = ""
     var unknown = false
+    var subAmber = false
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(.caption2).foregroundStyle(Palette.dim)
+                .lineLimit(1).minimumScaleFactor(0.85)
             Text(value).font(.caption.bold()).lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .monospacedDigit()
+                .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.amber : Palette.text)
             if !sub.isEmpty {
                 Text(sub).font(.caption2)
-                    .foregroundStyle(Palette.dim).lineLimit(1)
+                    .foregroundStyle(subAmber ? Palette.amber : Palette.dim)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
+}
+
+// MARK: - 额度卡（3.0.15：卡面 = 名称 + 5 项指标一行 + 一句说明 + 默认收起的“详情”）
+
+private func latencyText(_ ms: Double?) -> String {
+    guard let ms else { return "未知" }
+    return "\(QuotaFmt.plain(ms.rounded())) ms"
 }
 
 struct ProviderQuotaCard: View {
     let p: V3Provider
-    @State private var expanded = false
+    @State private var showDetail = false
 
     private var qualities: [V3Quality?] {
         [p.callsToday, p.tokensToday, p.cacheHitRate, p.remaining]
@@ -399,45 +411,27 @@ struct ProviderQuotaCard: View {
         if worst.severity >= 4 && !allUnknown { return "部分未知" }
         return worst.label
     }
-    private var caliberColor: Color {
-        let sev = qualities.compactMap { $0?.severity }.max() ?? 4
-        return sev >= 3 ? Palette.amber : (sev == 2 ? Palette.amber : Palette.cyan)
+    private var callsUnknown: Bool { p.callsToday?.isUnknownValue ?? true }
+    private var tokensUnknown: Bool { p.tokensToday?.isUnknownValue ?? true }
+    private var cacheUnknown: Bool { p.cacheHitRate?.isUnknownValue ?? true }
+    private var remainUnknown: Bool { p.remaining?.isUnknownValue ?? true }
+    private var latencyUnknown: Bool { p.lastLatencyMs == nil }
+    /// 3.0.13/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期。
+    private var latencyStale: Bool {
+        guard let ts = p.lastLatencyTs else { return true }
+        return Int64(Date().timeIntervalSince1970) - ts > 3600
     }
-    /// 未知项合并成一行原因；后端没给原因就直说没给，不替后端猜。
-    private var unknownLine: String? {
-        var parts: [String] = []
-        if p.callsToday == nil || p.callsToday!.isUnknownValue {
-            parts.append("调用未知：\(p.callsToday?.reason ?? "后端未提供该项数据")")
-        }
-        if p.tokensToday == nil || p.tokensToday!.isUnknownValue {
-            parts.append("Token 未知：\(p.tokensToday?.reason ?? "后端未提供该项数据")")
-        }
-        if p.cacheHitRate == nil || p.cacheHitRate!.isUnknownValue {
-            parts.append("缓存未知：\(p.cacheHitRate?.reason ?? p.cacheNote ?? "后端未提供该项数据")")
-        }
-        if p.remaining == nil || p.remaining!.isUnknownValue {
-            parts.append("剩余未知：\(p.remaining?.reason ?? p.remainNote ?? "后端未提供该项数据")")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: "；")
+    private var latencySub: String {
+        if latencyUnknown { return "未记录" }
+        return latencyStale ? "已过期" : ""
     }
-    private var callsSub: String {
-        var s: [String] = []
-        if let ok = p.callsSuccessToday { s.append("成功 \(QuotaFmt.plain(ok))") }
-        if let f = p.failedToday, f > 0 { s.append("失败 \(QuotaFmt.plain(f))") }
-        return s.joined(separator: " · ")
+
+    private var callsValue: String {
+        p.callsToday?.value.double.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
-    private var tokenSub: String {
-        if let i = p.tokensInToday, let o = p.tokensOutToday {
-            return "入 \(QuotaFmt.num(i)) / 出 \(QuotaFmt.num(o))"
-        }
-        return ""
-    }
-    private var cacheSub: String {
-        if let r = p.cacheReadTokens, let d = p.cachePromptTokens, d > 0 {
-            return "\(QuotaFmt.num(r)) / \(QuotaFmt.num(d))"
-        }
-        return ""
-    }
+    private var tokensValue: String { QuotaFmt.num(p.tokensToday?.value.double) }
+    private var cacheValue: String { QuotaFmt.cachePct(p.cacheHitRate?.value.double) }
+    private var latencyValue: String { latencyText(p.lastLatencyMs) }
     private var remainValue: String {
         guard let v = p.remaining?.value.double else { return "未知" }
         if p.perModel == true, let limit = p.perModelLimit ?? p.remainingDetail?.perModelLimit {
@@ -448,121 +442,204 @@ struct ProviderQuotaCard: View {
         }
         return QuotaFmt.plain(v)
     }
+    private var anyUnknown: Bool {
+        callsUnknown || tokensUnknown || cacheUnknown || remainUnknown || latencyUnknown
+    }
+    /// 一句说明：有未知就只列未知项及后端原因（不编造），全已知给一句口径/来源。
+    private var summaryLine: String {
+        if anyUnknown {
+            var parts: [String] = []
+            if callsUnknown { parts.append("调用(\(p.callsToday?.reason ?? "后端未提供"))") }
+            if tokensUnknown { parts.append("Token(\(p.tokensToday?.reason ?? "后端未提供"))") }
+            if cacheUnknown { parts.append("缓存(无缓存来源)") }
+            if remainUnknown { parts.append("剩余(\(p.remaining?.reason ?? p.remainNote ?? "后端未提供"))") }
+            if latencyUnknown { parts.append("上次响应(未记录)") }
+            return "未知：" + parts.joined(separator: "；")
+        }
+        let src = (p.source?.isEmpty == false) ? p.source! : "v3/resources"
+        var line = "口径 \(caliberText) · 来源 \(src)"
+        if p.remainingDetail?.snapshotUpdatedTs != nil { line += " · 剩余为官方快照(非实时)" }
+        return line
+    }
+    /// 指标口径：逐项列出 5 项指标各自的来源口径，未知标未知，响应区分实测值/未记录。
+    private var caliberDetail: String {
+        let calls = callsUnknown ? "未知" : (p.callsToday?.label ?? "未知")
+        let tokens = tokensUnknown ? "未知" : (p.tokensToday?.label ?? "未知")
+        let cache = cacheUnknown ? "未知" : (p.cacheHitRate?.label ?? "未知")
+        let remain = remainUnknown ? "未知" : (p.remaining?.label ?? "未知")
+        let latency = latencyUnknown ? "未记录" : "实测值/无口径"
+        return "调用 \(calls) · Token \(tokens) · 缓存 \(cache) · 剩余 \(remain) · 上次响应 \(latency)"
+    }
+
+    // MARK: 详情内容
+    private var callsSub: String {
+        var s: [String] = []
+        if let ok = p.callsSuccessToday { s.append("成功 \(QuotaFmt.plain(ok))") }
+        if let f = p.failedToday, f > 0 { s.append("失败 \(QuotaFmt.plain(f))") }
+        return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
+    }
+    private var tokenSub: String {
+        if let i = p.tokensInToday, let o = p.tokensOutToday {
+            return "入 \(QuotaFmt.num(i)) / 出 \(QuotaFmt.num(o))"
+        }
+        return "入/出 后端未提供"
+    }
+    private var cacheDetail: String {
+        var s: [String] = []
+        if let r = p.cacheReadTokens, let d = p.cachePromptTokens, d > 0 {
+            s.append("读 \(QuotaFmt.num(r)) / 提示 \(QuotaFmt.num(d))")
+        } else if let r = p.cacheReadTokens {
+            s.append("读 \(QuotaFmt.num(r))")
+        }
+        if let c = p.cacheCalls { s.append("缓存调用 \(QuotaFmt.num(c))") }
+        if let cal = p.cacheCaliber, !cal.isEmpty { s.append("口径 \(cal)") }
+        if let n = p.cacheNote, !n.isEmpty { s.append("提示 \(n)") }
+        return s.isEmpty ? "后端未提供缓存明细" : s.joined(separator: " · ")
+    }
     private var remainSub: String {
         if p.perModel == true { return "次/模型 · 上限" }
         if let est = p.remainingDetail?.remainCreditsEstNow {
             return "估算现 \(QuotaFmt.plain(est)) 积分"
         }
         if let unit = p.remainingUnit, !unit.isEmpty { return unit }
-        return ""
+        return "—"
+    }
+    private var remainDetailLines: [String] {
+        var out: [String] = []
+        let d = p.remainingDetail
+        if let unit = d?.unit ?? p.remainingUnit, !unit.isEmpty { out.append("单位 \(unit)") }
+        if let n = d?.note ?? p.remainNote, !n.isEmpty { out.append("说明 \(n)") }
+        if let used = d?.usedCredits, let size = d?.sizeCredits {
+            out.append("已用 \(QuotaFmt.plain(used)) / 总量 \(QuotaFmt.plain(size))")
+        }
+        if let today = d?.creditUsedToday ?? p.creditUsedToday { out.append("今日耗 \(QuotaFmt.plain(today)) 积分") }
+        if let since = d?.creditUsedSinceSnapshot { out.append("快照后耗 \(QuotaFmt.plain(since))") }
+        if let est = d?.remainCreditsEstNow { out.append("估算现 \(QuotaFmt.plain(est)) 积分") }
+        if let upper = d?.remainIsUpperBound { out.append("上限值 \(upper ? "是" : "否")") }
+        if let snap = d?.snapshotUpdatedTs { out.append("快照更新 \(Fmt.dayTime(snap)) · \(Fmt.ago(snap))") }
+        if let oldest = d?.snapshotOldestTs { out.append("快照最旧 \(Fmt.dayTime(oldest))") }
+        if let accs = d?.accounts, !accs.isEmpty {
+            if let cnt = d?.accountsCount { out.append("账户 \(cnt) 个") }
+            for a in accs {
+                var s = "账户 \(a.account ?? "—")"
+                if let t = a.tier, !t.isEmpty { s += " · \(t)" }
+                if let r = a.remainCredits { s += " · 剩 \(QuotaFmt.plain(r))" }
+                if let sz = a.sizeCredits { s += "/\(QuotaFmt.plain(sz))" }
+                if let pct = a.remainPercent, !pct.isEmpty { s += " · \(pct)" }
+                if let ts = a.updatedTs { s += " · \(Fmt.dayTime(ts))" }
+                out.append(s)
+            }
+        }
+        if let pm = d?.perModelRemainReq, !pm.isEmpty {
+            out.append("每模型剩余：" + pm.sorted { $0.key < $1.key }
+                .map { "\($0.key) \(QuotaFmt.plain($0.value))" }.joined(separator: " · "))
+        }
+        if let rows = p.modelRows, !rows.isEmpty {
+            for r in rows {
+                var s = "\(r.model ?? "?")"
+                if let c = r.calls { s += " 调用 \(QuotaFmt.plain(c))" }
+                if let f = r.failed, f > 0 { s += " 失败 \(QuotaFmt.plain(f))" }
+                if let t = r.tokens { s += " Token \(QuotaFmt.num(t))" }
+                if let l = r.limitReq { s += " 上限 \(QuotaFmt.plain(l))" }
+                if let rm = r.remainReq { s += " 剩 \(QuotaFmt.plain(rm))" }
+                if r.estimate == true { s += "（估算）" }
+                out.append(s)
+            }
+        }
+        return out
     }
     private var yesterdayLine: String? {
-        if let y = p.yesterday, let rate = y.cacheHitRate {
-            var s = "昨日缓存 \(QuotaFmt.cachePct(rate))"
+        if let y = p.yesterday {
+            var s: [String] = []
+            if let d = y.date { s.append("日期 \(d)") }
+            if let rate = y.cacheHitRate { s.append("昨日缓存 \(QuotaFmt.cachePct(rate))") }
             if let r = y.cacheReadTokens, let d = y.cachePromptTokens, d > 0 {
-                s += "（\(QuotaFmt.num(r)) / \(QuotaFmt.num(d))）"
+                s.append("读/提示 \(QuotaFmt.num(r)) / \(QuotaFmt.num(d))")
             }
-            if let c = y.calls { s += " · 昨日调用 \(QuotaFmt.num(c)) 次" }
-            if let cu = y.creditUsed { s += " · 耗 \(QuotaFmt.plain(cu)) 积分" }
-            return s
-        }
-        if let la = p.lastActive, let date = la.date {
-            var s = "今日 0 为真实值 · 上次活动 \(date)"
-            if let c = la.calls { s += " \(QuotaFmt.plain(c)) 次" }
-            if let t = la.tokens { s += " / \(QuotaFmt.num(t)) tok" }
-            return s
-        }
-        if let ts = p.lastActivityTs, ts > 0,
-           (p.callsToday?.value.double ?? -1) == 0 {
-            return "今日 0 为真实值 · 上次活动 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))"
+            if let c = y.calls { s.append("昨日调用 \(QuotaFmt.num(c)) 次") }
+            if let t = y.tokens { s.append("昨日 Token \(QuotaFmt.num(t))") }
+            if let cu = y.creditUsed { s.append("耗 \(QuotaFmt.plain(cu)) 积分") }
+            return s.isEmpty ? nil : s.joined(separator: " · ")
         }
         return nil
     }
-    private var latencyStale: Bool {
-        guard let ts = p.lastLatencyTs else { return true }
-        return Int64(Date().timeIntervalSince1970) - ts > 3600
-    }
-    private var latencyLine: String {
-        if let ms = p.lastLatencyMs {
-            return "响应 \(QuotaFmt.plain(ms)) ms" + (latencyStale ? " · 已过期" : "")
+    private var lastActiveLine: String? {
+        var s: [String] = []
+        if let la = p.lastActive {
+            if let d = la.date { s.append("上次活动 \(d)") }
+            if let c = la.calls { s.append("\(QuotaFmt.plain(c)) 次") }
+            if let t = la.tokens { s.append("/ \(QuotaFmt.num(t)) tok") }
         }
-        return "响应 未记录"
-    }
-    private var latencyDetail: String {
-        if let ms = p.lastLatencyMs {
-            var s = "上次响应 \(QuotaFmt.plain(ms)) ms"
-            if let m = p.lastLatencyModel { s += " · \(m)" }
-            if let ts = p.lastLatencyTs { s += " · \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" }
-            return s
+        if let ts = p.lastActivityTs, ts > 0 {
+            s.append("上次活动 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))")
         }
-        return "上次响应耗时未记录：\(p.lastLatencySource ?? "该入口未记录响应耗时")"
-    }
-    private var perModelLine: String? {
-        guard let rows = p.modelRows, !rows.isEmpty,
-              rows.contains(where: { $0.remainReq != nil }) else { return nil }
-        return rows.prefix(4).map { r in
-            "\(r.model ?? "?") 剩 \(r.remainReq.map(QuotaFmt.plain) ?? "未知")"
-        }.joined(separator: " · ")
+        if (p.callsToday?.value.double ?? -1) == 0 { s.append("今日 0 为真实值") }
+        return s.isEmpty ? nil : s.joined(separator: " · ")
     }
     private var modelsLine: String? {
         guard let ms = p.models, !ms.isEmpty else { return nil }
-        var s = ms.prefix(3).joined(separator: " · ")
-        if ms.count > 3 { s += " +\(ms.count - 3)" }
-        return s
+        return ms.joined(separator: " · ")
+    }
+    private var latencyDetail: String {
+        var s = ["上次响应 \(latencyValue)"]
+        if !latencyUnknown && latencyStale { s.append("已过期") }
+        if let m = p.lastLatencyModel, !m.isEmpty { s.append("模型 \(m)") }
+        if let src = p.lastLatencySource, !src.isEmpty { s.append("来源 \(src)") }
+        if let ts = p.lastLatencyTs, ts > 0 { s.append("时间 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))") }
+        return s.joined(separator: " · ")
     }
 
     var body: some View {
         V3Card {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold()).lineLimit(1)
-                    Spacer()
-                    Button { expanded.toggle() } label: {
-                        Text(expanded ? "收起" : "详情").font(.caption2.bold())
-                        Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2)
-                    }.foregroundStyle(Palette.cyan)
-                }
-                // 卡面只留五项：调用 / Token / 缓存 / 剩余 / 响应 ms。口径、来源、昨日、模型全进详情。
+            VStack(alignment: .leading, spacing: 5) {
+                Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold()).lineLimit(1)
+                // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 HStack(spacing: 10) {
-                    QuotaMetric(title: "调用",
-                        value: p.callsToday?.value.double.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
-                        unknown: p.callsToday?.isUnknownValue ?? true)
-                    QuotaMetric(title: "Token",
-                        value: QuotaFmt.num(p.tokensToday?.value.double),
-                        unknown: p.tokensToday?.isUnknownValue ?? true)
-                    QuotaMetric(title: "缓存",
-                        value: QuotaFmt.cachePct(p.cacheHitRate?.value.double),
-                        unknown: p.cacheHitRate?.isUnknownValue ?? true)
-                    QuotaMetric(title: "剩余",
-                        value: remainValue,
-                        unknown: p.remaining?.isUnknownValue ?? true)
+                    QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
+                    QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
+                    QuotaMetric(title: "缓存", value: cacheValue, unknown: cacheUnknown)
+                    QuotaMetric(title: "剩余", value: remainValue, unknown: remainUnknown)
+                    QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
+                        unknown: latencyUnknown, subAmber: latencyUnknown || latencyStale)
                 }
-                Text(latencyLine).font(.caption2)
-                    .foregroundStyle(latencyStale ? Palette.amber : Palette.dim)
-                    .lineLimit(1)
-                if expanded {
-                    Divider()
-                    detailLine("口径 \(caliberText)")
-                    detailLine("采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
-                    if !callsSub.isEmpty { detailLine(callsSub) }
-                    if !tokenSub.isEmpty { detailLine("Token \(tokenSub)") }
-                    if !cacheSub.isEmpty { detailLine("缓存 \(cacheSub)") }
-                    if !remainSub.isEmpty { detailLine("剩余 \(remainSub)") }
-                    if let u = unknownLine { detailLine(u, amber: true) }
-                    detailLine(latencyDetail)
-                    if let y = yesterdayLine { detailLine(y) }
-                    if let pm = perModelLine { detailLine(pm) }
-                    if let note = p.note, !note.isEmpty { detailLine(note) }
-                    if let m = modelsLine { detailLine(m) }
-                    if let src = p.source, !src.isEmpty { detailLine("来源 \(src)") }
+                Text(summaryLine)
+                    .font(.caption2)
+                    .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                DisclosureGroup("详情", isExpanded: $showDetail) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        detailRow("口径", "\(caliberText) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
+                        detailRow("指标口径", caliberDetail)
+                        detailRow("今日调用", "\(callsValue) · \(callsSub)")
+                        detailRow("Token", "\(tokenSub)")
+                        detailRow("缓存", cacheDetail)
+                        detailRow("剩余", "\(remainValue) · \(remainSub)")
+                        ForEach(Array(remainDetailLines.enumerated()), id: \.offset) { _, line in
+                            detailRow("剩余明细", line)
+                        }
+                        if let y = yesterdayLine { detailRow("昨日", y) }
+                        if let la = lastActiveLine { detailRow("上次活动", la) }
+                        if let m = modelsLine { detailRow("models", m) }
+                        if let src = p.source, !src.isEmpty { detailRow("source", src) }
+                        detailRow("响应", latencyDetail)
+                        if let n = p.note, !n.isEmpty { detailRow("note", n) }
+                    }
+                    .padding(.top, 3)
                 }
+                .font(.caption2)
+                .foregroundStyle(Palette.dim)
+                .accessibilityLabel("\(p.name ?? p.providerId ?? "—") 详情")
+                .padding(.vertical, 4)
             }
         }
     }
-    private func detailLine(_ t: String, amber: Bool = false) -> some View {
-        Text(t).font(.caption2)
-            .foregroundStyle(amber ? Palette.amber : Palette.dim)
-            .fixedSize(horizontal: false, vertical: true)
+
+    private func detailRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
+            Text(value).font(.caption2).foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
