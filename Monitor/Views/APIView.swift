@@ -25,9 +25,13 @@ struct APIView: View {
 
                 SectionHeader(title: "平台额度", trailing: "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
-                Text(res?.dataQuality?.caliber ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
-                    .font(.caption2).foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                DisclosureGroup {
+                    Text("精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认。")
+                        .font(.caption2).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                } label: {
+                    Text("口径说明").font(.caption2.bold()).foregroundStyle(Palette.cyan)
+                }
                 if loading && res == nil {
                     GlassPanel { LoadingRow() }
                 } else if let e = resError, res == nil {
@@ -79,26 +83,26 @@ struct APIManagementCard: View {
 
     var body: some View {
         GlassPanel(tint: Palette.cyan) {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "统一管理面", symbol: "square.grid.2x2.fill")
-                NavigationLink { ServicesView() } label: { row("服务注册表", "动态服务与启停", "server.rack") }
-                NavigationLink { InterfacesView() } label: { row("接口 / Bark", "入口、鉴权、调用方与台账", "point.3.connected.trianglepath.dotted") }
-                NavigationLink { TimersView() } label: { row("定时任务", "timer / cron 状态与下次运行", "timer") }
-                NavigationLink { KeyManagementView() } label: { row("Key 管理", "尾号、新增、停用、软删除", "key.fill") }
+            DisclosureGroup {
+              VStack(alignment: .leading, spacing: 2) {
+                NavigationLink { ServicesView() } label: { row("服务注册表", "server.rack") }
+                NavigationLink { InterfacesView() } label: { row("接口 / Bark", "point.3.connected.trianglepath.dotted") }
+                NavigationLink { TimersView() } label: { row("定时任务", "timer") }
+                NavigationLink { KeyManagementView() } label: { row("Key 管理", "key.fill") }
+              }
+            } label: {
+                Text("管理入口").font(.caption.bold()).foregroundStyle(Palette.cyan)
             }
         }
     }
 
-    private func row(_ title: String, _ detail: String, _ symbol: String) -> some View {
+    private func row(_ title: String, _ symbol: String) -> some View {
         HStack(spacing: 9) {
             Image(systemName: symbol)
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.cyan)
                 .frame(width: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
-                Text(detail).font(Typo.mono(8.8)).foregroundStyle(Palette.dim)
-            }
+            Text(title).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
@@ -134,14 +138,12 @@ struct SourcesNote: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("数据来源")
-                .font(Typo.mono(9.5, .semibold))
-                .foregroundStyle(Palette.dim)
-            bullet("与资源页同一接口 v3/resources、同一卡组件，数值不打架")
-            bullet("WorkBuddy 剩余为积分官方快照；Gemini/Groq 为每模型上限")
-            bullet("New API 渠道额度（只读，不含密钥）")
-            bullet("接口不写回、不预测额度耗尽")
+        DisclosureGroup {
+          VStack(alignment: .leading, spacing: 5) {
+            bullet("与资源页同一数据，数值不打架；不写回、不预测耗尽。")
+          }
+        } label: {
+            Text("数据来源").font(.caption2.bold()).foregroundStyle(Palette.cyan)
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
