@@ -192,8 +192,8 @@ struct TasksView: View {
                             Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             if t.state == "running" {
-                                let started = t.runs?.filter { $0.state == "running" }
-                                    .compactMap(\.startedTs).min
+                                let started: Int64? = t.runs?.filter { $0.state == "running" }
+                                    .compactMap { $0.startedTs }.min
                                 Text("开始 \(started.map { Fmt.ago($0) } ?? "未知") · 已进行 \(started.map { Fmt.ago($0) } ?? "未知")")
                                     .font(.caption2).foregroundStyle(Palette.green)
                                 if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
@@ -824,6 +824,7 @@ struct ChannelQuotaCard: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("剩余比例未知，无总上限，不显示假百分比")
                 }
+                QuotaIndicator(label: "剩余", remaining: c.balance, total: c.usedQuota)
                 Text(summaryLine)
                     .font(.caption2)
                     .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
@@ -875,6 +876,49 @@ struct ChannelQuotaCard: View {
 }
 
 /// 页面长口径文收进默认收起的“口径与来源”，完整口径 + SourcesNote 都在里面。
+struct QuotaIndicator: View {
+    let label: String
+    let remaining: Double?
+    let total: Double?
+
+    private var fraction: Double? {
+        guard let remaining, let total, total > 0, remaining >= 0 else { return nil }
+        return min(max(remaining / total, 0), 1)
+    }
+
+    private var color: Color {
+        switch fraction {
+        case .none: return Palette.dim
+        case .some(let f): return f > 0.5 ? .green : f > 0.2 ? .yellow : f > 0.1 ? .orange : .red
+        }
+    }
+
+    var body: some View {
+        if let f = fraction {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(label).font(.caption2).foregroundStyle(Palette.dim)
+                    Spacer()
+                    Text("\(Int((f * 100).rounded()))%")
+                        .font(.caption.bold())
+                        .foregroundStyle(f > 0.2 ? Palette.text : color)
+                }
+                ProgressView(value: f)
+                    .tint(color)
+                    .accessibilityLabel("\(label)剩余百分之\(Int((f * 100).rounded()))")
+            }
+        } else {
+            HStack(spacing: 6) {
+                Text(label).font(.caption2).foregroundStyle(Palette.dim)
+                Text("未知").font(.caption.bold()).foregroundStyle(Palette.amber)
+                Text(total == nil || total == 0 ? "无可用总上限" : "数值不可比较").font(.caption2).foregroundStyle(Palette.dim)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(label)剩余未知，\(total == nil || total == 0 ? "无可用总上限" : "数值不可比较")")
+        }
+    }
+}
+
 struct QuotaCaliberDisclosure: View {
     let caliber: String?
     @State private var expanded = false
@@ -1168,7 +1212,7 @@ struct PendingOverviewCard: View {
                                 Text(item.title)
                                     .font(Typo.ui(12))
                                     .foregroundStyle(Palette.text)
-                                    .lineLimit(1).truncationMode(.tail)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 4)
                                 Image(systemName: "chevron.right")
@@ -1420,6 +1464,7 @@ struct EventDetailView: View {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(event.title ?? event.message ?? "系统事件").font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
                                 .foregroundStyle(event.severity == "warning" ? Palette.amber
