@@ -116,7 +116,7 @@ struct ScreenScaffold<Content: View>: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
-                .padding(.bottom, 36)
+                .padding(.bottom, 92)  // 底部导航不遮挡末尾内容
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)

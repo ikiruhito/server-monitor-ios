@@ -58,6 +58,10 @@ final class AppStore: ObservableObject {
     @Published var teamMessages: SectionState<TeamMessagesResponse> = .idle
     @Published var historyBatch: SectionState<HistoryBatchResponse> = .idle
     @Published var writeInFlight = false
+    /// 五栏选中项（总览待处理/全局搜索跨栏跳转用）。
+    @Published var selectedTab: Int = 0
+    @Published var focusTaskId: String?
+    @Published var focusAgentName: String?
     @Published var logSource: LogSource = .all {
         didSet { Task { await loadLogs() } }
     }

@@ -43,7 +43,7 @@ enum Palette {
     static let panel = dyn(light: 0xFFFFFF, dark: 0x0E131A)
     static let stroke = dyn(light: 0xD6DEE7, dark: 0x1E2731)
     static let text = dyn(light: 0x14202B, dark: 0xDCE6EF)
-    static let dim = dyn(light: 0x5B6B7A, dark: 0x7C8B99)
+    static let dim = dyn(light: 0x3F5468, dark: 0xA8BCD0)  // 3.0.4 对比度提升（卡片次级文字）
 
     static let green = dyn(light: 0x0E9F6E, dark: 0x3DDC97)
     static let amber = dyn(light: 0xB7791F, dark: 0xF5B84C)

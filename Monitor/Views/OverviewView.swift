@@ -17,6 +17,7 @@ struct OverviewView: View {
                 OverviewSkeleton()
             } else {
                 StatusHeroCard()
+                PendingOverviewCard()
                 PriorityEntryButton { showPriority = true }
                 if let active = store.priority.value?.activeTask {
                     PriorityStatusCard(task: active) { priorityToOpen = active }
@@ -276,7 +277,10 @@ struct VitalsCard: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "体征", symbol: "waveform.path.ecg")
+                HStack {
+                    SectionHeader(title: "体征", symbol: "waveform.path.ecg")
+                    UpdatedStamp(ts: store.summary.value?.generatedTs)
+                }
 
                 LazyVGrid(
                     columns: [
@@ -297,6 +301,7 @@ struct VitalsCard: View {
                         title: "内存",
                         value: v?.memPct.display ?? "—",
                         unit: "%",
+                        caption: memCaption,
                         color: memColor,
                         fraction: fraction(v?.memPct),
                         meterColor: memColor
@@ -305,6 +310,7 @@ struct VitalsCard: View {
                         title: "磁盘",
                         value: diskDisplayValue,
                         unit: "%",
+                        caption: diskCaption,
                         color: diskColor,
                         fraction: fraction(v?.diskPct),
                         meterColor: diskColor

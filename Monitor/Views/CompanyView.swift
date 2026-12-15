@@ -67,7 +67,6 @@ struct CompanyView: View {
                     } else {
                         CollaborationGraphView(
                             employees: employees,
-                            cooperation: company?.cooperation,
                             selected: $selected
                         )
                     }
@@ -107,6 +106,13 @@ struct CompanyView: View {
                 await store.loadCompany()
                 await store.loadPriority()
             }
+        }
+        .onChange(of: store.focusAgentName) { _, name in
+            guard let name else { return }
+            if let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) {
+                selected = emp
+            }
+            store.focusAgentName = nil
         }
     }
 }
@@ -272,7 +278,6 @@ struct TeamMemberCard: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
-            .opacity(resting ? 0.58 : 1)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(employee.name ?? "成员")，\(StatusPalette.teamLabel(for: status))，\(taskLine)")

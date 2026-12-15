@@ -20,21 +20,38 @@ final class V3Store: ObservableObject {
     @Published var approvals: [V3Approval] = []
     @Published var searchResults: [V3SearchItem] = []
     @Published var analysis: String?
+    @Published var analysisError: String?
+    @Published var searchError: String?
+    @Published var searched = false
+    @Published var tasksGeneratedTs: Int64?
+    @Published var eventsGeneratedTs: Int64?
     @Published var error: String?
     @Published var loading = false
+    @Published var loadedOnce = false
     func load(_ store: AppStore) async {
         loading = true; defer { loading = false }
         do {
             cockpit = try await store.client.v3Cockpit(config: store.config)
-            tasks = try await store.client.v3Tasks(config: store.config).items
-            events = try await store.client.v3Events(config: store.config).items
+            let tr = try await store.client.v3Tasks(config: store.config)
+            tasks = tr.items; tasksGeneratedTs = tr.generatedTs
+            let er = try await store.client.v3Events(config: store.config)
+            events = er.items; eventsGeneratedTs = er.generatedTs
             approvals = try await store.client.v3Approvals(config: store.config).items
             error = nil
         } catch { self.error = (error as? APIError)?.message ?? "加载失败，保留上次数据" }
+        loadedOnce = true
     }
     func search(_ store: AppStore, _ q: String) async {
-        guard !q.isEmpty else { searchResults = []; return }
-        searchResults = (try? await store.client.v3Search(config: store.config, q: q))?.items ?? []
+        let query = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { searchResults = []; searched = false; searchError = nil; return }
+        do {
+            searchResults = try await store.client.v3Search(config: store.config, q: query).items
+            searchError = nil
+        } catch {
+            searchResults = []
+            searchError = (error as? APIError)?.message ?? "搜索失败"
+        }
+        searched = true
     }
 }
 
@@ -43,16 +60,24 @@ struct TasksView: View {
     @StateObject private var v3 = V3Store()
     @State private var newTitle = ""
     @State private var assignee = "selene"
+    @State private var focusedTask: V3Task?
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    if let e = v3.error { V3Card { Text(e).foregroundStyle(Palette.amber) } }
+                    if v3.loading && !v3.loadedOnce {
+                        V3Card { DataStateView(kind: .loading, text: "读取任务…") }
+                    } else if let e = v3.error {
+                        V3Card { DataStateView(kind: .offline,
+                            text: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务",
+                            retry: { Task { await v3.load(store) } }) }
+                    }
                     V3Card {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("正在做什么").font(.headline)
-                            Text("执行中 \(v3.tasks.filter{$0.state=="running"}.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance"}.count) · 失败 \(v3.tasks.filter{$0.state=="failed"}.count)")
+                            Text("执行中 \(v3.tasks.filter{$0.state=="running"}.count) 个 · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance"}.count) 个 · 失败 \(v3.tasks.filter{$0.state=="failed"}.count) 个")
                                 .foregroundStyle(Palette.dim)
+                            UpdatedStamp(ts: v3.tasksGeneratedTs)
                             HStack {
                                 TextField("新任务", text: $newTitle).textFieldStyle(.roundedBorder)
                                 Picker("", selection: $assignee) {
@@ -67,16 +92,24 @@ struct TasksView: View {
                     ForEach(v3.tasks) { t in
                         V3Card {
                             VStack(alignment: .leading, spacing: 6) {
-                                HStack { Text(t.title).font(.headline); Spacer()
-                                    Text(t.stateLabel).font(.caption.bold())
-                                        .foregroundStyle(t.state == "failed" ? Palette.red : t.state == "completed" ? Palette.green : Palette.cyan) }
-                                Text("\(t.assignee?.capitalized ?? "未分配") · 优先级 \(t.priority ?? "—") · Run \(t.runs?.count ?? 0) 次")
+                                NavigationLink {
+                                    TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
+                                } label: {
+                                    HStack { Text(t.title).font(.headline)
+                                            .foregroundStyle(Palette.text)
+                                            .multilineTextAlignment(.leading); Spacer()
+                                        Text(t.stateLabel).font(.caption.bold())
+                                            .foregroundStyle(t.state == "failed" ? Palette.red : t.state == "completed" ? Palette.green : Palette.cyan)
+                                        Image(systemName: "chevron.right").font(.caption2)
+                                            .foregroundStyle(Palette.dim) }
+                                }.buttonStyle(.plain)
+                                Text("\(t.assignee?.capitalized ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
                                     .font(.caption).foregroundStyle(Palette.dim)
                                 if let deps = t.dependsOn, !deps.isEmpty {
                                     Text("依赖 \(deps.count) 项").font(.caption).foregroundStyle(Palette.amber)
                                 }
                                 if let arts = t.artifacts, !arts.isEmpty {
-                                    Text("产物: " + arts.compactMap(\.name).joined(separator: ", ")).font(.caption)
+                                    Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", ")).font(.caption)
                                 }
                                 HStack(spacing: 10) {
                                     if t.state == "assigned" || t.state == "queued" {
@@ -95,15 +128,28 @@ struct TasksView: View {
                             }
                         }
                     }
-                    if v3.tasks.isEmpty && !v3.loading { Text("暂无任务").foregroundStyle(Palette.dim) }
-                }.padding()
+                    if v3.tasks.isEmpty && v3.loadedOnce && v3.error == nil {
+                        V3Card { DataStateView(kind: .empty, text: "暂无任务") }
+                    }
+                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
             .background(Palette.bg)
             .navigationTitle("任务")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsLink() } }
             .refreshable { await v3.load(store) }
-            .task { await v3.load(store) }
+            .task { await v3.load(store); openFocused() }
+            .onChange(of: store.focusTaskId) { _, _ in openFocused() }
+            .sheet(item: $focusedTask) { t in
+                NavigationStack {
+                    TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
+                }
+            }
         }
+    }
+    func openFocused() {
+        guard let id = store.focusTaskId else { return }
+        if let t = v3.tasks.first(where: { $0.taskId == id }) { focusedTask = t }
+        store.focusTaskId = nil
     }
     func transition(_ t: V3Task, _ s: String) {
         Task { _ = try? await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: s); await v3.load(store) }
@@ -125,18 +171,35 @@ struct EventsView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("刚才发生了什么").font(.headline)
+                            UpdatedStamp(ts: v3.eventsGeneratedTs)
                             HStack {
                                 TextField("全局搜索: 任务/事件/成员/服务", text: $query).textFieldStyle(.roundedBorder)
                                 Button("搜") { Task { await v3.search(store, query) } }
                             }
+                            if let se = v3.searchError {
+                                DataStateView(kind: .offline, text: "搜索失败：\(se)",
+                                              retry: { Task { await v3.search(store, query) } })
+                            } else if v3.searched && v3.searchResults.isEmpty {
+                                DataStateView(kind: .empty, text: "没有找到相关任务、事件、成员或服务")
+                            }
                             ForEach(v3.searchResults, id: \.stableId) { r in
-                                HStack { Text(r.kind).font(.caption.bold()).foregroundStyle(Palette.cyan)
-                                    VStack(alignment: .leading) { Text(r.title ?? "—"); Text(r.subtitle ?? "").font(.caption).foregroundStyle(Palette.dim) } }
+                                searchRow(r)
                             }
                             Button("AI 运维分析（只读）") {
-                                Task { v3.analysis = (try? await store.client.v3Analysis(config: store.config, q: query))?.answer }
+                                Task {
+                                    do {
+                                        v3.analysis = try await store.client.v3Analysis(config: store.config, q: query).answer
+                                        v3.analysisError = v3.analysis == nil ? "AI 分析暂无结论" : nil
+                                    } catch {
+                                        v3.analysis = nil
+                                        v3.analysisError = "AI 分析暂不可用，不影响事件查看"
+                                    }
+                                }
                             }
                             if let a = v3.analysis { Text(a).font(.caption).foregroundStyle(Palette.dim) }
+                            if let ae = v3.analysisError {
+                                DataStateView(kind: .unknown, text: ae)
+                            }
                         }
                     }
                     Picker("", selection: $filter) {
@@ -155,29 +218,80 @@ struct EventsView: View {
                             }
                         }
                     }
-                    ForEach(filtered) { e in
-                        V3Card {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Circle().fill(sevColor(e.severity)).frame(width: 8, height: 8)
-                                    Text(e.title ?? e.message ?? "—").font(.subheadline)
-                                    Spacer()
-                                    if let n = e.count, n > 1 {
-                                        Text("×\(n)").font(.caption.bold()).foregroundStyle(Palette.amber)
-                                    }
-                                }
-                                Text("\(e.sourceLabel ?? "系统")\(e.agentId.map{" · "+$0.capitalized} ?? "")")
-                                    .font(.caption).foregroundStyle(Palette.dim)
-                            }
-                        }
+                    if v3.loading && !v3.loadedOnce {
+                        V3Card { DataStateView(kind: .loading, text: "读取事件…") }
+                    } else if let e = v3.error {
+                        V3Card { DataStateView(kind: .offline,
+                            text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
+                            retry: { Task { await v3.load(store) } }) }
+                    } else if filtered.isEmpty && v3.loadedOnce {
+                        V3Card { DataStateView(kind: .empty, text: "暂无符合筛选的事件") }
                     }
-                }.padding()
+                    ForEach(filtered) { e in
+                        NavigationLink {
+                            EventDetailView(event: e, tasks: v3.tasks)
+                        } label: {
+                            V3Card {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Circle().fill(sevColor(e.severity)).frame(width: 8, height: 8)
+                                        Text(e.title ?? e.message ?? "—").font(.subheadline)
+                                            .foregroundStyle(Palette.text)
+                                            .multilineTextAlignment(.leading)
+                                        Spacer()
+                                        if let n = e.count, n > 1 {
+                                            Text("×\(n) 次").font(.caption.bold()).foregroundStyle(Palette.amber)
+                                        }
+                                        Image(systemName: "chevron.right").font(.caption2)
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.map{" · "+$0.capitalized} ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
+                                        .font(.caption).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
             .background(Palette.bg)
             .navigationTitle("事件")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsLink() } }
             .refreshable { await v3.load(store) }
             .task { await v3.load(store) }
+        }
+    }
+    @ViewBuilder
+    func searchRow(_ r: V3SearchItem) -> some View {
+        let label = HStack {
+            Text(r.kindLabel).font(.caption.bold()).foregroundStyle(Palette.cyan)
+                .frame(width: 34, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(r.title ?? "—").foregroundStyle(Palette.text).lineLimit(2)
+                if let sub = r.subtitle, !sub.isEmpty {
+                    Text(sub).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
+        }
+        if r.kind == "task", let t = v3.tasks.first(where: { $0.taskId == r.id }) {
+            NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
+                Task { _ = try? await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: state); await v3.load(store) }
+            } } label: { label }
+                .buttonStyle(.plain)
+        } else if r.kind == "event", let e = v3.events.first(where: { $0.eventId == r.id }) {
+            NavigationLink { EventDetailView(event: e, tasks: v3.tasks) } label: { label }
+                .buttonStyle(.plain)
+        } else {
+            Button {
+                switch r.kind {
+                case "task": store.focusTaskId = r.id; store.selectedTab = 1
+                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = 2
+                case "service": store.selectedTab = 3
+                default: store.selectedTab = 4
+                }
+            } label: { label }
+            .buttonStyle(.plain)
         }
     }
     func sevColor(_ s: String?) -> Color {
@@ -214,10 +328,17 @@ struct ResourceView: View {
                             Text("今日 \(providers.count) 个 Provider · \(channels.count) 个 New API 渠道 · 服务 \(runningCount)/\(services.count) 运行 · 定时 \(timers.count) 个")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             Text("口径: 精确=官方接口 · 本地=请求记录 · 估算=推算 · 未知=无法确认。未知不补 0。")
-                                .font(.caption2).foregroundStyle(Palette.dim.opacity(0.8))
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                            UpdatedStamp(ts: res?.generatedTs)
                         }
                     }
-                    if let e = resError { V3Card { Text(e).foregroundStyle(Palette.amber).font(.caption) } }
+                    if loading && res == nil {
+                        V3Card { DataStateView(kind: .loading, text: "读取资源…") }
+                    } else if let e = resError {
+                        V3Card { DataStateView(kind: .offline,
+                            text: res == nil ? "资源读取失败：\(e)" : "刷新失败，保留上次资源数据",
+                            retry: { Task { await load() } }) }
+                    }
 
                     SectionHeader(title: "AI Provider", trailing: "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
@@ -234,9 +355,9 @@ struct ResourceView: View {
                                 }
                                 HStack(spacing: 10) {
                                     metric("今日调用", callsText(p.callsToday))
-                                    metric("Token", tokenText(p.tokensToday))
+                                    metric("Token（个）", tokenText(p.tokensToday))
                                     metric("缓存命中", cacheText(p.cacheHitRate))
-                                    metric("剩余", remainText(p.remaining))
+                                    metric("剩余额度", remainText(p.remaining))
                                 }
                                 if let ms = p.models, !ms.isEmpty {
                                     Text(ms.prefix(4).joined(separator: " · "))
@@ -321,7 +442,7 @@ struct ResourceView: View {
                         }
                     }
                     NavigationLink { TimersView() } label: { linkRow("定时任务详情") }
-                }.padding()
+                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
             .background(Palette.bg)
             .navigationTitle("资源")
@@ -382,5 +503,348 @@ struct ResourceView: View {
 struct SettingsLink: View {
     var body: some View {
         NavigationLink { SettingsView() } label: { Image(systemName: "slider.horizontal.3") }
+    }
+}
+
+// MARK: - 总览待处理（一屏结论，点行跳对应栏）
+
+struct PendingOverviewCard: View {
+    @EnvironmentObject var store: AppStore
+    @State private var cockpit: V3Cockpit?
+    @State private var loading = true
+    @State private var loadError: String?
+
+    private var pending: V3Cockpit.Pending? { cockpit?.pending }
+    private var total: Int? {
+        guard let p = pending else { return nil }
+        let vals = [p.approvals, p.failedTasks, p.awaitingAcceptance, p.unackedAlerts]
+        guard vals.allSatisfy({ $0 != nil }) else { return nil }
+        return vals.compactMap { $0 }.reduce(0, +)
+    }
+
+    var body: some View {
+        GlassPanel(tint: (total ?? 0) > 0 ? Palette.amber : Palette.green) {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    SectionHeader(title: "待处理事项", symbol: "tray.full.fill")
+                    UpdatedStamp(ts: cockpit?.generatedTs)
+                }
+                if loading && cockpit == nil {
+                    DataStateView(kind: .loading, text: "读取待处理事项…")
+                } else if let loadError, cockpit == nil {
+                    DataStateView(kind: .offline, text: "待处理事项读取失败：\(loadError)",
+                                  retry: { Task { await load() } })
+                } else if let total {
+                    Text(total == 0 ? "无待处理事项" : "待处理 \(total) 项")
+                        .font(Typo.ui(16, .semibold))
+                        .foregroundStyle(total == 0 ? Palette.green : Palette.amber)
+                    HStack(spacing: 8) {
+                        pendingChip("审批", pending?.approvals, tab: 4)
+                        pendingChip("失败任务", pending?.failedTasks, tab: 1)
+                        pendingChip("待验收", pending?.awaitingAcceptance, tab: 1)
+                        pendingChip("未确认告警", pending?.unackedAlerts, tab: 4)
+                    }
+                    if loadError != nil {
+                        DataStateView(kind: .stale, text: "刷新失败，显示上次数据")
+                    }
+                } else {
+                    DataStateView(kind: .unknown, text: "待处理数量未知（后端未下发完整计数）")
+                }
+            }
+        }
+        .task { await load() }
+    }
+
+    private func pendingChip(_ label: String, _ value: Int?, tab: Int) -> some View {
+        Button { store.selectedTab = tab } label: {
+            VStack(spacing: 2) {
+                Text(value.map { "\($0) 项" } ?? "未知")
+                    .font(Typo.mono(12, .semibold))
+                    .foregroundStyle((value ?? 0) > 0 ? Palette.amber : Palette.text)
+                Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .background(Palette.bgRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func load() async {
+        loading = true; defer { loading = false }
+        do {
+            cockpit = try await store.client.v3Cockpit(config: store.config)
+            loadError = nil
+        } catch {
+            loadError = (error as? APIError)?.message ?? "加载失败"
+        }
+    }
+}
+
+// MARK: - 任务详情（依赖 / Run / 产物 / 验收）
+
+struct TaskDetailView: View {
+    let task: V3Task
+    let allTasks: [V3Task]
+    var onTransition: (String) -> Void = { _ in }
+
+    private var deps: [V3Task] {
+        (task.dependsOn ?? []).compactMap { id in allTasks.first(where: { $0.taskId == id }) }
+    }
+    private var unresolvedDepCount: Int {
+        max(0, (task.dependsOn?.count ?? 0) - deps.count)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                V3Card {
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(alignment: .top) {
+                            Text(task.title).font(.headline)
+                            Spacer()
+                            Text(task.stateLabel).font(.caption.bold())
+                                .foregroundStyle(task.state == "failed" ? Palette.red
+                                                 : task.state == "completed" ? Palette.green : Palette.cyan)
+                        }
+                        if let goal = task.goal, !goal.isEmpty {
+                            Text(goal).font(.subheadline).foregroundStyle(Palette.dim)
+                        }
+                        HStack(spacing: 8) {
+                            if let a = task.assignee {
+                                TeamAvatarView(name: a.capitalized, size: 24, resting: false)
+                                Text(a.capitalized).font(.caption.bold())
+                            } else {
+                                Text("未分配").font(.caption).foregroundStyle(Palette.dim)
+                            }
+                            Text("优先级 \(task.priorityLabel)").font(.caption).foregroundStyle(Palette.dim)
+                        }
+                        Text("创建 \(Fmt.dayTime(task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs))（\(Fmt.ago(task.updatedTs))）")
+                            .font(.caption2).foregroundStyle(Palette.dim)
+                        if let stop = task.stopCondition, !stop.isEmpty {
+                            Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.amber)
+                        }
+                        actionRow
+                    }
+                }
+
+                V3Card {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("依赖 \((task.dependsOn?.count ?? 0)) 项").font(.subheadline.bold())
+                        if (task.dependsOn ?? []).isEmpty {
+                            Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
+                        }
+                        ForEach(deps) { dep in
+                            NavigationLink {
+                                TaskDetailView(task: dep, allTasks: allTasks, onTransition: onTransition)
+                            } label: {
+                                HStack {
+                                    Text(dep.title).font(.caption)
+                                        .foregroundStyle(Palette.text).lineLimit(1)
+                                    Spacer()
+                                    Text(dep.stateLabel).font(.caption2.bold())
+                                        .foregroundStyle(dep.state == "completed" ? Palette.green : Palette.amber)
+                                    Image(systemName: "chevron.right").font(.caption2)
+                                        .foregroundStyle(Palette.dim)
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                        if unresolvedDepCount > 0 {
+                            DataStateView(kind: .unknown,
+                                          text: "另有 \(unresolvedDepCount) 项依赖不在当前任务列表，状态未知")
+                        }
+                    }
+                }
+
+                V3Card {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("执行记录 Run \((task.runs?.count ?? 0)) 次").font(.subheadline.bold())
+                        if (task.runs ?? []).isEmpty {
+                            Text("尚未执行").font(.caption).foregroundStyle(Palette.dim)
+                        }
+                        ForEach(task.runs ?? []) { run in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(run.stateLabel).font(.caption.bold())
+                                        .foregroundStyle(run.state == "failed" ? Palette.red
+                                                         : run.state == "completed" ? Palette.green : Palette.cyan)
+                                    if let a = run.agentId {
+                                        Text(a.capitalized).font(.caption2).foregroundStyle(Palette.dim)
+                                    }
+                                    Spacer()
+                                    Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
+                                }
+                                Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs == nil ? "进行中" : Fmt.dayTime(run.endedTs))")
+                                    .font(.caption2).foregroundStyle(Palette.dim)
+                                if let sum = run.summary, !sum.isEmpty {
+                                    Text(sum).font(.caption).lineLimit(3)
+                                }
+                            }
+                            .padding(.vertical, 3)
+                        }
+                    }
+                }
+
+                V3Card {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("产物 \((task.artifacts?.count ?? 0)) 个").font(.subheadline.bold())
+                        if (task.artifacts ?? []).isEmpty {
+                            Text("暂无产物").font(.caption).foregroundStyle(Palette.dim)
+                        }
+                        ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
+                            HStack {
+                                Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.cyan)
+                                Text(art.display).font(.caption).lineLimit(1)
+                                Spacer()
+                                if let ts = art.ts {
+                                    Text(Fmt.dayTime(ts)).font(.caption2).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        }
+                        Divider().overlay(Palette.stroke)
+                        Text("验收").font(.subheadline.bold())
+                        Text(task.acceptance?.isEmpty == false ? task.acceptance!
+                             : task.state == "awaiting_acceptance" ? "等待验收确认"
+                             : task.state == "completed" ? "已验收通过" : "尚未进入验收")
+                            .font(.caption).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+            .padding(.horizontal).padding(.top).padding(.bottom, 92)
+        }
+        .background(Palette.bg)
+        .navigationTitle("任务详情")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var actionRow: some View {
+        HStack(spacing: 12) {
+            if task.state == "assigned" || task.state == "queued" {
+                Button("开始") { onTransition("running") }
+            }
+            if task.state == "running" {
+                Button("提交验收") { onTransition("awaiting_acceptance") }
+                Button("标记失败") { onTransition("failed") }.foregroundStyle(Palette.red)
+            }
+            if task.state == "awaiting_acceptance" {
+                Button("验收通过") { onTransition("completed") }.foregroundStyle(Palette.green)
+                Button("退回执行") { onTransition("running") }
+            }
+            if task.state == "failed" { Button("重试") { onTransition("queued") } }
+        }
+        .font(.caption.bold())
+    }
+
+    private func runDuration(_ run: V3Task.Run) -> String {
+        guard let s = run.startedTs else { return "时长未知" }
+        let end = run.endedTs ?? Int64(Date().timeIntervalSince1970)
+        let mins = max(0, Int(end - s) / 60)
+        return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
+    }
+}
+
+// MARK: - 事件详情（关联任务 / 成员 / 服务可跳转）
+
+struct EventDetailView: View {
+    @EnvironmentObject var store: AppStore
+    let event: V3Event
+    let tasks: [V3Task]
+
+    private var relatedTask: V3Task? {
+        guard let id = event.taskId else { return nil }
+        return tasks.first(where: { $0.taskId == id })
+    }
+    private var severityLabel: String {
+        ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][event.severity ?? ""]
+            ?? (event.severity ?? "未知")
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                V3Card {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(event.title ?? event.message ?? "系统事件").font(.headline)
+                        HStack(spacing: 8) {
+                            Text(severityLabel).font(.caption.bold())
+                                .foregroundStyle(event.severity == "warning" ? Palette.amber
+                                                 : (event.severity == "error" || event.severity == "critical")
+                                                   ? Palette.red : Palette.cyan)
+                            if let n = event.count, n > 1 {
+                                Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.amber)
+                            }
+                            Spacer()
+                            Text("\(Fmt.dayTime(event.lastTs ?? event.ts)) · \(Fmt.ago(event.lastTs ?? event.ts))")
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                        }
+                        if let first = event.firstTs, let last = event.lastTs, first != last {
+                            Text("首次 \(Fmt.dayTime(first))，最近 \(Fmt.dayTime(last))")
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+
+                V3Card {
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("关联").font(.subheadline.bold())
+                        if let t = relatedTask {
+                            NavigationLink {
+                                TaskDetailView(task: t, allTasks: tasks)
+                            } label: {
+                                relatedRow(icon: "checklist", label: "任务",
+                                           value: "\(t.title)（\(t.stateLabel)）")
+                            }.buttonStyle(.plain)
+                        } else if event.taskId != nil {
+                            relatedRow(icon: "checklist", label: "任务",
+                                       value: "关联任务不在当前列表，详情未知")
+                        }
+                        if let a = event.agentId, !a.isEmpty {
+                            Button {
+                                store.focusAgentName = a.capitalized
+                                store.selectedTab = 2
+                            } label: {
+                                HStack(spacing: 8) {
+                                    TeamAvatarView(name: a.capitalized, size: 26, resting: false)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("成员").font(.caption2).foregroundStyle(Palette.dim)
+                                        Text(a.capitalized).font(.caption.bold())
+                                            .foregroundStyle(Palette.text)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption2)
+                                        .foregroundStyle(Palette.dim)
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                        Button { store.selectedTab = 3 } label: {
+                            relatedRow(icon: "server.rack", label: "服务 / 来源",
+                                       value: event.serviceId ?? event.sourceLabel ?? event.source ?? "未知")
+                        }.buttonStyle(.plain)
+                        if relatedTask == nil && event.taskId == nil && event.agentId == nil {
+                            Text("无关联任务或成员").font(.caption).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal).padding(.top).padding(.bottom, 92)
+        }
+        .background(Palette.bg)
+        .navigationTitle("事件详情")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func relatedRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).font(.caption).foregroundStyle(Palette.cyan)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(.caption2).foregroundStyle(Palette.dim)
+                Text(value).font(.caption.bold()).foregroundStyle(Palette.text).lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
+        }
     }
 }

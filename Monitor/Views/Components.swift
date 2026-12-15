@@ -310,3 +310,72 @@ struct NotConfiguredView: View {
         }
     }
 }
+
+// MARK: - 统一数据状态（加载 / 断网 / 过期 / 未知 / 空）
+// 全站一种长相：图标 + 一句结论 + 可选重试。未知不冒充正常，过期明说保留旧数据。
+enum DataStateKind {
+    case loading, offline, stale, unknown, empty
+    var symbol: String {
+        switch self {
+        case .loading: return "arrow.triangle.2.circlepath"
+        case .offline: return "wifi.slash"
+        case .stale: return "clock.badge.exclamationmark"
+        case .unknown: return "questionmark.circle"
+        case .empty: return "tray"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .loading, .empty: return Palette.dim
+        case .offline: return Palette.red
+        case .stale, .unknown: return Palette.amber
+        }
+    }
+}
+
+struct DataStateView: View {
+    let kind: DataStateKind
+    let text: String
+    var retry: (() -> Void)? = nil
+    var body: some View {
+        HStack(spacing: 8) {
+            if kind == .loading {
+                ProgressView().controlSize(.small).tint(Palette.dim)
+            } else {
+                Image(systemName: kind.symbol)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(kind.color)
+            }
+            Text(text)
+                .font(Typo.ui(12))
+                .foregroundStyle(Palette.text.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if let retry {
+                Button("重试", action: retry)
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(Palette.cyan)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// 更新时间一行：重要数值旁统一带「更新 HH:mm:ss · x分钟前」，过期变琥珀。
+struct UpdatedStamp: View {
+    let ts: Int64?
+    var staleAfter: Int64 = 300
+    private var isStale: Bool {
+        guard let ts, ts > 0 else { return false }
+        return Int64(Date().timeIntervalSince1970) - ts > staleAfter
+    }
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: isStale ? "clock.badge.exclamationmark" : "clock")
+                .font(.system(size: 9))
+            Text(ts == nil ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(isStale ? " · 已过期" : "")")
+                .font(Typo.mono(9.5))
+        }
+        .foregroundStyle(isStale || ts == nil ? Palette.amber : Palette.dim)
+    }
+}

@@ -50,10 +50,9 @@ struct NekoMoniApp: App {
 
 struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var selection: Int = 0
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $store.selectedTab) {
             OverviewView()
                 .tabItem { Label("总览", systemImage: "gauge.with.dots.needle.67percent") }.tag(0)
             TasksView()
@@ -66,7 +65,9 @@ struct RootTabView: View {
                 .tabItem { Label("事件", systemImage: "list.bullet.rectangle.portrait") }
                 .badge(store.unreadLogCount).tag(4)
         }
-        .onChange(of: selection) { _, newValue in
+        .toolbarBackground(Palette.panel, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .onChange(of: store.selectedTab) { _, newValue in
             if newValue == 4 {
                 Task {
                     await store.loadLogs()
