@@ -1016,7 +1016,7 @@ struct AIAskView: View {
     private let examples = ["最近有什么异常？", "为什么今天消耗增加了？", "团队现在谁在忙？"]
 
     var body: some View {
-        ScreenScaffold(title: "AI 问答") content: {
+        ScreenScaffold(title: "AI 问答", onRefresh: nil) {
             V3Card {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("只看不做").font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
