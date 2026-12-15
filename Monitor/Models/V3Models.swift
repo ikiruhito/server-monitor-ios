@@ -280,13 +280,27 @@ struct V3ModelRow: Decodable, Identifiable {
         case limitReq = "limit_req"; case remainReq = "remain_req"
     }
 }
+struct FlexibleInt: Decodable {
+    let value: Int?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if (try? c.decodeNil()) == true { value = nil; return }
+        if let i = try? c.decode(Int.self) { value = i; return }
+        if let d = try? c.decode(Double.self), d.isFinite, d == d.rounded(),
+           d >= -9223372036854775808.0, d < 9223372036854775808.0 {
+            value = Int(d); return
+        }
+        if let s = try? c.decode(String.self), let i = Int(s) { value = i; return }
+        value = nil
+    }
+}
 struct V3Provider: Decodable, Identifiable {
     let providerId: String?; let name: String?; let source: String?
     let collectedTs: Int64?; let updatedTs: Int64?
     let callsToday: V3Quality?; let tokensToday: V3Quality?
     let remaining: V3Quality?; let cacheHitRate: V3Quality?
     let callsSuccessToday: Double?; let failedToday: Double?
-    let tokensInToday: Double?; let tokensOutToday: Double?
+    let tokensInToday: FlexibleInt?; let tokensOutToday: FlexibleInt?
     let remainingUnit: String?; let remainingDetail: V3RemainingDetail?
     let remainNote: String?; let creditUsedToday: Double?
     let cacheHitPct: Double?; let cacheReadTokens: Double?

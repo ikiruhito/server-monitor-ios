@@ -519,8 +519,8 @@ struct ProviderQuotaCard: View {
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
-        if let i = p.tokensInToday, let o = p.tokensOutToday {
-            return "入 \(QuotaFmt.num(i)) / 出 \(QuotaFmt.num(o))"
+        if let i = p.tokensInToday?.value, let o = p.tokensOutToday?.value {
+            return "入 \(QuotaFmt.num(Double(i))) / 出 \(QuotaFmt.num(Double(o)))"
         }
         return "入/出 后端未提供"
     }
