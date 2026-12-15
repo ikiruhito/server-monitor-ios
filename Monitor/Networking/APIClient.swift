@@ -389,6 +389,8 @@ final class APIClient {
                       query: [URLQueryItem(name: "limit", value: "100")], token: config.token) }
     func v3Resources(config: ServerConfig) async throws -> V3Resources {
         try await get(baseURL: try require(config), path: "/api/v1/v3/resources", token: config.token) }
+    func v3WB2APIBalance(config: ServerConfig) async throws -> V3WB2APIBalance {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/wb2api/balance", token: config.token) }
     func v3Cooperation(config: ServerConfig) async throws -> V3CooperationResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/cooperation", token: config.token) }
     /// Agent Card 名片（后端未上线时 404，调用方回退静态定义并标注来源）。

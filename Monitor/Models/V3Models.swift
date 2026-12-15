@@ -384,6 +384,21 @@ struct V3Resources: Decodable {
     }
 }
 
+struct V3WB2APIBalance: Decodable {
+    let balance: Double?
+    let unit: String?
+    let realm: String?
+    let accountsEnabled: Int?
+    let accountsWithCreditData: Int?
+    let updatedAt: Double?
+    enum CodingKeys: String, CodingKey {
+        case balance, unit, realm
+        case accountsEnabled = "accounts_enabled"
+        case accountsWithCreditData = "accounts_with_credit_data"
+        case updatedAt = "updated_at"
+    }
+}
+
 // MARK: 3.0.4 合作图真实边（GET /api/v1/v3/cooperation）
 // 后端给 from/to/weight/kind（collaborates/reviews/depends_on/assigns，
 // 任务依赖 + 事件关联 + 账本审查的真实计数）。无边 = 暂无协作记录，
@@ -410,8 +425,8 @@ struct V3CooperationEdge: Decodable, Identifiable {
         }
     }
     var id: String { "\(fromName)->\(toName):\(kind ?? "")" }
-    var fromName: String { (from ?? "").capitalized }
-    var toName: String { (to ?? "").capitalized }
+    var fromName: String { TeamAgentCards.card(for: from)?.displayName ?? (from ?? "").capitalized }
+    var toName: String { TeamAgentCards.card(for: to)?.displayName ?? (to ?? "").capitalized }
     var isValid: Bool {
         !fromName.isEmpty && !toName.isEmpty && fromName != toName
     }
@@ -500,7 +515,7 @@ struct V3AgentCard: Decodable, Identifiable {
     /// 本人监听谁的产出（Watch）：对方产出触发本人开工。
     let watches: [String]
     var id: String { displayName }
-    var displayName: String { (name ?? "").capitalized }
+    var displayName: String { name ?? "" }
     var isValid: Bool { !displayName.isEmpty }
     var skillsLine: String { skills.joined(separator: " · ") }
     var constraintsLine: String { constraints.joined(separator: "；") }
@@ -542,7 +557,6 @@ struct V3AgentCard: Decodable, Identifiable {
         skills = Self.stringList(c, [.skills, .skill])
         constraints = Self.stringList(c, [.constraints, .constraint])
         watches = Self.stringList(c, [.watches, .watch])
-            .map { $0.capitalized }
     }
     init(name: String, role: String, skills: [String],
          constraints: [String], watches: [String]) {
@@ -580,6 +594,10 @@ struct V3AgentCardsResponse: Decodable {
 // 与团队分工一致：Seraphine Veyr 分配验收 → Rhea/Atlas 实现、Nova 维修、Lyra 调研
 // → Nyx Valerius 审查 → Seraphine Veyr 验收；Lyra 调研结论触发 Seraphine Veyr 决策分配。
 enum TeamAgentCards {
+    private static let legacyNameMap: [String: String] = [
+        "selene": "Seraphine Veyr", "rhea": "Isolde Thorne", "vega": "Nyx Valerius",
+        "atlas": "Aurelia Noctis", "nova": "Vesper Kade", "lyra": "Odette Lumière",
+    ]
     static let all: [V3AgentCard] = [
         V3AgentCard(name: "Seraphine Veyr", role: "计划者 Chief Strategist",
                     skills: ["拆活分配", "验收把关"],
@@ -608,7 +626,8 @@ enum TeamAgentCards {
     ]
     static func card(for name: String?) -> V3AgentCard? {
         guard let name else { return nil }
-        return all.first { $0.displayName.lowercased() == name.lowercased() }
+        let normalized = legacyNameMap[name.lowercased()] ?? name
+        return all.first { $0.displayName.lowercased() == normalized.lowercased() }
     }
     /// 静态 Watch 触发边：from 产出 → 触发 to 开工，label 说明产出物。
     static let watchEdges: [V3CooperationEdge] = [

@@ -59,10 +59,11 @@ struct TasksView: View {
     @EnvironmentObject var store: AppStore
     @StateObject private var v3 = V3Store()
     @State private var newTitle = ""
-    @State private var assignee = "selene"
+    @State private var assignee = "Seraphine Veyr"
     @State private var focusedTask: V3Task?
     @State private var showCreate = false
     @State private var showAllDone = false
+    @State private var showFailed = false
     private var needsYou: [V3Task] { v3.tasks.filter { ["failed","awaiting_acceptance","input-required","auth-required"].contains($0.state) } }
     private var running: [V3Task] { v3.tasks.filter { $0.state == "running" } }
     private var queued: [V3Task] { v3.tasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
@@ -95,7 +96,7 @@ struct TasksView: View {
                                 HStack {
                                     TextField("新任务", text: $newTitle).textFieldStyle(.roundedBorder)
                                     Picker("", selection: $assignee) {
-                                        ForEach(["selene","rhea","nova","atlas","vega","lyra"], id: \.self) { Text($0.capitalized).tag($0) }
+                                        ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
                                     }.labelsHidden()
                                     Button("创建") {
                                         Task { _ = try? await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee); newTitle = ""; await v3.load(store) }
@@ -104,8 +105,34 @@ struct TasksView: View {
                             }.font(.subheadline)
                         }
                     }
-                    taskSection("需处理", needsYou, Palette.amber)
                     taskSection("执行中", running, Palette.green)
+                    if running.isEmpty {
+                        V3Card {
+                            Text("当前无进行中任务")
+                                .font(.subheadline).foregroundStyle(Palette.dim)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    let failed = needsYou.filter { $0.state == "failed" }
+                    let otherNeeds = needsYou.filter { $0.state != "failed" }
+                    if !failed.isEmpty {
+                        Button { showFailed.toggle() } label: {
+                            HStack {
+                                Image(systemName: showFailed ? "chevron.down" : "chevron.right")
+                                Text("失败 \(failed.count)")
+                                    .font(.subheadline.bold()).foregroundStyle(Palette.amber)
+                                Spacer()
+                                Image(systemName: "exclamationmark.triangle")
+                                    .font(.caption).foregroundStyle(Palette.amber)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("失败 \(failed.count) 项，\(showFailed ? "展开" : "折叠")")
+                        if showFailed {
+                            ForEach(failed) { taskRow($0) }
+                        }
+                    }
+                    taskSection("需处理", otherNeeds, Palette.amber)
                     taskSection("排队 / 等待", queued + other, Palette.cyan)
                     if !done.isEmpty {
                         HStack {
@@ -153,7 +180,8 @@ struct TasksView: View {
                             NavigationLink {
                                 TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
                             } label: {
-                                HStack { Text(t.title).font(.headline)
+                                HStack(alignment: .top) { Text(t.title).font(.headline)
+                                        .fixedSize(horizontal: false, vertical: true)
                                         .foregroundStyle(Palette.text)
                                         .multilineTextAlignment(.leading); Spacer()
                                     Text(t.stateLabel).font(.caption.bold())
@@ -161,8 +189,19 @@ struct TasksView: View {
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
-                            Text("\(t.assignee?.capitalized ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
+                            Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
                                 .font(.caption).foregroundStyle(Palette.dim)
+                            if t.state == "running" {
+                                let started = t.runs?.filter { $0.state == "running" }
+                                    .compactMap(\.startedTs).min
+                                Text("开始 \(started.map { Fmt.ago($0) } ?? "未知") · 已进行 \(started.map { Fmt.ago($0) } ?? "未知")")
+                                    .font(.caption2).foregroundStyle(Palette.green)
+                                if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
+                                    Text("当前步骤 \(step)").font(.caption2)
+                                        .foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
                             if let deps = t.dependsOn, !deps.isEmpty {
                                 Text("依赖 \(deps.count) 项").font(.caption).foregroundStyle(Palette.amber)
                             }
@@ -282,7 +321,7 @@ struct EventsView: View {
                                         Image(systemName: "chevron.right").font(.caption2)
                                             .foregroundStyle(Palette.dim)
                                     }
-                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.map{" · "+$0.capitalized} ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
+                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.map { " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
                                         .font(.caption).foregroundStyle(Palette.dim)
                                 }
                             }
@@ -646,6 +685,7 @@ struct ProviderQuotaCard: View {
 struct ChannelQuotaCard: View {
     let c: V3Channel
     @State private var showDetail = false
+    let balance: V3WB2APIBalance?
 
     private var unverified: Bool {
         c.enabled == true && c.verification != "tested"
@@ -660,7 +700,7 @@ struct ChannelQuotaCard: View {
     }
     private var callsUnknown: Bool { c.callsToday == nil }
     private var tokensUnknown: Bool { c.tokensToday == nil }
-    private var balanceUnknown: Bool { c.balance == nil }
+    private var balanceUnknown: Bool { balance?.balance == nil }
     private var latencyUnknown: Bool { c.lastLatencyMs == nil }
     /// 3.0.12/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期（规则同 Provider）。
     private var channelLatencyStale: Bool {
@@ -677,7 +717,7 @@ struct ChannelQuotaCard: View {
     }
     private var tokensValue: String { QuotaFmt.num(c.tokensToday) }
     private var remainValue: String {
-        c.balance.map { QuotaFmt.plain($0) } ?? "未知"
+        balance?.balance.map { QuotaFmt.plain($0) } ?? "未知"
     }
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
@@ -693,7 +733,7 @@ struct ChannelQuotaCard: View {
         callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown
     }
     private var balanceShortReason: String {
-        if c.balanceUpdatedTs == nil || (c.balanceNote ?? c.note ?? "").contains("从未刷新") {
+        if balance?.updatedAt == nil {
             return "未刷新"
         }
         return "后端未提供"
@@ -741,13 +781,18 @@ struct ChannelQuotaCard: View {
     }
     private var balanceDetail: [String] {
         var out: [String] = []
-        if let b = c.balance {
-            out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(c.balanceUpdatedTs)) · \(Fmt.ago(c.balanceUpdatedTs))")
+        if let b = balance?.balance {
+            if let ts = balance?.updatedAt {
+                out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(Int64(ts))) · \(Fmt.ago(Int64(ts)))")
+            } else {
+                out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
+            }
         } else {
-            out.append("剩余未知：\(c.balanceNote ?? c.note ?? "后端未提供剩余")")
+            out.append("剩余未知：wb2api 无快照")
         }
-        if let q = c.balanceQuality, !q.isEmpty { out.append("剩余口径 \(QuotaFmt.qualityLabel(q))") }
-        if let n = c.balanceNote, !n.isEmpty, c.balance != nil { out.append("剩余说明 \(n)") }
+        if let accounts = balance?.accountsWithCreditData, let enabled = balance?.accountsEnabled {
+            out.append("口径 \(balance?.unit ?? "credit") · 账号 \(accounts)/\(enabled) 有积分快照")
+        }
         if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
         return out
@@ -769,6 +814,15 @@ struct ChannelQuotaCard: View {
                     QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
                     QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                         unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
+                }
+                if let value = balance?.balance {
+                    HStack(spacing: 8) {
+                        Text("剩余比例").font(.caption2).foregroundStyle(Palette.dim)
+                        Text("未知").font(.caption.bold()).foregroundStyle(Palette.amber)
+                        Text("无总上限，不显示假百分比").font(.caption2).foregroundStyle(Palette.dim)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("剩余比例未知，无总上限，不显示假百分比")
                 }
                 Text(summaryLine)
                     .font(.caption2)
@@ -846,6 +900,7 @@ struct ResourceView: View {
     @State private var res: V3Resources?
     @State private var resError: String?
     @State private var loading = false
+    @State private var wbBalance: V3WB2APIBalance?
 
     private var providers: [V3Provider] { res?.providers ?? [] }
     private var channels: [V3Channel] { res?.channels ?? [] }
@@ -890,7 +945,7 @@ struct ResourceView: View {
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(channels) { c in ChannelQuotaCard(c: c) }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
                     SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
@@ -972,6 +1027,7 @@ struct ResourceView: View {
         do {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil
+            wbBalance = try? await store.client.v3WB2APIBalance(config: store.config)
         } catch {
             resError = (error as? APIError)?.message ?? "资源接口加载失败，显示已有数据"
         }
@@ -1214,8 +1270,8 @@ struct TaskDetailView: View {
                         }
                         HStack(spacing: 8) {
                             if let a = task.assignee {
-                                TeamAvatarView(name: a.capitalized, size: 24, resting: false)
-                                Text(a.capitalized).font(.caption.bold())
+                                TeamAvatarView(name: a, size: 24, resting: false)
+                                Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption.bold())
                             } else {
                                 Text("未分配").font(.caption).foregroundStyle(Palette.dim)
                             }
@@ -1271,7 +1327,7 @@ struct TaskDetailView: View {
                                         .foregroundStyle(run.state == "failed" ? Palette.red
                                                          : run.state == "completed" ? Palette.green : Palette.cyan)
                                     if let a = run.agentId {
-                                        Text(a.capitalized).font(.caption2).foregroundStyle(Palette.dim)
+                                        Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
                                     Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
@@ -1399,14 +1455,14 @@ struct EventDetailView: View {
                         }
                         if let a = event.agentId, !a.isEmpty {
                             Button {
-                                store.focusAgentName = a.capitalized
+                                store.focusAgentName = a
                                 store.selectedTab = 2
                             } label: {
                                 HStack(spacing: 8) {
-                                    TeamAvatarView(name: a.capitalized, size: 26, resting: false)
+                                    TeamAvatarView(name: a, size: 26, resting: false)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text("成员").font(.caption2).foregroundStyle(Palette.dim)
-                                        Text(a.capitalized).font(.caption.bold())
+                                        Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption.bold())
                                             .foregroundStyle(Palette.text)
                                     }
                                     Spacer()
