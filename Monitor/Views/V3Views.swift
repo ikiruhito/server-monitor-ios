@@ -476,6 +476,20 @@ struct ProviderQuotaCard: View {
         }
         return nil
     }
+    private var latencyStale: Bool {
+        guard let ts = p.lastLatencyTs else { return true }
+        return Int64(Date().timeIntervalSince1970) - ts > 3600
+    }
+    private var latencyLine: String {
+        if let ms = p.lastLatencyMs {
+            var s = "上次响应 \(QuotaFmt.plain(ms)) ms"
+            if let m = p.lastLatencyModel { s += " · \(m)" }
+            if let ts = p.lastLatencyTs { s += " · \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" }
+            if latencyStale { s += " · 已过期" }
+            return s
+        }
+        return "上次响应耗时未记录：\(p.lastLatencySource ?? "该入口未记录响应耗时")"
+    }
     private var perModelLine: String? {
         guard let rows = p.modelRows, !rows.isEmpty,
               rows.contains(where: { $0.remainReq != nil }) else { return nil }
@@ -529,6 +543,9 @@ struct ProviderQuotaCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                Text(latencyLine).font(.caption2)
+                    .foregroundStyle(latencyStale ? Palette.amber : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let y = yesterdayLine {
                     Text(y).font(.caption2).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -568,6 +585,19 @@ struct ChannelQuotaCard: View {
         return unverified ? Palette.amber : Palette.green
     }
 
+    private var channelLatencyStale: Bool {
+        guard let ts = c.lastLatencyTs else { return true }
+        return Int64(Date().timeIntervalSince1970) - ts > 3600
+    }
+    private var channelLatencyLine: String {
+        if let ms = c.lastLatencyMs {
+            var s = "上次响应 \(QuotaFmt.plain(ms)) ms（渠道测试）"
+            if let ts = c.lastLatencyTs { s += " · \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" }
+            if channelLatencyStale { s += " · 已过期" }
+            return s
+        }
+        return "上次响应耗时未记录：从未测试成功"
+    }
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: 5) {
@@ -595,6 +625,9 @@ struct ChannelQuotaCard: View {
                         value: QuotaFmt.num(c.tokensTotal),
                         unknown: c.tokensTotal == nil)
                 }
+                Text(channelLatencyLine).font(.caption2)
+                    .foregroundStyle(channelLatencyStale ? Palette.amber : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let b = c.balance {
                     Text("余额 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(c.balanceUpdatedTs))")
                         .font(.caption2).foregroundStyle(Palette.dim)
