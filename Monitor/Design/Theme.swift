@@ -118,7 +118,7 @@ enum StatusPalette {
         case "critical": return "严重"
         case "info": return "信息"
         case "working": return "工作中"
-        case "idle": return "休息中"
+        case "idle": return "空闲"
         // V11-02：后端状态机新增的过渡态，之前会直接漏出英文 "recent"
         case "recent": return "刚结束"
         case "completed": return "已完成"
@@ -158,7 +158,7 @@ enum StatusPalette {
     static func teamLabel(for raw: String?) -> String {
         switch (raw ?? "").lowercased() {
         case "working": return "工作中"
-        case "idle", "completed", "recent": return "休息中"
+        case "idle", "completed", "recent": return "空闲"
         case "unknown", "": return "未知"
         default: return label(for: raw)
         }

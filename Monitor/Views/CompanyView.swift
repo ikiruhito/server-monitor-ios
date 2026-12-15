@@ -72,6 +72,13 @@ struct CompanyView: View {
 
     private var company: CompanyResponse? { store.company.value }
     private var employees: [Employee] { company?.employees ?? [] }
+    /// 工作中置顶，其次未知/需关注，空闲在后；同组保持名册顺序。
+    private var sortedEmployees: [Employee] {
+        employees.enumerated().sorted { a, b in
+            func rank(_ e: Employee) -> Int { e.isWorking ? 0 : (e.isResting ? 2 : 1) }
+            return rank(a.element) == rank(b.element) ? a.offset < b.offset : rank(a.element) < rank(b.element)
+        }.map(\.element)
+    }
 
     private let columns = [
         GridItem(.flexible(), spacing: 12, alignment: .top),
@@ -100,6 +107,8 @@ struct CompanyView: View {
                     TeamStaleBanner(company: company)
                 }
 
+                if !employees.isEmpty { TeamConclusionStrip(employees: employees) }
+
                 PriorityEntryButton { showPriority = true }
 
                 if let active = store.priority.value?.activeTask {
@@ -116,7 +125,7 @@ struct CompanyView: View {
 
                     if mode == .cards {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                            ForEach(employees) { employee in
+                            ForEach(sortedEmployees) { employee in
                                 Button {
                                     selected = employee
                                 } label: {
@@ -256,12 +265,27 @@ struct TeamMemberCard: View {
         }
     }
 
+    /// 双维状态：在线性由最近活动推导，工作状态独立显示（方案 3.3）。
+    private var heartbeatText: String? {
+        guard let ts = employee.lastActivityTs.int, ts > 0 else { return nil }
+        let age = max(0, Int(Date().timeIntervalSince1970) - ts)
+        if age < 120 { return "心跳 刚刚" }
+        if age < 3600 { return "心跳 \(age / 60) 分钟前" }
+        if age < 86400 { return "心跳 \(age / 3600) 小时前" }
+        return "心跳 \(age / 86400) 天前"
+    }
+    private var onlineLabel: String {
+        guard let ts = employee.lastActivityTs.int, ts > 0 else { return "在线未知" }
+        let age = Int(Date().timeIntervalSince1970) - ts
+        return age <= 300 ? "在线" : (age <= 2700 ? "连接异常" : "离线")
+    }
+
     private var ideaText: String {
         // 只显示最近 30 分钟内的想法；旧想法不上屏
         if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
             return TeamTextClean.oneLine(idea.display, limit: 60)
         }
-        if resting { return "休息中" }
+        if resting { return "空闲" }
         if employee.isWorking { return "正在工作…" }
         return "暂无想法"
     }
@@ -303,32 +327,19 @@ struct TeamMemberCard: View {
                 HStack(spacing: 5) {
                     Image(systemName: StatusPalette.teamSymbol(for: status))
                         .font(.system(size: 9, weight: .semibold))
-                    Text(StatusPalette.teamLabel(for: status))
+                    Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.mono(10, .medium))
                     Spacer(minLength: 2)
                     if employee.isWorking {
                         WorkDurationText(startTs: employee.workStartTs)
-                    } else if resting {
-                        Text("连续工作 已清零")
+                    } else if let hb = heartbeatText {
+                        Text(hb)
                             .font(Typo.mono(8.5))
-                            .foregroundStyle(Palette.dim.opacity(0.75))
+                            .foregroundStyle(Palette.dim.opacity(0.85))
                     }
                 }
                 .foregroundStyle(StatusPalette.teamColor(for: status))
 
-                if let card = agentCards.card(for: employee.name),
-                   !card.skillsLine.isEmpty {
-                    HStack(alignment: .top, spacing: 5) {
-                        Image(systemName: "person.text.rectangle")
-                            .font(.system(size: 8.5))
-                            .foregroundStyle(Palette.dim)
-                            .padding(.top, 1.5)
-                        Text(card.skillsLine)
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
                 }
 
                 HStack(alignment: .top, spacing: 5) {
@@ -355,10 +366,41 @@ struct TeamMemberCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 166, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(employee.name ?? "成员")，\(StatusPalette.teamLabel(for: status))，\(taskLine)")
+    }
+}
+
+
+// MARK: - 团队一屏结论（3.0.8：谁在工作/谁空闲/谁需关注，先结论后卡片）
+struct TeamConclusionStrip: View {
+    let employees: [Employee]
+    private var working: [Employee] { employees.filter(\.isWorking) }
+    private var idle: [Employee] { employees.filter { $0.isResting && !$0.isWorking } }
+    private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
+    var body: some View {
+        GlassPanel(padding: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
+                    .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                Text(conclusionLine)
+                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+    private var conclusionLine: String {
+        var parts: [String] = []
+        if !working.isEmpty {
+            parts.append(working.compactMap(\.name).joined(separator: "、") + " 工作中")
+        }
+        if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
+        parts.append("空闲 \(idle.count) 人")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -537,7 +579,7 @@ struct TeamMemberDetailView: View {
 
                     GlassPanel(tint: Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionHeader(title: "直接对话", trailing: employee.isResting ? "休息中" : nil, symbol: "bubble.left.and.bubble.right.fill")
+                            SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             TextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, axis: .vertical)
                                 .font(Typo.ui(12))
                                 .lineLimit(2...5)
@@ -699,7 +741,7 @@ struct TeamMemberDetailView: View {
         if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
             return TeamTextClean.oneLine(idea.display, limit: 90)
         }
-        if employee.isResting { return "休息中" }
+        if employee.isResting { return "空闲" }
         if employee.isWorking { return "正在工作…" }
         return "暂无想法"
     }
@@ -755,7 +797,7 @@ struct TeamMemberDetailView: View {
             guard let task = employee.task, !task.isEmpty, task != "unknown" else { return "任务同步中" }
             return task
         }
-        if employee.isResting { return "休息中，当前无任务" }
+        if employee.isResting { return "空闲，当前无任务" }
         return "任务未知"
     }
 }

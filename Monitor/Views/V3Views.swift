@@ -61,6 +61,17 @@ struct TasksView: View {
     @State private var newTitle = ""
     @State private var assignee = "selene"
     @State private var focusedTask: V3Task?
+    @State private var showCreate = false
+    @State private var showAllDone = false
+    private var needsYou: [V3Task] { v3.tasks.filter { ["failed","awaiting_acceptance","input-required","auth-required"].contains($0.state) } }
+    private var running: [V3Task] { v3.tasks.filter { $0.state == "running" } }
+    private var queued: [V3Task] { v3.tasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
+    private var done: [V3Task] { v3.tasks.filter { ["completed","cancelled"].contains($0.state) }
+        .sorted { ($0.updatedTs ?? 0) > ($1.updatedTs ?? 0) } }
+    /// 未知/A2A 状态不许消失，兜底进排队组。
+    private var other: [V3Task] { v3.tasks.filter { t in
+        !needsYou.contains { $0.taskId == t.taskId } && !running.contains { $0.taskId == t.taskId }
+        && !queued.contains { $0.taskId == t.taskId } && !done.contains { $0.taskId == t.taskId } } }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -74,59 +85,38 @@ struct TasksView: View {
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("正在做什么").font(.headline)
-                            Text("执行中 \(v3.tasks.filter{$0.state=="running"}.count) 个 · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance"}.count) 个 · 失败 \(v3.tasks.filter{$0.state=="failed"}.count) 个")
+                            Text(needsYou.isEmpty ? "正在做什么" : "需处理 \(needsYou.count) 个")
+                                .font(.headline)
+                                .foregroundStyle(needsYou.isEmpty ? Palette.text : Palette.amber)
+                            Text("执行中 \(running.count) · 排队 \(queued.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance"}.count) · 失败 \(v3.tasks.filter{$0.state=="failed"}.count) · 已完成 \(done.count)")
                                 .foregroundStyle(Palette.dim)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
-                            HStack {
-                                TextField("新任务", text: $newTitle).textFieldStyle(.roundedBorder)
-                                Picker("", selection: $assignee) {
-                                    ForEach(["selene","rhea","nova","atlas","vega","lyra"], id: \.self) { Text($0.capitalized).tag($0) }
-                                }.labelsHidden()
-                                Button("创建") {
-                                    Task { _ = try? await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee); newTitle = ""; await v3.load(store) }
-                                }.disabled(newTitle.isEmpty)
-                            }
+                            DisclosureGroup("新任务", isExpanded: $showCreate) {
+                                HStack {
+                                    TextField("新任务", text: $newTitle).textFieldStyle(.roundedBorder)
+                                    Picker("", selection: $assignee) {
+                                        ForEach(["selene","rhea","nova","atlas","vega","lyra"], id: \.self) { Text($0.capitalized).tag($0) }
+                                    }.labelsHidden()
+                                    Button("创建") {
+                                        Task { _ = try? await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee); newTitle = ""; await v3.load(store) }
+                                    }.disabled(newTitle.isEmpty)
+                                }
+                            }.font(.subheadline)
                         }
                     }
-                    ForEach(v3.tasks) { t in
-                        V3Card {
-                            VStack(alignment: .leading, spacing: 6) {
-                                NavigationLink {
-                                    TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
-                                } label: {
-                                    HStack { Text(t.title).font(.headline)
-                                            .foregroundStyle(Palette.text)
-                                            .multilineTextAlignment(.leading); Spacer()
-                                        Text(t.stateLabel).font(.caption.bold())
-                                            .foregroundStyle(t.state == "failed" ? Palette.red : t.state == "completed" ? Palette.green : Palette.cyan)
-                                        Image(systemName: "chevron.right").font(.caption2)
-                                            .foregroundStyle(Palette.dim) }
-                                }.buttonStyle(.plain)
-                                Text("\(t.assignee?.capitalized ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
-                                    .font(.caption).foregroundStyle(Palette.dim)
-                                if let deps = t.dependsOn, !deps.isEmpty {
-                                    Text("依赖 \(deps.count) 项").font(.caption).foregroundStyle(Palette.amber)
-                                }
-                                if let arts = t.artifacts, !arts.isEmpty {
-                                    Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", ")).font(.caption)
-                                }
-                                HStack(spacing: 10) {
-                                    if t.state == "assigned" || t.state == "queued" {
-                                        Button("开始") { transition(t, "running") }
-                                    }
-                                    if t.state == "running" {
-                                        Button("提交验收") { transition(t, "awaiting_acceptance") }
-                                        Button("失败") { transition(t, "failed") }.foregroundStyle(Palette.red)
-                                    }
-                                    if t.state == "awaiting_acceptance" {
-                                        Button("验收通过") { transition(t, "completed") }.foregroundStyle(Palette.green)
-                                        Button("退回") { transition(t, "running") }
-                                    }
-                                    if t.state == "failed" { Button("重试") { transition(t, "queued") } }
-                                }.font(.caption.bold())
+                    taskSection("需处理", needsYou, Palette.amber)
+                    taskSection("执行中", running, Palette.green)
+                    taskSection("排队 / 等待", queued + other, Palette.cyan)
+                    if !done.isEmpty {
+                        HStack {
+                            Text("已完成 \(done.count)").font(.subheadline.bold()).foregroundStyle(Palette.dim)
+                            Spacer()
+                            if done.count > 5 {
+                                Button(showAllDone ? "收起" : "全部") { showAllDone.toggle() }
+                                    .font(.caption.bold()).foregroundStyle(Palette.cyan)
                             }
                         }
+                        ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
                     if v3.tasks.isEmpty && v3.loadedOnce && v3.error == nil {
                         V3Card { DataStateView(kind: .empty, text: "暂无任务") }
@@ -145,6 +135,57 @@ struct TasksView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder func taskSection(_ title: String, _ tasks: [V3Task], _ color: Color) -> some View {
+        if !tasks.isEmpty {
+            HStack {
+                Text("\(title) \(tasks.count)").font(.subheadline.bold()).foregroundStyle(color)
+                Spacer()
+            }
+            ForEach(tasks) { t in taskRow(t) }
+        }
+    }
+
+    @ViewBuilder func taskRow(_ t: V3Task) -> some View {
+                    V3Card {
+                        VStack(alignment: .leading, spacing: 6) {
+                            NavigationLink {
+                                TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
+                            } label: {
+                                HStack { Text(t.title).font(.headline)
+                                        .foregroundStyle(Palette.text)
+                                        .multilineTextAlignment(.leading); Spacer()
+                                    Text(t.stateLabel).font(.caption.bold())
+                                        .foregroundStyle(t.state == "failed" ? Palette.red : t.state == "completed" ? Palette.green : Palette.cyan)
+                                    Image(systemName: "chevron.right").font(.caption2)
+                                        .foregroundStyle(Palette.dim) }
+                            }.buttonStyle(.plain)
+                            Text("\(t.assignee?.capitalized ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
+                                .font(.caption).foregroundStyle(Palette.dim)
+                            if let deps = t.dependsOn, !deps.isEmpty {
+                                Text("依赖 \(deps.count) 项").font(.caption).foregroundStyle(Palette.amber)
+                            }
+                            if let arts = t.artifacts, !arts.isEmpty {
+                                Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", ")).font(.caption)
+                            }
+                            HStack(spacing: 10) {
+                                if t.state == "assigned" || t.state == "queued" {
+                                    Button("开始") { transition(t, "running") }
+                                }
+                                if t.state == "running" {
+                                    Button("提交验收") { transition(t, "awaiting_acceptance") }
+                                    Button("失败") { transition(t, "failed") }.foregroundStyle(Palette.red)
+                                }
+                                if t.state == "awaiting_acceptance" {
+                                    Button("验收通过") { transition(t, "completed") }.foregroundStyle(Palette.green)
+                                    Button("退回") { transition(t, "running") }
+                                }
+                                if t.state == "failed" { Button("重试") { transition(t, "queued") } }
+                            }.font(.caption.bold())
+                        }
+                    }
+
     }
     func openFocused() {
         guard let id = store.focusTaskId else { return }

@@ -26,6 +26,7 @@ struct CollaborationGraphView: View {
     @State private var loadError: String?
     @State private var loadedOnce = false
     @State private var mode: CooperationMode = .all
+    @State private var showAllWatch = false
 
     private var ordered: [Employee] {
         let fixed = ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"]
@@ -63,6 +64,10 @@ struct CollaborationGraphView: View {
                 }
                 .padding(.horizontal, 4)
 
+                Text(liveChainLine)
+                    .font(Typo.mono(10, .semibold))
+                    .foregroundStyle(liveChains.isEmpty ? Palette.dim : Palette.purple)
+                    .padding(.horizontal, 4)
                 Picker("合作图模式", selection: $mode) {
                     ForEach(CooperationMode.allCases) { m in
                         Text(m.rawValue).tag(m)
@@ -144,8 +149,16 @@ struct CollaborationGraphView: View {
 
     private var watchList: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
-            ForEach(watchEdges) { edge in
+            HStack {
+                Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
+                Text("活着的在前").font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+                Spacer()
+                if watchEdges.count > 6 {
+                    Button(showAllWatch ? "收起" : "全部 \(watchEdges.count) 条") { showAllWatch.toggle() }
+                        .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.purple)
+                }
+            }
+            ForEach(visibleWatchEdges) { edge in
                 HStack(spacing: 5) {
                     Text(edge.fromName).font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.text)
@@ -165,6 +178,17 @@ struct CollaborationGraphView: View {
                 }
             }
         }
+    }
+
+    private var liveChains: [V3CooperationEdge] { watchEdges.filter { isWorking($0.toName) } }
+    private var liveChainLine: String {
+        if liveChains.isEmpty { return "暂无正在触发的链" }
+        return "活链 " + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
+    }
+    /// 下游工作中=触发链活着，排前面；默认只露 6 条，信息减法。
+    private var visibleWatchEdges: [V3CooperationEdge] {
+        let sorted = watchEdges.sorted { isWorking($0.toName) && !isWorking($1.toName) }
+        return showAllWatch ? sorted : Array(sorted.prefix(6))
     }
 
     private func load() async {
@@ -302,7 +326,7 @@ struct GraphNodeView: View {
                         .lineLimit(1)
                 }
             } else {
-                Text(employee.isResting ? "休息中" : StatusPalette.teamLabel(for: employee.effectiveStatus))
+                Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
                     .font(Typo.mono(7.5))
                     .foregroundStyle(employee.isResting ? Palette.blue : Palette.amber)
             }
