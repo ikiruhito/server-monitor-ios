@@ -244,6 +244,18 @@ struct V3CooperationEdge: Decodable, Identifiable {
     let from: String?; let to: String?; let weight: Int?
     let kind: String?; let task: String?; let ts: Int64?
     let label: String?; let count: Int?; let lastTs: Int64?; let active: Bool?
+    /// 后端 Watch 边字段：on=触发事件（如 task.awaiting_acceptance），action=触发动作。
+    let on: String?; let action: String?
+    var displayLabel: String? {
+        if let label, !label.isEmpty { return label }
+        switch on {
+        case "task.awaiting_acceptance": return "待验收"
+        case "task.failed": return "失败"
+        case "task.submitted": return "新任务"
+        case "task.completed": return "已完成"
+        default: return on
+        }
+    }
     var id: String { "\(fromName)->\(toName):\(kind ?? "")" }
     var fromName: String { (from ?? "").capitalized }
     var toName: String { (to ?? "").capitalized }
@@ -264,7 +276,7 @@ struct V3CooperationEdge: Decodable, Identifiable {
         }
     }
     enum CodingKeys: String, CodingKey {
-        case from, to, weight, kind, task, ts, label, count, active
+        case from, to, weight, kind, task, ts, label, count, active, on, action
         case lastTs = "last_ts"
     }
     /// 逐字段容错：后端字段类型漂移（如 weight 给字符串）不拖垮整图。
@@ -280,10 +292,13 @@ struct V3CooperationEdge: Decodable, Identifiable {
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
         lastTs = (try? c.decodeIfPresent(Int64.self, forKey: .lastTs)) ?? nil
         active = (try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil
+        on = (try? c.decodeIfPresent(String.self, forKey: .on)) ?? nil
+        action = (try? c.decodeIfPresent(String.self, forKey: .action)) ?? nil
     }
     init(from: String, to: String, kind: String, label: String?) {
         self.from = from; self.to = to; self.kind = kind; self.label = label
         weight = nil; task = nil; ts = nil; count = nil; lastTs = nil; active = nil
+        on = nil; action = nil
     }
 }
 struct V3CooperationResponse: Decodable {
@@ -320,7 +335,7 @@ struct V3CooperationResponse: Decodable {
 }
 
 // MARK: 3.0.7 Agent Card（A2A 名片：技能 / Constraints / Watch）
-// 优先读后端（合作接口 agent_cards 或 GET /api/v1/v3/agent-cards），
+// 优先读后端（合作接口 agent_cards 或 GET /api/v1/v3/agents/cards），
 // 未下发时用下方静态定义兜底并在 UI 标注来源。字段容错：
 // skills/constraints 可为字符串数组、单字符串或 [{name}] 对象数组。
 struct V3AgentCard: Decodable, Identifiable {
@@ -383,13 +398,17 @@ struct V3AgentCard: Decodable, Identifiable {
     }
 }
 
-/// GET /api/v1/v3/agent-cards 容错响应：{items|cards|agent_cards:[...]} 或裸数组。
+/// GET /api/v1/v3/agents/cards 容错响应：{items|cards|agent_cards:[...]} 或裸数组。
 struct V3AgentCardsResponse: Decodable {
     let cards: [V3AgentCard]
-    enum CodingKeys: String, CodingKey { case items, cards; case agentCards = "agent_cards" }
+    let watchEdges: [V3CooperationEdge]
+    enum CodingKeys: String, CodingKey {
+        case items, cards; case agentCards = "agent_cards"
+        case watchEdges = "watch_edges"
+    }
     init(from decoder: Decoder) throws {
         if let arr = try? [V3AgentCard](from: decoder) {
-            cards = arr.filter(\.isValid); return
+            cards = arr.filter(\.isValid); watchEdges = []; return
         }
         let c = try decoder.container(keyedBy: CodingKeys.self)
         var raw: [V3AgentCard] = []
@@ -398,6 +417,9 @@ struct V3AgentCardsResponse: Decodable {
                !v.isEmpty { raw = v; break }
         }
         cards = raw.filter(\.isValid)
+        watchEdges = ((try? c.decodeIfPresent([V3CooperationEdge].self,
+                                              forKey: .watchEdges)) ?? nil)?
+            .filter(\.isValid) ?? []
     }
 }
 

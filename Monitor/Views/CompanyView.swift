@@ -46,9 +46,15 @@ final class AgentCardStore: ObservableObject {
     func loadIfNeeded(_ store: AppStore) async {
         guard !loadAttempted, store.isConfigured else { return }
         loadAttempted = true
-        if let resp = try? await store.client.v3AgentCards(config: store.config),
-           !resp.cards.isEmpty {
-            backendCards = resp.cards
+        if let resp = try? await store.client.v3AgentCards(config: store.config) {
+            if !resp.cards.isEmpty { backendCards = resp.cards }
+            // 只保留六人之间的触发边（* / Liliana / Etherea 不是图节点）。
+            let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
+            let edges = resp.watchEdges.filter {
+                members.contains($0.fromName.lowercased())
+                    && members.contains($0.toName.lowercased())
+            }
+            if !edges.isEmpty { backendWatchEdges = edges }
         }
         // 404/未上线：静默保持静态定义，来源标注会说清。
     }
@@ -372,7 +378,7 @@ struct AgentCardSummaryView: View {
     private var watchLine: String {
         var parts: [String] = []
         if !incoming.isEmpty {
-            parts.append(incoming.map { "\($0.fromName)\($0.label.map { "（\($0)）" } ?? "")" }
+            parts.append(incoming.map { "\($0.fromName)\($0.displayLabel.map { "（\($0)）" } ?? "")" }
                 .joined(separator: "、") + " 触发我")
         }
         if !outgoing.isEmpty {

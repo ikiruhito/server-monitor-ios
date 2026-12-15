@@ -149,7 +149,7 @@ struct CollaborationGraphView: View {
                 HStack(spacing: 5) {
                     Text(edge.fromName).font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.text)
-                    if let label = edge.label, !label.isEmpty {
+                    if let label = edge.displayLabel, !label.isEmpty {
                         Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
                     }
                     Image(systemName: "arrow.right")
@@ -206,7 +206,11 @@ struct CollaborationGraphView: View {
             for edge in realEdges { drawRealEdge(context: &context, size: size, edge: edge) }
         }
         if showWatch {
-            for edge in watchEdges { drawWatchEdge(context: &context, size: size, edge: edge) }
+            // 同一对成员多条触发事件时图上只画一条虚线，清单里保留全部。
+            var seen = Set<String>()
+            for edge in watchEdges where seen.insert("\(edge.fromName)->\(edge.toName)").inserted {
+                drawWatchEdge(context: &context, size: size, edge: edge)
+            }
         }
     }
 

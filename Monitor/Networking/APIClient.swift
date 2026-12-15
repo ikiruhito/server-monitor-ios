@@ -393,7 +393,7 @@ final class APIClient {
         try await get(baseURL: try require(config), path: "/api/v1/v3/cooperation", token: config.token) }
     /// Agent Card 名片（后端未上线时 404，调用方回退静态定义并标注来源）。
     func v3AgentCards(config: ServerConfig) async throws -> V3AgentCardsResponse {
-        try await get(baseURL: try require(config), path: "/api/v1/v3/agent-cards", token: config.token) }
+        try await get(baseURL: try require(config), path: "/api/v1/v3/agents/cards", token: config.token) }
     func v3Approvals(config: ServerConfig) async throws -> V3ApprovalsResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/approvals", token: config.token) }
     func v3Search(config: ServerConfig, q: String) async throws -> V3SearchResponse {
