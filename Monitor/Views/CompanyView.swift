@@ -204,6 +204,8 @@ struct TeamAvatarView: View {
 
     private var assetName: String? {
         guard let name, !name.isEmpty else { return nil }
+        if name == "Seraphine Veyr" { return "avatar-selene" }
+        if name == "Isolde Thorne" { return "avatar-rhea" }
         return "avatar-\(name.lowercased())"
     }
 
@@ -255,8 +257,8 @@ struct TeamMemberCard: View {
 
     private var accent: Color {
         switch employee.name {
-        case "Selene": return Palette.purple
-        case "Rhea": return Palette.cyan
+        case "Seraphine Veyr": return Palette.purple
+        case "Isolde Thorne": return Palette.cyan
         case "Vega": return Palette.blue
         case "Atlas": return Palette.green
         case "Nova": return Palette.amber

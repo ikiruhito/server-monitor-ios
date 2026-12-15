@@ -5,8 +5,8 @@ import SwiftUI
 // 默认只突出活链 + 最强 8 对，其余淡化；点成员只高亮他的边，再点看名片；
 // 次数标签只给突出边并做避让排布，互为反向的边用曲线分开。
 // 真实边 = /api/v1/v3/cooperation 的任务依赖/事件关联/账本审查计数（实线，×N）。
-// Watch 触发边 = 谁的产出触发谁开工（紫色虚线，如 Selene 验收标准 → Rhea 实现
-// → Vega 审查 → Selene 验收）。优先读后端 watch_edges/Agent Card，未下发时
+// Watch 触发边 = 谁的产出触发谁开工（紫色虚线，如 Seraphine Veyr 验收标准 → Isolde Thorne 实现
+// → Vega 审查 → Seraphine Veyr 验收）。优先读后端 watch_edges/Agent Card，未下发时
 // 用静态 Watch 定义兜底并明确标注，不冒充真实记录。节点彩色头像；休息保留
 // 彩色+月亮角标；工作中绿环高亮。
 
@@ -34,7 +34,7 @@ struct CollaborationGraphView: View {
     @State private var focusedName: String?
 
     private var ordered: [Employee] {
-        let fixed = ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"]
+        let fixed = ["Seraphine Veyr", "Isolde Thorne", "Vega", "Atlas", "Nova", "Lyra"]
         return employees.sorted {
             let a = fixed.firstIndex(of: $0.name ?? "") ?? 99
             let b = fixed.firstIndex(of: $1.name ?? "") ?? 99
@@ -283,8 +283,8 @@ struct CollaborationGraphView: View {
         let h = max(1, size.height - inset * 2)
         let point: CGPoint
         switch name {
-        case "Selene": point = CGPoint(x: 0.50, y: 0.06)
-        case "Rhea": point = CGPoint(x: 0.09, y: 0.33)
+        case "Seraphine Veyr": point = CGPoint(x: 0.50, y: 0.06)
+        case "Isolde Thorne": point = CGPoint(x: 0.09, y: 0.33)
         case "Vega": point = CGPoint(x: 0.91, y: 0.33)
         case "Atlas": point = CGPoint(x: 0.09, y: 0.68)
         case "Nova": point = CGPoint(x: 0.91, y: 0.68)

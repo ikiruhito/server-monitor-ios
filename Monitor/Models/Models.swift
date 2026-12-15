@@ -1194,8 +1194,8 @@ struct Employee: Decodable, Identifiable {
             return roleFull
         }
         switch name {
-        case "Selene": return "产品经理（兼规划、分配师）"
-        case "Rhea": return "主力工程师（兼 iOS）"
+        case "Seraphine Veyr": return "计划者 Chief Strategist"
+        case "Isolde Thorne": return "主力工程师（兼 iOS）"
         case "Vega": return "代码审查（兼测试）"
         case "Atlas": return "架构师（兼无障碍、合规）"
         case "Nova": return "维修管家（兼 DevOps、安全巡检）"

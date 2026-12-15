@@ -186,7 +186,7 @@ struct HighestPrioritySheet: View {
 
                             GlassPanel {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("Selene 先读额度，再自动分配模型；app 不让你手选模型。")
+                                    Text("Seraphine Veyr 先读额度，再自动分配模型；app 不让你手选模型。")
                                         .font(Typo.mono(9.5))
                                         .foregroundStyle(Palette.dim)
                                     Text("提交会暂停非必要任务、调动全员与可用额度；DeepTutor 保底不中断。完成后自动恢复并显示消耗报告。")
