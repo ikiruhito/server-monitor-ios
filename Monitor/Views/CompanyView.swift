@@ -340,8 +340,6 @@ struct TeamMemberCard: View {
                 }
                 .foregroundStyle(StatusPalette.teamColor(for: status))
 
-                }
-
                 HStack(alignment: .top, spacing: 5) {
                     Image(systemName: "quote.bubble.fill")
                         .font(.system(size: 8))
