@@ -192,9 +192,10 @@ struct TasksView: View {
                             Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             if t.state == "running" {
-                                let started: Int64? = t.runs?.filter { $0.state == "running" }
-                                    .compactMap { $0.startedTs }.min
-                                Text("开始 \(started.map { Fmt.ago($0) } ?? "未知") · 已进行 \(started.map { Fmt.ago($0) } ?? "未知")")
+                                let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
+                                let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.min()
+                                let startedLabel: String = startedTs.map { Fmt.ago($0) } ?? "未知"
+                                Text("开始 \(startedLabel) · 已进行 \(startedLabel)")
                                     .font(.caption2).foregroundStyle(Palette.green)
                                 if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
                                     Text("当前步骤 \(step)").font(.caption2)
