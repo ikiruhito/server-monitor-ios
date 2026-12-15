@@ -27,7 +27,6 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<key>UIUserInterfaceStyle</key>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
