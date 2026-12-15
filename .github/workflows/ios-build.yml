@@ -168,6 +168,37 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           rm -rf "$FILES_DIR" "$REPO_DIR"
 
+      - name: Publish build failure report
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PAYLOAD_FILE="${RUNNER_TEMP}/build-error.json"
+          python3 - "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" > "$PAYLOAD_FILE" <<'PY'
+          import base64, json, sys
+          run_id, run_number, sha, server_url, repository = sys.argv[1:]
+          payload = {
+              "version": "4.1",
+              "build": "2",
+              "failed": True,
+              "commit": sha,
+              "run_id": run_id,
+              "run_number": run_number,
+              "run_url": f"{server_url}/{repository}/actions/runs/{run_id}",
+              "message": "iOS build failed; see Actions logs",
+          }
+          content = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode()).decode()
+          print(json.dumps({"message": f"build failure {run_id}", "content": content, "branch": "ipa-builds"}, ensure_ascii=False))
+          PY
+          curl --silent --show-error --fail \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d @"${PAYLOAD_FILE}" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/contents/build-error-${GITHUB_RUN_ID}.json" \
+            > /dev/null
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
