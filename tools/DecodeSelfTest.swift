@@ -543,6 +543,41 @@ for e in allErrors {
     check(!text.contains("/home/"), "错误文案不含服务器路径", e.message)
 }
 
+// 3.0.10 额度真实化：v3/resources 新字段（真实后端响应 fixture）
+print("\n== v3 resources 额度 ==")
+if let r = decode(V3Resources.self, "v3_resources") {
+    let ps = r.providers ?? []; let cs = r.channels ?? []
+    check(ps.count == 5, "5 个 provider", "\(ps.count)")
+    check(cs.count == 3, "3 个渠道", "\(cs.count)")
+    if let wb = ps.first(where: { $0.providerId == "workbuddy" }) {
+        check((wb.remaining?.value.double ?? 0) > 2000, "WorkBuddy 剩余积分有值")
+        check(wb.remainingUnit == "积分", "WorkBuddy 剩余单位=积分", wb.remainingUnit ?? "nil")
+        check(wb.cacheReadTokens != nil && (wb.cachePromptTokens ?? 0) > 0, "缓存带分子分母")
+        check(wb.yesterday?.cacheHitRate != nil, "昨日缓存对比有值")
+        check(wb.collectedTs != nil, "provider 采集时间有值")
+    } else { check(false, "WorkBuddy 存在") }
+    if let g = ps.first(where: { $0.providerId == "gemini" }) {
+        check(g.perModel == true && g.perModelLimit == 20, "Gemini 每模型上限 20")
+        check(g.remaining?.value.double != nil, "Gemini 剩余有值（非未知）")
+        check(g.cacheHitRate?.isUnknownValue == true && g.cacheNote != nil, "Gemini 缓存未知带原因")
+    } else { check(false, "Gemini 存在") }
+    if let sf = ps.first(where: { $0.providerId == "siliconflow" }) {
+        check(sf.callsToday?.value.double == 0, "硅基今日真实 0（不显示未知）")
+        check(sf.remaining?.isUnknownValue == true && sf.remaining?.reason != nil, "硅基剩余未知带原因")
+        check(sf.lastActive?.date != nil, "硅基昨日活动有值")
+    } else { check(false, "硅基存在") }
+    if let oc = ps.first(where: { $0.providerId == "opencode" }) {
+        check(oc.callsToday?.value.double == 0, "OpenCode 今日真实 0")
+        check(oc.remaining?.reason != nil, "OpenCode 剩余未知带原因")
+    } else { check(false, "OpenCode 存在") }
+    if let sn = cs.first(where: { $0.name == "SambaNova" }) {
+        check(sn.enabled == true && sn.verification == "unverified", "SambaNova 启用未验证")
+        check(sn.balance == nil && sn.balanceNote != nil, "SambaNova 余额未知带原因（不显示 0）")
+    } else { check(false, "SambaNova 存在") }
+    check(cs.allSatisfy { $0.callsToday != nil && $0.callsTotal != nil }, "渠道今日/累计用量齐全")
+    check(r.dataQuality?.caliber != nil, "口径说明下发")
+}
+
 print("\n==================================")
 if failures == 0 {
     print("全部通过：\(checks) 项检查")

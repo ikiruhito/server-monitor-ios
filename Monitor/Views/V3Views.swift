@@ -343,6 +343,290 @@ struct EventsView: View {
     }
 }
 
+// MARK: - 额度卡（3.0.10 资源页与 API 页共用同一组件 + 同一 v3/resources 数据）
+// 每卡：调用 / token（入出）/ 缓存（带分母）/ 剩余（带单位·上限·重置），
+// 口径标取四指标最差，采集时间在卡内；未知只占一行并写明原因，不摆四格未知。
+
+enum QuotaFmt {
+    static func num(_ v: Double?) -> String {
+        guard let v else { return "未知" }
+        if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
+        if v >= 1_000 { return String(format: "%.1fK", v / 1_000) }
+        if v == v.rounded() { return String(format: "%.0f", v) }
+        return String(format: "%.2f", v)
+    }
+    static func plain(_ v: Double) -> String {
+        v == v.rounded() ? String(format: "%.0f", v) : String(format: "%.2f", v)
+    }
+    /// cache value 契约定死 0–1 小数；>1 是后端违约，不猜。
+    static func cachePct(_ v: Double?) -> String {
+        guard let v else { return "未知" }
+        if v < 0 || v > 1 { return "数据异常" }
+        return String(format: "%.2f%%", v * 100)
+    }
+    static func qualityLabel(_ q: String?) -> String {
+        ["exact": "精确", "local": "本地", "estimate": "估算", "estimated": "估算",
+         "unknown": "未知", "stale": "过期", "expired": "过期"][q ?? ""] ?? (q ?? "未知")
+    }
+}
+
+struct QuotaMetric: View {
+    let title: String; let value: String; var sub: String = ""
+    var unknown = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.caption2).foregroundStyle(Palette.dim)
+            Text(value).font(.caption.bold()).lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(unknown ? Palette.amber : Palette.text)
+            Text(sub.isEmpty ? " " : sub).font(.caption2)
+                .foregroundStyle(Palette.dim).lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct ProviderQuotaCard: View {
+    let p: V3Provider
+
+    private var qualities: [V3Quality?] {
+        [p.callsToday, p.tokensToday, p.cacheHitRate, p.remaining]
+    }
+    private var allUnknown: Bool {
+        qualities.allSatisfy { $0 == nil || $0!.isUnknownValue }
+    }
+    private var caliberText: String {
+        let worst = qualities.compactMap { $0 }.max { $0.severity < $1.severity }
+        guard let worst else { return "未知" }
+        if worst.severity >= 4 && !allUnknown { return "部分未知" }
+        return worst.label
+    }
+    private var caliberColor: Color {
+        let sev = qualities.compactMap { $0?.severity }.max() ?? 4
+        return sev >= 3 ? Palette.amber : (sev == 2 ? Palette.amber : Palette.cyan)
+    }
+    /// 未知项合并成一行原因；后端没给原因就直说没给，不替后端猜。
+    private var unknownLine: String? {
+        var parts: [String] = []
+        if p.callsToday == nil || p.callsToday!.isUnknownValue {
+            parts.append("调用未知：\(p.callsToday?.reason ?? "后端未提供该项数据")")
+        }
+        if p.tokensToday == nil || p.tokensToday!.isUnknownValue {
+            parts.append("Token 未知：\(p.tokensToday?.reason ?? "后端未提供该项数据")")
+        }
+        if p.cacheHitRate == nil || p.cacheHitRate!.isUnknownValue {
+            parts.append("缓存未知：\(p.cacheHitRate?.reason ?? p.cacheNote ?? "后端未提供该项数据")")
+        }
+        if p.remaining == nil || p.remaining!.isUnknownValue {
+            parts.append("剩余未知：\(p.remaining?.reason ?? p.remainNote ?? "后端未提供该项数据")")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "；")
+    }
+    private var callsSub: String {
+        var s: [String] = []
+        if let ok = p.callsSuccessToday { s.append("成功 \(QuotaFmt.plain(ok))") }
+        if let f = p.failedToday, f > 0 { s.append("失败 \(QuotaFmt.plain(f))") }
+        return s.joined(separator: " · ")
+    }
+    private var tokenSub: String {
+        if let i = p.tokensInToday, let o = p.tokensOutToday {
+            return "入 \(QuotaFmt.num(i)) / 出 \(QuotaFmt.num(o))"
+        }
+        return ""
+    }
+    private var cacheSub: String {
+        if let r = p.cacheReadTokens, let d = p.cachePromptTokens, d > 0 {
+            return "\(QuotaFmt.num(r)) / \(QuotaFmt.num(d))"
+        }
+        return ""
+    }
+    private var remainValue: String {
+        guard let v = p.remaining?.value.double else { return "未知" }
+        if p.perModel == true, let limit = p.perModelLimit ?? p.remainingDetail?.perModelLimit {
+            return "≤\(QuotaFmt.plain(v))/\(QuotaFmt.plain(limit))"
+        }
+        if let unit = p.remainingUnit, !unit.isEmpty {
+            return "\(QuotaFmt.plain(v)) \(unit)"
+        }
+        return QuotaFmt.plain(v)
+    }
+    private var remainSub: String {
+        if p.perModel == true { return "次/模型 · 上限" }
+        if let est = p.remainingDetail?.remainCreditsEstNow {
+            return "估算现 \(QuotaFmt.plain(est)) 积分"
+        }
+        if let unit = p.remainingUnit, !unit.isEmpty { return unit }
+        return ""
+    }
+    private var yesterdayLine: String? {
+        if let y = p.yesterday, let rate = y.cacheHitRate {
+            var s = "昨日缓存 \(QuotaFmt.cachePct(rate))"
+            if let r = y.cacheReadTokens, let d = y.cachePromptTokens, d > 0 {
+                s += "（\(QuotaFmt.num(r)) / \(QuotaFmt.num(d))）"
+            }
+            if let c = y.calls { s += " · 昨日调用 \(QuotaFmt.num(c)) 次" }
+            if let cu = y.creditUsed { s += " · 耗 \(QuotaFmt.plain(cu)) 积分" }
+            return s
+        }
+        if let la = p.lastActive, let date = la.date {
+            var s = "今日 0 为真实值 · 上次活动 \(date)"
+            if let c = la.calls { s += " \(QuotaFmt.plain(c)) 次" }
+            if let t = la.tokens { s += " / \(QuotaFmt.num(t)) tok" }
+            return s
+        }
+        if let ts = p.lastActivityTs, ts > 0,
+           (p.callsToday?.value.double ?? -1) == 0 {
+            return "今日 0 为真实值 · 上次活动 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))"
+        }
+        return nil
+    }
+    private var perModelLine: String? {
+        guard let rows = p.modelRows, !rows.isEmpty,
+              rows.contains(where: { $0.remainReq != nil }) else { return nil }
+        return rows.prefix(4).map { r in
+            "\(r.model ?? "?") 剩 \(r.remainReq.map(QuotaFmt.plain) ?? "未知")"
+        }.joined(separator: " · ")
+    }
+    private var modelsLine: String? {
+        guard let ms = p.models, !ms.isEmpty else { return nil }
+        var s = ms.prefix(3).joined(separator: " · ")
+        if ms.count > 3 { s += " +\(ms.count - 3)" }
+        return s
+    }
+
+    var body: some View {
+        V3Card {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold())
+                    Text(caliberText).font(.caption2.bold()).foregroundStyle(caliberColor)
+                    Spacer()
+                    Text("采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
+                        .font(.caption2).foregroundStyle(
+                            (p.collectedTs.map { Int64(Date().timeIntervalSince1970) - $0 > 1800 } ?? true)
+                                ? Palette.amber : Palette.dim)
+                }
+                if allUnknown {
+                    Text("今日用量未知 — \(unknownLine ?? "后端未提供该项数据")")
+                        .font(.caption).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack(spacing: 10) {
+                        QuotaMetric(title: "今日调用",
+                            value: p.callsToday?.value.double.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
+                            sub: callsSub,
+                            unknown: p.callsToday?.isUnknownValue ?? true)
+                        QuotaMetric(title: "Token",
+                            value: QuotaFmt.num(p.tokensToday?.value.double),
+                            sub: tokenSub,
+                            unknown: p.tokensToday?.isUnknownValue ?? true)
+                        QuotaMetric(title: "缓存命中",
+                            value: QuotaFmt.cachePct(p.cacheHitRate?.value.double),
+                            sub: cacheSub,
+                            unknown: p.cacheHitRate?.isUnknownValue ?? true)
+                        QuotaMetric(title: "剩余",
+                            value: remainValue, sub: remainSub,
+                            unknown: p.remaining?.isUnknownValue ?? true)
+                    }
+                    if let u = unknownLine {
+                        Text(u).font(.caption2).foregroundStyle(Palette.amber)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let y = yesterdayLine {
+                    Text(y).font(.caption2).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let pm = perModelLine {
+                    Text(pm).font(.caption2).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let note = p.note, !note.isEmpty {
+                    Text(note).font(.caption2).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let m = modelsLine {
+                    Text(m).font(.caption2).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+                if let src = p.source, !src.isEmpty {
+                    Text("来源 \(src)").font(.caption2).foregroundStyle(Palette.dim.opacity(0.8))
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+struct ChannelQuotaCard: View {
+    let c: V3Channel
+
+    private var unverified: Bool {
+        c.enabled == true && c.verification != "tested"
+    }
+    private var statusText: String {
+        if c.enabled != true { return "停用" }
+        return unverified ? "启用 · 未验证可用" : "启用 · 已测试"
+    }
+    private var statusColor: Color {
+        if c.enabled != true { return Palette.dim }
+        return unverified ? Palette.amber : Palette.green
+    }
+
+    var body: some View {
+        V3Card {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Circle().fill(statusColor).frame(width: 8, height: 8)
+                    Text(c.name ?? "—").font(.subheadline.bold()).lineLimit(1)
+                    Text(QuotaFmt.qualityLabel(c.quality))
+                        .font(.caption2.bold()).foregroundStyle(Palette.cyan)
+                    Spacer()
+                    Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
+                }
+                HStack(spacing: 10) {
+                    QuotaMetric(title: "今日调用",
+                        value: c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
+                        sub: c.quotaUnitsToday.map { "\(QuotaFmt.plain($0)) 单位" } ?? "",
+                        unknown: c.callsToday == nil)
+                    QuotaMetric(title: "今日 Token",
+                        value: QuotaFmt.num(c.tokensToday),
+                        unknown: c.tokensToday == nil)
+                    QuotaMetric(title: "累计调用",
+                        value: c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
+                        sub: c.quotaUnitsTotal.map { "\(QuotaFmt.plain($0)) 单位" } ?? "",
+                        unknown: c.callsTotal == nil)
+                    QuotaMetric(title: "累计 Token",
+                        value: QuotaFmt.num(c.tokensTotal),
+                        unknown: c.tokensTotal == nil)
+                }
+                if let b = c.balance {
+                    Text("余额 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(c.balanceUpdatedTs))")
+                        .font(.caption2).foregroundStyle(Palette.dim)
+                } else {
+                    Text("余额未知：\(c.balanceNote ?? c.note ?? "后端未提供余额")")
+                        .font(.caption2).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if unverified {
+                    Text("从未测试成功，启用不等于可用（额度/credits 未验证）")
+                        .font(.caption2).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let n = c.usedQuotaNote, !n.isEmpty {
+                    Text(n).font(.caption2).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("最近测试 \(c.lastTestTs.map { "\(Fmt.dayTime($0)) · \(Fmt.ago($0))" } ?? "从未") · 采集 \(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
+                    .font(.caption2).foregroundStyle(Palette.dim)
+                if let ms = c.models, !ms.isEmpty {
+                    Text(ms.prefix(3).joined(separator: " · ") + (ms.count > 3 ? " +\(ms.count - 3)" : ""))
+                        .font(.caption2).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
 struct ResourceView: View {
     @EnvironmentObject var store: AppStore
     @State private var res: V3Resources?
@@ -368,9 +652,11 @@ struct ResourceView: View {
                             Text("正在消耗什么").font(.headline)
                             Text("今日 \(providers.count) 个 Provider · \(channels.count) 个 New API 渠道 · 服务 \(runningCount)/\(services.count) 运行 · 定时 \(timers.count) 个")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            Text("口径: 精确=官方接口 · 本地=请求记录 · 估算=推算 · 未知=无法确认。未知不补 0。")
+                            Text(res?.dataQuality?.caliber ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
                                 .font(.caption2).foregroundStyle(Palette.dim)
-                            UpdatedStamp(ts: res?.generatedTs)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("页面刷新 \(Fmt.clock(res?.generatedTs)) · 每卡采集时间见卡内")
+                                .font(.caption2).foregroundStyle(Palette.dim)
                         }
                     }
                     if loading && res == nil {
@@ -385,52 +671,13 @@ struct ResourceView: View {
                     if providers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无 Provider 数据").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(providers) { p in
-                        V3Card {
-                            VStack(alignment: .leading, spacing: 5) {
-                                HStack {
-                                    Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold())
-                                    Spacer()
-                                    Text(p.callsToday?.label ?? "未知").font(.caption2.bold())
-                                        .foregroundStyle(Palette.cyan)
-                                }
-                                HStack(spacing: 10) {
-                                    metric("今日调用", callsText(p.callsToday))
-                                    metric("Token（个）", tokenText(p.tokensToday))
-                                    metric("缓存命中", cacheText(p.cacheHitRate))
-                                    metric("剩余额度", remainText(p.remaining))
-                                }
-                                if let ms = p.models, !ms.isEmpty {
-                                    Text(ms.prefix(4).joined(separator: " · "))
-                                        .font(.caption2).foregroundStyle(Palette.dim).lineLimit(1)
-                                }
-                            }
-                        }
-                    }
+                    ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
                     SectionHeader(title: "New API 渠道", trailing: "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(channels) { c in
-                        V3Card {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Circle().fill(c.enabled == true ? Palette.green : Palette.dim)
-                                        .frame(width: 8, height: 8)
-                                    Text(c.name ?? "—").font(.subheadline.bold())
-                                    Spacer()
-                                    Text(c.enabled == true ? "启用" : "停用").font(.caption2)
-                                        .foregroundStyle(c.enabled == true ? Palette.green : Palette.dim)
-                                    Text("精确").font(.caption2.bold()).foregroundStyle(Palette.cyan)
-                                }
-                                if let ms = c.models, !ms.isEmpty {
-                                    Text(ms.joined(separator: " · "))
-                                        .font(.caption2).foregroundStyle(Palette.dim).lineLimit(2)
-                                }
-                            }
-                        }
-                    }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
                     SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
@@ -493,32 +740,10 @@ struct ResourceView: View {
         }
     }
 
-    private func metric(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(Palette.dim)
-            Text(value).font(.caption.bold()).lineLimit(1)
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
     private func linkRow(_ title: String) -> some View {
         HStack { Text(title).font(.caption.bold()); Spacer()
             Image(systemName: "chevron.right").font(.caption2) }
             .foregroundStyle(Palette.cyan).padding(.vertical, 2)
-    }
-    private func callsText(_ q: V3Quality?) -> String {
-        guard let q, !q.value.isUnknown else { return "未知" }
-        return "\(q.value.display) 次"
-    }
-    private func tokenText(_ q: V3Quality?) -> String {
-        guard let q, !q.value.isUnknown else { return "未知" }
-        return Fmt.tokens(q.value)
-    }
-    private func cacheText(_ q: V3Quality?) -> String {
-        guard let q, let v = q.value.double else { return "未知" }
-        return v <= 1 ? String(format: "%.1f%%", v * 100) : String(format: "%.1f%%", v)
-    }
-    private func remainText(_ q: V3Quality?) -> String {
-        guard let q, !q.value.isUnknown else { return "未知" }
-        return q.value.display
     }
     private func nextText(_ t: TimerItem) -> String {
         guard let ts = t.nextTs.double, ts > 0 else { return "下次 未知" }

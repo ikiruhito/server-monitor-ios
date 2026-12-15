@@ -192,42 +192,187 @@ struct V3Quality: Decodable {
     let value: Flex
     let quality: String?
     let source: String?
-    enum CodingKeys: String, CodingKey { case value, quality, source }
+    let reason: String?
+    let collectedTs: Int64?
+    enum CodingKeys: String, CodingKey {
+        case value, quality, source, reason
+        case collectedTs = "collected_ts"
+    }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         value = Flex.decodeOrNone(c, .value)
         quality = try c.decodeIfPresent(String.self, forKey: .quality)
         source = try c.decodeIfPresent(String.self, forKey: .source)
+        reason = try c.decodeIfPresent(String.self, forKey: .reason)
+        collectedTs = try c.decodeIfPresent(Int64.self, forKey: .collectedTs)
     }
     var label: String {
-        ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算","unknown":"未知","stale":"过期"][quality ?? ""] ?? (quality ?? "未知")
+        ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
+         "unknown":"未知","stale":"过期","expired":"过期"][quality ?? ""] ?? (quality ?? "未知")
+    }
+    var isUnknownValue: Bool { value.isUnknown }
+    /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
+    var severity: Int {
+        switch quality {
+        case "unknown": return 4
+        case "stale", "expired": return 3
+        case "estimate", "estimated": return 2
+        case "local": return 1
+        case "exact": return 0
+        default: return isUnknownValue ? 4 : 1
+        }
+    }
+}
+struct V3RemainingDetail: Decodable {
+    struct Account: Decodable {
+        let account: String?; let tier: String?
+        let remainCredits: Double?; let sizeCredits: Double?
+        let remainPercent: String?; let updatedTs: Int64?
+        enum CodingKeys: String, CodingKey {
+            case account, tier
+            case remainCredits = "remain_credits"; case sizeCredits = "size_credits"
+            case remainPercent = "remain_percent"; case updatedTs = "updated_ts"
+        }
+    }
+    let unit: String?; let note: String?
+    let accounts: [Account]?; let accountsCount: Int?
+    let usedCredits: Double?; let sizeCredits: Double?
+    let creditUsedToday: Double?; let remainCreditsEstNow: Double?
+    let creditUsedSinceSnapshot: Double?
+    let snapshotUpdatedTs: Int64?; let snapshotOldestTs: Int64?
+    let perModelRemainReq: [String: Double]?; let perModelLimit: Double?
+    let remainIsUpperBound: Bool?
+    enum CodingKeys: String, CodingKey {
+        case unit, note, accounts
+        case accountsCount = "accounts_count"; case usedCredits = "used_credits"
+        case sizeCredits = "size_credits"; case creditUsedToday = "credit_used_today"
+        case remainCreditsEstNow = "remain_credits_est_now"
+        case creditUsedSinceSnapshot = "credit_used_since_snapshot"
+        case snapshotUpdatedTs = "snapshot_updated_ts"
+        case snapshotOldestTs = "snapshot_oldest_ts"
+        case perModelRemainReq = "per_model_remain_req"
+        case perModelLimit = "per_model_limit"
+        case remainIsUpperBound = "remain_is_upper_bound"
+    }
+}
+struct V3Yesterday: Decodable {
+    let date: String?; let calls: Double?; let tokens: Double?
+    let cacheHitRate: Double?; let cacheReadTokens: Double?
+    let cachePromptTokens: Double?; let creditUsed: Double?
+    enum CodingKeys: String, CodingKey {
+        case date, calls, tokens
+        case cacheHitRate = "cache_hit_rate"
+        case cacheReadTokens = "cache_read_tokens"
+        case cachePromptTokens = "cache_prompt_tokens"
+        case creditUsed = "credit_used"
+    }
+}
+struct V3LastActive: Decodable {
+    let date: String?; let calls: Double?; let tokens: Double?
+}
+struct V3ModelRow: Decodable, Identifiable {
+    let model: String?; let calls: Double?; let failed: Double?
+    let tokens: Double?; let limitReq: Double?; let remainReq: Double?
+    let estimate: Bool?
+    var id: String { model ?? UUID().uuidString }
+    enum CodingKeys: String, CodingKey {
+        case model, calls, failed, tokens, estimate
+        case limitReq = "limit_req"; case remainReq = "remain_req"
     }
 }
 struct V3Provider: Decodable, Identifiable {
-    let providerId: String?; let name: String?
+    let providerId: String?; let name: String?; let source: String?
+    let collectedTs: Int64?; let updatedTs: Int64?
     let callsToday: V3Quality?; let tokensToday: V3Quality?
     let remaining: V3Quality?; let cacheHitRate: V3Quality?
-    let models: [String]?
+    let callsSuccessToday: Double?; let failedToday: Double?
+    let tokensInToday: Double?; let tokensOutToday: Double?
+    let remainingUnit: String?; let remainingDetail: V3RemainingDetail?
+    let remainNote: String?; let creditUsedToday: Double?
+    let cacheHitPct: Double?; let cacheReadTokens: Double?
+    let cachePromptTokens: Double?; let cacheCalls: Double?
+    let cacheCaliber: String?; let cacheNote: String?
+    let yesterday: V3Yesterday?; let lastActive: V3LastActive?
+    let lastActivityTs: Int64?
+    let modelRows: [V3ModelRow]?
+    let perModel: Bool?; let perModelLimit: Double?
+    let note: String?; let models: [String]?
     var id: String { providerId ?? name ?? UUID().uuidString }
     enum CodingKeys: String, CodingKey {
-        case name, models
-        case providerId = "provider_id"; case callsToday = "calls_today"
-        case tokensToday = "tokens_today"; case remaining; case cacheHitRate = "cache_hit_rate"
+        case name, source, remaining, note, models, yesterday
+        case providerId = "provider_id"
+        case collectedTs = "collected_ts"; case updatedTs = "updated_ts"
+        case callsToday = "calls_today"; case tokensToday = "tokens_today"
+        case cacheHitRate = "cache_hit_rate"
+        case callsSuccessToday = "calls_success_today"
+        case failedToday = "failed_today"
+        case tokensInToday = "tokens_in_today"
+        case tokensOutToday = "tokens_out_today"
+        case remainingUnit = "remaining_unit"
+        case remainingDetail = "remaining_detail"
+        case remainNote = "remain_note"
+        case creditUsedToday = "credit_used_today"
+        case cacheHitPct = "cache_hit_pct"
+        case cacheReadTokens = "cache_read_tokens"
+        case cachePromptTokens = "cache_prompt_tokens"
+        case cacheCalls = "cache_calls"
+        case cacheCaliber = "cache_caliber"; case cacheNote = "cache_note"
+        case lastActive = "last_active"
+        case lastActivityTs = "last_activity_ts"
+        case modelRows = "model_rows"
+        case perModel = "per_model"; case perModelLimit = "per_model_limit"
     }
 }
 struct V3Channel: Decodable, Identifiable {
+    struct ModelUsage: Decodable, Identifiable {
+        let model: String?; let callsTotal: Double?; let tokensTotal: Double?
+        var id: String { model ?? UUID().uuidString }
+        enum CodingKeys: String, CodingKey {
+            case model; case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
+        }
+    }
     let channelId: Int?; let name: String?; let baseURL: String?
     let models: [String]?; let enabled: Bool?; let quality: String?
+    let status: String?; let source: String?; let note: String?
+    let callsToday: Double?; let tokensToday: Double?; let quotaUnitsToday: Double?
+    let callsTotal: Double?; let tokensTotal: Double?; let quotaUnitsTotal: Double?
+    let lastCallTs: Int64?; let modelUsage: [ModelUsage]?
+    let usedQuota: Double?; let usedQuotaNote: String?
+    let balance: Double?; let balanceQuality: String?
+    let balanceUpdatedTs: Int64?; let balanceNote: String?
+    let lastTestTs: Int64?; let verification: String?
+    let collectedTs: Int64?
     var id: String { "\(channelId ?? 0)-\(name ?? "")" }
     enum CodingKeys: String, CodingKey {
-        case name, models, enabled, quality
+        case name, models, enabled, quality, status, source, note, balance, verification
         case channelId = "channel_id"; case baseURL = "base_url"
+        case callsToday = "calls_today"; case tokensToday = "tokens_today"
+        case quotaUnitsToday = "quota_units_today"
+        case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
+        case quotaUnitsTotal = "quota_units_total"
+        case lastCallTs = "last_call_ts"; case modelUsage = "model_usage"
+        case usedQuota = "used_quota"; case usedQuotaNote = "used_quota_note"
+        case balanceQuality = "balance_quality"
+        case balanceUpdatedTs = "balance_updated_ts"
+        case balanceNote = "balance_note"
+        case lastTestTs = "last_test_ts"; case collectedTs = "collected_ts"
     }
 }
 struct V3Resources: Decodable {
+    struct DataQuality: Decodable {
+        let unknownFields: Int?; let quotaGeneratedTs: Int64?
+        let quotaDate: String?; let caliber: String?
+        enum CodingKeys: String, CodingKey {
+            case caliber; case unknownFields = "unknown_fields"
+            case quotaGeneratedTs = "quota_generated_ts"; case quotaDate = "quota_date"
+        }
+    }
     let generatedTs: Int64?; let providers: [V3Provider]?; let channels: [V3Channel]?
+    let dataQuality: DataQuality?; let quotaNote: String?
     enum CodingKeys: String, CodingKey {
-        case providers; case generatedTs = "generated_ts"; case channels = "new_api_channels"
+        case providers; case generatedTs = "generated_ts"
+        case channels = "new_api_channels"
+        case dataQuality = "data_quality"; case quotaNote = "quota_note"
     }
 }
 

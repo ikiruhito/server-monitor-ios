@@ -41,6 +41,7 @@ cp tools/DecodeSelfTest.swift "$TMP/main.swift"
 "$SWIFTC" -swift-version 5 \
   Monitor/Models/Models.swift \
   Monitor/Models/V22Models.swift \
+  Monitor/Models/V3Models.swift \
   Monitor/Networking/APIClient.swift \
   Monitor/Support/Formatters.swift \
   "$TMP/main.swift" \
