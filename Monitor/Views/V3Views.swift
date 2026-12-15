@@ -645,7 +645,7 @@ struct ProviderQuotaCard: View {
 
 struct ChannelQuotaCard: View {
     let c: V3Channel
-    @State private var expanded = false
+    @State private var showDetail = false
 
     private var unverified: Bool {
         c.enabled == true && c.verification != "tested"
@@ -658,81 +658,175 @@ struct ChannelQuotaCard: View {
         if c.enabled != true { return Palette.dim }
         return unverified ? Palette.amber : Palette.green
     }
+    private var callsUnknown: Bool { c.callsToday == nil }
+    private var tokensUnknown: Bool { c.tokensToday == nil }
+    private var balanceUnknown: Bool { c.balance == nil }
+    private var latencyUnknown: Bool { c.lastLatencyMs == nil }
 
-    private var channelLatencyStale: Bool {
-        guard let ts = c.lastLatencyTs else { return true }
-        return Int64(Date().timeIntervalSince1970) - ts > 3600
+    private var callsValue: String {
+        c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
-    private var channelLatencyLine: String {
-        if let ms = c.lastLatencyMs {
-            return "响应 \(QuotaFmt.plain(ms)) ms" + (channelLatencyStale ? " · 已过期" : "")
+    private var tokensValue: String { QuotaFmt.num(c.tokensToday) }
+    private var remainValue: String {
+        c.balance.map { QuotaFmt.plain($0) } ?? "未知"
+    }
+    private var latencyValue: String { latencyText(c.lastLatencyMs) }
+    /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
+    private var neverTested: Bool {
+        c.lastTestTs == nil || c.verification != "tested"
+    }
+    private var latencyReason: String {
+        if neverTested { return "从未测试，无 response_time 记录" }
+        return c.lastLatencySource ?? "后端未提供该项数据"
+    }
+    /// 非结构性未知：缓存无字段属结构性未知，不触发 amber。
+    private var anyUnknown: Bool {
+        callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown
+    }
+    private var balanceShortReason: String {
+        if c.balanceUpdatedTs == nil || (c.balanceNote ?? c.note ?? "").contains("从未刷新") {
+            return "未刷新"
         }
-        return "响应 未记录"
+        return "后端未提供"
     }
-    private var channelLatencyDetail: String {
-        if let ms = c.lastLatencyMs {
-            var s = "上次响应 \(QuotaFmt.plain(ms)) ms（渠道测试）"
-            if let ts = c.lastLatencyTs { s += " · \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" }
-            return s
+    private var latencyShortReason: String {
+        if neverTested { return "未测试" }
+        return "后端未提供"
+    }
+    /// 一句短说明：结构性缓存未知写“渠道无缓存字段”，其余给短因；完整原因在详情。
+    private var summaryLine: String {
+        var parts: [String] = ["渠道无缓存字段"]
+        if callsUnknown { parts.append("调用(后端未提供)") }
+        if tokensUnknown { parts.append("Token(后端未提供)") }
+        if balanceUnknown { parts.append("剩余(\(balanceShortReason))") }
+        if latencyUnknown { parts.append("上次响应(\(latencyShortReason))") }
+        let src = (c.source?.isEmpty == false) ? c.source! : "v3/resources"
+        return parts.joined(separator: "；") + " · 来源 \(src)"
+    }
+
+    private var modelsLine: String? {
+        guard let ms = c.models, !ms.isEmpty else { return nil }
+        return ms.joined(separator: " · ")
+    }
+    private var latencyDetail: String {
+        var s = ["上次响应 \(latencyValue)"]
+        if c.lastLatencyMs == nil {
+            s.append(latencyReason)
+            if let ts = c.lastLatencyTs, ts > 0 { s.append("时间 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))") }
+            return s.joined(separator: " · ")
         }
-        return "上次响应耗时未记录：从未测试成功"
+        if let m = c.lastLatencyModel, !m.isEmpty { s.append("模型 \(m)") }
+        if let src = c.lastLatencySource, !src.isEmpty { s.append("来源 \(src)") }
+        if let ts = c.lastLatencyTs, ts > 0 { s.append("时间 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))") }
+        return s.joined(separator: " · ")
     }
+    /// 指标口径：调用/Token=本地统计，缓存无字段恒未知，剩余无字段恒未知，响应为测试值或未记录。
+    private var caliberDetail: String {
+        let calls = callsUnknown ? "未知" : "本地"
+        let tokens = tokensUnknown ? "未知" : "本地"
+        let balance = (balanceUnknown || c.balanceQuality?.isEmpty != false)
+            ? "未知" : QuotaFmt.qualityLabel(c.balanceQuality)
+        let latency = latencyUnknown ? (neverTested ? "未记录(从未测试)" : "未记录") : "测试值"
+        return "调用 \(calls) · Token \(tokens) · 缓存 未知(渠道无缓存字段) · 剩余 \(balance) · 上次响应 \(latency)"
+    }
+    private var balanceDetail: [String] {
+        var out: [String] = []
+        if let b = c.balance {
+            out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(c.balanceUpdatedTs)) · \(Fmt.ago(c.balanceUpdatedTs))")
+        } else {
+            out.append("剩余未知：\(c.balanceNote ?? c.note ?? "后端未提供剩余")")
+        }
+        if let q = c.balanceQuality, !q.isEmpty { out.append("剩余口径 \(QuotaFmt.qualityLabel(q))") }
+        if let n = c.balanceNote, !n.isEmpty, c.balance != nil { out.append("剩余说明 \(n)") }
+        if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
+        if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
+        return out
+    }
+
     var body: some View {
         V3Card {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Circle().fill(statusColor).frame(width: 8, height: 8)
                     Text(c.name ?? "—").font(.subheadline.bold()).lineLimit(1)
                     Spacer()
                     Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
-                    Button { expanded.toggle() } label: {
-                        Text(expanded ? "收起" : "详情").font(.caption2.bold())
-                        Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2)
-                    }.foregroundStyle(Palette.cyan)
                 }
                 HStack(spacing: 10) {
-                    QuotaMetric(title: "今日调用",
-                        value: c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
-                        unknown: c.callsToday == nil)
-                    QuotaMetric(title: "今日 Token",
-                        value: QuotaFmt.num(c.tokensToday),
-                        unknown: c.tokensToday == nil)
-                    QuotaMetric(title: "累计调用",
-                        value: c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知",
-                        unknown: c.callsTotal == nil)
-                    QuotaMetric(title: "累计 Token",
-                        value: QuotaFmt.num(c.tokensTotal),
-                        unknown: c.tokensTotal == nil)
+                    QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
+                    QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
+                    QuotaMetric(title: "缓存", value: "未知", unknown: true)
+                    QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
+                    QuotaMetric(title: "上次响应", value: latencyValue, unknown: latencyUnknown)
                 }
-                Text(channelLatencyLine).font(.caption2)
-                    .foregroundStyle(channelLatencyStale ? Palette.amber : Palette.dim)
-                    .lineLimit(1)
-                if expanded {
-                    Divider()
-                    detailLine("口径 \(QuotaFmt.qualityLabel(c.quality))")
-                    if let q = c.quotaUnitsToday { detailLine("今日 \(QuotaFmt.plain(q)) 单位") }
-                    if let q = c.quotaUnitsTotal { detailLine("累计 \(QuotaFmt.plain(q)) 单位") }
-                    detailLine(channelLatencyDetail)
-                    if let b = c.balance {
-                        detailLine("余额 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(c.balanceUpdatedTs))")
-                    } else {
-                        detailLine("余额未知：\(c.balanceNote ?? c.note ?? "后端未提供余额")", amber: true)
+                Text(summaryLine)
+                    .font(.caption2)
+                    .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                DisclosureGroup("详情", isExpanded: $showDetail) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        detailRow("口径", QuotaFmt.qualityLabel(c.quality))
+                        detailRow("指标口径", caliberDetail)
+                        detailRow("状态", statusText + (unverified ? " · 从未测试成功，启用不等于可用（额度/credits 未验证）" : ""))
+                        detailRow("采集时间", "\(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
+                        detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
+                        detailRow("今日 Token", tokensValue)
+                        detailRow("累计调用", c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知")
+                        detailRow("累计 Token", QuotaFmt.num(c.tokensTotal))
+                        detailRow("累计单位", c.quotaUnitsTotal.map { QuotaFmt.plain($0) } ?? "未知")
+                        ForEach(Array(balanceDetail.enumerated()), id: \.offset) { _, line in
+                            detailRow("剩余", line)
+                        }
+                        if let mu = c.modelUsage, !mu.isEmpty {
+                            ForEach(mu) { m in
+                                detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
+                            }
+                        }
+                        detailRow("最近测试", c.lastTestTs.map { "\(Fmt.dayTime($0)) · \(Fmt.ago($0))" } ?? "从未")
+                        if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
+                        if let m = modelsLine { detailRow("models", m) }
+                        if let src = c.source, !src.isEmpty { detailRow("source", src) }
+                        if let b = c.baseURL, !b.isEmpty { detailRow("base_url", b) }
+                        if let n = c.note, !n.isEmpty { detailRow("note", n) }
+                        detailRow("响应", latencyDetail)
                     }
-                    if unverified { detailLine("从未测试成功，启用不等于可用", amber: true) }
-                    if let n = c.usedQuotaNote, !n.isEmpty { detailLine(n) }
-                    detailLine("最近测试 \(c.lastTestTs.map { "\(Fmt.dayTime($0)) · \(Fmt.ago($0))" } ?? "从未") · 采集 \(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
-                    if let ms = c.models, !ms.isEmpty {
-                        detailLine(ms.prefix(3).joined(separator: " · ") + (ms.count > 3 ? " +\(ms.count - 3)" : ""))
-                    }
-                    if let src = c.source, !src.isEmpty { detailLine("来源 \(src)") }
+                    .padding(.top, 3)
                 }
+                .font(.caption2)
+                .foregroundStyle(Palette.dim)
+                .accessibilityLabel("\(c.name ?? "—") 详情")
+                .padding(.vertical, 4)
             }
         }
     }
-    private func detailLine(_ t: String, amber: Bool = false) -> some View {
-        Text(t).font(.caption2)
-            .foregroundStyle(amber ? Palette.amber : Palette.dim)
-            .fixedSize(horizontal: false, vertical: true)
+
+    private func detailRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
+            Text(value).font(.caption2).foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// 页面长口径文收进默认收起的“口径与来源”，完整口径 + SourcesNote 都在里面。
+struct QuotaCaliberDisclosure: View {
+    let caliber: String?
+    @State private var expanded = false
+
+    var body: some View {
+        DisclosureGroup("口径与来源", isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(caliber ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
+                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                SourcesNote()
+            }
+            .padding(.top, 3)
+        }
+        .font(.caption2)
+        .foregroundStyle(Palette.dim)
+        .accessibilityLabel("口径与来源（整页）")
     }
 }
 
@@ -761,15 +855,10 @@ struct ResourceView: View {
                             Text("正在消耗什么").font(.headline)
                             Text("今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(runningCount)/\(services.count) 运行")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            DisclosureGroup {
-                                Text("精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认。")
-                                    .font(.caption2).foregroundStyle(Palette.dim)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Text("刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(timers.count) 个")
-                                    .font(.caption2).foregroundStyle(Palette.dim)
-                            } label: {
-                                Text("口径说明").font(.caption2.bold()).foregroundStyle(Palette.cyan)
-                            }
+                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(timers.count) 个")
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
                         }
                     }
                     if loading && res == nil {

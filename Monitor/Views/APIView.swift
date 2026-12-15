@@ -25,13 +25,7 @@ struct APIView: View {
 
                 SectionHeader(title: "平台额度", trailing: "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
-                DisclosureGroup {
-                    Text("精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认。")
-                        .font(.caption2).foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                } label: {
-                    Text("口径说明").font(.caption2.bold()).foregroundStyle(Palette.cyan)
-                }
+                QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
                 if loading && res == nil {
                     GlassPanel { LoadingRow() }
                 } else if let e = resError, res == nil {
@@ -60,8 +54,6 @@ struct APIView: View {
                 } else {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                 }
-
-                SourcesNote()
             }
         }
         .task { await load() }
@@ -138,12 +130,14 @@ struct SourcesNote: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        DisclosureGroup {
-          VStack(alignment: .leading, spacing: 5) {
-            bullet("与资源页同一数据，数值不打架；不写回、不预测耗尽。")
-          }
-        } label: {
-            Text("数据来源").font(.caption2.bold()).foregroundStyle(Palette.cyan)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("数据来源")
+                .font(Typo.mono(9.5, .semibold))
+                .foregroundStyle(Palette.dim)
+            bullet("与资源页同一接口 v3/resources、同一卡组件，数值不打架")
+            bullet("WorkBuddy 剩余为积分官方快照；Gemini/Groq 为每模型上限")
+            bullet("New API 渠道额度（只读，不含密钥）")
+            bullet("接口不写回、不预测额度耗尽")
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
