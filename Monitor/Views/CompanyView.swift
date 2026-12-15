@@ -627,7 +627,10 @@ struct TeamOutputRow: View {
             Image(systemName: "doc.text")
                 .font(.system(size: 9))
                 .foregroundStyle(Palette.blue.opacity(0.85))
-            Text(TeamTextClean.outputTitle(output.name))
+            // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化
+            Text(output.kind == "delivery"
+                 ? TeamTextClean.oneLine(output.name ?? "交付", limit: 36)
+                 : TeamTextClean.outputTitle(output.name))
                 .font(Typo.ui(11.5))
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .lineLimit(1)
