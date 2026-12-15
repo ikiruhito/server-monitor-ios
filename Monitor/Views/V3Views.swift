@@ -173,13 +173,9 @@ struct TasksView: View {
                                 if t.state == "assigned" || t.state == "queued" {
                                     Button("开始") { transition(t, "running") }
                                 }
-                                if t.state == "running" {
-                                    Button("提交验收") { transition(t, "awaiting_acceptance") }
-                                    Button("失败") { transition(t, "failed") }.foregroundStyle(Palette.red)
-                                }
                                 if t.state == "awaiting_acceptance" {
-                                    Button("验收通过") { transition(t, "completed") }.foregroundStyle(Palette.green)
-                                    Button("退回") { transition(t, "running") }
+                                    Button("通过") { transition(t, "completed") }.foregroundStyle(Palette.green)
+                                    Button("打回") { transition(t, "running") }.foregroundStyle(Palette.red)
                                 }
                                 if t.state == "failed" { Button("重试") { transition(t, "queued") } }
                             }.font(.caption.bold())
@@ -1112,13 +1108,9 @@ struct TaskDetailView: View {
             if task.state == "assigned" || task.state == "queued" {
                 Button("开始") { onTransition("running") }
             }
-            if task.state == "running" {
-                Button("提交验收") { onTransition("awaiting_acceptance") }
-                Button("标记失败") { onTransition("failed") }.foregroundStyle(Palette.red)
-            }
             if task.state == "awaiting_acceptance" {
-                Button("验收通过") { onTransition("completed") }.foregroundStyle(Palette.green)
-                Button("退回执行") { onTransition("running") }
+                Button("通过") { onTransition("completed") }.foregroundStyle(Palette.green)
+                Button("打回") { onTransition("running") }.foregroundStyle(Palette.red)
             }
             if task.state == "failed" { Button("重试") { onTransition("queued") } }
         }

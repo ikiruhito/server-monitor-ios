@@ -1196,7 +1196,7 @@ struct Employee: Decodable, Identifiable {
         switch name {
         case "Seraphine Veyr": return "计划者 Chief Strategist"
         case "Isolde Thorne": return "主力工程师（兼 iOS）"
-        case "Vega": return "代码审查（兼测试）"
+        case "Nyx Valerius": return "代码审查（兼测试）"
         case "Aurelia Noctis": return "架构师（兼无障碍、合规）"
         case "Vesper Kade": return "维修管家（兼 DevOps、安全巡检）"
         case "Odette Lumière": return "研究员（兼设计评审、反方）"

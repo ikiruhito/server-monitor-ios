@@ -382,7 +382,7 @@ struct V3Resources: Decodable {
 // 前端不补假边、不回退旧账本边。
 //
 // 3.0.7 Watch 触发边：谁的产出触发谁开工（如 Seraphine Veyr 验收标准 → Isolde Thorne 实现
-// → Vega 审查 → Seraphine Veyr 验收）。优先读后端下发的 watch_edges / trigger_edges
+// → Nyx Valerius 审查 → Seraphine Veyr 验收）。优先读后端下发的 watch_edges / trigger_edges
 // 数组，或 edges 里 kind=watch/trigger 的边；后端未下发时用下方与后端一致
 // 的静态 Watch 定义兜底，UI 明确标注「静态定义」，不冒充真实记录。
 struct V3CooperationEdge: Decodable, Identifiable {
@@ -570,18 +570,18 @@ struct V3AgentCardsResponse: Decodable {
 
 // MARK: 静态 Agent Card / Watch 定义（后端未下发时兜底，UI 标注「静态定义」）
 // 与团队分工一致：Seraphine Veyr 分配验收 → Rhea/Atlas 实现、Nova 维修、Lyra 调研
-// → Vega 审查 → Seraphine Veyr 验收；Lyra 调研结论触发 Seraphine Veyr 决策分配。
+// → Nyx Valerius 审查 → Seraphine Veyr 验收；Lyra 调研结论触发 Seraphine Veyr 决策分配。
 enum TeamAgentCards {
     static let all: [V3AgentCard] = [
         V3AgentCard(name: "Seraphine Veyr", role: "计划者 Chief Strategist",
                     skills: ["拆活分配", "验收把关"],
                     constraints: ["先读额度再分配", "不亲自下场实现"],
-                    watches: ["Vega", "Odette Lumière", "Vesper Kade"]),
+                    watches: ["Nyx Valerius", "Odette Lumière", "Vesper Kade"]),
         V3AgentCard(name: "Isolde Thorne", role: "主力工程师（兼 iOS）",
                     skills: ["后端/iOS 实现", "联调交付"],
                     constraints: ["改完自测验证才交付", "不动底层模型/网关"],
                     watches: ["Seraphine Veyr"]),
-        V3AgentCard(name: "Vega", role: "代码审查（兼测试）",
+        V3AgentCard(name: "Nyx Valerius", role: "代码审查（兼测试）",
                     skills: ["代码审查", "回归测试"],
                     constraints: ["只审查不改代码", "结论给证据"],
                     watches: ["Isolde Thorne", "Aurelia Noctis"]),
@@ -608,9 +608,9 @@ enum TeamAgentCards {
         V3CooperationEdge(from: "Seraphine Veyr", to: "Aurelia Noctis", kind: "watch", label: "分配"),
         V3CooperationEdge(from: "Seraphine Veyr", to: "Vesper Kade", kind: "watch", label: "分配"),
         V3CooperationEdge(from: "Seraphine Veyr", to: "Odette Lumière", kind: "watch", label: "调研题"),
-        V3CooperationEdge(from: "Isolde Thorne", to: "Vega", kind: "watch", label: "交付"),
-        V3CooperationEdge(from: "Aurelia Noctis", to: "Vega", kind: "watch", label: "交付"),
-        V3CooperationEdge(from: "Vega", to: "Seraphine Veyr", kind: "watch", label: "审查结论"),
+        V3CooperationEdge(from: "Isolde Thorne", to: "Nyx Valerius", kind: "watch", label: "交付"),
+        V3CooperationEdge(from: "Aurelia Noctis", to: "Nyx Valerius", kind: "watch", label: "交付"),
+        V3CooperationEdge(from: "Nyx Valerius", to: "Seraphine Veyr", kind: "watch", label: "审查结论"),
         V3CooperationEdge(from: "Odette Lumière", to: "Seraphine Veyr", kind: "watch", label: "调研结论"),
         V3CooperationEdge(from: "Vesper Kade", to: "Seraphine Veyr", kind: "watch", label: "巡检异常"),
     ]
