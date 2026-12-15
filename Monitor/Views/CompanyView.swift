@@ -208,6 +208,7 @@ struct TeamAvatarView: View {
         if name == "Isolde Thorne" { return "avatar-rhea" }
         if name == "Odette Lumière" { return "avatar-lyra" }
         if name == "Aurelia Noctis" { return "avatar-atlas" }
+        if name == "Vesper Kade" { return "avatar-nova" }
         return "avatar-\(name.lowercased())"
     }
 
@@ -263,7 +264,7 @@ struct TeamMemberCard: View {
         case "Isolde Thorne": return Palette.cyan
         case "Vega": return Palette.blue
         case "Aurelia Noctis": return Palette.green
-        case "Nova": return Palette.amber
+        case "Vesper Kade": return Palette.amber
         case "Odette Lumière": return Palette.purple
         default: return Palette.blue
         }

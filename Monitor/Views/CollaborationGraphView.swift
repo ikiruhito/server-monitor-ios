@@ -34,7 +34,7 @@ struct CollaborationGraphView: View {
     @State private var focusedName: String?
 
     private var ordered: [Employee] {
-        let fixed = ["Seraphine Veyr", "Isolde Thorne", "Vega", "Aurelia Noctis", "Nova", "Odette Lumière"]
+        let fixed = ["Seraphine Veyr", "Isolde Thorne", "Vega", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"]
         return employees.sorted {
             let a = fixed.firstIndex(of: $0.name ?? "") ?? 99
             let b = fixed.firstIndex(of: $1.name ?? "") ?? 99
@@ -287,7 +287,7 @@ struct CollaborationGraphView: View {
         case "Isolde Thorne": point = CGPoint(x: 0.09, y: 0.33)
         case "Vega": point = CGPoint(x: 0.91, y: 0.33)
         case "Aurelia Noctis": point = CGPoint(x: 0.09, y: 0.68)
-        case "Nova": point = CGPoint(x: 0.91, y: 0.68)
+        case "Vesper Kade": point = CGPoint(x: 0.91, y: 0.68)
         case "Odette Lumière": point = CGPoint(x: 0.50, y: 0.95)
         default:
             let idx = ordered.firstIndex(where: { $0.name == name }) ?? 0

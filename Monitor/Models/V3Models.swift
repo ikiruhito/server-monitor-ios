@@ -576,7 +576,7 @@ enum TeamAgentCards {
         V3AgentCard(name: "Seraphine Veyr", role: "计划者 Chief Strategist",
                     skills: ["拆活分配", "验收把关"],
                     constraints: ["先读额度再分配", "不亲自下场实现"],
-                    watches: ["Vega", "Odette Lumière", "Nova"]),
+                    watches: ["Vega", "Odette Lumière", "Vesper Kade"]),
         V3AgentCard(name: "Isolde Thorne", role: "主力工程师（兼 iOS）",
                     skills: ["后端/iOS 实现", "联调交付"],
                     constraints: ["改完自测验证才交付", "不动底层模型/网关"],
@@ -589,7 +589,7 @@ enum TeamAgentCards {
                     skills: ["插件开发", "架构落地"],
                     constraints: ["插件隔离", "不拖垮主服务"],
                     watches: ["Seraphine Veyr"]),
-        V3AgentCard(name: "Nova", role: "维修管家（兼 DevOps、安全巡检）",
+        V3AgentCard(name: "Vesper Kade", role: "维修管家（兼 DevOps、安全巡检）",
                     skills: ["运维维修", "服务巡检"],
                     constraints: ["先备份可回滚才动手"],
                     watches: ["Seraphine Veyr"]),
@@ -606,13 +606,13 @@ enum TeamAgentCards {
     static let watchEdges: [V3CooperationEdge] = [
         V3CooperationEdge(from: "Seraphine Veyr", to: "Isolde Thorne", kind: "watch", label: "分配+验收标准"),
         V3CooperationEdge(from: "Seraphine Veyr", to: "Aurelia Noctis", kind: "watch", label: "分配"),
-        V3CooperationEdge(from: "Seraphine Veyr", to: "Nova", kind: "watch", label: "分配"),
+        V3CooperationEdge(from: "Seraphine Veyr", to: "Vesper Kade", kind: "watch", label: "分配"),
         V3CooperationEdge(from: "Seraphine Veyr", to: "Odette Lumière", kind: "watch", label: "调研题"),
         V3CooperationEdge(from: "Isolde Thorne", to: "Vega", kind: "watch", label: "交付"),
         V3CooperationEdge(from: "Aurelia Noctis", to: "Vega", kind: "watch", label: "交付"),
         V3CooperationEdge(from: "Vega", to: "Seraphine Veyr", kind: "watch", label: "审查结论"),
         V3CooperationEdge(from: "Odette Lumière", to: "Seraphine Veyr", kind: "watch", label: "调研结论"),
-        V3CooperationEdge(from: "Nova", to: "Seraphine Veyr", kind: "watch", label: "巡检异常"),
+        V3CooperationEdge(from: "Vesper Kade", to: "Seraphine Veyr", kind: "watch", label: "巡检异常"),
     ]
     /// 由 Agent Card 的 watches 反推触发边（后端只下发 Card、没下发边时用）。
     static func watchEdges(fromCards cards: [V3AgentCard]) -> [V3CooperationEdge] {
