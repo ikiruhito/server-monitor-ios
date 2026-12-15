@@ -1,11 +1,22 @@
 import SwiftUI
 
-// MARK: - 合作图（3.0.4：只画 /api/v1/v3/cooperation 真实边）
-// 边 = 任务依赖 + 事件关联的真实计数（weight）。无边诚实显示「暂无协作记录」，
-// 不画假边、不回退旧账本。节点彩色头像；休息保留彩色+月亮角标；工作中绿环高亮。
+// MARK: - 合作图（3.0.7：真实合作边 + Watch 触发边）
+// 真实边 = /api/v1/v3/cooperation 的任务依赖/事件关联/账本审查计数（实线，×N）。
+// Watch 触发边 = 谁的产出触发谁开工（紫色虚线，如 Selene 验收标准 → Rhea 实现
+// → Vega 审查 → Selene 验收）。优先读后端 watch_edges/Agent Card，未下发时
+// 用静态 Watch 定义兜底并明确标注，不冒充真实记录。节点彩色头像；休息保留
+// 彩色+月亮角标；工作中绿环高亮。
+
+enum CooperationMode: String, CaseIterable, Identifiable {
+    case all = "全部"
+    case real = "真实合作"
+    case watch = "触发链"
+    var id: String { rawValue }
+}
 
 struct CollaborationGraphView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var agentCards = AgentCardStore.shared
     let employees: [Employee]
     @Binding var selected: Employee?
 
@@ -14,6 +25,7 @@ struct CollaborationGraphView: View {
     @State private var loading = true
     @State private var loadError: String?
     @State private var loadedOnce = false
+    @State private var mode: CooperationMode = .all
 
     private var ordered: [Employee] {
         let fixed = ["Selene", "Rhea", "Vega", "Atlas", "Nova", "Lyra"]
@@ -24,9 +36,16 @@ struct CollaborationGraphView: View {
         }
     }
     private var knownNames: Set<String> { Set(ordered.compactMap { $0.name }) }
-    private var drawableEdges: [V3CooperationEdge] {
-        edges.filter { knownNames.contains($0.fromName) && knownNames.contains($0.toName) }
+    private var realEdges: [V3CooperationEdge] {
+        edges.filter { !$0.isWatch && knownNames.contains($0.fromName)
+            && knownNames.contains($0.toName) }
     }
+    private var watchEdges: [V3CooperationEdge] {
+        agentCards.watchEdges.filter { knownNames.contains($0.fromName)
+            && knownNames.contains($0.toName) }
+    }
+    private var showReal: Bool { mode != .watch }
+    private var showWatch: Bool { mode != .real }
     private func isWorking(_ name: String) -> Bool {
         ordered.first(where: { $0.name == name })?.isWorking == true
     }
@@ -35,12 +54,21 @@ struct CollaborationGraphView: View {
         GlassPanel(padding: 10) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    SectionHeader(title: "真实协作关系",
-                                  trailing: loadedOnce && loadError == nil ? "\(drawableEdges.count) 条" : nil,
+                    SectionHeader(title: "协作关系",
+                                  trailing: loadedOnce && loadError == nil
+                                      ? "真实 \(realEdges.count) · 触发 \(watchEdges.count)" : nil,
                                   symbol: "arrow.triangle.branch")
                     Spacer()
                     UpdatedStamp(ts: generatedTs)
                 }
+                .padding(.horizontal, 4)
+
+                Picker("合作图模式", selection: $mode) {
+                    ForEach(CooperationMode.allCases) { m in
+                        Text(m.rawValue).tag(m)
+                    }
+                }
+                .pickerStyle(.segmented)
                 .padding(.horizontal, 4)
 
                 if ordered.isEmpty {
@@ -63,21 +91,24 @@ struct CollaborationGraphView: View {
                     .frame(height: 360)
                 }
 
+                legend
+                    .padding(.horizontal, 4)
+
                 if loading && !loadedOnce {
                     DataStateView(kind: .loading, text: "读取协作记录…")
                         .padding(.horizontal, 4)
-                } else if let loadError {
+                } else if let loadError, showReal {
                     DataStateView(kind: .offline,
                                   text: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
                                   retry: { Task { await load() } })
                         .padding(.horizontal, 4)
-                } else if drawableEdges.isEmpty {
-                    DataStateView(kind: .empty, text: "暂无协作记录（任务依赖与事件关联里还没有成员间协作）")
+                } else if showReal && realEdges.isEmpty && mode == .real {
+                    DataStateView(kind: .empty, text: "暂无真实协作记录（任务依赖与事件关联里还没有成员间协作）")
                         .padding(.horizontal, 4)
-                } else {
-                    Text("边来自任务依赖与事件关联，数字为协作次数；点节点看成员详情。")
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim)
+                }
+
+                if showWatch && !watchEdges.isEmpty {
+                    watchList
                         .padding(.horizontal, 4)
                 }
             }
@@ -85,12 +116,65 @@ struct CollaborationGraphView: View {
         .task { await load() }
     }
 
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 12) {
+                HStack(spacing: 5) {
+                    Rectangle().fill(Palette.cyan).frame(width: 18, height: 2)
+                    Text("真实合作（实线 · 次数）")
+                }
+                HStack(spacing: 5) {
+                    HStack(spacing: 2) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Rectangle().fill(Palette.purple).frame(width: 5, height: 2)
+                        }
+                    }
+                    Text("Watch 触发（虚线 · 产出触发开工）")
+                }
+            }
+            .font(Typo.mono(9))
+            .foregroundStyle(Palette.dim)
+            Text(agentCards.watchIsBackend
+                 ? "触发边来自后端 Agent Card；点节点看成员名片。"
+                 : "触发边为静态 Watch 定义（后端未下发）；点节点看成员名片。")
+                .font(Typo.mono(9))
+                .foregroundStyle(Palette.dim)
+        }
+    }
+
+    private var watchList: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
+            ForEach(watchEdges) { edge in
+                HStack(spacing: 5) {
+                    Text(edge.fromName).font(Typo.mono(10, .semibold))
+                        .foregroundStyle(Palette.text)
+                    if let label = edge.label, !label.isEmpty {
+                        Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                    }
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Palette.purple)
+                    Text(edge.toName).font(Typo.mono(10, .semibold))
+                        .foregroundStyle(Palette.text)
+                    if isWorking(edge.toName) {
+                        Text("工作中").font(Typo.mono(8.5, .semibold))
+                            .foregroundStyle(Palette.green)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
     private func load() async {
         loading = true; defer { loading = false }
+        await agentCards.loadIfNeeded(store)
         do {
             let resp = try await store.client.v3Cooperation(config: store.config)
             edges = resp.validEdges
             generatedTs = resp.generatedTs
+            await agentCards.ingest(cooperation: resp)
             loadError = nil
         } catch {
             loadError = (error as? APIError)?.message ?? "加载失败"
@@ -118,30 +202,64 @@ struct CollaborationGraphView: View {
     }
 
     private func drawEdges(context: inout GraphicsContext, size: CGSize) {
-        for edge in drawableEdges {
-            let a = position(for: edge.fromName, in: size)
-            let b = position(for: edge.toName, in: size)
-            let dx = b.x - a.x, dy = b.y - a.y
-            let length = max(1, sqrt(dx * dx + dy * dy))
-            let ux = dx / length, uy = dy / length
-            let start = CGPoint(x: a.x + ux * 43, y: a.y + uy * 27)
-            let end = CGPoint(x: b.x - ux * 43, y: b.y - uy * 27)
-            let bothWorking = isWorking(edge.fromName) && isWorking(edge.toName)
-            let color = bothWorking ? Palette.green : Palette.cyan
-            let weight = max(1, edge.weight ?? 1)
-            var path = Path()
-            path.move(to: start); path.addLine(to: end)
-            context.stroke(path, with: .color(color.opacity(bothWorking ? 0.9 : 0.55)),
-                           style: StrokeStyle(lineWidth: min(3.2, 1.1 + Double(weight) * 0.35), lineCap: .round))
-            drawArrow(context: &context, tip: end, ux: ux, uy: uy, color: color)
-            if weight > 1 {
-                let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 8)
-                let text = Text("×\(weight)")
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                    .foregroundColor(Palette.text.opacity(0.9))
-                context.draw(text, at: mid, anchor: .center)
-            }
+        if showReal {
+            for edge in realEdges { drawRealEdge(context: &context, size: size, edge: edge) }
         }
+        if showWatch {
+            for edge in watchEdges { drawWatchEdge(context: &context, size: size, edge: edge) }
+        }
+    }
+
+    /// 两节点间连线的起止点（避开节点卡片），附单位向量。
+    private func endpoints(_ edge: V3CooperationEdge, size: CGSize)
+        -> (start: CGPoint, end: CGPoint, ux: CGFloat, uy: CGFloat) {
+        let a = position(for: edge.fromName, in: size)
+        let b = position(for: edge.toName, in: size)
+        let dx = b.x - a.x, dy = b.y - a.y
+        let length = max(1, sqrt(dx * dx + dy * dy))
+        let ux = dx / length, uy = dy / length
+        return (CGPoint(x: a.x + ux * 43, y: a.y + uy * 27),
+                CGPoint(x: b.x - ux * 43, y: b.y - uy * 27), ux, uy)
+    }
+
+    private func drawRealEdge(context: inout GraphicsContext, size: CGSize,
+                              edge: V3CooperationEdge) {
+        let (start, end, ux, uy) = endpoints(edge, size: size)
+        let bothWorking = isWorking(edge.fromName) && isWorking(edge.toName)
+        let color = bothWorking ? Palette.green : Palette.cyan
+        let weight = edge.displayWeight
+        var path = Path()
+        path.move(to: start); path.addLine(to: end)
+        context.stroke(path, with: .color(color.opacity(bothWorking ? 0.9 : 0.55)),
+                       style: StrokeStyle(lineWidth: min(3.2, 1.1 + Double(weight) * 0.35),
+                                          lineCap: .round))
+        drawArrow(context: &context, tip: end, ux: ux, uy: uy, color: color)
+        if weight > 1 {
+            let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 8)
+            let text = Text("×\(weight)")
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .foregroundColor(Palette.text.opacity(0.9))
+            context.draw(text, at: mid, anchor: .center)
+        }
+    }
+
+    /// Watch 触发边：紫色虚线 + 弧线偏移，与真实边同对时也不重叠；
+    /// 下游正在工作时加亮，表示这条触发链当前活着。
+    private func drawWatchEdge(context: inout GraphicsContext, size: CGSize,
+                               edge: V3CooperationEdge) {
+        let (start, end, ux, uy) = endpoints(edge, size: size)
+        let downstreamWorking = isWorking(edge.toName)
+        let color = Palette.purple
+        let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+        let control = CGPoint(x: mid.x - uy * 22, y: mid.y + ux * 22)
+        var path = Path()
+        path.move(to: start)
+        path.addQuadCurve(to: end, control: control)
+        context.stroke(path,
+                       with: .color(color.opacity(downstreamWorking ? 0.95 : 0.55)),
+                       style: StrokeStyle(lineWidth: downstreamWorking ? 2.0 : 1.4,
+                                          lineCap: .round, dash: [5, 4]))
+        drawArrow(context: &context, tip: end, ux: ux, uy: uy, color: color)
     }
 
     private func drawArrow(context: inout GraphicsContext, tip: CGPoint, ux: CGFloat, uy: CGFloat, color: Color) {

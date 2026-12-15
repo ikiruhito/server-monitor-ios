@@ -6,10 +6,46 @@ struct V3Cockpit: Decodable {
     struct Pending: Decodable { let approvals: Int?; let failedTasks: Int?; let awaitingAcceptance: Int?; let unackedAlerts: Int?
         enum CodingKeys: String, CodingKey { case approvals; case failedTasks = "failed_tasks"; case awaitingAcceptance = "awaiting_acceptance"; case unackedAlerts = "unacked_alerts" } }
     struct Agents: Decodable { let online: Int?; let running: Int?; let total: Int? }
+    /// 3.0.7 后端若下发 needs_you 分道（等拍板/失败待处理），前端优先读它；
+    /// 未下发时用 pending 计数 + 任务/审批列表在本地分道，不编造。
+    struct NeedsYou: Decodable {
+        struct Item: Decodable, Identifiable {
+            let kind: String?; let title: String?; let detail: String?
+            let taskId: String?; let approvalId: String?; let ts: Int64?
+            var id: String { (kind ?? "") + (taskId ?? approvalId ?? title ?? "") }
+            enum CodingKeys: String, CodingKey {
+                case kind, title, detail, ts
+                case taskId = "task_id"; case approvalId = "approval_id"
+            }
+        }
+        let total: Int?; let approvals: Int?; let failedTasks: Int?
+        let awaitingAcceptance: Int?; let unackedAlerts: Int?
+        let items: [Item]?
+        enum CodingKeys: String, CodingKey {
+            case total, approvals, items
+            case failedTasks = "failed_tasks"
+            case awaitingAcceptance = "awaiting_acceptance"
+            case unackedAlerts = "unacked_alerts"
+        }
+    }
     let generatedTs: Int64?; let version: String?; let health: Health?; let pending: Pending?
     let agents: Agents?; let tasksByState: [String: Int]?; let emergencyStop: Bool?
+    let needsYou: NeedsYou?
     enum CodingKeys: String, CodingKey { case generatedTs = "generated_ts"; case version, health, pending, agents
-        case tasksByState = "tasks_by_state"; case emergencyStop = "emergency_stop" }
+        case tasksByState = "tasks_by_state"; case emergencyStop = "emergency_stop"
+        case needsYou = "needs_you" }
+    /// needs_you 形状未知，解不出当未下发，不拖垮总览其余计数。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        version = try c.decodeIfPresent(String.self, forKey: .version)
+        health = try c.decodeIfPresent(Health.self, forKey: .health)
+        pending = try c.decodeIfPresent(Pending.self, forKey: .pending)
+        agents = try c.decodeIfPresent(Agents.self, forKey: .agents)
+        tasksByState = try c.decodeIfPresent([String: Int].self, forKey: .tasksByState)
+        emergencyStop = try c.decodeIfPresent(Bool.self, forKey: .emergencyStop)
+        needsYou = (try? c.decodeIfPresent(NeedsYou.self, forKey: .needsYou)) ?? nil
+    }
 }
 
 struct V3Task: Decodable, Identifiable {
@@ -196,22 +232,228 @@ struct V3Resources: Decodable {
 }
 
 // MARK: 3.0.4 合作图真实边（GET /api/v1/v3/cooperation）
-// 后端只给 from/to/weight（任务依赖 + 事件关联计数），kind/task/ts 为可选扩展。
-// 无边 = 暂无协作记录，前端不补假边、不回退旧账本边。
+// 后端给 from/to/weight/kind（collaborates/reviews/depends_on/assigns，
+// 任务依赖 + 事件关联 + 账本审查的真实计数）。无边 = 暂无协作记录，
+// 前端不补假边、不回退旧账本边。
+//
+// 3.0.7 Watch 触发边：谁的产出触发谁开工（如 Selene 验收标准 → Rhea 实现
+// → Vega 审查 → Selene 验收）。优先读后端下发的 watch_edges / trigger_edges
+// 数组，或 edges 里 kind=watch/trigger 的边；后端未下发时用下方与后端一致
+// 的静态 Watch 定义兜底，UI 明确标注「静态定义」，不冒充真实记录。
 struct V3CooperationEdge: Decodable, Identifiable {
     let from: String?; let to: String?; let weight: Int?
     let kind: String?; let task: String?; let ts: Int64?
-    var id: String { "\(fromName)->\(toName)" }
+    let label: String?; let count: Int?; let lastTs: Int64?; let active: Bool?
+    var id: String { "\(fromName)->\(toName):\(kind ?? "")" }
     var fromName: String { (from ?? "").capitalized }
     var toName: String { (to ?? "").capitalized }
     var isValid: Bool {
         !fromName.isEmpty && !toName.isEmpty && fromName != toName
     }
+    var isWatch: Bool {
+        ["watch", "trigger", "triggers", "watch_trigger"].contains((kind ?? "").lowercased())
+    }
+    var displayWeight: Int { max(1, weight ?? count ?? 1) }
+    var kindLabel: String {
+        switch (kind ?? "").lowercased() {
+        case "reviews": return "审查"
+        case "assigns": return "分配"
+        case "depends_on": return "依赖"
+        case "watch", "trigger", "triggers", "watch_trigger": return "触发"
+        default: return "协作"
+        }
+    }
+    enum CodingKeys: String, CodingKey {
+        case from, to, weight, kind, task, ts, label, count, active
+        case lastTs = "last_ts"
+    }
+    /// 逐字段容错：后端字段类型漂移（如 weight 给字符串）不拖垮整图。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? nil
+        to = (try? c.decodeIfPresent(String.self, forKey: .to)) ?? nil
+        weight = (try? c.decodeIfPresent(Int.self, forKey: .weight)) ?? nil
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? nil
+        task = (try? c.decodeIfPresent(String.self, forKey: .task)) ?? nil
+        ts = (try? c.decodeIfPresent(Int64.self, forKey: .ts)) ?? nil
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? nil
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
+        lastTs = (try? c.decodeIfPresent(Int64.self, forKey: .lastTs)) ?? nil
+        active = (try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil
+    }
+    init(from: String, to: String, kind: String, label: String?) {
+        self.from = from; self.to = to; self.kind = kind; self.label = label
+        weight = nil; task = nil; ts = nil; count = nil; lastTs = nil; active = nil
+    }
 }
 struct V3CooperationResponse: Decodable {
     let generatedTs: Int64?; let source: String?; let edges: [V3CooperationEdge]?
+    let watchEdges: [V3CooperationEdge]?
+    let triggerEdges: [V3CooperationEdge]?
+    let agentCards: [V3AgentCard]?
     enum CodingKeys: String, CodingKey {
         case source, edges; case generatedTs = "generated_ts"
+        case watchEdges = "watch_edges"; case triggerEdges = "trigger_edges"
+        case agentCards = "agent_cards"
+    }
+    /// 新字段（watch_edges/agent_cards）形状未知，解不出就当未下发，
+    /// 不让真实合作边跟着一起失败。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil
+        edges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .edges)) ?? nil
+        watchEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .watchEdges)) ?? nil
+        triggerEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .triggerEdges)) ?? nil
+        agentCards = (try? c.decodeIfPresent([V3AgentCard].self, forKey: .agentCards)) ?? nil
     }
     var validEdges: [V3CooperationEdge] { (edges ?? []).filter(\.isValid) }
+    /// 真实合作边（不含 Watch 触发边）。
+    var realEdges: [V3CooperationEdge] { validEdges.filter { !$0.isWatch } }
+    /// 后端下发的 Watch 触发边（独立数组或 kind=watch 的边）；nil = 未下发。
+    var backendWatchEdges: [V3CooperationEdge]? {
+        let separate = ((watchEdges ?? []) + (triggerEdges ?? [])).filter(\.isValid)
+        if !separate.isEmpty { return separate }
+        let inline = validEdges.filter(\.isWatch)
+        return inline.isEmpty ? nil : inline
+    }
+}
+
+// MARK: 3.0.7 Agent Card（A2A 名片：技能 / Constraints / Watch）
+// 优先读后端（合作接口 agent_cards 或 GET /api/v1/v3/agent-cards），
+// 未下发时用下方静态定义兜底并在 UI 标注来源。字段容错：
+// skills/constraints 可为字符串数组、单字符串或 [{name}] 对象数组。
+struct V3AgentCard: Decodable, Identifiable {
+    let name: String?
+    let role: String?
+    let summary: String?
+    let skills: [String]
+    let constraints: [String]
+    /// 本人监听谁的产出（Watch）：对方产出触发本人开工。
+    let watches: [String]
+    var id: String { displayName }
+    var displayName: String { (name ?? "").capitalized }
+    var isValid: Bool { !displayName.isEmpty }
+    var skillsLine: String { skills.joined(separator: " · ") }
+    var constraintsLine: String { constraints.joined(separator: "；") }
+
+    enum CodingKeys: String, CodingKey {
+        case name, role, summary, skills, constraints, watches, watch
+        case agentId = "agent_id"; case id; case description
+        case skill; case constraint
+    }
+    private struct Named: Decodable { let name: String?; let title: String? }
+    private static func stringList(_ c: KeyedDecodingContainer<CodingKeys>,
+                                   _ keys: [CodingKeys]) -> [String] {
+        for key in keys {
+            if let arr = try? c.decodeIfPresent([String].self, forKey: key), let arr, !arr.isEmpty {
+                return arr
+            }
+            if let named = try? c.decodeIfPresent([Named].self, forKey: key), let named, !named.isEmpty {
+                return named.compactMap { $0.name ?? $0.title }.filter { !$0.isEmpty }
+            }
+            if let one = try? c.decodeIfPresent(String.self, forKey: key), let one, !one.isEmpty {
+                return [one]
+            }
+        }
+        return []
+    }
+    private static func optString(_ c: KeyedDecodingContainer<CodingKeys>,
+                                  _ keys: [CodingKeys]) -> String? {
+        for key in keys {
+            if let v = try? c.decodeIfPresent(String.self, forKey: key),
+               let v, !v.isEmpty { return v }
+        }
+        return nil
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = Self.optString(c, [.name, .agentId, .id])
+        role = Self.optString(c, [.role])
+        summary = Self.optString(c, [.summary, .description])
+        skills = Self.stringList(c, [.skills, .skill])
+        constraints = Self.stringList(c, [.constraints, .constraint])
+        watches = Self.stringList(c, [.watches, .watch])
+            .map { $0.capitalized }
+    }
+    init(name: String, role: String, skills: [String],
+         constraints: [String], watches: [String]) {
+        self.name = name; self.role = role; summary = nil
+        self.skills = skills; self.constraints = constraints; self.watches = watches
+    }
+}
+
+/// GET /api/v1/v3/agent-cards 容错响应：{items|cards|agent_cards:[...]} 或裸数组。
+struct V3AgentCardsResponse: Decodable {
+    let cards: [V3AgentCard]
+    enum CodingKeys: String, CodingKey { case items, cards; case agentCards = "agent_cards" }
+    init(from decoder: Decoder) throws {
+        if let arr = try? [V3AgentCard](from: decoder) {
+            cards = arr.filter(\.isValid); return
+        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        var raw: [V3AgentCard] = []
+        for key in [CodingKeys.items, .cards, .agentCards] {
+            if let v = try? c.decodeIfPresent([V3AgentCard].self, forKey: key),
+               let v, !v.isEmpty { raw = v; break }
+        }
+        cards = raw.filter(\.isValid)
+    }
+}
+
+// MARK: 静态 Agent Card / Watch 定义（后端未下发时兜底，UI 标注「静态定义」）
+// 与团队分工一致：Selene 分配验收 → Rhea/Atlas 实现、Nova 维修、Lyra 调研
+// → Vega 审查 → Selene 验收；Lyra 调研结论触发 Selene 决策分配。
+enum TeamAgentCards {
+    static let all: [V3AgentCard] = [
+        V3AgentCard(name: "Selene", role: "产品经理（兼规划、分配师）",
+                    skills: ["拆活分配", "验收把关"],
+                    constraints: ["先读额度再分配", "不亲自下场实现"],
+                    watches: ["Vega", "Lyra", "Nova"]),
+        V3AgentCard(name: "Rhea", role: "主力工程师（兼 iOS）",
+                    skills: ["后端/iOS 实现", "联调交付"],
+                    constraints: ["改完自测验证才交付", "不动底层模型/网关"],
+                    watches: ["Selene"]),
+        V3AgentCard(name: "Vega", role: "代码审查（兼测试）",
+                    skills: ["代码审查", "回归测试"],
+                    constraints: ["只审查不改代码", "结论给证据"],
+                    watches: ["Rhea", "Atlas"]),
+        V3AgentCard(name: "Atlas", role: "架构师（兼无障碍、合规）",
+                    skills: ["插件开发", "架构落地"],
+                    constraints: ["插件隔离", "不拖垮主服务"],
+                    watches: ["Selene"]),
+        V3AgentCard(name: "Nova", role: "维修管家（兼 DevOps、安全巡检）",
+                    skills: ["运维维修", "服务巡检"],
+                    constraints: ["先备份可回滚才动手"],
+                    watches: ["Selene"]),
+        V3AgentCard(name: "Lyra", role: "研究员（兼设计评审、反方）",
+                    skills: ["调研", "设计评审", "反方"],
+                    constraints: ["结论带出处", "分事实与推测"],
+                    watches: ["Selene"]),
+    ]
+    static func card(for name: String?) -> V3AgentCard? {
+        guard let name else { return nil }
+        return all.first { $0.displayName.lowercased() == name.lowercased() }
+    }
+    /// 静态 Watch 触发边：from 产出 → 触发 to 开工，label 说明产出物。
+    static let watchEdges: [V3CooperationEdge] = [
+        V3CooperationEdge(from: "Selene", to: "Rhea", kind: "watch", label: "分配+验收标准"),
+        V3CooperationEdge(from: "Selene", to: "Atlas", kind: "watch", label: "分配"),
+        V3CooperationEdge(from: "Selene", to: "Nova", kind: "watch", label: "分配"),
+        V3CooperationEdge(from: "Selene", to: "Lyra", kind: "watch", label: "调研题"),
+        V3CooperationEdge(from: "Rhea", to: "Vega", kind: "watch", label: "交付"),
+        V3CooperationEdge(from: "Atlas", to: "Vega", kind: "watch", label: "交付"),
+        V3CooperationEdge(from: "Vega", to: "Selene", kind: "watch", label: "审查结论"),
+        V3CooperationEdge(from: "Lyra", to: "Selene", kind: "watch", label: "调研结论"),
+        V3CooperationEdge(from: "Nova", to: "Selene", kind: "watch", label: "巡检异常"),
+    ]
+    /// 由 Agent Card 的 watches 反推触发边（后端只下发 Card、没下发边时用）。
+    static func watchEdges(fromCards cards: [V3AgentCard]) -> [V3CooperationEdge] {
+        cards.flatMap { card in
+            card.watches.map {
+                V3CooperationEdge(from: $0, to: card.displayName,
+                                  kind: "watch", label: "产出")
+            }
+        }.filter(\.isValid)
+    }
 }

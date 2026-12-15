@@ -506,62 +506,178 @@ struct SettingsLink: View {
     }
 }
 
-// MARK: - 总览待处理（一屏结论，点行跳对应栏）
+// MARK: - 总览「需处理」置顶分道（3.0.7，一屏结论）
+// 分道：等你拍板（审批+待验收）/ 失败待处理 / 未确认告警。置顶于总览首屏，
+// 先给结论，再给最多 3 条具体事项，点行跳对应栏。后端下发 needs_you 时
+// 优先读它；未下发用 cockpit.pending 计数 + 任务/审批列表本地分道。
+// 计数不全时显示未知，不补 0、不编总数。
 
 struct PendingOverviewCard: View {
     @EnvironmentObject var store: AppStore
     @State private var cockpit: V3Cockpit?
+    @State private var tasks: [V3Task] = []
+    @State private var approvals: [V3Approval] = []
     @State private var loading = true
     @State private var loadError: String?
 
-    private var pending: V3Cockpit.Pending? { cockpit?.pending }
+    private var needsYou: V3Cockpit.NeedsYou? { cockpit?.needsYou }
+    private var approvalsCount: Int? { needsYou?.approvals ?? cockpit?.pending?.approvals }
+    private var failedCount: Int? { needsYou?.failedTasks ?? cockpit?.pending?.failedTasks }
+    private var awaitingCount: Int? {
+        needsYou?.awaitingAcceptance ?? cockpit?.pending?.awaitingAcceptance
+    }
+    private var unackedCount: Int? { needsYou?.unackedAlerts ?? cockpit?.pending?.unackedAlerts }
+    /// 等你拍板 = 审批 + 待验收（两项都已知才给数）。
+    private var decisionCount: Int? {
+        guard let a = approvalsCount, let b = awaitingCount else { return nil }
+        return a + b
+    }
     private var total: Int? {
-        guard let p = pending else { return nil }
-        let vals = [p.approvals, p.failedTasks, p.awaitingAcceptance, p.unackedAlerts]
-        guard vals.allSatisfy({ $0 != nil }) else { return nil }
-        return vals.compactMap { $0 }.reduce(0, +)
+        if let t = needsYou?.total { return t }
+        guard let d = decisionCount, let f = failedCount, let u = unackedCount
+        else { return nil }
+        return d + f + u
+    }
+    private var emergencyStop: Bool { cockpit?.emergencyStop == true }
+
+    private struct LaneItem: Identifiable {
+        let id: String
+        let lane: String
+        let title: String
+        let color: Color
+        let taskId: String?
+        let tab: Int
+    }
+    /// 最多 3 条具体事项：审批优先，其次失败，最后待验收。
+    private var topItems: [LaneItem] {
+        var items: [LaneItem] = []
+        if let backend = needsYou?.items, !backend.isEmpty {
+            for it in backend.prefix(3) {
+                let kind = (it.kind ?? "").lowercased()
+                let isFail = kind.contains("fail")
+                items.append(LaneItem(
+                    id: it.id,
+                    lane: isFail ? "失败" : "拍板",
+                    title: it.title ?? "待处理事项",
+                    color: isFail ? Palette.red : Palette.amber,
+                    taskId: it.taskId,
+                    tab: it.taskId != nil ? 1 : 4))
+            }
+            return items
+        }
+        for a in approvals.filter({ $0.state == "pending" }) {
+            items.append(LaneItem(id: "ap-\(a.approvalId)", lane: "审批",
+                                  title: a.title ?? "等待审批",
+                                  color: Palette.amber, taskId: nil, tab: 4))
+        }
+        for t in tasks.filter({ $0.state == "failed" }) {
+            items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
+                                  title: t.title, color: Palette.red,
+                                  taskId: t.taskId, tab: 1))
+        }
+        for t in tasks.filter({ $0.state == "awaiting_acceptance" }) {
+            items.append(LaneItem(id: "at-\(t.taskId)", lane: "待验收",
+                                  title: t.title, color: Palette.amber,
+                                  taskId: t.taskId, tab: 1))
+        }
+        return Array(items.prefix(3))
     }
 
     var body: some View {
-        GlassPanel(tint: (total ?? 0) > 0 ? Palette.amber : Palette.green) {
+        GlassPanel(tint: emergencyStop ? Palette.red
+                   : (total ?? 0) > 0 ? Palette.amber : Palette.green) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
-                    SectionHeader(title: "待处理事项", symbol: "tray.full.fill")
+                    SectionHeader(title: "需处理", symbol: "tray.full.fill")
                     UpdatedStamp(ts: cockpit?.generatedTs)
                 }
+                if emergencyStop {
+                    HStack(spacing: 6) {
+                        Image(systemName: "octagon.fill").font(.system(size: 11))
+                        Text("紧急停止已开启，任务派发暂停")
+                            .font(Typo.ui(12.5, .semibold))
+                    }
+                    .foregroundStyle(Palette.red)
+                }
                 if loading && cockpit == nil {
-                    DataStateView(kind: .loading, text: "读取待处理事项…")
+                    DataStateView(kind: .loading, text: "读取需处理事项…")
                 } else if let loadError, cockpit == nil {
-                    DataStateView(kind: .offline, text: "待处理事项读取失败：\(loadError)",
+                    DataStateView(kind: .offline, text: "需处理事项读取失败：\(loadError)",
                                   retry: { Task { await load() } })
-                } else if let total {
-                    Text(total == 0 ? "无待处理事项" : "待处理 \(total) 项")
+                } else {
+                    Text(conclusion)
                         .font(Typo.ui(16, .semibold))
-                        .foregroundStyle(total == 0 ? Palette.green : Palette.amber)
+                        .foregroundStyle((total ?? 0) > 0 || emergencyStop
+                                         ? Palette.amber : Palette.green)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
-                        pendingChip("审批", pending?.approvals, tab: 4)
-                        pendingChip("失败任务", pending?.failedTasks, tab: 1)
-                        pendingChip("待验收", pending?.awaitingAcceptance, tab: 1)
-                        pendingChip("未确认告警", pending?.unackedAlerts, tab: 4)
+                        laneChip("等你拍板", decisionCount,
+                                 detail: decisionDetail, color: Palette.amber, tab: 4)
+                        laneChip("失败待处理", failedCount,
+                                 detail: nil, color: Palette.red, tab: 1)
+                        laneChip("未确认告警", unackedCount,
+                                 detail: nil, color: Palette.amber, tab: 4)
+                    }
+                    ForEach(topItems) { item in
+                        Button {
+                            if let taskId = item.taskId { store.focusTaskId = taskId }
+                            store.selectedTab = item.tab
+                        } label: {
+                            HStack(spacing: 7) {
+                                Text(item.lane)
+                                    .font(Typo.mono(9, .bold))
+                                    .foregroundStyle(item.color)
+                                    .padding(.horizontal, 5).padding(.vertical, 2)
+                                    .background(item.color.opacity(0.12),
+                                                in: RoundedRectangle(cornerRadius: 4))
+                                Text(item.title)
+                                    .font(Typo.ui(12))
+                                    .foregroundStyle(Palette.text)
+                                    .lineLimit(1).truncationMode(.tail)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                     if loadError != nil {
                         DataStateView(kind: .stale, text: "刷新失败，显示上次数据")
                     }
-                } else {
-                    DataStateView(kind: .unknown, text: "待处理数量未知（后端未下发完整计数）")
                 }
             }
         }
         .task { await load() }
     }
 
-    private func pendingChip(_ label: String, _ value: Int?, tab: Int) -> some View {
+    private var decisionDetail: String? {
+        guard let a = approvalsCount, let b = awaitingCount, a + b > 0 else { return nil }
+        return "审批 \(a) · 待验收 \(b)"
+    }
+    private var conclusion: String {
+        guard let total else { return "需处理数量未知（后端未下发完整计数）" }
+        if total == 0 { return "无事需你处理" }
+        var parts: [String] = []
+        if let d = decisionCount, d > 0 { parts.append("等你拍板 \(d) 项") }
+        if let f = failedCount, f > 0 { parts.append("失败 \(f) 项") }
+        if let u = unackedCount, u > 0 { parts.append("未确认告警 \(u) 项") }
+        return "需你处理 \(total) 项" + (parts.isEmpty ? "" : "：" + parts.joined(separator: " · "))
+    }
+
+    private func laneChip(_ label: String, _ value: Int?, detail: String?,
+                          color: Color, tab: Int) -> some View {
         Button { store.selectedTab = tab } label: {
             VStack(spacing: 2) {
                 Text(value.map { "\($0) 项" } ?? "未知")
                     .font(Typo.mono(12, .semibold))
-                    .foregroundStyle((value ?? 0) > 0 ? Palette.amber : Palette.text)
+                    .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
                 Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                if let detail {
+                    Text(detail).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
@@ -572,12 +688,19 @@ struct PendingOverviewCard: View {
 
     private func load() async {
         loading = true; defer { loading = false }
-        do {
-            cockpit = try await store.client.v3Cockpit(config: store.config)
-            loadError = nil
-        } catch {
-            loadError = (error as? APIError)?.message ?? "加载失败"
+        async let cockpitReq = try? store.client.v3Cockpit(config: store.config)
+        async let tasksReq = try? store.client.v3Tasks(config: store.config)
+        async let approvalsReq = try? store.client.v3Approvals(config: store.config)
+        let (c, t, a) = await (cockpitReq, tasksReq, approvalsReq)
+        if let c {
+            cockpit = c; loadError = nil
+        } else if cockpit == nil {
+            loadError = "总览接口无响应"
+        } else {
+            loadError = "刷新失败"
         }
+        if let t { tasks = t.items }
+        if let a { approvals = a.items }
     }
 }
 

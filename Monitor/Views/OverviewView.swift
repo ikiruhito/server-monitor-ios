@@ -16,8 +16,8 @@ struct OverviewView: View {
                 NotConfiguredView()
                 OverviewSkeleton()
             } else {
-                StatusHeroCard()
                 PendingOverviewCard()
+                StatusHeroCard()
                 PriorityEntryButton { showPriority = true }
                 if let active = store.priority.value?.activeTask {
                     PriorityStatusCard(task: active) { priorityToOpen = active }

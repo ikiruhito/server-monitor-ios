@@ -1,9 +1,64 @@
 import SwiftUI
 
+// MARK: - Agent Card 数据源（3.0.7）
+// 优先后端：合作接口 agent_cards / watch_edges，或 GET /api/v1/v3/agent-cards。
+// 后端未下发时用静态定义兜底，UI 标注「静态定义」，不冒充后端数据。
+@MainActor
+final class AgentCardStore: ObservableObject {
+    static let shared = AgentCardStore()
+    @Published private(set) var backendCards: [V3AgentCard] = []
+    @Published private(set) var backendWatchEdges: [V3CooperationEdge]?
+    private var loadAttempted = false
+
+    var isBackend: Bool { !backendCards.isEmpty || backendWatchEdges != nil }
+    var sourceLabel: String { isBackend ? "后端 Agent Card" : "静态定义（后端未下发）" }
+
+    func card(for name: String?) -> V3AgentCard? {
+        guard let name else { return nil }
+        if let hit = backendCards.first(where: {
+            $0.displayName.lowercased() == name.lowercased()
+        }) { return hit }
+        return TeamAgentCards.card(for: name)
+    }
+
+    /// 生效的 Watch 触发边：后端边 > 后端 Card 的 watches 反推 > 静态定义。
+    var watchEdges: [V3CooperationEdge] {
+        if let backendWatchEdges, !backendWatchEdges.isEmpty { return backendWatchEdges }
+        let derived = TeamAgentCards.watchEdges(fromCards: backendCards)
+        if !derived.isEmpty { return derived }
+        return TeamAgentCards.watchEdges
+    }
+    var watchIsBackend: Bool {
+        (backendWatchEdges?.isEmpty == false)
+            || !TeamAgentCards.watchEdges(fromCards: backendCards).isEmpty
+    }
+
+    /// 合作接口顺带下发的 Card/触发边直接入账，不再多打一枪。
+    func ingest(cooperation resp: V3CooperationResponse) {
+        if let cards = resp.agentCards?.filter(\.isValid), !cards.isEmpty {
+            backendCards = cards
+        }
+        if let edges = resp.backendWatchEdges, !edges.isEmpty {
+            backendWatchEdges = edges
+        }
+    }
+
+    func loadIfNeeded(_ store: AppStore) async {
+        guard !loadAttempted, store.isConfigured else { return }
+        loadAttempted = true
+        if let resp = try? await store.client.v3AgentCards(config: store.config),
+           !resp.cards.isEmpty {
+            backendCards = resp.cards
+        }
+        // 404/未上线：静默保持静态定义，来源标注会说清。
+    }
+}
+
 // MARK: - 团队栏（后端 /api/v1/company 驱动）
 
 struct CompanyView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var agentCards = AgentCardStore.shared
     @State private var selected: Employee?
     @State private var mode: TeamViewMode = .cards
     @State private var showPriority = false
@@ -98,6 +153,7 @@ struct CompanyView: View {
             .environmentObject(store)
         }
         .task {
+            await agentCards.loadIfNeeded(store)
             await store.loadCompany()
             await store.loadPriority()
             while !Task.isCancelled {
@@ -177,6 +233,7 @@ struct TeamAvatarView: View {
 
 struct TeamMemberCard: View {
     let employee: Employee
+    @ObservedObject private var agentCards = AgentCardStore.shared
 
     private var status: String { employee.effectiveStatus }
     private var resting: Bool { employee.isResting }
@@ -253,6 +310,21 @@ struct TeamMemberCard: View {
                 }
                 .foregroundStyle(StatusPalette.teamColor(for: status))
 
+                if let card = agentCards.card(for: employee.name),
+                   !card.skillsLine.isEmpty {
+                    HStack(alignment: .top, spacing: 5) {
+                        Image(systemName: "person.text.rectangle")
+                            .font(.system(size: 8.5))
+                            .foregroundStyle(Palette.dim)
+                            .padding(.top, 1.5)
+                        Text(card.skillsLine)
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+
                 HStack(alignment: .top, spacing: 5) {
                     Image(systemName: "quote.bubble.fill")
                         .font(.system(size: 8))
@@ -277,10 +349,71 @@ struct TeamMemberCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 166, alignment: .topLeading)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(employee.name ?? "成员")，\(StatusPalette.teamLabel(for: status))，\(taskLine)")
+    }
+}
+
+// MARK: - Agent Card 摘要（详情：技能 / Constraints / Watch 各一行）
+
+struct AgentCardSummaryView: View {
+    let employeeName: String?
+    @ObservedObject private var agentCards = AgentCardStore.shared
+
+    private var card: V3AgentCard? { agentCards.card(for: employeeName) }
+    private var incoming: [V3CooperationEdge] {
+        agentCards.watchEdges.filter { $0.toName.lowercased() == (employeeName ?? "").lowercased() }
+    }
+    private var outgoing: [V3CooperationEdge] {
+        agentCards.watchEdges.filter { $0.fromName.lowercased() == (employeeName ?? "").lowercased() }
+    }
+    private var watchLine: String {
+        var parts: [String] = []
+        if !incoming.isEmpty {
+            parts.append(incoming.map { "\($0.fromName)\($0.label.map { "（\($0)）" } ?? "")" }
+                .joined(separator: "、") + " 触发我")
+        }
+        if !outgoing.isEmpty {
+            parts.append("我触发 " + outgoing.map(\.toName).joined(separator: "、"))
+        }
+        return parts.joined(separator: "；")
+    }
+
+    var body: some View {
+        if let card {
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 7) {
+                    SectionHeader(title: "Agent Card",
+                                  trailing: agentCards.sourceLabel,
+                                  symbol: "person.text.rectangle")
+                    if !card.skillsLine.isEmpty {
+                        summaryRow(label: "技能", value: card.skillsLine)
+                    }
+                    if !card.constraintsLine.isEmpty {
+                        summaryRow(label: "约束", value: card.constraintsLine)
+                    }
+                    if !watchLine.isEmpty {
+                        summaryRow(label: "Watch", value: watchLine)
+                    }
+                }
+            }
+        }
+    }
+
+    private func summaryRow(label: String, value: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(label)
+                .font(Typo.mono(9.5, .semibold))
+                .foregroundStyle(Palette.cyan)
+                .frame(width: 44, alignment: .leading)
+            Text(value)
+                .font(Typo.ui(12))
+                .foregroundStyle(Palette.text.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 }
 
@@ -373,6 +506,8 @@ struct TeamMemberDetailView: View {
 
                         }
                     }
+
+                    AgentCardSummaryView(employeeName: employee.name)
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
