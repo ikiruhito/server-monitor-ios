@@ -5,6 +5,7 @@ on:
   push:
     branches: [main, master]
     paths:
+      - ".github/workflows/**"
       - "Monitor/**"
       - "Monitor.xcodeproj/**"
       - ".github/workflows/ios-build.yml"
