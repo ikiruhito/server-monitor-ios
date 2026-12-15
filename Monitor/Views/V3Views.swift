@@ -662,6 +662,15 @@ struct ChannelQuotaCard: View {
     private var tokensUnknown: Bool { c.tokensToday == nil }
     private var balanceUnknown: Bool { c.balance == nil }
     private var latencyUnknown: Bool { c.lastLatencyMs == nil }
+    /// 3.0.12/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期（规则同 Provider）。
+    private var channelLatencyStale: Bool {
+        guard let ts = c.lastLatencyTs else { return true }
+        return Int64(Date().timeIntervalSince1970) - ts > 3600
+    }
+    private var latencySub: String {
+        if latencyUnknown { return "未记录" }
+        return channelLatencyStale ? "已过期" : ""
+    }
 
     private var callsValue: String {
         c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
@@ -710,6 +719,7 @@ struct ChannelQuotaCard: View {
     }
     private var latencyDetail: String {
         var s = ["上次响应 \(latencyValue)"]
+        if !latencyUnknown && channelLatencyStale { s.append("已过期") }
         if c.lastLatencyMs == nil {
             s.append(latencyReason)
             if let ts = c.lastLatencyTs, ts > 0 { s.append("时间 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))") }
@@ -757,7 +767,8 @@ struct ChannelQuotaCard: View {
                     QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
                     QuotaMetric(title: "缓存", value: "未知", unknown: true)
                     QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
-                    QuotaMetric(title: "上次响应", value: latencyValue, unknown: latencyUnknown)
+                    QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
+                        unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
                 }
                 Text(summaryLine)
                     .font(.caption2)
