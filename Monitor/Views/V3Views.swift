@@ -642,6 +642,11 @@ struct ProviderQuotaCard: View {
                     QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                         unknown: latencyUnknown, subAmber: latencyUnknown || latencyStale)
                 }
+                QuotaIndicator(
+                    label: "剩余比例",
+                    remaining: p.remaining?.value.double,
+                    total: p.remainingDetail?.sizeCredits ?? p.perModelLimit
+                )
                 Text(summaryLine)
                     .font(.caption2)
                     .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
@@ -701,7 +706,7 @@ struct ChannelQuotaCard: View {
     }
     private var callsUnknown: Bool { c.callsToday == nil }
     private var tokensUnknown: Bool { c.tokensToday == nil }
-    private var balanceUnknown: Bool { balance?.balance == nil }
+    private var balanceUnknown: Bool { c.balance == nil }
     private var latencyUnknown: Bool { c.lastLatencyMs == nil }
     /// 3.0.12/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期（规则同 Provider）。
     private var channelLatencyStale: Bool {
@@ -717,9 +722,7 @@ struct ChannelQuotaCard: View {
         c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
     private var tokensValue: String { QuotaFmt.num(c.tokensToday) }
-    private var remainValue: String {
-        balance?.balance.map { QuotaFmt.plain($0) } ?? "未知"
-    }
+    private var remainValue: String { c.balance.map(QuotaFmt.plain) ?? "未知" }
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
@@ -782,17 +785,14 @@ struct ChannelQuotaCard: View {
     }
     private var balanceDetail: [String] {
         var out: [String] = []
-        if let b = balance?.balance {
-            if let ts = balance?.updatedAt {
-                out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(Int64(ts))) · \(Fmt.ago(Int64(ts)))")
+        if let b = c.balance {
+            if let ts = c.balanceUpdatedTs {
+                out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))")
             } else {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
             }
         } else {
-            out.append("剩余未知：wb2api 无快照")
-        }
-        if let accounts = balance?.accountsWithCreditData, let enabled = balance?.accountsEnabled {
-            out.append("口径 \(balance?.unit ?? "credit") · 账号 \(accounts)/\(enabled) 有积分快照")
+            out.append("剩余未知：\(c.balanceNote ?? "渠道未提供可用余额快照")")
         }
         if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
@@ -816,16 +816,7 @@ struct ChannelQuotaCard: View {
                     QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                         unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
                 }
-                if let value = balance?.balance {
-                    HStack(spacing: 8) {
-                        Text("剩余比例").font(.caption2).foregroundStyle(Palette.dim)
-                        Text("未知").font(.caption.bold()).foregroundStyle(Palette.amber)
-                        Text("无总上限，不显示假百分比").font(.caption2).foregroundStyle(Palette.dim)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("剩余比例未知，无总上限，不显示假百分比")
-                }
-                QuotaIndicator(label: "剩余", remaining: c.balance, total: c.usedQuota)
+                QuotaIndicator(label: "剩余", remaining: c.balance, total: nil)
                 Text(summaryLine)
                     .font(.caption2)
                     .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
