@@ -19,12 +19,15 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
 
+    permissions:
+      contents: write
+
     env:
       SCHEME: Monitor
       PROJECT: Monitor.xcodeproj
       BUNDLE_ID: fun.purefeed.monitor
-      EXPECTED_SHORT_VERSION: "3.0.14"
-      EXPECTED_BUILD: "19"
+      EXPECTED_SHORT_VERSION: "3.0.15"
+      EXPECTED_BUILD: "20"
       EXPECTED_DISPLAY_NAME: "NekoMoni"
       DERIVED_DATA: build/DerivedData
       CONFIGURATION: Release
@@ -120,6 +123,50 @@ jobs:
           sha256sum Monitor.ipa | tee Monitor.ipa.sha256
           echo "IPA_SHA256=$(cut -d' ' -f1 Monitor.ipa.sha256)" >> "$GITHUB_ENV"
           ls -lh Monitor.ipa
+
+      - name: Publish to ipa-builds
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IPA="NekoMoni-${EXPECTED_SHORT_VERSION}.ipa"
+          FILES_DIR="${RUNNER_TEMP}/ipa-builds-files"
+          REPO_DIR="${RUNNER_TEMP}/ipa-builds-repo"
+          rm -rf "$FILES_DIR" "$REPO_DIR"
+          mkdir -p "$FILES_DIR" "$REPO_DIR"
+
+          cp "build/Monitor.ipa" "${FILES_DIR}/${IPA}"
+          cp "build/Monitor.ipa.sha256" "${FILES_DIR}/${IPA}.sha256"
+          SHA=$(awk '{print $1}' "${FILES_DIR}/${IPA}.sha256")
+          BUILT_TS=$(date -u +%s)
+          printf '{"version":"%s","build":"%s","ipa":"%s","sha256":"%s","commit":"%s","run_id":"%s","run_number":"%s","run_url":"%s/%s/actions/runs/%s","built_ts":%s}\n' \
+            "$EXPECTED_SHORT_VERSION" "$EXPECTED_BUILD" "$IPA" "$SHA" "$GITHUB_SHA" \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$BUILT_TS" \
+            > "${FILES_DIR}/build-info.json"
+
+          cd "$REPO_DIR"
+          git init -q
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+
+          # token 只经 http.extraheader 传入，不写进 remote URL / .git/config，不回显
+          AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+          HEADER="http.extraheader=AUTHORIZATION: basic ${AUTH}"
+          if git -c "$HEADER" fetch -q origin ipa-builds:refs/remotes/origin/ipa-builds 2>/dev/null; then
+            git checkout -q -b ipa-builds origin/ipa-builds
+            git rm -rq .
+          else
+            git checkout -q --orphan ipa-builds
+          fi
+
+          cp "${FILES_DIR}/${IPA}" "${FILES_DIR}/${IPA}.sha256" "${FILES_DIR}/build-info.json" .
+          git add -A
+          git commit -qm "ipa ${EXPECTED_SHORT_VERSION} build ${EXPECTED_BUILD} run ${GITHUB_RUN_ID}"
+          git -c "$HEADER" push -q origin HEAD:ipa-builds
+
+          cd "$GITHUB_WORKSPACE"
+          rm -rf "$FILES_DIR" "$REPO_DIR"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
