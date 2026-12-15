@@ -642,11 +642,8 @@ struct ProviderQuotaCard: View {
                     QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                         unknown: latencyUnknown, subAmber: latencyUnknown || latencyStale)
                 }
-                QuotaIndicator(
-                    label: "剩余比例",
-                    remaining: p.remaining?.value.double,
-                    total: p.remainingDetail?.sizeCredits ?? p.perModelLimit
-                )
+                QuotaIndicator(label: "剩余", spec: QuotaBarSpec.provider(p))
+                    .accessibilityIdentifier("quota-bar-provider-\(p.providerId ?? p.name ?? "unknown")")
                 Text(summaryLine)
                     .font(.caption2)
                     .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
@@ -816,7 +813,8 @@ struct ChannelQuotaCard: View {
                     QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                         unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
                 }
-                QuotaIndicator(label: "剩余", remaining: c.balance, total: nil)
+                QuotaIndicator(label: "剩余", spec: QuotaBarSpec.channel(c))
+                    .accessibilityIdentifier("quota-bar-channel-\(c.channelId ?? 0)")
                 Text(summaryLine)
                     .font(.caption2)
                     .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
@@ -867,47 +865,115 @@ struct ChannelQuotaCard: View {
     }
 }
 
-/// 页面长口径文收进默认收起的“口径与来源”，完整口径 + SourcesNote 都在里面。
+/// 卡面「剩余」下方指示条：可见进度条 + 百分比 + 颜色分档（>=50% 绿、20–50% 黄、<20% 红）。
+/// 无总上限/未知画斜纹并注明短因，不编造分母；真实 0 显示 0% 红色，不与未知混同。
+/// 长口径说明仍收在卡内默认收起的「详情」与页面级「口径与来源」。
 struct QuotaIndicator: View {
     let label: String
-    let remaining: Double?
-    let total: Double?
+    let spec: QuotaBarSpec
 
-    private var fraction: Double? {
-        guard let remaining, let total, total > 0, remaining >= 0 else { return nil }
-        return min(max(remaining / total, 0), 1)
+    private var tierColor: Color {
+        switch spec.tier {
+        case .sufficient: return Palette.green
+        case .low: return Palette.amber
+        case .critical: return Palette.red
+        case .none: return Palette.dim
+        }
     }
 
-    private var color: Color {
-        switch fraction {
-        case .none: return Palette.dim
-        case .some(let f): return f > 0.5 ? .green : f > 0.2 ? .yellow : f > 0.1 ? .orange : .red
+    private var valueText: String {
+        if let pct = spec.percent, let tier = spec.tier {
+            return "\(spec.prefix)\(pct)% · \(tier.label)"
         }
+        if let v = spec.knownValue {
+            return QuotaFmt.plain(v)
+        }
+        return "未知"
+    }
+
+    private var reasonText: String? {
+        if spec.isKnownRatio { return nil }
+        if spec.isRealZero, let r = spec.unknownReason { return "\(r) · 真实 0" }
+        return spec.unknownReason
+    }
+
+    private var accessibilityText: String {
+        if let pct = spec.percent, let tier = spec.tier {
+            return "\(label)剩余 \(spec.prefix)\(pct)%，\(tier.label)"
+        }
+        if spec.isRealZero { return "\(label)真实 0，无总上限" }
+        return "\(label)未知，\(spec.unknownReason ?? "无总上限")"
+    }
+
+    private var valueColor: Color {
+        if spec.tier != nil { return tierColor }
+        if spec.isRealZero { return Palette.red }
+        return Palette.amber
     }
 
     var body: some View {
-        if let f = fraction {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(label).font(.caption2).foregroundStyle(Palette.dim)
-                    Spacer()
-                    Text("\(Int((f * 100).rounded()))%")
-                        .font(.caption.bold())
-                        .foregroundStyle(f > 0.2 ? Palette.text : color)
-                }
-                ProgressView(value: f)
-                    .tint(color)
-                    .accessibilityLabel("\(label)剩余百分之\(Int((f * 100).rounded()))")
-            }
-        } else {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
                 Text(label).font(.caption2).foregroundStyle(Palette.dim)
-                Text("未知").font(.caption.bold()).foregroundStyle(Palette.amber)
-                Text(total == nil || total == 0 ? "无可用总上限" : "数值不可比较").font(.caption2).foregroundStyle(Palette.dim)
+                    .lineLimit(1)
+                QuotaBar(fraction: spec.fraction, color: tierColor)
+                    .frame(maxWidth: .infinity)
+                Text(valueText)
+                    .font(.caption2.bold())
+                    .monospacedDigit()
+                    .foregroundStyle(valueColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: true, vertical: false)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(label)剩余未知，\(total == nil || total == 0 ? "无可用总上限" : "数值不可比较")")
+            if let reason = reasonText {
+                Text(reason)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.leading, 34)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+}
+
+/// 指示条本体：已知比例画实心色条，未知/无总上限画斜纹，不画假进度。
+private struct QuotaBar: View {
+    let fraction: Double?
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Palette.stroke.opacity(0.45))
+                if let f = fraction {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(color)
+                        .frame(width: max(f * geo.size.width, f > 0 ? 3 : 0))
+                } else {
+                    Canvas { context, size in
+                        let step: CGFloat = 6
+                        var x = -size.height
+                        while x < size.width + size.height {
+                            var path = Path()
+                            path.move(to: CGPoint(x: x, y: size.height))
+                            path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                            context.stroke(path, with: .color(Palette.dim.opacity(0.55)), lineWidth: 2)
+                            x += step
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+            }
+        }
+        .frame(height: 8)
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.stroke, lineWidth: 0.5))
+        .accessibilityHidden(true)
     }
 }
 
@@ -981,7 +1047,7 @@ struct ResourceView: View {
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: nil) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
                     SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")

@@ -576,6 +576,56 @@ if let r = decode(V3Resources.self, "v3_resources") {
     } else { check(false, "SambaNova 存在") }
     check(cs.allSatisfy { $0.callsToday != nil && $0.callsTotal != nil }, "渠道今日/累计用量齐全")
     check(r.dataQuality?.caliber != nil, "口径说明下发")
+
+    // 卡面剩余指示条口径：阈值 >=50 绿 / 20–50 黄 / <20 红；无总上限斜纹未知；真实 0 与未知区分
+    print("\n== 卡面剩余指示条口径 ==")
+    if let wb = ps.first(where: { $0.providerId == "workbuddy" }) {
+        let spec = QuotaBarSpec.provider(wb)
+        let expected = Int(((wb.remaining?.value.double ?? 0) / (wb.remainingDetail?.sizeCredits ?? 1) * 100).rounded(.down))
+        check(spec.isKnownRatio && spec.percent == expected, "WorkBuddy 按积分快照总量算百分比", "\(spec.percent ?? -1) vs \(expected)")
+        check(spec.prefix == "快照", "WorkBuddy 标快照口径", spec.prefix)
+    }
+    if let g = ps.first(where: { $0.providerId == "gemini" }) {
+        let spec = QuotaBarSpec.provider(g)
+        let pct = Int(((g.remaining?.value.double ?? 0) / (g.perModelLimit ?? 1) * 100).rounded(.down))
+        check(spec.percent == pct && spec.tier == .sufficient, "Gemini \(g.remaining?.value.double ?? 0)/20 = \(pct)% 绿", "\(spec.percent ?? -1)")
+        check(spec.prefix == "≤", "Gemini 每模型口径标 ≤", spec.prefix)
+    }
+    if let gr = ps.first(where: { $0.providerId == "groq" }) {
+        let spec = QuotaBarSpec.provider(gr)
+        check(spec.percent == 99 && spec.tier == .sufficient, "Groq 999/1000 = 99% 绿", "\(spec.percent ?? -1)")
+        check(spec.prefix == "≈", "Groq 估算口径标 ≈", spec.prefix)
+    }
+    for id in ["siliconflow", "opencode"] {
+        if let p = ps.first(where: { $0.providerId == id }) {
+            let spec = QuotaBarSpec.provider(p)
+            check(!spec.isKnownRatio && spec.percent == nil, "\(id) 未知不编百分比")
+            check(spec.unknownReason?.contains("无总上限") == true, "\(id) 斜纹注明无总上限原因", spec.unknownReason ?? "nil")
+            check(!spec.isRealZero, "\(id) 未知不是真实 0")
+        }
+    }
+    for c in cs {
+        let spec = QuotaBarSpec.channel(c)
+        check(!spec.isKnownRatio && spec.percent == nil, "\(c.name ?? "?") 渠道余额未知不编百分比")
+        check(spec.unknownReason?.contains("无总上限") == true, "\(c.name ?? "?") 渠道斜纹注明原因", spec.unknownReason ?? "nil")
+    }
+    // 分档边界：49% 黄、20% 黄、19% 红、50% 绿
+    let t49 = QuotaBarSpec.make(remaining: 49, unknownReason: nil, total: 100)
+    let t20 = QuotaBarSpec.make(remaining: 20, unknownReason: nil, total: 100)
+    let t19 = QuotaBarSpec.make(remaining: 19, unknownReason: nil, total: 100)
+    let t50 = QuotaBarSpec.make(remaining: 50, unknownReason: nil, total: 100)
+    check(t49.tier == .low && t20.tier == .low, "20–50% 黄档")
+    check(t19.tier == .critical, "<20% 红档")
+    check(t50.tier == .sufficient, ">=50% 绿档")
+    // 真实 0：有总上限 = 0% 红；无总上限 = 斜纹但标真实 0
+    let z = QuotaBarSpec.make(remaining: 0, unknownReason: nil, total: 100)
+    check(z.isRealZero && z.percent == 0 && z.tier == .critical, "真实 0/100 = 0% 红")
+    let zNoTotal = QuotaBarSpec.make(remaining: 0, unknownReason: nil, total: nil)
+    check(zNoTotal.isRealZero && !zNoTotal.isKnownRatio, "真实 0 无总上限仍标真实 0（非未知）")
+    let unk = QuotaBarSpec.make(remaining: nil, unknownReason: "无官方额度接口", total: 100)
+    check(!unk.isRealZero && unk.unknownReason == "无官方额度接口", "未知与真实 0 区分")
+    check(QuotaBarSpec.shortReason("balance=0 且从未刷新 (balance_updated_time=0), 真实余额未知, 不显示 0") == "未刷新",
+          "渠道长原因折叠为短因")
 }
 
 print("\n==================================")

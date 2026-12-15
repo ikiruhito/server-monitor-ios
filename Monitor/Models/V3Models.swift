@@ -413,6 +413,113 @@ struct V3WB2APIBalance: Decodable {
     }
 }
 
+// MARK: 卡面剩余指示条口径（纯逻辑，便于自检；视图只负责画）
+// 阈值：>=50% 绿（充足）、20–50% 黄（偏低）、<20% 红（危急）。
+// 没有可核实总上限时 fraction=nil，视图画未知斜纹，不编造百分比；
+// 剩余已知为 0（真实 0）与未知严格区分。
+
+enum QuotaBarTier: String, Equatable {
+    case sufficient, low, critical
+    var label: String {
+        switch self {
+        case .sufficient: return "充足"
+        case .low: return "偏低"
+        case .critical: return "危急"
+        }
+    }
+}
+
+struct QuotaBarSpec: Equatable {
+    /// 0...1；nil = 比例未知（无总上限或剩余未知），视图画斜纹。
+    let fraction: Double?
+    let percent: Int?
+    let tier: QuotaBarTier?
+    /// 比例未知时的短原因（含「无总上限」等，完整原因仍在详情）。
+    let unknownReason: String?
+    /// 剩余已知的数值（无总上限时卡面显示数值而不是「未知」）。
+    let knownValue: Double?
+    /// 剩余已知为 0（真实 0），不是未知。
+    let isRealZero: Bool
+    /// 百分比前缀：≤ 每模型上限 / ≈ 估算。
+    let prefix: String
+
+    var isKnownRatio: Bool { fraction != nil }
+
+    static func provider(_ p: V3Provider) -> QuotaBarSpec {
+        let unknown = p.remaining?.isUnknownValue ?? true
+        let value = unknown ? nil : p.remaining?.value.double
+        let total: Double?
+        if p.perModel == true {
+            total = p.perModelLimit ?? p.remainingDetail?.perModelLimit
+        } else {
+            total = p.remainingDetail?.sizeCredits
+        }
+        let reason = p.remaining?.reason ?? p.remainNote ?? p.remainingDetail?.note
+        let estimate = ["estimate", "estimated"].contains(p.remaining?.quality ?? "")
+        let upper = p.perModel == true || p.remainingDetail?.remainIsUpperBound == true
+        // 积分总量（size_credits）是 wb2api 账号快照的官方额度总量，非实时；
+        // 标「快照」前缀，避免被误读成实时硬上限。
+        let snapshot = !(p.perModel == true) && p.remainingDetail?.snapshotUpdatedTs != nil
+        return make(remaining: value, unknownReason: reason, total: total,
+                    upperBound: upper, estimate: estimate, snapshot: snapshot)
+    }
+
+    static func channel(_ c: V3Channel) -> QuotaBarSpec {
+        let reason = c.balanceNote ?? c.note
+            ?? (c.balanceUpdatedTs == nil ? "未刷新" : "后端未提供")
+        return make(remaining: c.balance, unknownReason: reason, total: nil)
+    }
+
+    static func make(remaining: Double?, unknownReason: String?,
+                     total: Double?, upperBound: Bool = false,
+                     estimate: Bool = false, snapshot: Bool = false) -> QuotaBarSpec {
+        let short = shortReason(unknownReason)
+        guard let remaining else {
+            // 剩余未知：绝不编百分比；无总上限时明确写出原因。
+            let hasTotal = (total ?? 0) > 0
+            let reason = hasTotal ? short : "无总上限 · \(short)"
+            return QuotaBarSpec(fraction: nil, percent: nil, tier: nil,
+                                unknownReason: reason, knownValue: nil,
+                                isRealZero: false, prefix: "")
+        }
+        let realZero = remaining == 0
+        guard remaining >= 0 else {
+            return QuotaBarSpec(fraction: nil, percent: nil, tier: nil,
+                                unknownReason: "数值异常", knownValue: nil,
+                                isRealZero: false, prefix: "")
+        }
+        guard let total, total > 0, total.isFinite else {
+            // 剩余已知但无总上限：不编分母，斜纹 + 无总上限；数值与真实 0 照常显示。
+            return QuotaBarSpec(fraction: nil, percent: nil, tier: nil,
+                                unknownReason: "无总上限", knownValue: remaining,
+                                isRealZero: realZero, prefix: "")
+        }
+        let f = min(max(remaining / total, 0), 1)
+        // 向下取整显示，阈值按显示值判定，避免 19.6% 显示 20% 却是红档。
+        let pct = Int((f * 100 + 1e-9).rounded(.down))
+        let tier: QuotaBarTier = pct >= 50 ? .sufficient : (pct >= 20 ? .low : .critical)
+        let prefix = realZero ? ""
+            : (estimate ? "≈" : (upperBound ? "≤" : (snapshot ? "快照" : "")))
+        return QuotaBarSpec(fraction: f, percent: pct, tier: tier,
+                            unknownReason: nil, knownValue: remaining,
+                            isRealZero: realZero, prefix: prefix)
+    }
+
+    /// 卡面只放短因，避免长文；完整后端原因保留在详情里。
+    static func shortReason(_ raw: String?) -> String {
+        let t = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "后端未提供" }
+        if t.contains("免费池") { return "免费池无查询接口" }
+        if t.contains("无官方额度接口") { return "无官方额度接口" }
+        if t.contains("从未刷新") { return "未刷新" }
+        if t.contains("不可读") { return "数据源不可读" }
+        if t.contains("wb2api") && t.contains("无快照") { return "wb2api 无快照" }
+        let first = t.split(whereSeparator: { ",，;；。".contains($0) })
+            .first.map(String.init) ?? t
+        return first.count > 14 ? String(first.prefix(14)) + "…" : first
+    }
+}
+
 // MARK: 3.0.4 合作图真实边（GET /api/v1/v3/cooperation）
 // 后端给 from/to/weight/kind（collaborates/reviews/depends_on/assigns，
 // 任务依赖 + 事件关联 + 账本审查的真实计数）。无边 = 暂无协作记录，
