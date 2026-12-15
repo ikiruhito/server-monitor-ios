@@ -10,6 +10,7 @@ struct SettingsView: View {
             await store.notifications.refreshPermission()
         } content: {
             AppearanceSection()
+            DataAndAskSection()
             ConnectionSection()
             NotificationsSection()
             AboutSection()
@@ -750,5 +751,45 @@ struct AboutSection: View {
             downloadURL = nil
             checkResult = "已是最新版本 \(v.latest?.latestVersion ?? AppVersion.display)"
         }
+    }
+}
+
+
+// MARK: 数据与问答入口（3.0.5：备份恢复 / AI 只读问答，不加新 tab）
+
+struct DataAndAskSection: View {
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "数据与问答", symbol: "externaldrive")
+                entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
+                      subtitle: "看备份 · 一键恢复到某一份") { BackupRestoreView() }
+                Divider().overlay(Palette.stroke)
+                entry(symbol: "sparkles", title: "AI 问答",
+                      subtitle: "只读分析 · 回答带证据引用") { AIAskView() }
+            }
+        }
+    }
+
+    private func entry<Destination: View>(symbol: String, title: String, subtitle: String,
+                                          @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        NavigationLink { destination() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17))
+                    .foregroundStyle(Palette.cyan)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    Text(subtitle).font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.dim)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

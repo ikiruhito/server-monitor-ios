@@ -408,6 +408,22 @@ final class APIClient {
     func v3Decide(config: ServerConfig, approvalId: String, approve: Bool) async throws -> V3WriteResponse {
         try await post(config: config, path: "/api/v1/v3/approvals/decide",
                        body: ["approval_id": approvalId, "approve": approve], acceptClientErrors: true) }
+    /// AI 只读问答走 POST（30s 超时，模型回答比 GET 的 10s 慢）；只读不执行。
+    func v3Ask(config: ServerConfig, q: String) async throws -> V3Analysis {
+        try await post(config: config, path: "/api/v1/v3/analysis",
+                       body: ["q": q], acceptClientErrors: true) }
+    func v3Backups(config: ServerConfig) async throws -> V3BackupsResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/backups", token: config.token) }
+    func v3BackupCreate(config: ServerConfig) async throws -> V3BackupResult {
+        try await post(config: config, path: "/api/v1/v3/backup",
+                       body: [:], acceptClientErrors: true) }
+    /// 一键恢复：带列表给的 sha256 校验，confirm 必须显式 true（UI 二次确认后才调）。
+    func v3BackupRestore(config: ServerConfig, backup: V3Backup) async throws -> V3BackupResult {
+        var body: [String: Any] = ["filename": backup.filename, "confirm": true]
+        if let sha = backup.sha256, !sha.isEmpty { body["sha256"] = sha }
+        return try await post(config: config, path: "/api/v1/v3/backup/restore",
+                              body: body, acceptClientErrors: true)
+    }
 
     // MARK: 底层
 

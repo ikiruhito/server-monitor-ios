@@ -75,7 +75,82 @@ struct V3SearchResponse: Decodable { let count: Int?; let items: [V3SearchItem] 
 struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let result: String?; let emergencyStop: Bool?
     enum CodingKeys: String, CodingKey { case ok, error, result; case emergencyStop = "emergency_stop" } }
 
-struct V3Analysis: Decodable { let answer: String?; let mode: String? }
+// MARK: 3.0.5 AI 只读问答（POST /api/v1/v3/analysis {q}）
+// mode: read_only_model=模型回答 / read_only_evidence=证据汇总 /
+// read_only_evidence_fallback=模型不可用已回退证据汇总。只读，绝不执行操作。
+struct V3Evidence: Decodable, Identifiable {
+    let ref: String?; let eventId: String?; let ts: Int64?; let type: String?
+    let severity: String?; let source: String?; let title: String?; let count: Int?
+    var id: String { ref ?? eventId ?? title ?? UUID().uuidString }
+    enum CodingKeys: String, CodingKey {
+        case ref, ts, type, severity, source, title, count
+        case eventId = "event_id"
+    }
+}
+struct V3Analysis: Decodable {
+    let answer: String?; let mode: String?; let question: String?
+    let evidence: [V3Evidence]?; let citations: [String]?
+    let fallbackReason: String?; let cached: Bool?; let readOnly: Bool?
+    let generatedTs: Int64?; let note: String?
+    enum CodingKeys: String, CodingKey {
+        case answer, mode, question, evidence, citations, cached, note
+        case fallbackReason = "fallback_reason"; case readOnly = "read_only"
+        case generatedTs = "generated_ts"
+    }
+    var isFallback: Bool { mode == "read_only_evidence_fallback" }
+    var modeLabel: String {
+        switch mode {
+        case "read_only_model": return cached == true ? "AI 回答（缓存）" : "AI 回答"
+        case "read_only_evidence_fallback": return "AI 暂不可用 · 已回退证据汇总"
+        default: return "证据汇总"
+        }
+    }
+    var fallbackLabel: String? {
+        guard isFallback else { return nil }
+        let r = (fallbackReason ?? "").lowercased()
+        if r.contains("rate") { return "问得太频繁了，先给你证据汇总，稍后再问" }
+        if r.contains("timeout") { return "AI 回答超时，先给你证据汇总" }
+        return "AI 暂时没答上来，先给你证据汇总，不影响其他页面"
+    }
+    /// 被引用的证据优先；无引用时不硬凑。
+    var citedEvidence: [V3Evidence] {
+        let refs = Set(citations ?? [])
+        return (evidence ?? []).filter { refs.contains($0.ref ?? "") }
+    }
+}
+
+// MARK: 3.0.5 备份恢复
+// GET /api/v1/v3/backups · POST /api/v1/v3/backup ·
+// POST /api/v1/v3/backup/restore {filename, sha256, confirm:true}
+// 恢复前后端自动备份当前状态，可再恢复回来；不含 token/密钥。
+struct V3Backup: Decodable, Identifiable {
+    let filename: String; let size: Int64?; let mtime: Int64?
+    let sha256: String?; let restoreSupported: Bool?
+    var id: String { filename }
+    enum CodingKeys: String, CodingKey {
+        case filename, size, mtime, sha256
+        case restoreSupported = "restore_supported"
+    }
+    var canRestore: Bool { restoreSupported != false }
+}
+struct V3BackupsResponse: Decodable {
+    let generatedTs: Int64?; let count: Int?; let items: [V3Backup]
+    enum CodingKeys: String, CodingKey {
+        case count, items; case generatedTs = "generated_ts"
+    }
+}
+struct V3BackupResult: Decodable {
+    struct PreBackup: Decodable { let filename: String? }
+    let ok: Bool?; let error: String?; let code: String?; let filename: String?
+    let restoredFiles: [String]?; let manifestVerified: Bool?
+    let preRestoreBackup: PreBackup?; let note: String?; let size: Int64?
+    enum CodingKeys: String, CodingKey {
+        case ok, error, code, filename, note, size
+        case restoredFiles = "restored_files"
+        case manifestVerified = "manifest_verified"
+        case preRestoreBackup = "pre_restore_backup"
+    }
+}
 
 struct V3Quality: Decodable {
     let value: Flex

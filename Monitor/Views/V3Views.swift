@@ -848,3 +848,303 @@ struct EventDetailView: View {
         }
     }
 }
+
+// MARK: - 3.0.5 备份恢复（列表 / 一键恢复 / 二次确认 / 结果）
+// 信息减法：一行结论 + 每份备份一行；文件名只作小字核对。
+// 恢复前自动备份当前状态，恢复错了能再恢复回来——确认框里说清。
+
+struct BackupRestoreView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var backups: [V3Backup] = []
+    @State private var generatedTs: Int64?
+    @State private var loading = false
+    @State private var loadedOnce = false
+    @State private var error: String?
+    @State private var pendingRestore: V3Backup?
+    @State private var restoring = false
+    @State private var creating = false
+    @State private var result: (ok: Bool, text: String)?
+
+    var body: some View {
+        ScreenScaffold(title: "备份恢复") { await load() } content: {
+            V3Card {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(conclusion).font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    Text("备份不含 Token 和密钥。恢复前会自动备份当前状态，恢复错了还能再恢复回来。")
+                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                    UpdatedStamp(ts: generatedTs)
+                }
+            }
+            if let result {
+                banner(ok: result.ok, text: result.text)
+            }
+            if let error {
+                banner(ok: false, text: error)
+                Button("重试") { Task { await load() } }
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+            }
+            Button {
+                Task { await create() }
+            } label: {
+                HStack(spacing: 6) {
+                    if creating { ProgressView().controlSize(.small) }
+                    Image(systemName: "plus.circle.fill")
+                    Text(creating ? "正在备份…" : "现在备份一份")
+                }
+                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.cyan)
+            }
+            .disabled(creating || restoring)
+
+            if loading && backups.isEmpty {
+                HStack(spacing: 8) { ProgressView().controlSize(.small)
+                    Text("正在读取备份…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+            } else if backups.isEmpty && loadedOnce && error == nil {
+                Text("还没有备份，点上面「现在备份一份」。")
+                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+            }
+            ForEach(backups) { backup in
+                V3Card {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(Fmt.dayTime(backup.mtime)) · \(Fmt.ago(backup.mtime))")
+                                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                            Text("\(Fmt.bytes(backup.size)) · \(backup.filename)")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                .lineLimit(1).truncationMode(.middle)
+                            if !backup.canRestore {
+                                Text("这份读不完整，不能恢复")
+                                    .font(Typo.ui(11)).foregroundStyle(Palette.amber)
+                            }
+                        }
+                        Spacer()
+                        Button("恢复") { pendingRestore = backup }
+                            .font(Typo.ui(12, .semibold))
+                            .foregroundStyle(backup.canRestore ? Palette.amber : Palette.dim)
+                            .disabled(!backup.canRestore || restoring || creating)
+                    }
+                }
+            }
+        }
+        .task { await load() }
+        .confirmationDialog("恢复到这份备份？",
+                            isPresented: Binding(get: { pendingRestore != nil },
+                                                 set: { if !$0 { pendingRestore = nil } }),
+                            titleVisibility: .visible) {
+            Button("确认恢复", role: .destructive) {
+                if let backup = pendingRestore { Task { await restore(backup) } }
+                pendingRestore = nil
+            }
+            Button("取消", role: .cancel) { pendingRestore = nil }
+        } message: {
+            if let backup = pendingRestore {
+                Text("将恢复到 \(Fmt.dayTime(backup.mtime))（\(Fmt.ago(backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份现在的状态，之后还能恢复回来。")
+            }
+        }
+    }
+
+    private var conclusion: String {
+        if backups.isEmpty { return loadedOnce ? "暂无备份" : "备份" }
+        return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime))"
+    }
+
+    private func banner(ok: Bool, text: String) -> some View {
+        V3Card {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(ok ? Palette.green : Palette.red)
+                Text(text).font(Typo.ui(12)).foregroundStyle(Palette.text)
+            }
+        }
+    }
+
+    private func load() async {
+        loading = true; defer { loading = false }
+        do {
+            let r = try await store.client.v3Backups(config: store.config)
+            backups = r.items; generatedTs = r.generatedTs; error = nil
+        } catch {
+            self.error = "备份列表读取失败：\((error as? APIError)?.message ?? "请稍后重试")"
+        }
+        loadedOnce = true
+    }
+
+    private func create() async {
+        creating = true; defer { creating = false }
+        do {
+            let r = try await store.client.v3BackupCreate(config: store.config)
+            result = r.ok == true
+                ? (true, "已备份一份新的。")
+                : (false, "备份失败：\(r.error ?? "服务器没说明原因")")
+        } catch {
+            result = (false, "备份失败：\((error as? APIError)?.message ?? "请稍后重试")")
+        }
+        await load()
+    }
+
+    private func restore(_ backup: V3Backup) async {
+        restoring = true; defer { restoring = false }
+        result = nil
+        do {
+            let r = try await store.client.v3BackupRestore(config: store.config, backup: backup)
+            if r.ok == true {
+                var text = "已恢复到 \(Fmt.dayTime(backup.mtime)) 的状态。"
+                if let pre = r.preRestoreBackup?.filename {
+                    text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
+                }
+                result = (true, text)
+            } else {
+                result = (false, "恢复失败：\(r.error ?? "服务器没说明原因")。当前数据没有被改动。")
+            }
+        } catch {
+            result = (false, "恢复失败：\((error as? APIError)?.message ?? "请稍后重试")。不确定是否已恢复时，先下拉刷新看列表。")
+        }
+        await load()
+    }
+}
+
+// MARK: - 3.0.5 AI 问答（只读 / 证据引用 / 失败回退）
+// 只读分析，绝不执行操作；模型不可用时后端回退证据汇总，这里说清。
+
+struct AIAskView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var question = ""
+    @State private var asking = false
+    @State private var answer: V3Analysis?
+    @State private var error: String?
+    @State private var showAllEvidence = false
+
+    private let examples = ["最近有什么异常？", "为什么今天消耗增加了？", "团队现在谁在忙？"]
+
+    var body: some View {
+        ScreenScaffold(title: "AI 问答") content: {
+            V3Card {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("只看不做").font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    Text("AI 只读最近的事件、任务和告警来回答，不会执行任何操作。回答会标出依据的证据。")
+                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                    HStack(spacing: 8) {
+                        TextField("问点什么…", text: $question, axis: .vertical)
+                            .font(Typo.ui(13)).foregroundStyle(Palette.text)
+                            .lineLimit(1...3)
+                            .padding(9)
+                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.stroke, lineWidth: 0.8))
+                            .submitLabel(.send)
+                            .onSubmit { Task { await ask() } }
+                        Button {
+                            Task { await ask() }
+                        } label: {
+                            if asking { ProgressView().controlSize(.small) }
+                            else { Text("问").font(Typo.ui(13, .semibold)) }
+                        }
+                        .foregroundStyle(canAsk ? Palette.cyan : Palette.dim)
+                        .disabled(!canAsk)
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(examples, id: \.self) { ex in
+                                Button(ex) { question = ex; Task { await ask() } }
+                                    .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                                    .padding(.horizontal, 9).padding(.vertical, 5)
+                                    .background(Palette.bgRaised, in: Capsule())
+                                    .disabled(asking)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if asking {
+                HStack(spacing: 8) { ProgressView().controlSize(.small)
+                    Text("正在看证据并回答…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+            }
+            if let error {
+                V3Card {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.amber)
+                            Text(error).font(Typo.ui(12)).foregroundStyle(Palette.text)
+                        }
+                        Button("重试") { Task { await ask() } }
+                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    }
+                }
+            }
+            if let answer { answerCard(answer) }
+        }
+    }
+
+    private var canAsk: Bool {
+        !asking && !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    @ViewBuilder
+    private func answerCard(_ a: V3Analysis) -> some View {
+        V3Card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: a.isFallback ? "doc.text.magnifyingglass" : "sparkles")
+                        .foregroundStyle(a.isFallback ? Palette.amber : Palette.cyan)
+                    Text(a.modeLabel).font(Typo.ui(12, .semibold))
+                        .foregroundStyle(a.isFallback ? Palette.amber : Palette.cyan)
+                    Spacer()
+                    UpdatedStamp(ts: a.generatedTs)
+                }
+                if let fb = a.fallbackLabel {
+                    Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.amber)
+                }
+                Text(a.answer ?? "暂无结论").font(Typo.ui(13)).foregroundStyle(Palette.text)
+                    .textSelection(.enabled)
+                let cited = a.citedEvidence
+                let all = a.evidence ?? []
+                if !cited.isEmpty {
+                    Divider().overlay(Palette.stroke)
+                    Text("依据").font(Typo.ui(11, .semibold)).foregroundStyle(Palette.dim)
+                    ForEach(cited) { ev in evidenceRow(ev) }
+                }
+                if all.count > cited.count {
+                    Button(showAllEvidence ? "收起全部证据" : "看全部证据（\(all.count) 条）") {
+                        showAllEvidence.toggle()
+                    }
+                    .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.cyan)
+                    if showAllEvidence {
+                        ForEach(all.filter { ev in !cited.contains(where: { $0.id == ev.id }) }) { ev in
+                            evidenceRow(ev)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func evidenceRow(_ ev: V3Evidence) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Text("[\(ev.ref ?? "—")]").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.cyan)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
+                    .lineLimit(2)
+                Text("\(Fmt.ago(ev.ts))\((ev.count ?? 1) > 1 ? " · 发生 \(ev.count ?? 1) 次" : "")")
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    private func ask() async {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !asking else { return }
+        asking = true; defer { asking = false }
+        error = nil; showAllEvidence = false
+        do {
+            let r = try await store.client.v3Ask(config: store.config, q: q)
+            if let text = r.answer, !text.isEmpty {
+                answer = r
+            } else {
+                answer = nil
+                error = "AI 暂无结论，不影响其他页面。换个问法或稍后再试。"
+            }
+        } catch {
+            answer = nil
+            self.error = "问答失败：\((error as? APIError)?.message ?? "请稍后重试")。不影响其他页面。"
+        }
+    }
+}
