@@ -3,8 +3,15 @@ import Foundation
 struct V3Cockpit: Decodable {
     struct Health: Decodable { let state: String?; let activeAlerts: Int?; let unackedAlerts: Int?
         enum CodingKeys: String, CodingKey { case state; case activeAlerts = "active_alerts"; case unackedAlerts = "unacked_alerts" } }
-    struct Pending: Decodable { let approvals: Int?; let failedTasks: Int?; let awaitingAcceptance: Int?; let unackedAlerts: Int?
-        enum CodingKeys: String, CodingKey { case approvals; case failedTasks = "failed_tasks"; case awaitingAcceptance = "awaiting_acceptance"; case unackedAlerts = "unacked_alerts" } }
+    struct Pending: Decodable {
+        let approvals: Int?; let failedTasks: Int?; let awaitingAcceptance: Int?; let unackedAlerts: Int?
+        /// 状态真值口径：失败待处理 / 历史归档 / 历史原始失败总数 / 订单重试归档数。
+        let failedArchived: Int?; let rawFailedTotal: Int?; let orderRetryArchived: Int?
+        enum CodingKeys: String, CodingKey {
+            case approvals; case failedTasks = "failed_tasks"; case awaitingAcceptance = "awaiting_acceptance"; case unackedAlerts = "unacked_alerts"
+            case failedArchived = "failed_archived"; case rawFailedTotal = "raw_failed_total"; case orderRetryArchived = "order_retry_archived"
+        }
+    }
     struct Agents: Decodable { let online: Int?; let running: Int?; let total: Int? }
     /// 3.0.7 后端若下发 needs_you 分道（等拍板/失败待处理），前端优先读它；
     /// 未下发时用 pending 计数 + 任务/审批列表在本地分道，不编造。
@@ -40,7 +47,7 @@ struct V3Cockpit: Decodable {
         generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         version = try c.decodeIfPresent(String.self, forKey: .version)
         health = try c.decodeIfPresent(Health.self, forKey: .health)
-        pending = try c.decodeIfPresent(Pending.self, forKey: .pending)
+        pending = c.flexOpt(Pending.self, forKey: .pending)
         agents = try c.decodeIfPresent(Agents.self, forKey: .agents)
         tasksByState = try c.decodeIfPresent([String: Int].self, forKey: .tasksByState)
         emergencyStop = try c.decodeIfPresent(Bool.self, forKey: .emergencyStop)
@@ -59,12 +66,84 @@ struct V3Task: Decodable, Identifiable {
     let taskId: String; let title: String; let goal: String?; let priority: String?; let state: String
     let assignee: String?; let dependsOn: [String]?; let createdTs: Int64?; let updatedTs: Int64?; let acceptance: String?; let stopCondition: String?
     let artifacts: [Artifact]?; let runs: [Run]?
+    /// 失败归档（后端 failure_triage 扁平字段）：旧后端缺字段全部可选，缺字段不崩。
+    let archived: Bool?
+    let failureClassification: String?
+    let archivedReason: String?
+    let evidence: [String]?
+    let supersededBy: String?
+    /// 归档条目同时携带 category/reason，作为分类/依据的兼容回退。
+    let category: String?
+    let reason: String?
     struct Artifact: Decodable { let name: String?; let path: String?; let ts: Int64?
         var display: String { name ?? path ?? "产物" } }
     var id: String { taskId }
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee
         case dependsOn = "depends_on"; case createdTs = "created_ts"; case updatedTs = "updated_ts"
-        case acceptance, artifacts, runs; case stopCondition = "stop_condition" }
+        case acceptance, artifacts, runs; case stopCondition = "stop_condition"
+        case archived, evidence, category, reason
+        case failureClassification = "failure_classification"
+        case archivedReason = "archived_reason"
+        case supersededBy = "superseded_by" }
+
+    private static func ts(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int64? {
+        guard let v = c.flexOpt(Flex.self, forKey: key), let n = v.int else { return nil }
+        return Int64(n)
+    }
+    private static func decodeEvidence(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> [String]? {
+        if let arr = c.flexOpt([String].self, forKey: key) { return arr }
+        // 旧 schema 的 evidence 是字符串：兼容包成单元素数组，不拖垮整页。
+        if let s = c.flexOpt(String.self, forKey: key) {
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? [] : [s]
+        }
+        return nil
+    }
+    /// 逐字段容错：旧后端缺字段 / 类型漂移都不拖垮任务列表。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        taskId = c.flexOpt(String.self, forKey: .taskId) ?? ""
+        title = c.flexOpt(String.self, forKey: .title) ?? "未命名任务"
+        goal = c.flexOpt(String.self, forKey: .goal)
+        priority = c.flexOpt(String.self, forKey: .priority)
+        state = c.flexOpt(String.self, forKey: .state) ?? "unknown"
+        assignee = c.flexOpt(String.self, forKey: .assignee)
+        dependsOn = c.flexOpt([String].self, forKey: .dependsOn)
+        createdTs = Self.ts(c, .createdTs)
+        updatedTs = Self.ts(c, .updatedTs)
+        acceptance = c.flexOpt(String.self, forKey: .acceptance)
+        stopCondition = c.flexOpt(String.self, forKey: .stopCondition)
+        artifacts = c.flexOpt([Artifact].self, forKey: .artifacts)
+        runs = c.flexOpt([Run].self, forKey: .runs)
+        archived = c.flexOpt(Flex.self, forKey: .archived)?.bool
+        failureClassification = c.flexOpt(String.self, forKey: .failureClassification)
+        archivedReason = c.flexOpt(String.self, forKey: .archivedReason)
+        evidence = Self.decodeEvidence(c, .evidence)
+        supersededBy = c.flexOpt(String.self, forKey: .supersededBy)
+        category = c.flexOpt(String.self, forKey: .category)
+        reason = c.flexOpt(String.self, forKey: .reason)
+    }
+
+    /// 归档分类键：扁平 failure_classification 优先，回退 category。
+    var classificationKey: String {
+        (failureClassification ?? category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    var classificationLabel: String { V3Task.label(forClassification: classificationKey) }
+    var archiveReasonText: String {
+        (archivedReason ?? reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    var evidenceList: [String] { evidence ?? [] }
+    static func label(forClassification key: String) -> String {
+        switch key.lowercased() {
+        case "retried_succeeded": return "重试成功"
+        case "superseded_by_delivery": return "后续交付取代"
+        case "false_positive": return "状态误报"
+        case "early_attempt_superseded": return "早期尝试取代"
+        case "needs_attention": return "需处理"
+        case "": return "未分类"
+        default: return key
+        }
+    }
     var priorityLabel: String {
         ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? (priority ?? "—")
     }
@@ -74,8 +153,87 @@ struct V3Task: Decodable, Identifiable {
          "failed":"失败","cancelled":"已取消"][state] ?? state
     }
 }
-struct V3TasksResponse: Decodable { let generatedTs: Int64?; let count: Int?; let items: [V3Task]; let byState: [String: Int]?
-    enum CodingKeys: String, CodingKey { case count, items; case generatedTs = "generated_ts"; case byState = "by_state" } }
+
+/// 失败口径摘要（GET /api/v1/v3/tasks 的 failure_summary）：
+/// 历史失败 42 = 归档 40 + 真需处理 2；归档不计入 needs_you。
+struct V3FailureSummary: Decodable {
+    let historicalRawFailedTotal: Int?
+    let historicalArchivedCount: Int?
+    let needsAttentionCount: Int?
+    let archivedRetryAttemptsCount: Int?
+    let categories: [String: Int]?
+    let caliber: String?
+    let needsAttention: [V3Task]?
+    let defaultFailedCount: Int?
+    let view: String?
+    let triageAvailable: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case categories, caliber, view
+        case historicalRawFailedTotal = "historical_raw_failed_total"
+        case historicalArchivedCount = "historical_archived_count"
+        case needsAttentionCount = "needs_attention_count"
+        case archivedRetryAttemptsCount = "archived_retry_attempts_count"
+        case needsAttention = "needs_attention"
+        case defaultFailedCount = "default_failed_count"
+        case triageAvailable = "triage_available"
+    }
+
+    /// 逐字段容错：摘要里任一子结构形状漂移都不拖垮任务页。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        historicalRawFailedTotal = c.flexOpt(Int.self, forKey: .historicalRawFailedTotal)
+        historicalArchivedCount = c.flexOpt(Int.self, forKey: .historicalArchivedCount)
+        needsAttentionCount = c.flexOpt(Int.self, forKey: .needsAttentionCount)
+        archivedRetryAttemptsCount = c.flexOpt(Int.self, forKey: .archivedRetryAttemptsCount)
+        categories = c.flexOpt([String: Int].self, forKey: .categories)
+        caliber = c.flexOpt(String.self, forKey: .caliber)
+        needsAttention = c.flexOpt([V3Task].self, forKey: .needsAttention)
+        defaultFailedCount = c.flexOpt(Int.self, forKey: .defaultFailedCount)
+        view = c.flexOpt(String.self, forKey: .view)
+        triageAvailable = c.flexOpt(Flex.self, forKey: .triageAvailable)?.bool
+    }
+}
+
+struct V3TasksResponse: Decodable {
+    let generatedTs: Int64?; let count: Int?; let items: [V3Task]; let byState: [String: Int]?
+    /// 失败归档口径：failure_summary / archived_failures(40) / archived_retry_attempts(2) / audit_view。
+    let failureSummary: V3FailureSummary?
+    let archivedFailures: [V3Task]?
+    let archivedRetryAttempts: [V3Task]?
+    let auditView: Bool?
+    enum CodingKeys: String, CodingKey {
+        case count, items
+        case generatedTs = "generated_ts"
+        case byState = "by_state"
+        case failureSummary = "failure_summary"
+        case archivedFailures = "archived_failures"
+        case archivedRetryAttempts = "archived_retry_attempts"
+        case auditView = "audit_view"
+    }
+    /// 单条坏数据不拖垮整个列表：逐条尝试解码，失败的条目跳过。
+    private struct LossyTask: Decodable {
+        let value: V3Task?
+        init(from decoder: Decoder) throws { value = try? V3Task(from: decoder) }
+    }
+    private static func lossyTasks(_ c: KeyedDecodingContainer<CodingKeys>,
+                                   _ key: CodingKeys) -> [V3Task]? {
+        guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return nil }
+        guard let raw = try? c.decode([LossyTask].self, forKey: key) else { return nil }
+        return raw.compactMap { $0.value }
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
+        count = c.flexOpt(Int.self, forKey: .count)
+        items = Self.lossyTasks(c, .items) ?? []
+        byState = c.flexOpt([String: Int].self, forKey: .byState)
+        failureSummary = c.flexOpt(V3FailureSummary.self, forKey: .failureSummary)
+        archivedFailures = Self.lossyTasks(c, .archivedFailures)
+        archivedRetryAttempts = Self.lossyTasks(c, .archivedRetryAttempts)
+        auditView = c.flexOpt(Flex.self, forKey: .auditView)?.bool
+    }
+}
 
 struct V3Event: Decodable, Identifiable {
     let eventId: String; let eventType: String?; let severity: String?; let source: String?

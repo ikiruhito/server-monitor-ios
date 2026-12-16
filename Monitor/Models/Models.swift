@@ -1088,6 +1088,13 @@ struct Employee: Decodable, Identifiable {
     var status: String?
     /// 统一状态源字段。后端开始下发后优先于 status，避免状态与任务各说各话。
     var state: String?
+    /// 后端状态真值四态：working / resting / waiting / error（优先于 state/status）。
+    var stateCanonical: String?
+    /// 在线性：online / connection_abnormal / offline（后端按 60/180s 阈值判定）。
+    var onlineStatus: String?
+    /// 心跳时间戳与年龄（后端算好的秒数，优先于本地时钟推算）。
+    var heartbeatTs: Flex
+    var heartbeatAgeS: Flex
     var statusSource: String?
     /// 状态判定口径（后端给的一句说明，例如「会话已结束，最近活动 128s 前」）。
     var statusReason: String?
@@ -1115,6 +1122,10 @@ struct Employee: Decodable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case name, role, status, state, task, outputs, idea, events, also, runtime, resting
         case roleFull = "role_full"
+        case stateCanonical = "state_canonical"
+        case onlineStatus = "online_status"
+        case heartbeatTs = "heartbeat_ts"
+        case heartbeatAgeS = "heartbeat_age_s"
         case statusReason = "status_reason"
         case statusSource = "status_source"
         case activeSessions = "active_sessions"
@@ -1136,6 +1147,10 @@ struct Employee: Decodable, Identifiable {
         roleFull = c.flexOpt(String.self, forKey: .roleFull)
         status = try c.decodeIfPresent(String.self, forKey: .status)
         state = c.flexOpt(String.self, forKey: .state)
+        stateCanonical = c.flexOpt(String.self, forKey: .stateCanonical)
+        onlineStatus = c.flexOpt(String.self, forKey: .onlineStatus)
+        heartbeatTs = Flex.decodeOrNone(c, .heartbeatTs)
+        heartbeatAgeS = Flex.decodeOrNone(c, .heartbeatAgeS)
         statusSource = c.flexOpt(String.self, forKey: .statusSource)
         statusReason = c.flexOpt(String.self, forKey: .statusReason)
         also = c.flexOpt(String.self, forKey: .also)
@@ -1157,17 +1172,76 @@ struct Employee: Decodable, Identifiable {
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
     }
 
-    /// 统一状态：state（新）优先，旧后端回退 status。
+    /// 统一状态：state_canonical（后端真值四态）优先，其次 state，再回退 status。
+    /// 四态 working/resting/waiting/error 与旧值 working/idle/error/unknown 都兼容。
     var effectiveStatus: String {
-        let raw = (state?.isEmpty == false ? state : status) ?? ""
-        return raw.isEmpty ? "unknown" : raw.lowercased()
+        let candidates = [stateCanonical, state, status]
+        for raw in candidates {
+            if let raw, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return raw.lowercased()
+            }
+        }
+        return "unknown"
     }
 
+    /// 是否工作中：与后端 state_canonical == "working" 同口径（兼容旧值 "working"）。
     var isWorking: Bool { effectiveStatus == "working" }
 
+    /// 是否休息：后端 resting（旧值 idle/completed/recent）或 resting=true。
     var isResting: Bool {
+        if isWorking { return false }
         if resting == true { return true }
-        return ["idle", "completed", "recent"].contains(effectiveStatus)
+        return ["resting", "idle", "completed", "recent"].contains(effectiveStatus)
+    }
+
+    /// 在线判定统一阈值（与后端 v22_ops.HB_ONLINE_S / HB_ABNORMAL_S 一致）：
+    /// online <=60s、connection_abnormal 60–180s、offline >180s。
+    static let onlineWindowS: Double = 60
+    static let abnormalWindowS: Double = 180
+
+    /// 心跳年龄（秒）：优先后端 heartbeat_age_s，其次 heartbeat_ts，再回退 last_activity_ts。
+    var heartbeatAgeSeconds: Double? {
+        if let age = heartbeatAgeS.double, age.isFinite, age >= 0 { return age }
+        if let ts = heartbeatTs.double, ts > 0 {
+            return max(0, Date().timeIntervalSince1970 - ts)
+        }
+        if let ts = lastActivityTs.double, ts > 0 {
+            return max(0, Date().timeIntervalSince1970 - ts)
+        }
+        return nil
+    }
+
+    /// 在线性：后端 online_status 优先；否则按心跳年龄 60/180s 阈值判定。
+    /// 无任何时间证据时返回 "unknown"（不冒充离线/在线）。
+    var effectiveOnline: String {
+        if let raw = onlineStatus?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+           ["online", "connection_abnormal", "offline"].contains(raw) {
+            return raw
+        }
+        guard let age = heartbeatAgeSeconds else { return "unknown" }
+        if age <= Self.onlineWindowS { return "online" }
+        if age <= Self.abnormalWindowS { return "connection_abnormal" }
+        return "offline"
+    }
+
+    var isOnline: Bool { effectiveOnline == "online" }
+
+    var onlineLabel: String {
+        switch effectiveOnline {
+        case "online": return "在线"
+        case "connection_abnormal": return "连接异常"
+        case "offline": return "离线"
+        default: return "在线未知"
+        }
+    }
+
+    var onlineColor: String {
+        switch effectiveOnline {
+        case "online": return "green"
+        case "connection_abnormal": return "amber"
+        case "offline": return "dim"
+        default: return "unknown"
+        }
     }
 
     /// 连续工作起点：后端 work_started_ts 优先；旧后端用最近一条进行中事件兜底。

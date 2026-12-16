@@ -628,6 +628,108 @@ if let r = decode(V3Resources.self, "v3_resources") {
           "渠道长原因折叠为短因")
 }
 
+
+// 4.2 状态真值与失败归档：后端 /v3/tasks 新形状 + 旧数据兼容
+print("\n== v4.2 失败归档口径 ==")
+let tasksNew = """
+{"generated_ts":1797410000,"count":2,"audit_view":false,
+ "by_state":{"failed":2,"running":1},
+ "items":[
+   {"task_id":"t1","title":"真失败一","state":"failed","updated_ts":1797410001,
+    "archived":false,"failure_classification":"needs_attention","archived_reason":"无报告产物","evidence":["账本L725"],"superseded_by":null},
+   {"task_id":"t2","title":"真失败二","state":"failed","updated_ts":1797410002}],
+ "failure_summary":{"historical_raw_failed_total":42,"historical_archived_count":40,"needs_attention_count":2,
+    "archived_retry_attempts_count":2,"categories":{"retried_succeeded":15,"superseded_by_delivery":13,"false_positive":1,"early_attempt_superseded":11,"needs_attention":2},
+    "caliber":"默认视图排除归档","needs_attention":[{"task_id":"t1","title":"真失败一","reason":"r","evidence":"e"}]},
+ "archived_failures":[
+   {"task_id":"a1","title":"归档一","state":"failed","updated_ts":1797341182,"archived":true,
+    "category":"retried_succeeded","failure_classification":"retried_succeeded",
+    "reason":"重试成功","archived_reason":"重试成功","evidence":["账本L586"],"superseded_by":"order-x"}],
+ "archived_retry_attempts":[{"task_id":"r1","title":"订单重试","state":"failed","archived":true,"failure_classification":"retried_succeeded","evidence":"单字符串"}]}
+""".data(using: .utf8)!
+do {
+    let tr = try JSONDecoder().decode(V3TasksResponse.self, from: tasksNew)
+    check(tr.items.count == 2, "v3tasks 默认只含真失败 2 条", "\(tr.items.count)")
+    check(tr.items.first?.archived == false, "V3Task 扁平 archived 解码")
+    check(tr.items.first?.failureClassification == "needs_attention", "V3Task failure_classification 解码")
+    check(tr.items.first?.archivedReason == "无报告产物", "V3Task archived_reason 解码")
+    check(tr.items.first?.evidence == ["账本L725"], "V3Task evidence 字符串数组解码")
+    check(tr.items.first?.classificationLabel == "需处理", "分类标签中文")
+    check(tr.items.last?.archived == nil, "旧数据缺归档字段为 nil 不崩")
+    check(tr.failureSummary?.historicalRawFailedTotal == 42, "failure_summary 历史总数 42")
+    check(tr.failureSummary?.historicalArchivedCount == 40, "failure_summary 归档 40")
+    check(tr.failureSummary?.needsAttentionCount == 2, "failure_summary 真需处理 2")
+    check(tr.failureSummary?.archivedRetryAttemptsCount == 2, "failure_summary 重试归档 2")
+    check(tr.failureSummary?.categories?["retried_succeeded"] == 15, "failure_summary 分类计数")
+    check(tr.failureSummary?.caliber == "默认视图排除归档", "failure_summary 口径")
+    check(tr.failureSummary?.needsAttention?.first?.taskId == "t1", "failure_summary needs_attention 可解")
+    check(tr.failureSummary?.needsAttention?.first?.evidence == ["e"], "needs_attention 字符串 evidence 兼容为数组")
+    check(tr.archivedFailures?.count == 1, "archived_failures 可解")
+    check(tr.archivedFailures?.first?.classificationLabel == "重试成功", "归档分类标签")
+    check(tr.archivedFailures?.first?.archiveReasonText == "重试成功", "归档依据")
+    check(tr.archivedFailures?.first?.supersededBy == "order-x", "superseded_by 解码")
+    check(tr.archivedRetryAttempts?.first?.evidence == ["单字符串"], "旧字符串 evidence 兼容包成数组")
+    check(tr.auditView == false, "audit_view 解码")
+} catch { check(false, "v4.2 v3tasks 新形状解码", "\(error)") }
+
+let tasksLegacy = """
+{"generated_ts":1,"count":1,"items":[{"task_id":"old","title":"旧任务","state":"failed"}]}
+""".data(using: .utf8)!
+do {
+    let tr = try JSONDecoder().decode(V3TasksResponse.self, from: tasksLegacy)
+    check(tr.items.count == 1 && tr.failureSummary == nil && tr.archivedFailures == nil,
+          "旧版 /v3/tasks 无 failure_summary/archived_failures 兼容")
+    check(tr.items.first?.classificationKey == "" && tr.items.first?.evidenceList.isEmpty == true,
+          "旧任务归档辅助字段为空不崩")
+} catch { check(false, "旧版 v3tasks 兼容解码", "\(error)") }
+
+let cockpitNew = """
+{"generated_ts":1,"version":"4.2",
+ "pending":{"approvals":0,"failed_tasks":2,"failed_archived":40,"raw_failed_total":42,"order_retry_archived":2,"awaiting_acceptance":0,"unacked_alerts":0},
+ "needs_you":{"total":2,"failed_tasks":2,"items":[{"kind":"failed","title":"真失败一","detail":"needs_attention：r","task_id":"t1","approval_id":null,"ts":1797354634}]}}
+""".data(using: .utf8)!
+do {
+    let cp = try JSONDecoder().decode(V3Cockpit.self, from: cockpitNew)
+    check(cp.pending?.failedArchived == 40, "cockpit pending.failed_archived")
+    check(cp.pending?.rawFailedTotal == 42, "cockpit pending.raw_failed_total")
+    check(cp.pending?.orderRetryArchived == 2, "cockpit pending.order_retry_archived")
+    check(cp.needsYou?.items?.first?.taskId == "t1" && cp.needsYou?.items?.first?.kind == "failed",
+          "cockpit needs_you items 保留解码")
+} catch { check(false, "cockpit 新字段解码", "\(error)") }
+
+// Employee 状态真值字段 + 60/180s 在线阈值
+let empCanonical = """
+{"name":"Isolde Thorne","status":"idle","state":"idle","state_canonical":"working","online_status":"online",
+ "heartbeat_ts":1797410000,"heartbeat_age_s":5,"task":"状态真值 iOS","outputs":[],"events":[]}
+""".data(using: .utf8)!
+do {
+    let e = try JSONDecoder().decode(Employee.self, from: empCanonical)
+    check(e.effectiveStatus == "working", "state_canonical 优先于 state/status")
+    check(e.isWorking && !e.isResting, "canonical working 同口径")
+    check(e.heartbeatAgeS.int == 5 && e.heartbeatTs.int == 1797410000, "heartbeat_ts/age_s 解码")
+    check(e.effectiveOnline == "online" && e.onlineLabel == "在线", "online_status 优先")
+} catch { check(false, "Employee canonical 解码", "\(error)") }
+
+let empThresholds = """
+{"name":"A","status":"idle","state":"resting","last_activity_ts":1000,"outputs":[],"events":[]}
+""".data(using: .utf8)!
+do {
+    let e = try JSONDecoder().decode(Employee.self, from: empThresholds)
+    check(e.effectiveStatus == "resting" && e.isResting && !e.isWorking, "resting canonical 兼容")
+    check(e.onlineStatus == nil && e.heartbeatAgeS.int == nil, "无新字段回退 last_activity_ts")
+    check(Employee.onlineWindowS == 60 && Employee.abnormalWindowS == 180, "在线阈值 60/180s")
+    check(e.effectiveOnline == "offline", "很旧 last_activity 判 offline")
+} catch { check(false, "Employee 阈值回退解码", "\(error)") }
+
+let empNoData = """
+{"name":"B","status":"unknown","outputs":[],"events":[]}
+""".data(using: .utf8)!
+do {
+    let e = try JSONDecoder().decode(Employee.self, from: empNoData)
+    check(e.effectiveStatus == "unknown" && !e.isWorking && !e.isResting, "unknown 不冒充工作/休息")
+    check(e.effectiveOnline == "unknown", "无时间证据 online unknown")
+} catch { check(false, "Employee unknown 解码", "\(error)") }
+
 print("\n==================================")
 if failures == 0 {
     print("全部通过：\(checks) 项检查")

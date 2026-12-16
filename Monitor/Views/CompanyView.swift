@@ -271,28 +271,23 @@ struct TeamMemberCard: View {
         }
     }
 
-    /// 双维状态：在线性由最近活动推导，工作状态独立显示（方案 3.3）。
+    /// 双维状态：在线性来自后端 online_status / 心跳年龄（60/180s 阈值，与后端一致），
+    /// 工作状态来自 state_canonical；两者同源 /api/v1/company。
     private var heartbeatText: String? {
-        guard let ts = employee.lastActivityTs.int, ts > 0 else { return nil }
-        let age = max(0, Int(Date().timeIntervalSince1970) - ts)
-        if age < 120 { return "心跳 刚刚" }
-        if age < 3600 { return "心跳 \(age / 60) 分钟前" }
-        if age < 86400 { return "心跳 \(age / 3600) 小时前" }
-        return "心跳 \(age / 86400) 天前"
+        guard let age = employee.heartbeatAgeSeconds else { return nil }
+        let s = Int(age)
+        if s < 120 { return "心跳 刚刚" }
+        if s < 3600 { return "心跳 \(s / 60) 分钟前" }
+        if s < 86400 { return "心跳 \(s / 3600) 小时前" }
+        return "心跳 \(s / 86400) 天前"
     }
-    private var onlineLabel: String {
-        guard let ts = employee.lastActivityTs.int, ts > 0 else { return "在线未知" }
-        let age = Int(Date().timeIntervalSince1970) - ts
-        return age <= 300 ? "在线" : (age <= 2700 ? "连接异常" : "离线")
-    }
+    private var onlineLabel: String { employee.onlineLabel }
 
     private var ideaText: String {
-        // 只显示最近 30 分钟内的想法；旧想法不上屏
+        // 只显示最近 30 分钟内的想法；旧想法不上屏。想法只作想法展示，不替代状态/任务。
         if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
             return TeamTextClean.oneLine(idea.display, limit: 60)
         }
-        if resting { return "空闲" }
-        if employee.isWorking { return "正在工作…" }
         return "暂无想法"
     }
 
@@ -300,12 +295,13 @@ struct TeamMemberCard: View {
         !(employee.idea?.isFresh ?? false) || (employee.idea?.isPlaceholder ?? true)
     }
 
+    /// 任务行：工作中显示真实 task 标题；无任务才显示「当前无任务」；
+    /// 其余（等待/异常/未知）不冒充无任务。
     private var taskLine: String {
+        let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if employee.isWorking {
-            guard let task = employee.task,
-                  !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  task != "unknown" else { return "任务同步中" }
-            return task
+            guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
+            return realTask
         }
         if resting { return "当前无任务" }
         return "任务未知"
@@ -382,7 +378,6 @@ struct TeamMemberCard: View {
 struct TeamConclusionStrip: View {
     let employees: [Employee]
     private var working: [Employee] { employees.filter(\.isWorking) }
-    private var idle: [Employee] { employees.filter { $0.isResting && !$0.isWorking } }
     private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
     var body: some View {
         GlassPanel(padding: 12) {
@@ -403,7 +398,13 @@ struct TeamConclusionStrip: View {
             parts.append(working.compactMap(\.name).joined(separator: "、") + " 工作中")
         }
         if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
-        parts.append("空闲 \(idle.count) 人")
+        // 与卡片同一 isWorking 口径：有工作成员时不把任何人算进「空闲 N 人」造成自相矛盾。
+        let idleCount = employees.filter { !$0.isWorking && $0.isResting }.count
+        if working.isEmpty {
+            parts.append("空闲 \(idleCount) 人")
+        } else if idleCount > 0 {
+            parts.append("其余空闲 \(idleCount) 人")
+        }
         return parts.joined(separator: " · ")
     }
 }
@@ -745,8 +746,6 @@ struct TeamMemberDetailView: View {
         if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
             return TeamTextClean.oneLine(idea.display, limit: 90)
         }
-        if employee.isResting { return "空闲" }
-        if employee.isWorking { return "正在工作…" }
         return "暂无想法"
     }
 
@@ -797,11 +796,12 @@ struct TeamMemberDetailView: View {
     }
 
     private var currentTaskText: String {
+        let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if employee.isWorking {
-            guard let task = employee.task, !task.isEmpty, task != "unknown" else { return "任务同步中" }
-            return task
+            guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
+            return realTask
         }
-        if employee.isResting { return "空闲，当前无任务" }
+        if employee.isResting { return "当前无任务" }
         return "任务未知"
     }
 }

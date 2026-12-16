@@ -382,8 +382,11 @@ final class APIClient {
     // MARK: v3
     func v3Cockpit(config: ServerConfig) async throws -> V3Cockpit {
         try await get(baseURL: try require(config), path: "/api/v1/v3/cockpit", token: config.token) }
-    func v3Tasks(config: ServerConfig) async throws -> V3TasksResponse {
-        try await get(baseURL: try require(config), path: "/api/v1/v3/tasks", token: config.token) }
+    /// includeArchived=false（默认）不传 query，保持旧兼容；true 时走审计视图 include_archived=1。
+    func v3Tasks(config: ServerConfig, includeArchived: Bool = false) async throws -> V3TasksResponse {
+        try await get(baseURL: try require(config), path: "/api/v1/v3/tasks",
+                      query: includeArchived ? [URLQueryItem(name: "include_archived", value: "1")] : [],
+                      token: config.token) }
     func v3Events(config: ServerConfig) async throws -> V3EventsResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/events",
                       query: [URLQueryItem(name: "limit", value: "100")], token: config.token) }

@@ -143,13 +143,15 @@ enum StatusPalette {
     // MARK: 团队页状态（休息与工作中分开，unknown 不冒充休息）
 
     static func isTeamResting(_ raw: String?) -> Bool {
-        ["idle", "completed", "recent"].contains((raw ?? "").lowercased())
+        ["resting", "idle", "completed", "recent"].contains((raw ?? "").lowercased())
     }
 
     static func teamColor(for raw: String?) -> Color {
         switch (raw ?? "").lowercased() {
         case "working": return Palette.green
-        case "idle", "completed", "recent": return Palette.dim
+        case "resting", "idle", "completed", "recent": return Palette.dim
+        case "waiting": return Palette.amber
+        case "error": return Palette.red
         case "unknown", "": return Palette.amber
         default: return color(for: raw)
         }
@@ -158,7 +160,9 @@ enum StatusPalette {
     static func teamLabel(for raw: String?) -> String {
         switch (raw ?? "").lowercased() {
         case "working": return "工作中"
-        case "idle", "completed", "recent": return "空闲"
+        case "resting", "idle", "completed", "recent": return "空闲"
+        case "waiting": return "等待"
+        case "error": return "异常"
         case "unknown", "": return "未知"
         default: return label(for: raw)
         }
@@ -167,7 +171,9 @@ enum StatusPalette {
     static func teamSymbol(for raw: String?) -> String {
         switch (raw ?? "").lowercased() {
         case "working": return "checkmark.circle.fill"
-        case "idle", "completed", "recent": return "moon.zzz.fill"
+        case "resting", "idle", "completed", "recent": return "moon.zzz.fill"
+        case "waiting": return "hourglass"
+        case "error": return "xmark.octagon.fill"
         case "unknown", "": return "questionmark.circle.fill"
         default: return symbol(for: raw)
         }

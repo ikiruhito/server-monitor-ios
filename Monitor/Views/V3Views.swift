@@ -16,6 +16,9 @@ struct V3Card<Content: View>: View {
 final class V3Store: ObservableObject {
     @Published var cockpit: V3Cockpit?
     @Published var tasks: [V3Task] = []
+    /// 失败口径真值：failure_summary 与历史归档 40 条（来自 /v3/tasks 默认视图）。
+    @Published var failureSummary: V3FailureSummary?
+    @Published var archivedFailures: [V3Task] = []
     @Published var events: [V3Event] = []
     @Published var approvals: [V3Approval] = []
     @Published var searchResults: [V3SearchItem] = []
@@ -34,6 +37,8 @@ final class V3Store: ObservableObject {
             cockpit = try await store.client.v3Cockpit(config: store.config)
             let tr = try await store.client.v3Tasks(config: store.config)
             tasks = tr.items; tasksGeneratedTs = tr.generatedTs
+            failureSummary = tr.failureSummary
+            archivedFailures = tr.archivedFailures ?? []
             let er = try await store.client.v3Events(config: store.config)
             events = er.items; eventsGeneratedTs = er.generatedTs
             approvals = try await store.client.v3Approvals(config: store.config).items
@@ -63,16 +68,63 @@ struct TasksView: View {
     @State private var focusedTask: V3Task?
     @State private var showCreate = false
     @State private var showAllDone = false
-    @State private var showFailed = false
-    private var needsYou: [V3Task] { v3.tasks.filter { ["failed","awaiting_acceptance","input-required","auth-required"].contains($0.state) } }
-    private var running: [V3Task] { v3.tasks.filter { $0.state == "running" } }
-    private var queued: [V3Task] { v3.tasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
-    private var done: [V3Task] { v3.tasks.filter { ["completed","cancelled"].contains($0.state) }
+    @State private var showArchived = false
+    /// 归档条目（archived=true）绝不进入需处理/排队/执行/完成任何一组。
+    private var activeTasks: [V3Task] { v3.tasks.filter { $0.archived != true } }
+    /// 真失败：后端默认只回真需处理（如 2 条），历史 40 条在 archivedFailures。
+    private var failed: [V3Task] { activeTasks.filter { $0.state == "failed" } }
+    /// 其他需处理仅限待验收/等输入/等鉴权；失败单独一组。
+    private var otherNeeds: [V3Task] {
+        activeTasks.filter { ["awaiting_acceptance","input-required","auth-required"].contains($0.state) }
+    }
+    private var running: [V3Task] { activeTasks.filter { $0.state == "running" } }
+    private var queued: [V3Task] { activeTasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
+    private var done: [V3Task] { activeTasks.filter { ["completed","cancelled"].contains($0.state) }
         .sorted { ($0.updatedTs ?? 0) > ($1.updatedTs ?? 0) } }
     /// 未知/A2A 状态不许消失，兜底进排队组。
-    private var other: [V3Task] { v3.tasks.filter { t in
-        !needsYou.contains { $0.taskId == t.taskId } && !running.contains { $0.taskId == t.taskId }
+    private var other: [V3Task] { activeTasks.filter { t in
+        !failed.contains { $0.taskId == t.taskId } && !otherNeeds.contains { $0.taskId == t.taskId }
+        && !running.contains { $0.taskId == t.taskId }
         && !queued.contains { $0.taskId == t.taskId } && !done.contains { $0.taskId == t.taskId } } }
+    /// 历史归档失败：优先后端 archived_failures(40)，其次 failure_summary 计数。
+    /// 不把 items 里 archived=true 的行重复计入（后端默认视图已排除，仅作兜底）。
+    private var archivedCount: Int {
+        if !v3.archivedFailures.isEmpty { return v3.archivedFailures.count }
+        let flagged = v3.tasks.filter { $0.archived == true }.count
+        if flagged > 0 { return flagged }
+        return v3.failureSummary?.historicalArchivedCount ?? 0
+    }
+    private var rawFailedTotal: Int? { v3.failureSummary?.historicalRawFailedTotal }
+    private var needsAttentionHistorical: Int? { v3.failureSummary?.needsAttentionCount }
+    /// 归档分类计数：重试成功 / 后续交付取代 / 状态误报 / 早期尝试取代（顺序固定）。
+    private struct ArchiveCategoryRow: Identifiable {
+        let key: String; let label: String; let count: Int
+        var id: String { key }
+    }
+    private var archiveCategoryRows: [ArchiveCategoryRow] {
+        let order = ["retried_succeeded", "superseded_by_delivery", "false_positive", "early_attempt_superseded"]
+        var counts: [String: Int] = [:]
+        if let cats = v3.failureSummary?.categories {
+            for (k, v) in cats where k != "needs_attention" { counts[k] = v }
+        }
+        if counts.isEmpty {
+            for t in v3.archivedFailures {
+                let k = t.classificationKey
+                if !k.isEmpty { counts[k, default: 0] += 1 }
+            }
+        }
+        return order.map { ArchiveCategoryRow(key: $0, label: V3Task.label(forClassification: $0), count: counts[$0] ?? 0) }
+    }
+    /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
+    private var failureSummaryLine: String {
+        var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedCount)"]
+        if let raw = rawFailedTotal, raw == archivedCount + failed.count {
+            parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
+        } else if let raw = rawFailedTotal, let na = needsAttentionHistorical {
+            parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(na)")
+        }
+        return parts.joined(separator: " · ")
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -86,11 +138,16 @@ struct TasksView: View {
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(needsYou.isEmpty ? "正在做什么" : "需处理 \(needsYou.count) 个")
+                            // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
+                            Text(failed.isEmpty ? "正在做什么" : "需处理 \(failed.count) 个失败")
                                 .font(.headline)
-                                .foregroundStyle(needsYou.isEmpty ? Palette.text : Palette.amber)
-                            Text("执行中 \(running.count) · 排队 \(queued.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance"}.count) · 失败 \(v3.tasks.filter{$0.state=="failed"}.count) · 已完成 \(done.count)")
+                                .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
+                            Text("执行中 \(running.count) · 排队 \(queued.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成 \(done.count)")
                                 .foregroundStyle(Palette.dim)
+                            Text(failureSummaryLine)
+                                .font(.caption)
+                                .foregroundStyle(failed.isEmpty ? Palette.dim : Palette.amber)
+                                .fixedSize(horizontal: false, vertical: true)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
                             DisclosureGroup("新任务", isExpanded: $showCreate) {
                                 HStack {
@@ -113,27 +170,20 @@ struct TasksView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    let failed = needsYou.filter { $0.state == "failed" }
-                    let otherNeeds = needsYou.filter { $0.state != "failed" }
+                    // 真失败清单直接展示（不折叠隐藏）；只含后端默认回的真需处理失败。
                     if !failed.isEmpty {
-                        Button { showFailed.toggle() } label: {
-                            HStack {
-                                Image(systemName: showFailed ? "chevron.down" : "chevron.right")
-                                Text("失败 \(failed.count)")
-                                    .font(.subheadline.bold()).foregroundStyle(Palette.amber)
-                                Spacer()
-                                Image(systemName: "exclamationmark.triangle")
-                                    .font(.caption).foregroundStyle(Palette.amber)
-                            }
+                        HStack {
+                            Text("失败待处理 \(failed.count)").font(.subheadline.bold()).foregroundStyle(Palette.red)
+                            Spacer()
+                            Image(systemName: "exclamationmark.triangle")
+                                .font(.caption).foregroundStyle(Palette.amber)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("失败 \(failed.count) 项，\(showFailed ? "展开" : "折叠")")
-                        if showFailed {
-                            ForEach(failed) { taskRow($0) }
-                        }
+                        .accessibilityElement(children: .combine)
+                        ForEach(failed) { taskRow($0) }
                     }
                     taskSection("需处理", otherNeeds, Palette.amber)
                     taskSection("排队 / 等待", queued + other, Palette.cyan)
+                    archivedSection
                     if !done.isEmpty {
                         HStack {
                             Text("已完成 \(done.count)").font(.subheadline.bold()).foregroundStyle(Palette.dim)
@@ -172,6 +222,90 @@ struct TasksView: View {
             }
             ForEach(tasks) { t in taskRow(t) }
         }
+    }
+
+    /// 历史失败归档区：默认折叠，不计入需处理；展开后显示分类计数 + 每条标题/分类标签/归档依据。
+    @ViewBuilder var archivedSection: some View {
+        if archivedCount > 0 || !v3.archivedFailures.isEmpty {
+            V3Card {
+                DisclosureGroup(isExpanded: $showArchived) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        // 分类计数（重试成功/后续交付取代/状态误报/早期尝试取代）
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(archiveCategoryRows) { row in
+                                HStack(spacing: 6) {
+                                    Text(row.label)
+                                        .font(Typo.mono(10, .semibold))
+                                        .foregroundStyle(Palette.dim)
+                                    Spacer(minLength: 4)
+                                    Text("\(row.count)")
+                                        .font(Typo.mono(10, .semibold))
+                                        .foregroundStyle(Palette.text)
+                                }
+                            }
+                        }
+                        if let caliber = v3.failureSummary?.caliber,
+                           !caliber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text("口径：\(caliber)")
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if v3.archivedFailures.isEmpty {
+                            Text("后端未下发归档明细（仅有汇总计数）")
+                                .font(.caption2).foregroundStyle(Palette.dim)
+                        } else {
+                            ForEach(v3.archivedFailures) { t in archivedRow(t) }
+                        }
+                    }
+                    .padding(.top, 8)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "archivebox")
+                            .font(.caption).foregroundStyle(Palette.dim)
+                        Text("历史失败归档 \(archivedCount)（不计入需处理）")
+                            .font(.subheadline.bold()).foregroundStyle(Palette.dim)
+                        Spacer()
+                    }
+                }
+                .tint(Palette.cyan)
+                .accessibilityLabel("历史失败归档 \(archivedCount) 条，不计入需处理，\(showArchived ? "展开" : "折叠")")
+            }
+        }
+    }
+
+    /// 归档条目：标题 + 分类标签 + 归档依据（只读展示，不提供重试按钮）。
+    @ViewBuilder func archivedRow(_ t: V3Task) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 6) {
+                Text(t.title)
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(Palette.text.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Text(t.classificationLabel)
+                    .font(Typo.mono(9, .semibold))
+                    .foregroundStyle(Palette.cyan)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(Palette.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+            }
+            if !t.archiveReasonText.isEmpty {
+                Text("依据：\(t.archiveReasonText)")
+                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let sup = t.supersededBy, !sup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("取代：\(sup)")
+                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let ev = t.evidence, !ev.isEmpty {
+                Text("证据：\(ev.joined(separator: "；"))")
+                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder func taskRow(_ t: V3Task) -> some View {

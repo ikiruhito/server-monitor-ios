@@ -27,8 +27,8 @@ jobs:
       SCHEME: Monitor
       PROJECT: Monitor.xcodeproj
       BUNDLE_ID: fun.purefeed.monitor
-      EXPECTED_SHORT_VERSION: "4.1"
-      EXPECTED_BUILD: "2"
+      EXPECTED_SHORT_VERSION: "4.2"
+      EXPECTED_BUILD: "3"
       EXPECTED_DISPLAY_NAME: "NekoMoni"
       DERIVED_DATA: build/DerivedData
       CONFIGURATION: Release
@@ -173,15 +173,17 @@ jobs:
         if: failure()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SHORT_VERSION: ${{ env.EXPECTED_SHORT_VERSION }}
+          EXPECTED_BUILD: ${{ env.EXPECTED_BUILD }}
         run: |
           set -euo pipefail
           PAYLOAD_FILE="${RUNNER_TEMP}/build-error.json"
-          python3 - "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" > "$PAYLOAD_FILE" <<'PY'
+          python3 - "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$EXPECTED_SHORT_VERSION" "$EXPECTED_BUILD" > "$PAYLOAD_FILE" <<'PY'
           import base64, json, sys
-          run_id, run_number, sha, server_url, repository = sys.argv[1:]
+          run_id, run_number, sha, server_url, repository, version, build = sys.argv[1:]
           payload = {
-              "version": "4.1",
-              "build": "2",
+              "version": version,
+              "build": build,
               "failed": True,
               "commit": sha,
               "run_id": run_id,
