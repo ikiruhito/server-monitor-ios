@@ -180,7 +180,6 @@
 				A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */,
 				A1AD4ECF6D0A399B4A536266 /* V3Views.swift */,
 				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
-				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";

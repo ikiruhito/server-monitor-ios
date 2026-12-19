@@ -72,8 +72,8 @@ GROUPS = {
         "Monitor/Views/PriorityViews.swift",
         "Monitor/Views/CollaborationGraphView.swift",
         "Monitor/Views/ServerControlCard.swift",
-    "Monitor/Views/V3Views.swift", "Monitor/Views/LifeOSViews.swift",
-    "Monitor/Views/LifeOSViews.swift",
+        "Monitor/Views/V3Views.swift",
+        "Monitor/Views/LifeOSViews.swift",
     ],
 }
 
