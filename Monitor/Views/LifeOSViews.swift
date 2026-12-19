@@ -415,13 +415,13 @@ extension View {
 /// 可动画数字文本：Double 参与 Animatable 插值，随动画从 0 滚动到目标值。
 private struct RollingNumberText: View, Animatable {
     var value: Double
-    var format: (Double) -> String
+    var suffix: String
     var animatableData: Double {
         get { value }
         set { value = newValue }
     }
     var body: some View {
-        Text(format(value))
+        Text("\(Int(value.rounded())) \(suffix)")
             .monospacedDigit()
     }
 }
@@ -429,7 +429,7 @@ private struct RollingNumberText: View, Animatable {
 /// 数字滚动：有真实数值时从 0 滚动到目标；nil 由调用方显示「暂无/未记录」，绝不滚动成 0。
 private struct LifeOSRollingNumber: View {
     var target: Double?
-    var format: (Double) -> String
+    var suffix: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lifeOSAppeared) private var appeared
     @State private var shown: Double = 0
@@ -437,7 +437,7 @@ private struct LifeOSRollingNumber: View {
 
     var body: some View {
         if let target {
-            RollingNumberText(value: shown, format: format)
+            RollingNumberText(value: shown, suffix: suffix)
                 .onAppear {
                     if reduceMotion {
                         shown = target
@@ -1006,7 +1006,7 @@ struct LifeOSHomeView: View {
                                        progress: studyMinutes.map { $0 / 120 },
                                        title: "今日学习",
                                        number: studyMinutes,
-                                       format: { String(format: "%.0f 分钟", $0) },
+                                       suffix: "分钟",
                                        fallback: "暂无",
                                        delay: 0.0,
                                        sub: "目标 2h")
@@ -1015,7 +1015,7 @@ struct LifeOSHomeView: View {
                                        progress: store.steps.map { Double($0) / 6000 },
                                        title: "运动",
                                        number: store.steps.map { Double($0) },
-                                       format: { "\(Int($0.rounded())) 步" },
+                                       suffix: "步",
                                        fallback: "暂无",
                                        delay: 0.12,
                                        sub: "目标 6k")
@@ -1024,7 +1024,7 @@ struct LifeOSHomeView: View {
                                        progress: store.dietKcal > 0 ? Double(store.dietKcal) / 1400 : nil,
                                        title: "饮食热量",
                                        number: store.dietKcal > 0 ? Double(store.dietKcal) : nil,
-                                       format: { "\(Int($0.rounded())) kcal" },
+                                       suffix: "kcal",
                                        fallback: "未记录",
                                        delay: 0.24,
                                        sub: "目标 1400")
@@ -1073,13 +1073,13 @@ struct LifeOSHomeView: View {
         }
     }
     private func ringColumn(icon: String, color: Color, progress: Double?,
-                            title: String, number: Double?, format: @escaping (Double) -> String,
+                            title: String, number: Double?, suffix: String,
                             fallback: String, delay: Double, sub: String) -> some View {
         VStack(spacing: 6) {
             LifeOSRing(progress: progress, color: color, icon: icon, delay: delay)
             Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
             if number != nil {
-                LifeOSRollingNumber(target: number, format: format)
+                LifeOSRollingNumber(target: number, suffix: suffix)
                     .font(.headline).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
@@ -1323,10 +1323,10 @@ private struct LifeOSStepTrend: View {
     private var values: [Int] { points.compactMap { $0.value } }
     private var maxValue: Int { max(values.max() ?? 0, 1) }
 
-    private var dayFormat: (Date) -> String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "M/d"
-        return { f.string(from: $0) }
-    }
+        return f
+    }()
 
     private func position(index: Int, value: Int, size: CGSize) -> CGPoint {
         let n = max(points.count - 1, 1)
@@ -1398,7 +1398,7 @@ private struct LifeOSStepTrend: View {
                         Text(p.value.map { "\($0)" } ?? "—")
                             .font(.system(size: 9)).foregroundStyle(.white.opacity(p.value == nil ? 0.45 : 0.85))
                             .lineLimit(1).minimumScaleFactor(0.6)
-                        Text(dayFormat(p.date))
+                        Text(Self.dayFormatter.string(from: p.date))
                             .font(.system(size: 8)).foregroundStyle(.white.opacity(0.65))
                     }
                     .frame(maxWidth: .infinity)
