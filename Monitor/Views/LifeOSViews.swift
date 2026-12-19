@@ -115,6 +115,13 @@ struct LifeOSTodo: Codable, Identifiable {
     var day: String
 }
 
+/// 健康趋势单日数据。value == nil 表示当天无数据（不是 0）。
+struct LifeOSDailyMetric: Identifiable, Equatable {
+    var date: Date
+    var value: Int?
+    var id: Date { date }
+}
+
 // MARK: Store
 
 @MainActor
@@ -132,6 +139,9 @@ final class LifeOSStore: ObservableObject {
     @Published var sleepMinutes: Int?
     @Published var activeKcal: Int?
     @Published var healthNote: String?
+    /// 近 7 日步数（含今天，按日期升序；无数据的日期为 nil，不补 0）
+    @Published var weekSteps: [LifeOSDailyMetric] = []
+    @Published var trendNote: String?
 
     private let healthStore = HKHealthStore()
     private var todayKey: String {
@@ -220,7 +230,9 @@ final class LifeOSStore: ObservableObject {
     // ---- HealthKit ----
     func refreshHealth() async {
         guard HKHealthStore.isHealthDataAvailable() else {
-            healthNote = "此设备不支持 HealthKit"; return
+            healthNote = "此设备不支持 HealthKit"
+            trendNote = "此设备不支持 HealthKit"
+            return
         }
         let stepType = HKQuantityType(.stepCount)
         let energyType = HKQuantityType(.activeEnergyBurned)
@@ -228,7 +240,9 @@ final class LifeOSStore: ObservableObject {
         do {
             try await healthStore.requestAuthorization(toShare: [], read: [stepType, energyType, sleepType])
         } catch {
-            healthNote = "健康权限申请失败：\(error.localizedDescription)"; return
+            healthNote = "健康权限申请失败：\(error.localizedDescription)"
+            trendNote = "健康权限申请失败，无法查询近 7 日步数"
+            return
         }
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
@@ -245,6 +259,50 @@ final class LifeOSStore: ObservableObject {
             healthNote = "健康 App 里暂无今日数据（或未授权读取）"
         } else {
             healthNote = nil
+        }
+        // 近 7 日步数趋势：与今日相同的真实 HealthKit 授权（stepCount），不造数
+        let trendRes = await dailySteps(days: 7)
+        weekSteps = trendRes.value
+        if let err = trendRes.error {
+            trendNote = "近 7 日步数查询失败：\(err)"
+        } else if trendRes.value.allSatisfy({ $0.value == nil }) {
+            trendNote = "近 7 日暂无步数数据（或未授权读取）"
+        } else {
+            trendNote = nil
+        }
+    }
+
+    /// 近 N 日（含今天）每日步数合计，按日期升序。当天无样本时为 nil，不补 0。
+    private func dailySteps(days: Int) async -> (value: [LifeOSDailyMetric], error: String?) {
+        let stepType = HKQuantityType(.stepCount)
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        guard let first = cal.date(byAdding: .day, value: -(days - 1), to: today) else {
+            return ([], "日期计算失败")
+        }
+        let pred = HKQuery.predicateForSamples(withStart: first, end: Date())
+        return await withCheckedContinuation { cont in
+            let q = HKStatisticsCollectionQuery(quantityType: stepType,
+                                                quantitySamplePredicate: pred,
+                                                options: .cumulativeSum,
+                                                anchorDate: today,
+                                                intervalComponents: DateComponents(day: 1))
+            q.initialResultsHandler = { _, collection, err in
+                if let err = err {
+                    cont.resume(returning: ([], err.localizedDescription)); return
+                }
+                guard let collection = collection else {
+                    cont.resume(returning: ([], nil)); return
+                }
+                var out: [LifeOSDailyMetric] = []
+                for offset in 0..<days {
+                    guard let day = cal.date(byAdding: .day, value: offset, to: first) else { continue }
+                    let sum = collection.statistics(for: day)?.sumQuantity()?.doubleValue(for: .count())
+                    out.append(LifeOSDailyMetric(date: day, value: sum.map { Int($0.rounded()) }))
+                }
+                cont.resume(returning: (out, nil))
+            }
+            healthStore.execute(q)
         }
     }
     private func sumQuantity(_ type: HKQuantityType, unit: HKUnit,
@@ -302,8 +360,307 @@ enum LifeOSStyle {
     static let stroke = Color.white.opacity(0.25)
 }
 
+// MARK: 动效基础（全部尊重「减少动态效果」）
+
+/// 轻量 spring：入场/生长用。减少动态效果时直接取终点（duration 0）。
+private func lifeOSSpring(_ reduceMotion: Bool) -> Animation {
+    reduceMotion ? .easeOut(duration: 0.01) : .spring(response: 0.55, dampingFraction: 0.82)
+}
+
+/// 页面/元素出现后才置 true，用于驱动一次性入场动画。
+private struct LifeOSAppearedKey: EnvironmentKey {
+    static let defaultValue: Bool = true
+}
+
+extension EnvironmentValues {
+    /// 当前页签/元素是否已入场。页签首次激活后的下一帧置 true（减少动态效果时恒 true），
+    /// 子视图据此只播放一次入场动画（不会因页签来回切换/滚动反复触发）。
+    var lifeOSAppeared: Bool {
+        get { self[LifeOSAppearedKey.self] }
+        set { self[LifeOSAppearedKey.self] = newValue }
+    }
+}
+
+/// 让自身在所在页签首次激活后（或减少动态效果时立即）进入“已入场”状态。
+private struct LifeOSAppearModifier: ViewModifier {
+    var active: Bool = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+    func body(content: Content) -> some View {
+        content
+            .environment(\.lifeOSAppeared, appeared || reduceMotion)
+            .onAppear { scheduleAppear() }
+            .onChange(of: active) { _, now in
+                if now { scheduleAppear() }
+            }
+            .onChange(of: reduceMotion) { _, reduce in
+                if reduce { appeared = true }
+            }
+    }
+
+    private func scheduleAppear() {
+        guard active, !reduceMotion, !appeared else { return }
+        // 下一帧再切换，保证首次渲染从初始态过渡到终态
+        DispatchQueue.main.async { appeared = true }
+    }
+}
+
+extension View {
+    /// 入场动画开关：`active` 变为 true（例如所在页签首次被选中）时播放一次。
+    func lifeOSAppear(active: Bool = true) -> some View {
+        modifier(LifeOSAppearModifier(active: active))
+    }
+}
+
+/// 可动画数字文本：Double 参与 Animatable 插值，随动画从 0 滚动到目标值。
+private struct RollingNumberText: View, Animatable {
+    var value: Double
+    var format: (Double) -> String
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+    var body: some View {
+        Text(format(value))
+            .monospacedDigit()
+    }
+}
+
+/// 数字滚动：有真实数值时从 0 滚动到目标；nil 由调用方显示「暂无/未记录」，绝不滚动成 0。
+private struct LifeOSRollingNumber: View {
+    var target: Double?
+    var format: (Double) -> String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeOSAppeared) private var appeared
+    @State private var shown: Double = 0
+    @State private var entered = false
+
+    var body: some View {
+        if let target {
+            RollingNumberText(value: shown, format: format)
+                .onAppear {
+                    if reduceMotion {
+                        shown = target
+                        entered = true
+                    } else if appeared && !entered {
+                        // 数据先到、页签后激活：同样从 0 滚到目标
+                        entered = true
+                        shown = 0
+                        withAnimation(lifeOSSpring(reduceMotion)) { shown = target }
+                    }
+                }
+                .onChange(of: appeared) { _, now in
+                    guard now, !entered else { return }
+                    entered = true
+                    if reduceMotion {
+                        shown = target
+                    } else {
+                        withAnimation(lifeOSSpring(reduceMotion)) { shown = target }
+                    }
+                }
+                .onChange(of: target) { _, newValue in
+                    if reduceMotion { shown = newValue }
+                    else { withAnimation(lifeOSSpring(reduceMotion)) { shown = newValue } }
+                }
+                .onChange(of: reduceMotion) { _, reduce in
+                    if reduce { shown = target }
+                }
+        } else {
+            Text("—").foregroundStyle(.white.opacity(0.6))
+        }
+    }
+}
+
+/// 可动画的环形进度：progress 参与 Animatable 插值。
+private struct AnimatableRing: View, Animatable {
+    var progress: Double
+    var color: Color
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+    var body: some View {
+        Circle()
+            .trim(from: 0, to: min(max(progress, 0), 1))
+            .stroke(color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
+/// 玻璃拟态流光：只在卡片表面叠一层低透明度斜向高光带，仅动画位置/透明度，
+/// 不动画化材质或大半径 blur。用 repeatForever 的 offset 动画由渲染层插值，
+/// 不触发 SwiftUI body 重算。减少动态效果时不循环。
+private struct GlassSheen: View {
+    var cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sweeping = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.0), location: 0.0),
+                        .init(color: .white.opacity(0.13), location: 0.42),
+                        .init(color: .white.opacity(0.20), location: 0.50),
+                        .init(color: .white.opacity(0.13), location: 0.58),
+                        .init(color: .white.opacity(0.0), location: 1.0),
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .rotationEffect(.degrees(18))
+            .offset(x: reduceMotion ? 0 : (sweeping ? 300 : -300))
+            .opacity(reduceMotion ? 0.35 : 1)
+            .blendMode(.plusLighter)
+            .allowsHitTesting(false)
+            .onAppear { startIfNeeded() }
+            .onChange(of: reduceMotion) { _, reduce in
+                if reduce { sweeping = false } else { startIfNeeded() }
+            }
+    }
+
+    private func startIfNeeded() {
+        guard !reduceMotion, !sweeping else { return }
+        withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) {
+            sweeping = true
+        }
+    }
+}
+
+private struct LifeOSCardSizeKey: PreferenceKey {
+    static let defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
+}
+
+/// 卡片按压弹性 + 触摸位置倾斜视差。用 simultaneousGesture 低侵入叠加，
+/// 不阻塞 ScrollView 纵向滚动。减少动态效果时仅保留极轻按压反馈、不倾斜。
+private struct LifeOSCardPressModifier: ViewModifier {
+    var cornerRadius: CGFloat
+    var enabled: Bool = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pressing = false
+    @State private var tilt: CGSize = .zero
+    @State private var size: CGSize = .zero
+
+    private func clamp(_ v: CGFloat) -> CGFloat { min(max(v, -1), 1) }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            interactive(content)
+        } else {
+            content
+        }
+    }
+
+    private func interactive(_ content: Content) -> some View {
+        content
+            .scaleEffect(pressing ? (reduceMotion ? 0.99 : 0.975) : 1)
+            .rotation3DEffect(.degrees(Double(tilt.height) * (reduceMotion ? 0 : 3.5)),
+                              axis: (x: 1, y: 0, z: 0), perspective: 0.55)
+            .rotation3DEffect(.degrees(Double(-tilt.width) * (reduceMotion ? 0 : 3.5)),
+                              axis: (x: 0, y: 1, z: 0), perspective: 0.55)
+            .overlay {
+                // 高光视差：跟随触摸位置的小块柔光，不拦截点击
+                if pressing && !reduceMotion {
+                    GeometryReader { geo in
+                        let w = max(geo.size.width, 1), h = max(geo.size.height, 1)
+                        RadialGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0)],
+                                       center: .init(x: min(max((tilt.width + 1) / 2, 0), 1),
+                                                     y: min(max((tilt.height + 1) / 2, 0), 1)),
+                                       startRadius: 2, endRadius: max(w, h) * 0.55)
+                            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            .background {
+                GeometryReader { geo in
+                    Color.clear.preference(key: LifeOSCardSizeKey.self, value: geo.size)
+                }
+            }
+            .onPreferenceChange(LifeOSCardSizeKey.self) { size = $0 }
+            .onDisappear { pressing = false; tilt = .zero }
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.35, dampingFraction: 0.68), value: pressing)
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : .interactiveSpring(response: 0.3, dampingFraction: 0.8), value: tilt)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                    .onChanged { value in
+                        // 手指大幅移动（纵向滚动）时立即回正，避免滚动中一直保持按压态
+                        if abs(value.translation.height) > 24 || abs(value.translation.width) > 24 {
+                            pressing = false
+                            tilt = .zero
+                            return
+                        }
+                        if !pressing { pressing = true }
+                        guard !reduceMotion, size.width > 0, size.height > 0 else { return }
+                        // 以卡片中心为原点，归一化到 [-1, 1]
+                        let nx = clamp((value.location.x / size.width) * 2 - 1)
+                        let ny = clamp((value.location.y / size.height) * 2 - 1)
+                        tilt = CGSize(width: nx, height: ny)
+                    }
+                    .onEnded { _ in
+                        pressing = false
+                        tilt = .zero
+                    }
+            )
+    }
+}
+
+/// 一次性粒子爆发：待办完成时触发，Canvas 绘制 20 粒、约 0.8 秒自动清理。
+/// 不使用 Timer：由 Animatable 进度驱动，结束后视图被移除。
+private struct LifeOSBurst: View {
+    var progress: Double
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+    private static let count = 20
+    private static let seeds: [(angle: Double, speed: Double, hue: Double, size: Double)] = {
+        var out: [(angle: Double, speed: Double, hue: Double, size: Double)] = []
+        for i in 0..<count {
+            let t = Double(i)
+            out.append((angle: t / Double(count) * .pi * 2 + 0.17,
+                        speed: 0.55 + Double((i * 37) % 11) / 18.0,
+                        hue: (Double(i) * 0.137).truncatingRemainder(dividingBy: 1),
+                        size: 3.5 + Double((i * 13) % 5) * 0.7))
+        }
+        return out
+    }()
+
+    var body: some View {
+        Canvas { context, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) * 0.42
+            let p = min(max(progress, 0), 1)
+            let travel = 1 - pow(1 - p, 2.2)
+            let fade = max(0, 1 - p * p)
+            for s in Self.seeds {
+                let dist = radius * s.speed * travel
+                let pt = CGPoint(x: center.x + CGFloat(cos(s.angle)) * dist,
+                                 y: center.y + CGFloat(sin(s.angle)) * dist + CGFloat(p * p) * 14)
+                let r = CGFloat(s.size * (1 - p * 0.6))
+                let rect = CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)
+                let color = Color(hue: s.hue, saturation: 0.55, brightness: 1.0).opacity(fade)
+                context.fill(Path(ellipseIn: rect), with: .color(color))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 struct LifeOSCard<Content: View>: View {
-    @ViewBuilder var content: Content
+    /// 内容卡片默认带按压弹性/倾斜视差；内嵌按钮的卡片如不需要可传 false。
+    var interactive: Bool = true
+    var content: Content
+
+    init(interactive: Bool = true, @ViewBuilder content: () -> Content) {
+        self.interactive = interactive
+        self.content = content()
+    }
+
     var body: some View {
         content
             .padding(16)
@@ -312,6 +669,14 @@ struct LifeOSCard<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(LifeOSStyle.stroke, lineWidth: 1))
+            .overlay {
+                // 流光只裁在卡片内，不遮挡文字
+                GlassSheen(cornerRadius: 22)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .opacity(0.6)
+            }
+            .modifier(LifeOSCardPressModifier(cornerRadius: 22, enabled: interactive))
+            .compositingGroup()
     }
 }
 
@@ -319,18 +684,85 @@ struct LifeOSRing: View {
     var progress: Double?
     var color: Color
     var icon: String
+    var delay: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeOSAppeared) private var appeared
+    @State private var shown: Double = 0
+    @State private var entered = false
+
+    private var target: Double? { progress.map { min(max($0, 0), 1) } }
+
     var body: some View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.25), lineWidth: 9)
-            if let p = progress {
-                Circle().trim(from: 0, to: min(max(p, 0), 1))
-                    .stroke(color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+            if let p = target {
+                AnimatableRing(progress: shown, color: color)
+                    .onAppear {
+                        if reduceMotion {
+                            shown = p; entered = true
+                        } else if appeared && !entered {
+                            entered = true
+                            withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(delay)) { shown = p }
+                        }
+                    }
+                    .onChange(of: appeared) { _, now in
+                        guard now, !entered else { return }
+                        entered = true
+                        if reduceMotion { shown = p }
+                        else {
+                            withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(delay)) { shown = p }
+                        }
+                    }
+                    .onChange(of: p) { _, newP in
+                        if reduceMotion { shown = newP }
+                        else { withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) { shown = newP } }
+                    }
+                    .onChange(of: reduceMotion) { _, reduce in
+                        if reduce { shown = p }
+                    }
             }
             Image(systemName: icon).font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.white)
         }
         .frame(width: 86, height: 86)
+    }
+}
+
+/// 周柱状图柱子：从 0 生长到目标高度，按日错峰。减少动态效果直接展示终态。
+private struct GrowingBar: View {
+    var target: CGFloat
+    var color: Color
+    var delay: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeOSAppeared) private var appeared
+    @State private var height: CGFloat = 0
+    @State private var entered = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(color)
+            .frame(width: 22, height: reduceMotion ? target : max(height, 0))
+            .onAppear {
+                if reduceMotion {
+                    height = target; entered = true
+                } else if appeared && !entered {
+                    entered = true
+                    withAnimation(.spring(response: 0.6, dampingFraction: 0.82).delay(delay)) { height = target }
+                }
+            }
+            .onChange(of: appeared) { _, now in
+                guard now, !entered else { return }
+                entered = true
+                if reduceMotion { height = target }
+                else { withAnimation(.spring(response: 0.6, dampingFraction: 0.82).delay(delay)) { height = target } }
+            }
+            .onChange(of: target) { _, newTarget in
+                if reduceMotion { height = newTarget }
+                else { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { height = newTarget } }
+            }
+            .onChange(of: reduceMotion) { _, reduce in
+                if reduce { height = target }
+            }
     }
 }
 
@@ -371,21 +803,87 @@ struct LifeOSEntryCard: View {
     }
 }
 
+// MARK: 背景（蓝紫渐变缓慢流动）
+
+/// 全屏铺底的蓝紫渐变。流动只靠两层渐变叠层的 offset 动画（轻量 transform），
+/// 不重建大模糊、不触发整页重算；减少动态效果时静止。
+private struct LifeOSFlowingBackground: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drift = false
+
+    var body: some View {
+        ZStack {
+            LifeOSStyle.bg
+            LinearGradient(colors: [Color(red: 0.25, green: 0.20, blue: 0.65).opacity(0.55),
+                                    Color.clear,
+                                    Color(red: 0.20, green: 0.45, blue: 0.80).opacity(0.45)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .offset(x: reduceMotion ? 0 : (drift ? 60 : -60), y: reduceMotion ? 0 : (drift ? 40 : -40))
+                .scaleEffect(1.35)
+            LinearGradient(colors: [Color(red: 0.55, green: 0.35, blue: 0.85).opacity(0.35),
+                                    Color.clear,
+                                    Color(red: 0.25, green: 0.30, blue: 0.70).opacity(0.35)],
+                           startPoint: .bottomLeading, endPoint: .topTrailing)
+                .offset(x: reduceMotion ? 0 : (drift ? -50 : 50), y: reduceMotion ? 0 : (drift ? -30 : 30))
+                .scaleEffect(1.35)
+        }
+        .ignoresSafeArea()
+        .onAppear { startIfNeeded() }
+        .onChange(of: reduceMotion) { _, reduce in
+            if reduce { drift = false } else { startIfNeeded() }
+        }
+    }
+
+    private func startIfNeeded() {
+        guard !reduceMotion, !drift else { return }
+        withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) {
+            drift = true
+        }
+    }
+}
+
 // MARK: 根（五页签）
+
+private struct LifeOSTabSpec: Identifiable {
+    var id: Int
+    var title: String
+    var icon: String
+}
 
 struct LifeOSRootView: View {
     @StateObject private var store = LifeOSStore()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
+
+    private static let tabs: [LifeOSTabSpec] = [
+        .init(id: 0, title: "首页", icon: "house.fill"),
+        .init(id: 1, title: "学习", icon: "book.fill"),
+        .init(id: 2, title: "健康", icon: "heart.fill"),
+        .init(id: 3, title: "生活", icon: "square.grid.2x2.fill"),
+        .init(id: 4, title: "我的", icon: "person.crop.circle.fill"),
+    ]
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            TabView(selection: $tab) {
-                LifeOSHomeView(store: store).tabItem { Label("首页", systemImage: "house.fill") }.tag(0)
-                LifeOSStudyView(store: store).tabItem { Label("学习", systemImage: "book.fill") }.tag(1)
-                LifeOSHealthView(store: store).tabItem { Label("健康", systemImage: "heart.fill") }.tag(2)
-                LifeOSLifeView(store: store).tabItem { Label("生活", systemImage: "square.grid.2x2.fill") }.tag(3)
-                LifeOSMeView(store: store).tabItem { Label("我的", systemImage: "person.crop.circle.fill") }.tag(4)
+            LifeOSFlowingBackground()
+            GeometryReader { geo in
+                ZStack {
+                    // 五个页面常驻，只切换透明度/位移：保留各页状态（输入框、滚动、待办等）
+                    LifeOSHomeView(store: store).lifeOSAppear(active: tab == 0)
+                        .tabLayer(0, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
+                    LifeOSStudyView(store: store).lifeOSAppear(active: tab == 1)
+                        .tabLayer(1, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
+                    LifeOSHealthView(store: store).lifeOSAppear(active: tab == 2)
+                        .tabLayer(2, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
+                    LifeOSLifeView(store: store).lifeOSAppear(active: tab == 3)
+                        .tabLayer(3, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
+                    LifeOSMeView(store: store).lifeOSAppear(active: tab == 4)
+                        .tabLayer(4, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+                .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.42, dampingFraction: 0.86), value: tab)
             }
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -394,10 +892,54 @@ struct LifeOSRootView: View {
             }
             .padding(.top, 54).padding(.trailing, 16)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .task {
             await store.refresh()
             await store.refreshHealth()
         }
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 0) {
+            ForEach(Self.tabs) { spec in
+                Button {
+                    guard tab != spec.id else { return }
+                    tab = spec.id
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: spec.icon)
+                            .font(.system(size: 17, weight: tab == spec.id ? .semibold : .regular))
+                        Text(spec.title).font(.caption2)
+                    }
+                    .foregroundStyle(tab == spec.id ? Color.white : Color.white.opacity(0.62))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .background(.ultraThinMaterial.opacity(0.6))
+        .background(Color.black.opacity(0.18))
+        .overlay(alignment: .top) {
+            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.5)
+        }
+    }
+}
+
+private extension View {
+    /// 五页签分层：选中页在中间；未选中页按方向偏移并淡出，形成有方向性的切换过渡。
+    func tabLayer(_ index: Int, current: Int, width: CGFloat, reduceMotion: Bool) -> some View {
+        let selected = index == current
+        let direction: CGFloat = index < current ? -1 : 1
+        let offset: CGFloat = selected ? 0 : (reduceMotion ? 0 : direction * width * 0.18)
+        return self
+            .opacity(selected ? 1 : 0)
+            .offset(x: offset)
+            .allowsHitTesting(selected)
+            .accessibilityHidden(!selected)
+            .zIndex(selected ? 1 : 0)
     }
 }
 
@@ -407,7 +949,7 @@ private struct LifeOSScreen<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ZStack {
-            LifeOSStyle.bg.ignoresSafeArea()
+            // 背景由 LifeOSRootView 统一铺底（流动渐变）
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 8) {
@@ -420,9 +962,11 @@ private struct LifeOSScreen<Content: View>: View {
                     content
                 }
                 .padding(18)
-                .padding(.bottom, 30)
+                .padding(.bottom, 96)
             }
+            .scrollIndicators(.hidden)
         }
+        .background(Color.clear)
     }
 }
 
@@ -440,8 +984,7 @@ struct LifeOSHomeView: View {
     private var studyMinutes: Double? { store.summary?.anki?.todayMinutes }
     var body: some View {
         ZStack {
-            // 本机无可用威海原图：按任务书回退蓝紫渐变 + 毛玻璃卡片
-            LifeOSStyle.bg.ignoresSafeArea()
+            // 背景由 LifeOSRootView 统一铺底（蓝紫流动渐变）
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -462,42 +1005,41 @@ struct LifeOSHomeView: View {
                             ringColumn(icon: "book.fill", color: .cyan,
                                        progress: studyMinutes.map { $0 / 120 },
                                        title: "今日学习",
-                                       value: studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无",
+                                       number: studyMinutes,
+                                       format: { String(format: "%.0f 分钟", $0) },
+                                       fallback: "暂无",
+                                       delay: 0.0,
                                        sub: "目标 2h")
                             Spacer()
                             ringColumn(icon: "figure.run", color: .teal,
                                        progress: store.steps.map { Double($0) / 6000 },
                                        title: "运动",
-                                       value: store.steps.map { "\($0) 步" } ?? "暂无",
+                                       number: store.steps.map { Double($0) },
+                                       format: { "\(Int($0.rounded())) 步" },
+                                       fallback: "暂无",
+                                       delay: 0.12,
                                        sub: "目标 6k")
                             Spacer()
                             ringColumn(icon: "fork.knife", color: .green,
                                        progress: store.dietKcal > 0 ? Double(store.dietKcal) / 1400 : nil,
                                        title: "饮食热量",
-                                       value: store.dietKcal > 0 ? "\(store.dietKcal) kcal" : "未记录",
+                                       number: store.dietKcal > 0 ? Double(store.dietKcal) : nil,
+                                       format: { "\(Int($0.rounded())) kcal" },
+                                       fallback: "未记录",
+                                       delay: 0.24,
                                        sub: "目标 1400")
                         }
                     }
-                    LifeOSCard {
+                    LifeOSCard(interactive: false) {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("今日待办 · \(store.todos.count)").font(.headline).foregroundStyle(.white)
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
                             ForEach(store.todos) { todo in
-                                HStack {
-                                    Button { store.toggleTodo(todo) } label: {
-                                        Image(systemName: todo.done ? "checkmark.square.fill" : "square")
-                                            .foregroundStyle(todo.done ? .green : .white)
-                                    }
-                                    Text(todo.title)
-                                        .foregroundStyle(.white)
-                                        .strikethrough(todo.done, color: .white.opacity(0.6))
-                                    Spacer()
-                                    Button { store.deleteTodo(todo) } label: {
-                                        Image(systemName: "trash").foregroundStyle(.white.opacity(0.6))
-                                    }
-                                }
+                                LifeOSTodoRow(todo: todo,
+                                              onToggle: { store.toggleTodo(todo) },
+                                              onDelete: { store.deleteTodo(todo) })
                             }
                             HStack {
                                 TextField("新待办", text: $newTodo)
@@ -524,20 +1066,76 @@ struct LifeOSHomeView: View {
                         }
                     }
                 }
-                .padding(18).padding(.bottom, 30)
+                .padding(18).padding(.bottom, 96)
             }
+            .scrollIndicators(.hidden)
             .refreshable { await store.refresh(); await store.refreshHealth() }
         }
     }
     private func ringColumn(icon: String, color: Color, progress: Double?,
-                            title: String, value: String, sub: String) -> some View {
+                            title: String, number: Double?, format: @escaping (Double) -> String,
+                            fallback: String, delay: Double, sub: String) -> some View {
         VStack(spacing: 6) {
-            LifeOSRing(progress: progress, color: color, icon: icon)
+            LifeOSRing(progress: progress, color: color, icon: icon, delay: delay)
             Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
-            Text(value).font(.headline).foregroundStyle(.white)
+            if number != nil {
+                LifeOSRollingNumber(target: number, format: format)
+                    .font(.headline).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            } else {
+                Text(fallback).font(.headline).foregroundStyle(.white)
+            }
             Text(sub).font(.caption2).foregroundStyle(.white.opacity(0.7))
         }
         .frame(width: 96)
+    }
+}
+
+/// 待办行：勾选从未完成 -> 已完成时触发一次性粒子爆发（约 0.8 秒后自动清理）。
+private struct LifeOSTodoRow: View {
+    var todo: LifeOSTodo
+    var onToggle: () -> Void
+    var onDelete: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var burst = false
+    @State private var burstProgress: Double = 0
+
+    var body: some View {
+        HStack {
+            Button {
+                let willComplete = !todo.done
+                onToggle()
+                if willComplete && !reduceMotion { fireBurst() }
+            } label: {
+                Image(systemName: todo.done ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(todo.done ? .green : .white)
+            }
+            Text(todo.title)
+                .foregroundStyle(.white)
+                .strikethrough(todo.done, color: .white.opacity(0.6))
+            Spacer()
+            Button { onDelete() } label: {
+                Image(systemName: "trash").foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .background(alignment: .leading) {
+            if burst {
+                LifeOSBurst(progress: burstProgress)
+                    .frame(width: 120, height: 56)
+                    .offset(x: -4)
+            }
+        }
+    }
+
+    private func fireBurst() {
+        // 单次触发：先归零再动画到 1，动画完成后移除视图；不驻留计时器
+        burstProgress = 0
+        burst = true
+        withAnimation(.easeOut(duration: 0.8)) {
+            burstProgress = 1
+        } completion: {
+            burst = false
+        }
     }
 }
 
@@ -606,17 +1204,19 @@ struct LifeOSStudyView: View {
     private func weekChart(_ week: [LifeOSSummary.WeekDay]) -> some View {
         let maxMin = max(week.compactMap { $0.minutes }.max() ?? 0, 1)
         return HStack(alignment: .bottom, spacing: 10) {
-            ForEach(week) { d in
+            ForEach(Array(week.indices), id: \.self) { index in
+                let d = week[index]
                 let mins = d.minutes
                 VStack(spacing: 4) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
                         .font(.system(size: 9)).foregroundStyle(.white.opacity(0.75))
                     if let m = mins {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(d.date == week.last?.date ? Color.cyan : Color.white.opacity(0.55))
-                            .frame(width: 22, height: max(6, min(90, m / maxMin * 90)))
+                        // 真实数据：从 0 生长到目标高度，按日错峰；减少动态效果直接到终态
+                        GrowingBar(target: max(6, min(90, m / maxMin * 90)),
+                                   color: d.date == week.last?.date ? Color.cyan : Color.white.opacity(0.55),
+                                   delay: Double(index) * 0.06)
                     } else {
-                        // nil 不画成 0 分钟柱子，用低透明度占位表示「暂无」
+                        // nil 不画成 0 分钟柱子，用低透明度占位表示「暂无」，不参与生长
                         RoundedRectangle(cornerRadius: 4)
                             .fill(Color.white.opacity(0.18))
                             .frame(width: 22, height: 6)
@@ -671,6 +1271,19 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
+                    Text("近 7 日步数趋势").font(.headline).foregroundStyle(.white)
+                    if let trendNote = store.trendNote {
+                        LifeOSEmpty(text: trendNote)
+                    }
+                    if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
+                        LifeOSStepTrend(points: store.weekSteps)
+                    } else if store.trendNote == nil && store.weekSteps.isEmpty {
+                        LifeOSEmpty(text: "暂无近 7 日步数数据")
+                    }
+                }
+            }
+            LifeOSCard {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("今日饮食").font(.headline).foregroundStyle(.white)
                     Text(store.dietKcal > 0 ? "\(store.dietKcal) kcal" : "未记录")
                         .font(.title.bold()).foregroundStyle(.white)
@@ -694,6 +1307,130 @@ struct LifeOSHealthView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// 近 7 日步数趋势线：Path + trim 描边生长，附数据点与日期。
+/// 缺失日（nil）保持缺口、不插值、不补 0；全部无数据时由调用方显示空状态。
+private struct LifeOSStepTrend: View {
+    var points: [LifeOSDailyMetric]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeOSAppeared) private var appeared
+    @State private var progress: CGFloat = 0
+    @State private var entered = false
+
+    private var values: [Int] { points.compactMap { $0.value } }
+    private var maxValue: Int { max(values.max() ?? 0, 1) }
+
+    private var dayFormat: (Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "M/d"
+        return { f.string(from: $0) }
+    }
+
+    private func position(index: Int, value: Int, size: CGSize) -> CGPoint {
+        let n = max(points.count - 1, 1)
+        let x = size.width * CGFloat(index) / CGFloat(n)
+        let y = size.height * (1 - CGFloat(value) / CGFloat(maxValue))
+        return CGPoint(x: x, y: y)
+    }
+
+    /// 按连续有数据的片段生成路径（遇到 nil 断开，不跨缺口连线）
+    private func path(in size: CGSize) -> Path {
+        var path = Path()
+        var segment: [CGPoint] = []
+        func flush() {
+            guard !segment.isEmpty else { return }
+            if segment.count == 1 {
+                // 孤立点：极短线段，仍可被 trim 描出点
+                path.move(to: segment[0])
+                path.addLine(to: CGPoint(x: segment[0].x + 0.5, y: segment[0].y))
+            } else {
+                path.move(to: segment[0])
+                for p in segment.dropFirst() { path.addLine(to: p) }
+            }
+            segment.removeAll()
+        }
+        for (i, p) in points.enumerated() {
+            if let v = p.value { segment.append(position(index: i, value: v, size: size)) }
+            else { flush() }
+        }
+        flush()
+        return path
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { geo in
+                let size = geo.size
+                let line = path(in: size)
+                ZStack(alignment: .topLeading) {
+                    // 基线
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: size.height))
+                        p.addLine(to: CGPoint(x: size.width, y: size.height))
+                    }
+                    .stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+
+                    line
+                        .trim(from: 0, to: reduceMotion ? 1 : progress)
+                        .stroke(LinearGradient(colors: [.cyan, .teal], startPoint: .leading, endPoint: .trailing),
+                                style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                    ForEach(Array(points.indices), id: \.self) { i in
+                        let p = points[i]
+                        if let v = p.value {
+                            let pt = position(index: i, value: v, size: size)
+                            Circle()
+                                .fill(Color.white)
+                                .frame(width: 6, height: 6)
+                                .position(pt)
+                                .opacity(reduceMotion ? 1 : Double(min(max(progress * 2 - 0.5, 0), 1)))
+                        }
+                    }
+                }
+            }
+            .frame(height: 96)
+
+            HStack {
+                ForEach(points) { p in
+                    VStack(spacing: 2) {
+                        Text(p.value.map { "\($0)" } ?? "—")
+                            .font(.system(size: 9)).foregroundStyle(.white.opacity(p.value == nil ? 0.45 : 0.85))
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        Text(dayFormat(p.date))
+                            .font(.system(size: 8)).foregroundStyle(.white.opacity(0.65))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            Text("数据来自 HealthKit 步数；— 表示当天无数据（未补 0）")
+                .font(.caption2).foregroundStyle(.white.opacity(0.65))
+        }
+        .onAppear {
+            if reduceMotion {
+                progress = 1; entered = true
+            } else if appeared && !entered {
+                entered = true
+                withAnimation(.easeOut(duration: 0.9)) { progress = 1 }
+            }
+        }
+        .onChange(of: appeared) { _, now in
+            guard now, !entered else { return }
+            entered = true
+            if reduceMotion { progress = 1 }
+            else { withAnimation(.easeOut(duration: 0.9)) { progress = 1 } }
+        }
+        .onChange(of: points) { _, _ in
+            // 新数据到达：重新描边（减少动态效果时直接终态）
+            if reduceMotion { progress = 1 }
+            else {
+                progress = 0
+                withAnimation(.easeOut(duration: 0.9)) { progress = 1 }
+            }
+        }
+        .onChange(of: reduceMotion) { _, reduce in
+            if reduce { progress = 1 }
         }
     }
 }

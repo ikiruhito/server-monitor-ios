@@ -348,7 +348,7 @@ def build():
         ("INFOPLIST_FILE", "Monitor/Info.plist"),
         ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
         ("LD_RUNPATH_SEARCH_PATHS", '(\n\t\t\t\t\t"$(inherited)",\n\t\t\t\t\t"@executable_path/Frameworks",\n\t\t\t\t)'),
-        ("MARKETING_VERSION", "4.3"),
+        ("MARKETING_VERSION", "4.4"),
         ("PRODUCT_BUNDLE_IDENTIFIER", BUNDLE_ID),
         ("PRODUCT_NAME", '"$(TARGET_NAME)"'),
         ("SUPPORTED_PLATFORMS", '"iphoneos iphonesimulator"'),
