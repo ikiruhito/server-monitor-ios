@@ -46,3 +46,5 @@ struct NekoMoniApp: App {
     }
 }
 
+
+// superapp phase2 rebuild trigger 2026-12-19
