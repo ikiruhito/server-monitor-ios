@@ -497,8 +497,8 @@ struct EventsView: View {
             Button {
                 switch r.kind {
                 case "task": store.focusTaskId = r.id; store.selectedTab = 1
-                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = 2
-                case "service": store.selectedTab = 3
+                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = 1
+                case "service": store.selectedTab = 1
                 default: store.selectedTab = 4
                 }
             } label: { label }
@@ -1272,8 +1272,10 @@ struct ResourceView: View {
 }
 
 struct SettingsLink: View {
+    @EnvironmentObject private var store: AppStore
     var body: some View {
-        NavigationLink { SettingsView() } label: { Image(systemName: "slider.horizontal.3") }
+        Button { store.selectedTab = 4 } label: { Image(systemName: "slider.horizontal.3") }
+            .accessibilityLabel("前往设置模块")
     }
 }
 

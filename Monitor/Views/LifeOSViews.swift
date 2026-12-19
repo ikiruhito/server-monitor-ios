@@ -203,28 +203,12 @@ final class LifeOSStore: ObservableObject {
         saveLocal()
     }
 
-    // ---- 服务器聚合接口（复用 NekoMoni 已配置的 baseURL + token）----
-    func refresh() async {
-        let cfg = AppStore.shared.config
-        guard cfg.isReady, let base = cfg.baseURL else {
-            loadError = "未配置服务器（先在 NekoMoni 设置里填好地址和 token）"
-            return
-        }
-        loading = true
-        defer { loading = false }
-        var req = URLRequest(url: base.appendingPathComponent("api/v1/lifeos/summary"))
-        req.setValue("Bearer \(cfg.token)", forHTTPHeaderField: "Authorization")
-        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
-        req.timeoutInterval = 15
-        do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            guard code == 200 else { loadError = "服务器返回 \(code)"; return }
-            summary = try JSONDecoder().decode(LifeOSSummary.self, from: data)
-            loadError = nil
-        } catch {
-            loadError = "拉取失败：\(error.localizedDescription)"
-        }
+    // ---- 统一接口：LifeOSStore 不再作为网络聚合入口 ----
+    // 学习/新闻/积分/DeepTutor 由 SuperAppStore 从 /api/v1/superapp/overview 注入；
+    // 本 Store 只负责 HealthKit 与本地 UserDefaults（待办/喝水/饮食/睡眠）。
+    func inject(summary: LifeOSSummary?) {
+        self.summary = summary
+        loadError = nil
     }
 
     // ---- HealthKit ----
@@ -778,31 +762,6 @@ struct LifeOSEmpty: View {
     }
 }
 
-// MARK: 入口（NekoMoni 总览页卡片）
-
-struct LifeOSEntryCard: View {
-    @State private var show = false
-    var body: some View {
-        Button { show = true } label: {
-            GlassPanel {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 18)).foregroundStyle(Palette.cyan)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("LifeOS").font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                        Text("学习 · 健康 · 生活 · 积分").font(Typo.mono(9)).foregroundStyle(Palette.dim)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $show) { LifeOSRootView() }
-    }
-}
-
 // MARK: 背景（蓝紫渐变缓慢流动）
 
 /// 全屏铺底的蓝紫渐变。流动只靠两层渐变叠层的 offset 动画（轻量 transform），
@@ -839,107 +798,6 @@ private struct LifeOSFlowingBackground: View {
         withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) {
             drift = true
         }
-    }
-}
-
-// MARK: 根（五页签）
-
-private struct LifeOSTabSpec: Identifiable {
-    var id: Int
-    var title: String
-    var icon: String
-}
-
-struct LifeOSRootView: View {
-    @StateObject private var store = LifeOSStore()
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var tab = 0
-
-    private static let tabs: [LifeOSTabSpec] = [
-        .init(id: 0, title: "首页", icon: "house.fill"),
-        .init(id: 1, title: "学习", icon: "book.fill"),
-        .init(id: 2, title: "健康", icon: "heart.fill"),
-        .init(id: 3, title: "生活", icon: "square.grid.2x2.fill"),
-        .init(id: 4, title: "我的", icon: "person.crop.circle.fill"),
-    ]
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            LifeOSFlowingBackground()
-            GeometryReader { geo in
-                ZStack {
-                    // 五个页面常驻，只切换透明度/位移：保留各页状态（输入框、滚动、待办等）
-                    LifeOSHomeView(store: store).lifeOSAppear(active: tab == 0)
-                        .tabLayer(0, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
-                    LifeOSStudyView(store: store).lifeOSAppear(active: tab == 1)
-                        .tabLayer(1, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
-                    LifeOSHealthView(store: store).lifeOSAppear(active: tab == 2)
-                        .tabLayer(2, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
-                    LifeOSLifeView(store: store).lifeOSAppear(active: tab == 3)
-                        .tabLayer(3, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
-                    LifeOSMeView(store: store).lifeOSAppear(active: tab == 4)
-                        .tabLayer(4, current: tab, width: geo.size.width, reduceMotion: reduceMotion)
-                }
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-                .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.42, dampingFraction: 0.86), value: tab)
-            }
-            Button { dismiss() } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 26)).foregroundStyle(.white.opacity(0.85))
-                    .shadow(radius: 4)
-            }
-            .padding(.top, 54).padding(.trailing, 16)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .task {
-            await store.refresh()
-            await store.refreshHealth()
-        }
-    }
-
-    private var bottomBar: some View {
-        HStack(spacing: 0) {
-            ForEach(Self.tabs) { spec in
-                Button {
-                    guard tab != spec.id else { return }
-                    tab = spec.id
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: spec.icon)
-                            .font(.system(size: 17, weight: tab == spec.id ? .semibold : .regular))
-                        Text(spec.title).font(.caption2)
-                    }
-                    .foregroundStyle(tab == spec.id ? Color.white : Color.white.opacity(0.62))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 8)
-        .background(.ultraThinMaterial.opacity(0.6))
-        .background(Color.black.opacity(0.18))
-        .overlay(alignment: .top) {
-            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.5)
-        }
-    }
-}
-
-private extension View {
-    /// 五页签分层：选中页在中间；未选中页按方向偏移并淡出，形成有方向性的切换过渡。
-    func tabLayer(_ index: Int, current: Int, width: CGFloat, reduceMotion: Bool) -> some View {
-        let selected = index == current
-        let direction: CGFloat = index < current ? -1 : 1
-        let offset: CGFloat = selected ? 0 : (reduceMotion ? 0 : direction * width * 0.18)
-        return self
-            .opacity(selected ? 1 : 0)
-            .offset(x: offset)
-            .allowsHitTesting(selected)
-            .accessibilityHidden(!selected)
-            .zIndex(selected ? 1 : 0)
     }
 }
 

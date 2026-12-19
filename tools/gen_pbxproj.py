@@ -25,11 +25,14 @@ SOURCES = [
     "Monitor/Models/Models.swift",
     "Monitor/Models/V22Models.swift",
     "Monitor/Models/V3Models.swift",
+    "Monitor/Models/SuperAppModels.swift",
     "Monitor/Networking/APIClient.swift",
     "Monitor/Networking/BiometricAuth.swift",
     "Monitor/Networking/Keychain.swift",
     "Monitor/Store/AppStore.swift",
     "Monitor/Store/AppStoreV22.swift",
+    "Monitor/Store/SuperAppStore.swift",
+    "Monitor/Store/SuperAppOverviewStore.swift",
     "Monitor/Support/Formatters.swift",
     "Monitor/Support/NotificationManager.swift",
     "Monitor/Views/Components.swift",
@@ -47,6 +50,7 @@ SOURCES = [
     "Monitor/Views/ServerControlCard.swift",
     "Monitor/Views/V3Views.swift",
     "Monitor/Views/LifeOSViews.swift",
+    "Monitor/Views/SuperAppRootView.swift",
 ]
 
 RESOURCES = ["Monitor/Assets.xcassets"]
@@ -54,9 +58,9 @@ RESOURCES = ["Monitor/Assets.xcassets"]
 GROUPS = {
     "App": ["Monitor/App/MonitorApp.swift"],
     "Design": ["Monitor/Design/Theme.swift", "Monitor/Design/Glass.swift"],
-    "Models": ["Monitor/Models/Models.swift", "Monitor/Models/V22Models.swift", "Monitor/Models/V3Models.swift"],
+    "Models": ["Monitor/Models/Models.swift", "Monitor/Models/V22Models.swift", "Monitor/Models/V3Models.swift", "Monitor/Models/SuperAppModels.swift"],
     "Networking": ["Monitor/Networking/APIClient.swift", "Monitor/Networking/BiometricAuth.swift", "Monitor/Networking/Keychain.swift"],
-    "Store": ["Monitor/Store/AppStore.swift", "Monitor/Store/AppStoreV22.swift"],
+    "Store": ["Monitor/Store/AppStore.swift", "Monitor/Store/AppStoreV22.swift", "Monitor/Store/SuperAppStore.swift", "Monitor/Store/SuperAppOverviewStore.swift"],
     "Support": ["Monitor/Support/Formatters.swift", "Monitor/Support/NotificationManager.swift"],
     "Views": [
         "Monitor/Views/Components.swift",
@@ -74,6 +78,7 @@ GROUPS = {
         "Monitor/Views/ServerControlCard.swift",
         "Monitor/Views/V3Views.swift",
         "Monitor/Views/LifeOSViews.swift",
+        "Monitor/Views/SuperAppRootView.swift",
     ],
 }
 

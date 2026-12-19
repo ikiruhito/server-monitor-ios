@@ -109,8 +109,7 @@ struct ScreenScaffold<Content: View>: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     content
                 }
@@ -128,6 +127,5 @@ struct ScreenScaffold<Content: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Palette.bg, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-        }
     }
 }

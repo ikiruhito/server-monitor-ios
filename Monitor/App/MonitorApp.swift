@@ -11,7 +11,7 @@ struct NekoMoniApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            SuperAppRootView()
                 .environmentObject(store)
                 .preferredColorScheme(AppearanceMode(rawValue: appearanceRaw)?.colorScheme)
                 .onChange(of: scenePhase) { _, phase in handle(phase) }
@@ -46,34 +46,3 @@ struct NekoMoniApp: App {
     }
 }
 
-// MARK: - 五栏
-
-struct RootTabView: View {
-    @EnvironmentObject private var store: AppStore
-
-    var body: some View {
-        TabView(selection: $store.selectedTab) {
-            OverviewView()
-                .tabItem { Label("总览", systemImage: "gauge.with.dots.needle.67percent") }.tag(0)
-            TasksView()
-                .tabItem { Label("任务", systemImage: "checklist") }.tag(1)
-            CompanyView()
-                .tabItem { Label("团队", systemImage: "person.3.fill") }.tag(2)
-            ResourceView()
-                .tabItem { Label("资源", systemImage: "cpu") }.tag(3)
-            EventsView()
-                .tabItem { Label("事件", systemImage: "list.bullet.rectangle.portrait") }
-                .badge(store.unreadLogCount).tag(4)
-        }
-        .toolbarBackground(Palette.panel, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .onChange(of: store.selectedTab) { _, newValue in
-            if newValue == 4 {
-                Task {
-                    await store.loadLogs()
-                    store.markLogsRead()
-                }
-            }
-        }
-    }
-}

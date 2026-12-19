@@ -1,0 +1,355 @@
+import Foundation
+
+// MARK: - 统一接口客户端（唯一基路径 /api/v1/superapp）
+//
+// 本文件只访问 /api/v1/superapp/*；不保留 /api/v1/v3/*、/api/v1/summary、
+// /api/v1/lifeos/summary、/api/v1/cloud/*、/api/v1/version 的旧接口回退分支。
+// 唯一例外：/api/v1/health 仅作最小连接诊断（见 diagnose()）。
+
+enum SuperAppEndpoint {
+    static let base = "/api/v1/superapp"
+
+    static let overview = base + "/overview"
+    static let meta = base + "/meta"
+    static let search = base + "/search"
+    static let analysis = base + "/analysis"
+    static let actionsPlan = base + "/actions/plan"
+    static let actionsExecute = base + "/actions/execute"
+
+    static let lifeosOverview = base + "/lifeos/overview"
+    static let lifeosNews = base + "/lifeos/news"
+    static let lifeosPoints = base + "/lifeos/points"
+
+    static let teamOverview = base + "/team/overview"
+    static let teamCompany = base + "/team/company"
+    static let teamMembers = base + "/team/members"
+    static let teamTasks = base + "/team/tasks"
+    static let teamCooperation = base + "/team/cooperation"
+    static let teamPriority = base + "/team/priority"
+    static let teamApprovals = base + "/team/approvals"
+    static let teamChat = base + "/team/chat/messages"
+    static let teamRules = base + "/team/rules"
+
+    static let monitorOverview = base + "/monitor/overview"
+    static let monitorServices = base + "/monitor/services"
+    static let monitorHistory = base + "/monitor/history"
+    static let monitorEvents = base + "/monitor/events"
+    static let monitorLogs = base + "/monitor/logs"
+    static let monitorResources = base + "/monitor/resources"
+    static let monitorRegistry = base + "/monitor/registry"
+    static let monitorInterfaces = base + "/monitor/interfaces"
+    static let monitorTimers = base + "/monitor/timers"
+    static let monitorAlerts = base + "/monitor/alerts"
+
+    static let learningOverview = base + "/learning/overview"
+    static let learningAnki = base + "/learning/anki"
+    static let learningDeeptutor = base + "/learning/deeptutor"
+    static let learningLanguage = base + "/learning/language-channel"
+
+    static let cloudOverview = base + "/cloud/overview"
+    static let cloudSources = base + "/cloud/sources"
+    static let cloudFiles = base + "/cloud/files"
+    static let cloudShares = base + "/cloud/shares"
+
+    static let settingsOverview = base + "/settings/overview"
+    static let settingsAccount = base + "/settings/account"
+    static let settingsBudget = base + "/settings/budget"
+    static let settingsNotifications = base + "/settings/notifications"
+    static let settingsVersion = base + "/settings/version"
+    static let settingsKeys = base + "/settings/keys"
+    static let settingsBackups = base + "/settings/backups"
+}
+
+enum SuperAppTab: Int, CaseIterable, Identifiable {
+    case lifeos = 0
+    case team = 1
+    case learning = 2
+    case cloud = 3
+    case settings = 4
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .lifeos: return "LifeOS"
+        case .team: return "模型/团队"
+        case .learning: return "学习"
+        case .cloud: return "云盘"
+        case .settings: return "设置"
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .team: return "模型"
+        default: return title
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .lifeos: return "sparkles"
+        case .team: return "cpu"
+        case .learning: return "book.fill"
+        case .cloud: return "externaldrive.connected.to.line.below"
+        case .settings: return "gearshape.fill"
+        }
+    }
+}
+
+/// 统一深链路由：从任意模块跳到目标模块的指定子页。
+struct SuperAppRoute: Equatable {
+    var tab: SuperAppTab
+    /// 模块内二级页标识（LifeOS: home/health/life/todo；team: monitor/members/tasks/resources；
+    /// learning: anki/deeptutor/language；cloud: files/shares；settings: account/budget/notify/appearance）。
+    var subpage: String
+    /// 可选三级详情 ID（任务/成员/服务/事件/文件）。
+    var detailId: String?
+
+    static func lifeos(_ subpage: String = "home") -> SuperAppRoute {
+        SuperAppRoute(tab: .lifeos, subpage: subpage)
+    }
+    static func team(_ subpage: String = "monitor", detailId: String? = nil) -> SuperAppRoute {
+        SuperAppRoute(tab: .team, subpage: subpage, detailId: detailId)
+    }
+    static func learning(_ subpage: String = "anki") -> SuperAppRoute {
+        SuperAppRoute(tab: .learning, subpage: subpage)
+    }
+    static func cloud(_ subpage: String = "files") -> SuperAppRoute {
+        SuperAppRoute(tab: .cloud, subpage: subpage)
+    }
+    static func settings(_ subpage: String = "account") -> SuperAppRoute {
+        SuperAppRoute(tab: .settings, subpage: subpage)
+    }
+}
+
+/// 统一错误：按 error.code 映射，不解析自由文本。
+enum SuperAppAPIError: LocalizedError, Equatable {
+    case notConfigured
+    case transport(String)
+    case http(code: Int)
+    case envelope(SuperAppErrorPayload)
+    case decoding(String)
+    case cancelled
+
+    var errorDescription: String? { message }
+
+    var code: String? {
+        switch self {
+        case .envelope(let e): return e.code
+        case .http(let c): return "HTTP_\(c)"
+        default: return nil
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .notConfigured: return "尚未配置服务器"
+        case .transport(let why): return "无法连接服务器：\(why)"
+        case .http(let code): return "服务器返回 HTTP \(code)"
+        case .envelope(let e):
+            switch e.knownCode {
+            case .authMissing, .authInvalid: return "Token 无效或缺失（\(e.code ?? "")）"
+            case .authScopeInsufficient: return "Token 权限不足（\(e.code ?? "")）"
+            case .sourceOffline: return "数据源离线：\(e.displayText)"
+            case .sourceUnavailable: return "数据源不可用：\(e.displayText)"
+            case .confirmationRequired: return "需要确认：\(e.displayText)"
+            case .confirmationInvalid: return "确认无效或已使用：\(e.displayText)"
+            case .confirmationExpired: return "确认已过期：\(e.displayText)"
+            case .pathForbidden: return "路径不允许：\(e.displayText)"
+            case .rateLimited: return "请求过于频繁：\(e.displayText)"
+            case .notImplemented: return "能力未实现：\(e.displayText)"
+            case .shareGone: return "分享已失效：\(e.displayText)"
+            case .quotaExceeded: return "配额超限：\(e.displayText)"
+            case .payloadTooLarge: return "文件过大：\(e.displayText)"
+            case .unsupportedMediaType: return "不支持的文件类型：\(e.displayText)"
+            default: return e.displayText
+            }
+        case .decoding(let why): return "数据格式不匹配（\(why)）"
+        case .cancelled: return "请求已取消"
+        }
+    }
+
+    var isRetryable: Bool {
+        switch self {
+        case .envelope(let e): return e.isRetryable
+        case .transport: return true
+        case .http(let c): return c >= 500
+        default: return false
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .envelope(let e):
+            switch e.knownCode {
+            case .authMissing, .authInvalid, .authScopeInsufficient: return "key.slash"
+            case .sourceOffline, .sourceUnavailable: return "wifi.slash"
+            case .pathForbidden: return "hand.raised.fill"
+            default: return "exclamationmark.triangle"
+            }
+        case .transport: return "wifi.slash"
+        default: return "exclamationmark.triangle"
+        }
+    }
+}
+
+// MARK: - 统一请求器
+
+struct SuperAppAPI {
+    let baseURL: URL
+    let token: String
+    private let session: URLSession
+
+    init?(config: ServerConfig) {
+        guard let base = config.baseURL, !config.token.isEmpty else { return nil }
+        self.baseURL = base
+        self.token = config.token
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 15
+        cfg.timeoutIntervalForResource = 60
+        cfg.urlCache = nil
+        cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        #if canImport(Darwin)
+        cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
+        #endif
+        self.session = URLSession(configuration: cfg)
+    }
+
+    func url(_ path: String, query: [URLQueryItem] = []) throws -> URL {
+        guard var comps = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
+            throw SuperAppAPIError.notConfigured
+        }
+        let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
+        comps.path = prefix + path
+        comps.queryItems = query.isEmpty ? nil : query
+        guard let url = comps.url else { throw SuperAppAPIError.notConfigured }
+        return url
+    }
+
+    /// 统一 GET：解码 Envelope<T>，ok=false 或 HTTP 非 2xx 时按 error.code 抛出。
+    func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> (data: T, meta: SuperAppMeta?) {
+        var req = URLRequest(url: try url(path, query: query))
+        req.httpMethod = "GET"
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppVersion.marketing, forHTTPHeaderField: "X-Client-Version")
+        req.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        return try await send(req)
+    }
+
+    func post<T: Decodable>(_ path: String, body: [String: Any]) async throws -> (data: T, meta: SuperAppMeta?) {
+        var req = URLRequest(url: try url(path))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 30
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppVersion.marketing, forHTTPHeaderField: "X-Client-Version")
+        req.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+        return try await send(req)
+    }
+
+    private func send<T: Decodable>(_ req: URLRequest) async throws -> (data: T, meta: SuperAppMeta?) {
+        let raw: Data
+        let resp: URLResponse
+        do {
+            (raw, resp) = try await session.data(for: req)
+        } catch let e as URLError where e.code == .cancelled {
+            throw SuperAppAPIError.cancelled
+        } catch is CancellationError {
+            throw SuperAppAPIError.cancelled
+        } catch {
+            throw SuperAppAPIError.transport((error as NSError).localizedDescription)
+        }
+        guard let http = resp as? HTTPURLResponse else {
+            throw SuperAppAPIError.http(code: 0)
+        }
+        let env: SuperAppEnvelope<T>
+        do {
+            env = try JSONDecoder().decode(SuperAppEnvelope<T>.self, from: raw)
+        } catch {
+            throw SuperAppAPIError.decoding(Self.describe(error))
+        }
+        if let err = env.error, env.ok != true || !(200...299).contains(http.statusCode) {
+            throw SuperAppAPIError.envelope(err)
+        }
+        guard (200...299).contains(http.statusCode) else {
+            throw SuperAppAPIError.http(code: http.statusCode)
+        }
+        if env.ok == false, let err = env.error {
+            throw SuperAppAPIError.envelope(err)
+        }
+        guard let data = env.data else {
+            throw SuperAppAPIError.decoding("data 为空")
+        }
+        return (data, env.meta)
+    }
+
+    /// 最小连接诊断：唯一允许的非 /superapp 路径，只返回存活状态。
+    func diagnose() async throws -> HealthResponse {
+        var req = URLRequest(url: try url("/api/v1/health"))
+        req.httpMethod = "GET"
+        req.timeoutInterval = 8
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (raw, resp) = try await session.data(for: req)
+        guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw SuperAppAPIError.http(code: (resp as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+        return try JSONDecoder().decode(HealthResponse.self, from: raw)
+    }
+
+    private static func describe(_ error: Error) -> String {
+        guard let e = error as? DecodingError else { return "unknown" }
+        switch e {
+        case .keyNotFound(let key, _): return "缺少字段 \(key.stringValue)"
+        case .typeMismatch(_, let ctx): return "类型不符 \(ctx.codingPath.map(\.stringValue).joined(separator: "."))"
+        case .valueNotFound(_, let ctx): return "空值 \(ctx.codingPath.map(\.stringValue).joined(separator: "."))"
+        case .dataCorrupted: return "数据损坏"
+        @unknown default: return "unknown"
+        }
+    }
+}
+
+// MARK: - 统一游标分页器（limit/cursor，不解析 cursor 内容）
+
+@MainActor
+final class CursorPaginator<Item: Decodable>: ObservableObject {
+    @Published private(set) var items: [Item] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var error: SuperAppAPIError?
+    @Published private(set) var pagination: SuperAppPagination?
+
+    var hasMore: Bool { pagination?.hasMore == true && pagination?.nextCursor != nil }
+
+    /// `fetch` 接收 (limit, cursor) 并返回统一列表结果。
+    func reset(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?)) async {
+        items = []
+        pagination = nil
+        await load(limit: limit, cursor: nil, fetch: fetch, replace: true)
+    }
+
+    func loadMore(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?)) async {
+        guard hasMore, !isLoading else { return }
+        await load(limit: limit, cursor: pagination?.nextCursor, fetch: fetch, replace: false)
+    }
+
+    private func load(limit: Int, cursor: String?, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?), replace: Bool) async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let r = try await fetch(limit, cursor)
+            items = replace ? r.items : items + r.items
+            pagination = r.meta?.pagination
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e
+        } catch {
+            error = .transport((error as NSError).localizedDescription)
+        }
+    }
+}

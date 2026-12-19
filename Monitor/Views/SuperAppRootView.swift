@@ -1,0 +1,670 @@
+import SwiftUI
+
+// MARK: - 超级 App 五模块根导航（Phase 2 骨架版）
+//
+// 底部固定五模块：0=LifeOS, 1=模型/团队, 2=学习, 3=云盘, 4=设置。
+// 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
+// 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
+
+struct SuperAppRootView: View {
+    @EnvironmentObject private var store: AppStore
+    @StateObject private var overview = SuperAppStore.shared
+
+    var body: some View {
+        TabView(selection: $store.selectedTab) {
+            LifeOSModuleView()
+                .tabItem { Label(SuperAppTab.lifeos.title, systemImage: SuperAppTab.lifeos.symbol) }
+                .tag(SuperAppTab.lifeos.rawValue)
+            TeamModuleView()
+                .tabItem { Label(SuperAppTab.team.title, systemImage: SuperAppTab.team.symbol) }
+                .tag(SuperAppTab.team.rawValue)
+            LearningModuleView()
+                .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
+                .tag(SuperAppTab.learning.rawValue)
+            CloudModuleView()
+                .tabItem { Label(SuperAppTab.cloud.title, systemImage: SuperAppTab.cloud.symbol) }
+                .tag(SuperAppTab.cloud.rawValue)
+            SettingsModuleView()
+                .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
+                .badge(store.hasAppUpdate ? "新" : nil)
+                .tag(SuperAppTab.settings.rawValue)
+        }
+        .toolbarBackground(Palette.panel, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .task { await overview.refresh(force: true) }
+        .onChange(of: store.selectedTab) { _, _ in
+            Task { await overview.refresh() }
+        }
+    }
+}
+
+// MARK: - 模块内二级胶囊
+
+struct ModuleCapsuleBar: View {
+    let items: [(id: String, title: String)]
+    @Binding var selection: String
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(items, id: \.id) { item in
+                    Button {
+                        selection = item.id
+                    } label: {
+                        Text(item.title)
+                            .font(Typo.ui(12.5, .semibold))
+                            .foregroundStyle(selection == item.id ? Palette.bg : Palette.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(
+                                selection == item.id ? Palette.cyan : Palette.panel,
+                                in: Capsule()
+                            )
+                            .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// 统一概览状态条：加载 / 错误 / 降级提示。
+struct OverviewStatusBanner: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+
+    var body: some View {
+        if !store.isConfigured {
+            NotConfiguredView()
+        } else if let err = overview.error, overview.overview == nil {
+            GlassPanel {
+                ErrorStateView(error: APIError.offline(err.message)) {
+                    Task { await overview.refresh(force: true) }
+                }
+            }
+        } else if overview.overview == nil {
+            GlassPanel { LoadingRow(text: "读取统一概览…") }
+        } else if overview.meta?.degraded == true {
+            V22WriteError(text: "部分数据源降级：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
+        }
+    }
+}
+
+// MARK: - 0 LifeOS
+
+struct LifeOSModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @StateObject private var life = LifeOSStore()
+    @State private var sub = "home"
+
+    private var section: SuperAppLifeOSSection? { overview.overview?.lifeos }
+
+    /// 把统一 overview 的 lifeos 段映射为旧 LifeOSSummary 形状，注入设备端 Store（单一数据源）。
+    private func injectedSummary() -> LifeOSSummary? {
+        guard let sec = section else { return nil }
+        var s = LifeOSSummary()
+        if let a = sec.anki {
+            var part = LifeOSSummary.AnkiPart()
+            part.ok = a.ok
+            part.error = a.error?.displayText
+            part.source = a.source
+            part.stale = a.stale
+            part.ageS = a.ageSeconds
+            part.cardsTotal = a.cardsTotal
+            part.dueReview = a.dueReview
+            part.newCards = a.newCards
+            part.learning = a.learning
+            part.todayReviews = a.todayReviews
+            part.todayMinutes = a.todayMinutes
+            part.totalHours = a.totalHours
+            part.streakDays = a.streakDays
+            part.week = a.week?.map { w in
+                var d = LifeOSSummary.WeekDay(date: w.date ?? "", reviews: w.reviews, minutes: w.minutes)
+                return d
+            }
+            s.anki = part
+        }
+        if let n = sec.news {
+            var part = LifeOSSummary.NewsPart()
+            part.ok = n.ok
+            part.error = n.error?.displayText
+            part.todayPushes = n.items?.map { item in
+                LifeOSSummary.NewsPart.Push(title: item.title ?? "—", score: item.score, at: item.at)
+            }
+            s.news = part
+        }
+        if let p = sec.points {
+            var part = LifeOSSummary.PointsPart()
+            part.ok = p.ok
+            part.error = p.error?.displayText
+            part.todayUsed = p.todayUsed
+            part.teamBudget = p.teamBudget
+            part.babyBudget = p.babyBudget
+            part.babyUsed = p.babyUsed
+            part.balance = p.balance
+            part.note = p.note
+            s.points = part
+        }
+        if let d = sec.deeptutor {
+            var part = LifeOSSummary.DeepTutorPart()
+            part.ok = d.ok
+            part.status = d.status
+            part.error = d.error?.displayText
+            s.deeptutor = part
+        }
+        return s
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("home", "首页圆环"), ("health", "健康"), ("life", "生活"), ("todo", "待办")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "health": lifeHealthPage
+                        case "life": lifeLifePage
+                        case "todo": lifeTodoPage
+                        default: lifeHomePage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("LifeOS")
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await overview.refresh()
+                life.inject(summary: injectedSummary())
+                await life.refreshHealth()
+            }
+            .onChange(of: overview.lastLoadedAt) { _, _ in
+                life.inject(summary: injectedSummary())
+            }
+        }
+    }
+
+    private var lifeHomePage: some View {
+        Group {
+            let rings = section?.rings
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionHeader(title: "今日圆环", symbol: "circle.dashed")
+                    MetricRow(label: "学习时长（Anki）",
+                              value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                    MetricRow(label: "步数（HealthKit · 设备端）",
+                              value: life.steps.map { "\($0) 步" } ?? "暂无 / 未授权")
+                    MetricRow(label: "活动消耗（HealthKit · 设备端）",
+                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂无 / 未授权")
+                    if let note = life.healthNote {
+                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                    if let err = section?.error {
+                        V22WriteError(text: err.displayText)
+                    }
+                }
+            }
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionHeader(title: "今日待办", symbol: "checklist")
+                    Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                    Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                }
+            }
+        }
+    }
+
+    private var lifeHealthPage: some View {
+        Group {
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
+                    MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
+                    MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
+                    MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
+                    if let note = life.healthNote {
+                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                    Text(section?.health?.note ?? "健康数据仅设备端读取，不上传服务器。")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+            LifeOSHealthView(store: life)
+        }
+    }
+
+    private var lifeLifePage: some View {
+        Group {
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "今日新闻", symbol: "newspaper")
+                    if let news = section?.news, news.ok == true {
+                        if let items = news.items, !items.isEmpty {
+                            ForEach(items.prefix(5)) { item in
+                                Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                            }
+                        } else {
+                            Text("今日暂无新闻推送").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        }
+                    } else {
+                        Text(section?.news?.error?.displayText ?? "新闻数据加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+            LifeOSLifeView(store: life)
+        }
+    }
+
+    private var lifeTodoPage: some View {
+        LifeOSHomeView(store: life)
+    }
+}
+
+// MARK: - 1 模型/团队
+
+struct TeamModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "monitor"
+
+    private var team: SuperAppTeamSection? { overview.overview?.team }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "members": teamMembersPage
+                        case "quota": teamQuotaPage
+                        case "resources": teamResourcesPage
+                        default: teamMonitorPage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("模型/团队")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var teamMonitorPage: some View {
+        Group {
+            if let m = team?.monitor {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
+                                      trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
+                        MetricRow(label: "核心服务", value: m.coreOk.map { "\($0)/\(m.coreTotal ?? 0) 正常" } ?? "未知")
+                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知"))
+                        MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
+                        MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
+                        MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
+                        MetricRow(label: "服务", value: m.services.map { "\($0.okCount ?? 0)/\($0.total ?? 0) 正常" } ?? "未知")
+                        ForEach(m.reasons ?? [], id: \.self) { r in
+                            Text("· \(r)").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            } else {
+                GlassPanel { LoadingRow(text: "读取 monitor 总览…") }
+            }
+            if let err = team?.error { V22WriteError(text: err.displayText) }
+        }
+    }
+
+    private var teamMembersPage: some View {
+        Group {
+            if let c = team?.company {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "团队状态", trailing: "\(c.online ?? 0)/\(c.total ?? 0) 在线", symbol: "person.3.fill")
+                        ForEach(c.members ?? []) { m in
+                            HStack(spacing: 8) {
+                                Circle().fill(StatusPalette.teamColor(for: m.state)).frame(width: 8, height: 8)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(m.name ?? "—").font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.text)
+                                    Text(m.currentTask ?? m.ideaText ?? m.role ?? "—")
+                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                                }
+                                Spacer()
+                                Text(StatusPalette.teamLabel(for: m.state)).font(Typo.mono(9.5))
+                                    .foregroundStyle(StatusPalette.teamColor(for: m.state))
+                            }
+                        }
+                    }
+                }
+            }
+            if let t = team?.tasks {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "任务中心", trailing: "共 \(t.count ?? 0)", symbol: "checklist")
+                        ForEach((t.byState ?? [:]).sorted { $0.key < $1.key }, id: \.key) { k, v in
+                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: "\(v)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var teamQuotaPage: some View {
+        Group {
+            if let r = team?.resources {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "模型与积分", symbol: "cpu.fill")
+                        MetricRow(label: "AI Provider", value: r.providers.map { "\($0.total ?? 0) 个（未知 \($0.unknownCount ?? 0)）" } ?? "未知")
+                        MetricRow(label: "New API 渠道", value: r.newApiChannels.map { "\($0.total ?? 0) 个（启用 \($0.enabledCount ?? 0)）" } ?? "未知")
+                        MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
+                    }
+                }
+            }
+            if let p = overview.overview?.settings?.budget {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "今日积分", symbol: "creditcard")
+                        MetricRow(label: "今日已用", value: p.todayUsed.map { String(format: "%.2f / %d", $0, p.teamBudget ?? 300) } ?? "暂无")
+                        MetricRow(label: "宝宝额度", value: p.babyUsed.map { String(format: "%.2f / %d", $0, p.babyBudget ?? 50) } ?? "未单独记账 / \(p.babyBudget ?? 50)")
+                    }
+                }
+            }
+        }
+    }
+
+    private var teamResourcesPage: some View {
+        Group {
+            if let e = team?.events {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "事件", trailing: "\(e.count ?? 0) 条", symbol: "list.bullet.rectangle")
+                        ForEach((e.items ?? []).prefix(5)) { item in
+                            Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(2)
+                        }
+                    }
+                }
+            }
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionHeader(title: "资源", symbol: "server.rack")
+                    Text("服务注册表 / 定时任务 / 接口 / Bark / Key 管理入口：Phase 2 骨架版待接回既有视图。")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 2 学习
+
+struct LearningModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "anki"
+
+    private var learning: SuperAppLearningSection? { overview.overview?.learning }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("anki", "Anki 复习"), ("deeptutor", "DeepTutor"), ("language", "语言频道")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "deeptutor": deeptutorPage
+                        case "language": languagePage
+                        default: ankiPage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("学习")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var ankiPage: some View {
+        Group {
+            let review = learning?.anki?.review
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : "不可用", symbol: "book.fill")
+                    if let r = review, r.ok == true {
+                        MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "暂无")
+                        if let week = r.week, !week.isEmpty {
+                            HStack(alignment: .bottom, spacing: 8) {
+                                ForEach(week) { d in
+                                    VStack(spacing: 3) {
+                                        Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
+                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                        RoundedRectangle(cornerRadius: 3)
+                                            .fill(Palette.cyan.opacity(0.75))
+                                            .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
+                                        Text(String((d.date ?? "").suffix(5)))
+                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(review?.error?.displayText ?? "Anki 数据加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                    if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
+                        Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    } else {
+                        Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    }
+                }
+            }
+            let stats = learning?.anki?.stats
+            if stats?.ok != true {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SectionHeader(title: "Anki 统计（stats）", symbol: "chart.bar")
+                        Text(stats?.error?.displayText ?? "统计源不可用").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+        }
+    }
+
+    private var deeptutorPage: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
+                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : "不可用")
+                if let err = learning?.deeptutor?.error {
+                    V22WriteError(text: err.displayText)
+                }
+                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
+                    Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else {
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                }
+            }
+        }
+    }
+
+    private var languagePage: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "语言频道", symbol: "waveform")
+                if learning?.languageChannel?.available == true {
+                    Text("语言频道数据可用（详情待 Phase 3 接入）。").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                } else {
+                    Text("暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                }
+                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
+                    Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else {
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 3 云盘（骨架）
+
+struct CloudModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var source = "server"
+
+    private var sources: [SuperAppCloudSource] { overview.overview?.cloud?.sources ?? [] }
+    private var current: SuperAppCloudSource? { sources.first { $0.id == source } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    Picker("源", selection: $source) {
+                        ForEach(sources.isEmpty ? [SuperAppCloudSource(id: "server", label: "服务器", reachable: nil, lastSeenAt: nil, capabilities: nil, quota: nil, error: nil)] : sources) { s in
+                            Text(s.label ?? s.id).tag(s.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    if let s = current {
+                        GlassPanel {
+                            VStack(alignment: .leading, spacing: 8) {
+                                SectionHeader(title: s.label ?? s.id,
+                                              trailing: s.isReachable ? "在线" : "不可达",
+                                              trailingColor: s.isReachable ? Palette.green : Palette.red,
+                                              symbol: "externaldrive")
+                                if s.isReachable {
+                                    MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "未知")
+                                    MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "未知")
+                                } else {
+                                    V22WriteError(text: "不可达：\(s.error?.displayText ?? "未配置或离线")（不自动切换源，不展示缓存）")
+                                }
+                            }
+                        }
+                    }
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SectionHeader(title: "文件浏览", symbol: "folder")
+                            Text("Phase 2 骨架：目录浏览 / 预览 / L1-L3 确认 / 上传下载 / 传输任务 / 分享管理待接 /api/v1/superapp/cloud/*。")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("云盘")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+// MARK: - 4 设置
+
+struct SettingsModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "account"
+
+    private var settings: SuperAppSettingsSection? { overview.overview?.settings }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("account", "账号"), ("budget", "预算"), ("notify", "通知"), ("appearance", "外观")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "budget": budgetPage
+                        case "notify": notifyPage
+                        case "appearance": AppearanceSection()
+                        default: accountPage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .task { await store.notifications.refreshPermission() }
+        }
+    }
+
+    private var accountPage: some View {
+        Group {
+            ConnectionSection()
+            TokenSection()
+            AboutSection()
+            DataAndAskSection()
+        }
+    }
+
+    private var budgetPage: some View {
+        Group {
+            if let b = settings?.budget {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
+                        MetricRow(label: "今日已用", value: b.todayUsed.map { String(format: "%.2f / %d 分", $0, b.teamBudget ?? 300) } ?? "暂无")
+                        MetricRow(label: "团队预算", value: b.teamBudget.map { "\($0) 分" } ?? "未知")
+                        MetricRow(label: "宝宝额度", value: b.babyUsed.map { String(format: "%.2f / %d 分", $0, b.babyBudget ?? 50) } ?? "未单独记账 / \(b.babyBudget ?? 50)")
+                        MetricRow(label: "wb2api 余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "暂无")
+                        if let note = b.note {
+                            Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                        Text("只读展示；后端未提供预算写接口，不伪造可编辑控件。")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                }
+            } else {
+                GlassPanel { LoadingRow(text: "读取预算…") }
+            }
+        }
+    }
+
+    private var notifyPage: some View {
+        Group {
+            NotificationsSection()
+            QuietHoursSection()
+            AlertPolicySection()
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionHeader(title: "智能提醒", symbol: "bell.badge")
+                    Text("占位：尚未排程（Phase 3 后评估）。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}
