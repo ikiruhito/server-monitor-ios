@@ -6,7 +6,7 @@
 - Bundle ID：`fun.purefeed.monitor`
 - 显示名：`NekoMoni`
 - 最低系统：**iOS 17.0**
-- 版本：**4.4（build 1）**，`MARKETING_VERSION=4.4`、`CURRENT_PROJECT_VERSION=1`（NekoMoni 版本线；v4.4 为 LifeOS 原生动效升级）
+- 版本：**5.0（build 1）**，`MARKETING_VERSION=5.0`、`CURRENT_PROJECT_VERSION=1`（NekoMoni 版本线；v4.4 为 LifeOS 原生动效升级）
 - 五栏：总览 / 日志 / API / 团队 / 设置
 - 写操作统一走 `POST /api/v1/ops/prepare` → Face ID → `POST /api/v1/ops/execute`（一次性 nonce + 确认词），不降级
 - v2.2 第一批：信息减法、团队两列卡片、连续工作时长、一句话想法、额度估算/未知口径

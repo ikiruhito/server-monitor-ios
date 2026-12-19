@@ -11,7 +11,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # v1.1 版本断言（T01/T10）：工程文件、Info.plist、workflow 三处必须一致
-EXPECTED_MARKETING_VERSION = "4.4"
+EXPECTED_MARKETING_VERSION = "5.0"
 EXPECTED_BUILD = "1"
 PBX = os.path.join(ROOT, "Monitor.xcodeproj", "project.pbxproj")
 
