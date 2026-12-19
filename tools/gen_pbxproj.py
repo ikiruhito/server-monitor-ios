@@ -46,6 +46,7 @@ SOURCES = [
     "Monitor/Views/CollaborationGraphView.swift",
     "Monitor/Views/ServerControlCard.swift",
     "Monitor/Views/V3Views.swift",
+    "Monitor/Views/LifeOSViews.swift",
 ]
 
 RESOURCES = ["Monitor/Assets.xcassets"]
@@ -71,7 +72,8 @@ GROUPS = {
         "Monitor/Views/PriorityViews.swift",
         "Monitor/Views/CollaborationGraphView.swift",
         "Monitor/Views/ServerControlCard.swift",
-    "Monitor/Views/V3Views.swift",
+    "Monitor/Views/V3Views.swift", "Monitor/Views/LifeOSViews.swift",
+    "Monitor/Views/LifeOSViews.swift",
     ],
 }
 
@@ -337,15 +339,16 @@ def build():
     shared_target = [
         ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
         ("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME", "AccentColor"),
+        ("CODE_SIGN_ENTITLEMENTS", "Monitor/Monitor.entitlements"),
         ("CODE_SIGN_STYLE", "Automatic"),
-        ("CURRENT_PROJECT_VERSION", "3"),
+        ("CURRENT_PROJECT_VERSION", "1"),
         ("DEVELOPMENT_ASSET_PATHS", '""'),
         ("ENABLE_PREVIEWS", "YES"),
         ("GENERATE_INFOPLIST_FILE", "NO"),
         ("INFOPLIST_FILE", "Monitor/Info.plist"),
         ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
         ("LD_RUNPATH_SEARCH_PATHS", '(\n\t\t\t\t\t"$(inherited)",\n\t\t\t\t\t"@executable_path/Frameworks",\n\t\t\t\t)'),
-        ("MARKETING_VERSION", "4.2"),
+        ("MARKETING_VERSION", "4.3"),
         ("PRODUCT_BUNDLE_IDENTIFIER", BUNDLE_ID),
         ("PRODUCT_NAME", '"$(TARGET_NAME)"'),
         ("SUPPORTED_PLATFORMS", '"iphoneos iphonesimulator"'),

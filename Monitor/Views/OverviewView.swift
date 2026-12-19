@@ -16,6 +16,7 @@ struct OverviewView: View {
                 NotConfiguredView()
                 OverviewSkeleton()
             } else {
+                LifeOSEntryCard()
                 PendingOverviewCard()
                 StatusHeroCard()
                 PriorityEntryButton { showPriority = true }

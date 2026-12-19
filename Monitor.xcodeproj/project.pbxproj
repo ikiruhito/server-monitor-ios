@@ -34,6 +34,7 @@
 		A15972A79770732B2FABB2AB /* CollaborationGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */; };
 		A169407A7B70EBAA8F343DCB /* ServerControlCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */; };
 		A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD4ECF6D0A399B4A536266 /* V3Views.swift */; };
+		A1A8D3C3EDF7279E5006CF01 /* LifeOSViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A116978F9238A06C102243B9 /* LifeOSViews.swift */; };
 		A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A15606FC5F67E3820637CC4B /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -66,6 +67,7 @@
 		A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollaborationGraphView.swift; sourceTree = "<group>"; };
 		A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerControlCard.swift; sourceTree = "<group>"; };
 		A1AD4ECF6D0A399B4A536266 /* V3Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V3Views.swift; sourceTree = "<group>"; };
+		A116978F9238A06C102243B9 /* LifeOSViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeOSViews.swift; sourceTree = "<group>"; };
 		A15606FC5F67E3820637CC4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A18019E0C309D6A4CCB51371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -177,6 +179,8 @@
 				A111579D102158B4CFB9F226 /* CollaborationGraphView.swift */,
 				A1AC658F376F2CDCC73AB467 /* ServerControlCard.swift */,
 				A1AD4ECF6D0A399B4A536266 /* V3Views.swift */,
+				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
+				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -286,6 +290,7 @@
 				A15972A79770732B2FABB2AB /* CollaborationGraphView.swift in Sources */,
 				A169407A7B70EBAA8F343DCB /* ServerControlCard.swift in Sources */,
 				A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */,
+				A1A8D3C3EDF7279E5006CF01 /* LifeOSViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -450,8 +455,9 @@
 				SDKROOT = iphoneos;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Monitor/Monitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -461,7 +467,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.2;
+				MARKETING_VERSION = 4.3;
 				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -520,8 +526,9 @@
 				SDKROOT = iphoneos;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Monitor/Monitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -531,7 +538,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.2;
+				MARKETING_VERSION = 4.3;
 				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

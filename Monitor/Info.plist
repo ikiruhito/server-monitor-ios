@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>4.2</string>
+	<string>4.3</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>
@@ -66,5 +66,7 @@
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>用于确认服务启停、服务器重启、Key 管理与最高优先级等敏感写操作。</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>LifeOS 读取步数、睡眠与活动消耗，只在本机显示，不上传。</string>
 </dict>
 </plist>
