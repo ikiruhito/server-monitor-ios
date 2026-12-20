@@ -39,6 +39,7 @@
 		A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD4ECF6D0A399B4A536266 /* V3Views.swift */; };
 		A1A8D3C3EDF7279E5006CF01 /* LifeOSViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A116978F9238A06C102243B9 /* LifeOSViews.swift */; };
 		A15C9C056FBB16EF3276FDE1 /* SuperAppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */; };
+		A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */; };
 		A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A15606FC5F67E3820637CC4B /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -76,6 +77,7 @@
 		A1AD4ECF6D0A399B4A536266 /* V3Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V3Views.swift; sourceTree = "<group>"; };
 		A116978F9238A06C102243B9 /* LifeOSViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeOSViews.swift; sourceTree = "<group>"; };
 		A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuperAppRootView.swift; sourceTree = "<group>"; };
+		A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DispatchVizView.swift; sourceTree = "<group>"; };
 		A15606FC5F67E3820637CC4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A18019E0C309D6A4CCB51371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -192,6 +194,7 @@
 				A1AD4ECF6D0A399B4A536266 /* V3Views.swift */,
 				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
 				A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */,
+				A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -306,6 +309,7 @@
 				A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */,
 				A1A8D3C3EDF7279E5006CF01 /* LifeOSViews.swift in Sources */,
 				A15C9C056FBB16EF3276FDE1 /* SuperAppRootView.swift in Sources */,
+				A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

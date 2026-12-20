@@ -129,3 +129,100 @@ struct ScreenScaffold<Content: View>: View {
             .toolbarBackground(.visible, for: .navigationBar)
     }
 }
+
+// MARK: - Phase 3 入场动画
+
+/// 卡片入场：错峰淡入 + 轻微上浮，spring 收尾。
+/// Reduce Motion 时只做短淡入，不位移、不错峰。
+/// 只播放一次（onAppear 触发）；index 越大延迟越久，克制在 0.05s 步进、上限 0.4s。
+struct GlassEntranceModifier: ViewModifier {
+    var index: Int = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared || reduceMotion ? 0 : 14)
+            .onAppear {
+                guard !appeared else { return }
+                if reduceMotion {
+                    withAnimation(.easeOut(duration: 0.2)) { appeared = true }
+                } else {
+                    let delay = min(Double(max(index, 0)) * 0.05, 0.4)
+                    withAnimation(
+                        .spring(response: 0.5, dampingFraction: 0.86).delay(delay)
+                    ) { appeared = true }
+                }
+            }
+    }
+}
+
+extension View {
+    /// 错峰入场：`.glassEntrance(index: 2)`。同屏卡片按 0、1、2… 编号即可。
+    func glassEntrance(index: Int = 0) -> some View {
+        modifier(GlassEntranceModifier(index: index))
+    }
+}
+
+// MARK: - 数字滚动
+
+/// 数字滚动文本：值变化时用 numericText 逐位滚动，首次出现从 0 滚到目标。
+/// value 为 nil 时显示「—」，绝不把未知滚动成 0。Reduce Motion 时直接落终值。
+struct RollingNumber: View {
+    var value: Double?
+    var decimals: Int = 0
+    var suffix: String = ""
+    var font: Font = Typo.mono(20, .semibold)
+    var color: Color = Palette.text
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Double = 0
+    @State private var entered = false
+
+    var body: some View {
+        Group {
+            if let value {
+                Text(formatted(shown))
+                    .font(font)
+                    .foregroundStyle(color)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .onAppear {
+                        guard !entered else { shown = value; return }
+                        entered = true
+                        if reduceMotion {
+                            shown = value
+                        } else {
+                            shown = 0
+                            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) {
+                                shown = value
+                            }
+                        }
+                    }
+                    .onChange(of: value) { _, newValue in
+                        if reduceMotion {
+                            shown = newValue
+                        } else {
+                            withAnimation(.spring(response: 0.55, dampingFraction: 0.9)) {
+                                shown = newValue
+                            }
+                        }
+                    }
+                    .onChange(of: reduceMotion) { _, reduce in
+                        if reduce { shown = value }
+                    }
+            } else {
+                Text("—")
+                    .font(font)
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    private func formatted(_ v: Double) -> String {
+        String(format: "%.\(decimals)f", v) + suffix
+    }
+}

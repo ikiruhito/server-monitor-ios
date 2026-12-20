@@ -44,22 +44,37 @@ struct ModuleCapsuleBar: View {
     let items: [(id: String, title: String)]
     @Binding var selection: String
 
+    @Namespace private var capsuleNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(items, id: \.id) { item in
+                    let selected = selection == item.id
                     Button {
-                        selection = item.id
+                        if reduceMotion {
+                            selection = item.id
+                        } else {
+                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                selection = item.id
+                            }
+                        }
                     } label: {
                         Text(item.title)
                             .font(Typo.ui(12.5, .semibold))
-                            .foregroundStyle(selection == item.id ? Palette.bg : Palette.text)
+                            .foregroundStyle(selected ? Palette.bg : Palette.text)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(
-                                selection == item.id ? Palette.cyan : Palette.panel,
-                                in: Capsule()
-                            )
+                            .background {
+                                if selected {
+                                    Capsule()
+                                        .fill(Palette.cyan)
+                                        .matchedGeometryEffect(id: "capsuleSelection", in: capsuleNamespace)
+                                } else {
+                                    Capsule().fill(Palette.panel)
+                                }
+                            }
                             .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
@@ -275,22 +290,23 @@ struct LifeOSModuleView: View {
 struct TeamModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
-    @State private var sub = "monitor"
+    @State private var sub = "dispatch"
 
     private var team: SuperAppTeamSection? { overview.overview?.team }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ModuleCapsuleBar(items: [("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
+                ModuleCapsuleBar(items: [("dispatch", "调度"), ("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         OverviewStatusBanner()
                         switch sub {
+                        case "monitor": teamMonitorPage
                         case "members": teamMembersPage
                         case "quota": teamQuotaPage
                         case "resources": teamResourcesPage
-                        default: teamMonitorPage
+                        default: DispatchVizView()
                         }
                     }
                     .padding(.horizontal, 16)

@@ -21,6 +21,7 @@ enum SuperAppEndpoint {
     static let lifeosPoints = base + "/lifeos/points"
 
     static let teamOverview = base + "/team/overview"
+    static let teamDispatch = base + "/team/dispatch"
     static let teamCompany = base + "/team/company"
     static let teamMembers = base + "/team/members"
     static let teamTasks = base + "/team/tasks"

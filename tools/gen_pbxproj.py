@@ -51,6 +51,7 @@ SOURCES = [
     "Monitor/Views/V3Views.swift",
     "Monitor/Views/LifeOSViews.swift",
     "Monitor/Views/SuperAppRootView.swift",
+    "Monitor/Views/DispatchVizView.swift",
 ]
 
 RESOURCES = ["Monitor/Assets.xcassets"]
@@ -79,6 +80,7 @@ GROUPS = {
         "Monitor/Views/V3Views.swift",
         "Monitor/Views/LifeOSViews.swift",
         "Monitor/Views/SuperAppRootView.swift",
+        "Monitor/Views/DispatchVizView.swift",
     ],
 }
 
