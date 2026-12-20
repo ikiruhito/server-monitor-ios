@@ -468,7 +468,7 @@ struct SuperAppLearningSection: Decodable {
         let retentionPct: Double?
         let updatedAt: String?
         enum CodingKeys: String, CodingKey {
-            case ok, error, source, forecast
+            case ok, error, source
             case reviewsToday = "reviews_today"
             case reviewsWeek = "reviews_week"
             case retentionPct = "retention_pct"

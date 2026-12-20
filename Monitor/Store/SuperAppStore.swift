@@ -348,8 +348,8 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
             error = nil
         } catch let e as SuperAppAPIError {
             error = e
-        } catch {
-            error = .transport((error as NSError).localizedDescription)
+        } catch let err {
+            error = .transport((err as NSError).localizedDescription)
         }
     }
 }

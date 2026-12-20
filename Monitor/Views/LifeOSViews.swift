@@ -927,7 +927,7 @@ struct LifeOSHomeView: View {
                 .padding(18).padding(.bottom, 96)
             }
             .scrollIndicators(.hidden)
-            .refreshable { await store.refresh(); await store.refreshHealth() }
+            .refreshable { await store.refreshHealth() }
         }
     }
     private func ringColumn(icon: String, color: Color, progress: Double?,
