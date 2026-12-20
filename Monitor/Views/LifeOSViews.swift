@@ -340,8 +340,8 @@ enum LifeOSStyle {
                                             Color(red: 0.35, green: 0.30, blue: 0.65),
                                             Color(red: 0.55, green: 0.45, blue: 0.75)],
                                    startPoint: .top, endPoint: .bottom)
-    static let card = Color.white.opacity(0.16)
-    static let stroke = Color.white.opacity(0.25)
+    static let card = Palette.panel
+    static let stroke = Palette.stroke
 }
 
 // MARK: 动效基础（全部尊重「减少动态效果」）
@@ -450,7 +450,7 @@ private struct LifeOSRollingNumber: View {
                     if reduce { shown = target }
                 }
         } else {
-            Text("—").foregroundStyle(.white.opacity(0.6))
+            Text("—").foregroundStyle(Palette.dim)
         }
     }
 }
@@ -678,7 +678,7 @@ struct LifeOSRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.25), lineWidth: 9)
+            Circle().stroke(Palette.stroke, lineWidth: 9)
             if let p = target {
                 AnimatableRing(progress: shown, color: color)
                     .onAppear {
@@ -706,7 +706,7 @@ struct LifeOSRing: View {
                     }
             }
             Image(systemName: icon).font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.text)
         }
         .frame(width: 86, height: 86)
     }
@@ -754,8 +754,8 @@ struct LifeOSEmpty: View {
     var text: String
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "tray").foregroundStyle(.white.opacity(0.7))
-            Text(text).font(.footnote).foregroundStyle(.white.opacity(0.85))
+            Image(systemName: "tray").foregroundStyle(Palette.dim)
+            Text(text).font(.footnote).foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
@@ -815,7 +815,7 @@ private struct LifeOSScreen<Content: View>: View {
                         Text(title).font(.title.bold())
                         Spacer()
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                     .padding(.top, 8)
                     content
                 }
@@ -846,13 +846,13 @@ struct LifeOSHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("LifeOS").font(.largeTitle.bold()).foregroundStyle(.white)
-                        Text("Better You, Every Day").font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                        Text("LifeOS").font(.largeTitle.bold()).foregroundStyle(Palette.text)
+                        Text("Better You, Every Day").font(.subheadline).foregroundStyle(Palette.dim)
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(dateText).font(.headline).foregroundStyle(.white)
-                            Text("持续学习，健康生活 💜").font(.subheadline).foregroundStyle(.white.opacity(0.9))
+                            Text(dateText).font(.headline).foregroundStyle(Palette.text)
+                            Text("持续学习，健康生活 💜").font(.subheadline).foregroundStyle(Palette.dim)
                         }
                     }
                     if let err = store.loadError {
@@ -890,7 +890,7 @@ struct LifeOSHomeView: View {
                     }
                     LifeOSCard(interactive: false) {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("今日待办 · \(store.todos.count)").font(.headline).foregroundStyle(.white)
+                            Text("今日待办 · \(store.todos.count)").font(.headline).foregroundStyle(Palette.text)
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
@@ -911,9 +911,9 @@ struct LifeOSHomeView: View {
                         if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
                             LifeOSCard {
                                 VStack(alignment: .leading, spacing: 10) {
-                                    Text("今日大事").font(.headline).foregroundStyle(.white)
+                                    Text("今日大事").font(.headline).foregroundStyle(Palette.text)
                                     ForEach(pushes) { p in
-                                        Text("• \(p.title)").font(.subheadline).foregroundStyle(.white.opacity(0.92))
+                                        Text("• \(p.title)").font(.subheadline).foregroundStyle(Palette.dim)
                                     }
                                 }
                             }
@@ -935,15 +935,15 @@ struct LifeOSHomeView: View {
                             fallback: String, delay: Double, sub: String) -> some View {
         VStack(spacing: 6) {
             LifeOSRing(progress: progress, color: color, icon: icon, delay: delay)
-            Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
+            Text(title).font(.caption).foregroundStyle(Palette.dim)
             if number != nil {
                 LifeOSRollingNumber(target: number, suffix: suffix)
-                    .font(.headline).foregroundStyle(.white)
+                    .font(.headline).foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                Text(fallback).font(.headline).foregroundStyle(.white)
+                Text(fallback).font(.headline).foregroundStyle(Palette.text)
             }
-            Text(sub).font(.caption2).foregroundStyle(.white.opacity(0.7))
+            Text(sub).font(.caption2).foregroundStyle(Palette.dim)
         }
         .frame(width: 96)
     }
@@ -966,14 +966,14 @@ private struct LifeOSTodoRow: View {
                 if willComplete && !reduceMotion { fireBurst() }
             } label: {
                 Image(systemName: todo.done ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(todo.done ? .green : .white)
+                    .foregroundStyle(todo.done ? .green : Palette.text)
             }
             Text(todo.title)
-                .foregroundStyle(.white)
-                .strikethrough(todo.done, color: .white.opacity(0.6))
+                .foregroundStyle(Palette.text)
+                .strikethrough(todo.done, color: Palette.dim)
             Spacer()
             Button { onDelete() } label: {
-                Image(systemName: "trash").foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "trash").foregroundStyle(Palette.dim)
             }
         }
         .background(alignment: .leading) {
@@ -1006,11 +1006,11 @@ struct LifeOSStudyView: View {
             if let a = store.summary?.anki, a.ok == true {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("今日学习时长").font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                        Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
-                            .font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
+                            .font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今日复习：暂无")
-                            .font(.footnote).foregroundStyle(.white.opacity(0.85))
+                            .font(.footnote).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
                             weekChart(week)
                         } else {
@@ -1018,13 +1018,13 @@ struct LifeOSStudyView: View {
                         }
                         if let age = a.ageS {
                             Text("Anki 导出 \(age) 秒前更新" + (a.source.map { " · \($0)" } ?? ""))
-                                .font(.caption2).foregroundStyle(.white.opacity(0.65))
+                                .font(.caption2).foregroundStyle(Palette.dim)
                         }
                     }
                 }
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Anki 牌组状态").font(.headline).foregroundStyle(.white)
+                        Text("Anki 牌组状态").font(.headline).foregroundStyle(Palette.text)
                         row("待复习", a.dueReview.map { "\($0) 张" } ?? "暂无")
                         row("学习中", a.learning.map { "\($0) 张" } ?? "暂无")
                         row("新卡", a.newCards.map { "\($0) 张" } ?? "暂无")
@@ -1034,24 +1034,24 @@ struct LifeOSStudyView: View {
                 HStack(spacing: 16) {
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("总学习时长").font(.caption).foregroundStyle(.white.opacity(0.85))
+                            Text("总学习时长").font(.caption).foregroundStyle(Palette.dim)
                             Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "暂无")
-                                .font(.title2.bold()).foregroundStyle(.white)
+                                .font(.title2.bold()).foregroundStyle(Palette.text)
                         }
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("连续学习").font(.caption).foregroundStyle(.white.opacity(0.85))
+                            Text("连续学习").font(.caption).foregroundStyle(Palette.dim)
                             Text(a.streakDays.map { "\($0) 天" } ?? "暂无")
-                                .font(.title2.bold()).foregroundStyle(.white)
+                                .font(.title2.bold()).foregroundStyle(Palette.text)
                         }
                     }
                 }
             } else {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("今日学习时长").font(.subheadline).foregroundStyle(.white.opacity(0.85))
-                        Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
+                        Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
+                        Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
                         LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? "学习数据加载中…")
                     }
                 }
@@ -1067,19 +1067,19 @@ struct LifeOSStudyView: View {
                 let mins = d.minutes
                 VStack(spacing: 4) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(.system(size: 9)).foregroundStyle(.white.opacity(0.75))
+                        .font(.system(size: 9)).foregroundStyle(Palette.dim)
                     if let m = mins {
                         // 真实数据：从 0 生长到目标高度，按日错峰；减少动态效果直接到终态
                         GrowingBar(target: max(6, min(90, m / maxMin * 90)),
-                                   color: d.date == week.last?.date ? Color.cyan : Color.white.opacity(0.55),
+                                   color: d.date == week.last?.date ? Color.cyan : Palette.dim.opacity(0.55),
                                    delay: Double(index) * 0.06)
                     } else {
                         // nil 不画成 0 分钟柱子，用低透明度占位表示「暂无」，不参与生长
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.white.opacity(0.18))
+                            .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
-                    Text(d.date).font(.caption2).foregroundStyle(.white.opacity(0.8))
+                    Text(d.date).font(.caption2).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -1088,7 +1088,7 @@ struct LifeOSStudyView: View {
     private var deepTutorCard: some View {
         LifeOSCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text("DeepTutor").font(.headline).foregroundStyle(.white)
+                Text("DeepTutor").font(.headline).foregroundStyle(Palette.text)
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
                         row("状态", dt.status ?? "运行中")
@@ -1103,9 +1103,9 @@ struct LifeOSStudyView: View {
     }
     private func row(_ k: String, _ v: String) -> some View {
         HStack {
-            Text(k).foregroundStyle(.white.opacity(0.9))
+            Text(k).foregroundStyle(Palette.dim)
             Spacer()
-            Text(v).fontWeight(.semibold).foregroundStyle(.white)
+            Text(v).fontWeight(.semibold).foregroundStyle(Palette.text)
         }
     }
 }
@@ -1129,7 +1129,7 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("近 7 日步数趋势").font(.headline).foregroundStyle(.white)
+                    Text("近 7 日步数趋势").font(.headline).foregroundStyle(Palette.text)
                     if let trendNote = store.trendNote {
                         LifeOSEmpty(text: trendNote)
                     }
@@ -1142,13 +1142,13 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("今日饮食").font(.headline).foregroundStyle(.white)
+                    Text("今日饮食").font(.headline).foregroundStyle(Palette.text)
                     Text(store.dietKcal > 0 ? "\(store.dietKcal) kcal" : "未记录")
-                        .font(.title.bold()).foregroundStyle(.white)
+                        .font(.title.bold()).foregroundStyle(Palette.text)
                     ProgressView(value: min(Double(store.dietKcal) / 1400, 1))
                         .tint(.green)
                     Text("推荐 1,400–1,600 kcal（生活页手动记录）")
-                        .font(.caption).foregroundStyle(.white.opacity(0.8))
+                        .font(.caption).foregroundStyle(Palette.dim)
                 }
             }
             LifeOSCard {
@@ -1160,8 +1160,8 @@ struct LifeOSHealthView: View {
         LifeOSCard {
             VStack(spacing: 6) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3)
-                Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
-                Text(value ?? "暂无").font(.headline).foregroundStyle(.white)
+                Text(title).font(.caption).foregroundStyle(Palette.dim)
+                Text(value ?? "暂无").font(.headline).foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1228,7 +1228,7 @@ private struct LifeOSStepTrend: View {
                         p.move(to: CGPoint(x: 0, y: size.height))
                         p.addLine(to: CGPoint(x: size.width, y: size.height))
                     }
-                    .stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .stroke(Palette.stroke, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
 
                     line
                         .trim(from: 0, to: reduceMotion ? 1 : progress)
@@ -1240,7 +1240,7 @@ private struct LifeOSStepTrend: View {
                         if let v = p.value {
                             let pt = position(index: i, value: v, size: size)
                             Circle()
-                                .fill(Color.white)
+                                .fill(Palette.text)
                                 .frame(width: 6, height: 6)
                                 .position(pt)
                                 .opacity(reduceMotion ? 1 : Double(min(max(progress * 2 - 0.5, 0), 1)))
@@ -1254,16 +1254,16 @@ private struct LifeOSStepTrend: View {
                 ForEach(points) { p in
                     VStack(spacing: 2) {
                         Text(p.value.map { "\($0)" } ?? "—")
-                            .font(.system(size: 9)).foregroundStyle(.white.opacity(p.value == nil ? 0.45 : 0.85))
+                            .font(.system(size: 9)).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         Text(Self.dayFormatter.string(from: p.date))
-                            .font(.system(size: 8)).foregroundStyle(.white.opacity(0.65))
+                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
             Text("数据来自 HealthKit 步数；— 表示当天无数据（未补 0）")
-                .font(.caption2).foregroundStyle(.white.opacity(0.65))
+                .font(.caption2).foregroundStyle(Palette.dim)
         }
         .onAppear {
             if reduceMotion {
@@ -1312,46 +1312,46 @@ struct LifeOSLifeView: View {
                 LifeOSCard {
                     VStack(spacing: 6) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(.cyan).font(.title3)
-                        Text("喝水").font(.caption).foregroundStyle(.white.opacity(0.85))
-                        Text("\(store.waterML) ml").font(.headline).foregroundStyle(.white)
-                        Text("目标 1,500").font(.caption2).foregroundStyle(.white.opacity(0.7))
+                        Text("喝水").font(.caption).foregroundStyle(Palette.dim)
+                        Text("\(store.waterML) ml").font(.headline).foregroundStyle(Palette.text)
+                        Text("目标 1,500").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button("+250") { store.addWater(250) }
-                            Button("-250") { store.addWater(-250) }
-                        }.font(.caption).buttonStyle(.bordered)
+                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
                         Image(systemName: "carrot.fill").foregroundStyle(.orange).font(.title3)
-                        Text("饮食").font(.caption).foregroundStyle(.white.opacity(0.85))
-                        Text("\(store.dietKcal) kcal").font(.headline).foregroundStyle(.white)
-                        Text("目标 1,400").font(.caption2).foregroundStyle(.white.opacity(0.7))
+                        Text("饮食").font(.caption).foregroundStyle(Palette.dim)
+                        Text("\(store.dietKcal) kcal").font(.headline).foregroundStyle(Palette.text)
+                        Text("目标 1,400").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button("+100") { store.addDiet(100) }
-                            Button("-100") { store.addDiet(-100) }
-                        }.font(.caption).buttonStyle(.bordered)
+                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
                         Image(systemName: "bed.double.fill").foregroundStyle(.indigo).font(.title3)
-                        Text("睡眠").font(.caption).foregroundStyle(.white.opacity(0.85))
-                        Text(sleepText).font(.headline).foregroundStyle(.white)
+                        Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
+                        Text(sleepText).font(.headline).foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 7.5h · \(sleepSource)")
-                            .font(.caption2).foregroundStyle(.white.opacity(0.7))
+                            .font(.caption2).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack {
-                            Button("+30") { store.adjustSleep(30) }
-                            Button("-30") { store.adjustSleep(-30) }
-                        }.font(.caption).buttonStyle(.bordered)
+                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("本周学习").font(.headline).foregroundStyle(.white)
+                    Text("本周学习").font(.headline).foregroundStyle(Palette.text)
                     if let a = store.summary?.anki, a.ok == true, let week = a.week, !week.isEmpty {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
@@ -1361,7 +1361,7 @@ struct LifeOSLifeView: View {
                             let mins = minsList.reduce(0, +)
                             let reviews = reviewsList.reduce(0, +)
                             Text(String(format: "学习 %.0f 分钟 · 复习 %d 张", mins, reviews))
-                                .foregroundStyle(.white.opacity(0.92))
+                                .foregroundStyle(Palette.dim)
                         }
                     } else {
                         LifeOSEmpty(text: store.summary?.anki?.error ?? "暂无本周学习数据")
@@ -1372,7 +1372,7 @@ struct LifeOSLifeView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
                     Text("睡前一小时远离屏幕，帮助提升睡眠质量～")
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(Palette.dim)
                     Spacer()
                 }
             }
@@ -1394,10 +1394,10 @@ struct LifeOSMeView: View {
         LifeOSScreen(title: "我的", icon: "person.crop.circle.fill") {
             LifeOSCard {
                 HStack(spacing: 12) {
-                    Image(systemName: "cat.fill").font(.title).foregroundStyle(.white)
+                    Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("妈妈").font(.headline).foregroundStyle(.white)
-                        Text("持续成长的学习者 ✨").font(.caption).foregroundStyle(.white.opacity(0.85))
+                        Text("妈妈").font(.headline).foregroundStyle(Palette.text)
+                        Text("持续成长的学习者 ✨").font(.caption).foregroundStyle(Palette.dim)
                     }
                     Spacer()
                 }
@@ -1412,7 +1412,7 @@ struct LifeOSMeView: View {
                 }
             }
             Text("更好的你，正在路上 ✨")
-                .font(.footnote).foregroundStyle(.white.opacity(0.8))
+                .font(.footnote).foregroundStyle(Palette.dim)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
         .sheet(item: $sheet) { which in
@@ -1426,52 +1426,52 @@ struct LifeOSMeView: View {
         if let p = store.summary?.points, p.ok == true {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("积分预算").font(.headline).foregroundStyle(.white)
+                    Text("积分预算").font(.headline).foregroundStyle(Palette.text)
                     HStack {
-                        Text("今日已用").foregroundStyle(.white.opacity(0.9))
+                        Text("今日已用").foregroundStyle(Palette.dim)
                         Spacer()
                         Text(p.todayUsed.map { String(format: "%.2f / %d 分", $0, p.teamBudget ?? 300) }
                              ?? "暂无 / \(p.teamBudget ?? 300) 分")
-                            .fontWeight(.semibold).foregroundStyle(.white)
+                            .fontWeight(.semibold).foregroundStyle(Palette.text)
                     }
                     if let used = p.todayUsed {
                         ProgressView(value: min(used / Double(max(p.teamBudget ?? 300, 1)), 1))
                             .tint(.cyan)
                     }
                     HStack {
-                        Text("宝宝额度").foregroundStyle(.white.opacity(0.9))
+                        Text("宝宝额度").foregroundStyle(Palette.dim)
                         Spacer()
                         Text(p.babyUsed.map { String(format: "%.2f / %d 分", $0, p.babyBudget ?? 50) }
                              ?? "未单独记账 / \(p.babyBudget ?? 50) 分")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Palette.text)
                     }
                     if let bal = p.balance {
                         HStack {
-                            Text("wb2api 余额").foregroundStyle(.white.opacity(0.9))
+                            Text("wb2api 余额").foregroundStyle(Palette.dim)
                             Spacer()
-                            Text(String(format: "%.2f 分（快照）", bal)).foregroundStyle(.white)
+                            Text(String(format: "%.2f 分（快照）", bal)).foregroundStyle(Palette.text)
                         }
                     } else {
                         HStack {
-                            Text("wb2api 余额").foregroundStyle(.white.opacity(0.9))
+                            Text("wb2api 余额").foregroundStyle(Palette.dim)
                             Spacer()
-                            Text(p.balanceError.map { "暂无（\($0)）" } ?? "暂无").foregroundStyle(.white)
+                            Text(p.balanceError.map { "暂无（\($0)）" } ?? "暂无").foregroundStyle(Palette.text)
                         }
                     }
                     if let note = p.note {
-                        Text(note).font(.caption).foregroundStyle(.white.opacity(0.75))
+                        Text(note).font(.caption).foregroundStyle(Palette.dim)
                     }
                     if let bn = p.babyNote {
-                        Text(bn).font(.caption2).foregroundStyle(.white.opacity(0.65))
+                        Text(bn).font(.caption2).foregroundStyle(Palette.dim)
                     }
                 }
             }
         } else {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("积分预算").font(.headline).foregroundStyle(.white)
-                    Text("今日已用：暂无").foregroundStyle(.white)
-                    Text("宝宝额度：未单独记账").foregroundStyle(.white)
+                    Text("积分预算").font(.headline).foregroundStyle(Palette.text)
+                    Text("今日已用：暂无").foregroundStyle(Palette.text)
+                    Text("宝宝额度：未单独记账").foregroundStyle(Palette.text)
                     LifeOSEmpty(text: store.summary?.points?.error ?? store.loadError ?? "积分数据加载中…")
                 }
             }
@@ -1483,11 +1483,11 @@ struct LifeOSMeView: View {
             HStack(spacing: 12) {
                 Image(systemName: icon).foregroundStyle(.cyan).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(.white)
-                    Text(sub).font(.caption).foregroundStyle(.white.opacity(0.75))
+                    Text(title).foregroundStyle(Palette.text)
+                    Text(sub).font(.caption).foregroundStyle(Palette.dim)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim)
             }
             .contentShape(Rectangle())
         }
