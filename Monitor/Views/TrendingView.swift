@@ -122,7 +122,7 @@ struct TrendingPanel: View {
                         } else {
                             ForEach(s.items.prefix(10)) { item in
                                 Button {
-                                    if let u = item.url, let url = URL(string: u) { openURL(url) }
+                                    if let u = item.url, let url = URL(string: u), ["http","https"].contains(url.scheme?.lowercased() ?? "") { openURL(url) }
                                 } label: {
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text("\(item.rank)")
@@ -148,6 +148,7 @@ struct TrendingPanel: View {
                                     }
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(item.url == nil)
                                 .padding(.vertical, 2)
                             }
                             if s.stale == true {
