@@ -716,6 +716,161 @@ struct HealthPlaceholderModuleView: View {
     }
 }
 
+
+// MARK: - Agent 集群状态（GET /api/v1/superapp/team/cluster）
+//
+// 她 2026-12-21 硬要求：快速实时看集群有没有响应、有没有错误、在没在干活。
+// 合并 LangGraph 节点 + 现有团队三人；过期（stale）醒目标记，不假装在干活。
+// 页面打开后每 10 秒轮询，心跳年龄本地逐秒跳动。
+
+struct ClusterAgent: Decodable, Identifiable {
+    let name: String
+    let source: String?
+    let status: String
+    let rawStatus: String?
+    let stale: Bool?
+    let task: String?
+    let lastError: String?
+    let heartbeatAgeSeconds: Int?
+    var id: String { (source ?? "") + "/" + name }
+    enum CodingKeys: String, CodingKey {
+        case name, source, status, stale, task
+        case rawStatus = "raw_status"
+        case lastError = "last_error"
+        case heartbeatAgeSeconds = "heartbeat_age_seconds"
+    }
+    var statusLabel: String {
+        switch status {
+        case "working": return "干活中"
+        case "waiting_human": return "等人工"
+        case "error": return "出错"
+        case "stale": return "⚠ 已过期/无响应"
+        default: return "空闲"
+        }
+    }
+    var statusColor: Color {
+        switch status {
+        case "working": return Palette.green
+        case "waiting_human": return Palette.amber
+        case "error", "stale": return Palette.red
+        default: return Palette.dim
+        }
+    }
+}
+
+struct ClusterStatus: Decodable {
+    let ok: Bool?
+    let agents: [ClusterAgent]?
+    let summary: [String: Int]?
+}
+
+@MainActor
+final class ClusterStore: ObservableObject {
+    @Published private(set) var agents: [ClusterAgent] = []
+    @Published private(set) var fetchedAt: Date?
+    @Published var error: String?
+
+    func load() async {
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = "尚未配置服务器"; return
+        }
+        do {
+            let r: (data: ClusterStatus, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.teamCluster)
+            agents = r.data.agents ?? []
+            fetchedAt = Date()
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "读取集群状态失败"
+        }
+    }
+
+    func poll() async {
+        while !Task.isCancelled {
+            await load()
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+        }
+    }
+}
+
+struct ClusterStatusPanel: View {
+    @StateObject private var cluster = ClusterStore()
+
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
+                    Spacer()
+                    Button {
+                        Task { await cluster.load() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.cyan)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let err = cluster.error, cluster.agents.isEmpty {
+                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if cluster.agents.isEmpty {
+                    LoadingRow(text: "读取集群状态…")
+                } else {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(cluster.agents) { agent in
+                                agentRow(agent)
+                            }
+                        }
+                    }
+                }
+                Text("每 10 秒自动刷新 · 过期 = 心跳超时未更新")
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+            }
+        }
+        .task { await cluster.poll() }
+    }
+
+    @ViewBuilder
+    private func agentRow(_ agent: ClusterAgent) -> some View {
+        let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+        let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Circle().fill(agent.statusColor).frame(width: 9, height: 9)
+                Text(agent.name)
+                    .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer()
+                Text(agent.statusLabel)
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(agent.statusColor)
+            }
+            HStack(spacing: 8) {
+                Text("心跳 \(ageText(age))前")
+                    .font(Typo.mono(10.5))
+                    .foregroundStyle(agent.stale == true ? Palette.red : Palette.dim)
+                if let task = agent.task, !task.isEmpty {
+                    Text(task).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+            }
+            if let err = agent.lastError, !err.isEmpty {
+                Text("最近错误：\(err)")
+                    .font(Typo.ui(11.5)).foregroundStyle(Palette.red)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func ageText(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds)秒" }
+        if seconds < 3600 { return "\(seconds / 60)分钟" }
+        return String(format: "%.1f小时", Double(seconds) / 3600)
+    }
+}
+
 // MARK: - 3 服务器和AI资源（占位，合并骨架待她拍板，步骤4）
 
 struct ServerAIPlaceholderModuleView: View {
@@ -724,10 +879,11 @@ struct ServerAIPlaceholderModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
+                    ClusterStatusPanel()
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "服务器和AI资源", symbol: "server.rack")
-                            Text("服务器和AI资源占位：服务器监控与 AI 资源/调度合并方式待定，定版后在此接入既有 monitor/team 与调度可视化。")
+                            Text("服务器监控与 AI 资源/调度合并方式待定，定版后在此接入既有 monitor/team 与调度可视化。")
                                 .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
                             Text("For All Time. Always.")
                                 .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
