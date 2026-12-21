@@ -237,6 +237,7 @@ struct TeamDispatchData: Decodable {
 final class ServerAIStore: ObservableObject {
     @Published private(set) var overview: MonitorOverviewData?
     @Published private(set) var services: [MonitorServiceItem] = []
+    @Published private(set) var servicesStats: MonitorServicesStats?
     @Published private(set) var alerts: MonitorAlertsData?
     @Published private(set) var resources: MonitorResourcesData?
     @Published private(set) var dispatch: TeamDispatchData?
@@ -250,7 +251,9 @@ final class ServerAIStore: ObservableObject {
         inFlight = true
         defer { inFlight = false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            errors = ["all": "尚未配置服务器"]
+            errors = ["all": "尚未配置服务器", "overview": "尚未配置服务器", "services": "尚未配置服务器",
+                      "alerts": "尚未配置服务器", "dispatch": "尚未配置服务器",
+                      "resources": "尚未配置服务器", "processes": "尚未配置服务器"]
             return
         }
         var newErrors: [String: String] = [:]
@@ -264,6 +267,7 @@ final class ServerAIStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.monitorServices,
                                   query: [URLQueryItem(name: "limit", value: "50")])
             services = r.data.items ?? []
+            servicesStats = r.data.stats
         } catch { newErrors["services"] = Self.message(error, "读取服务列表失败") }
         do {
             let r: (data: MonitorAlertsData, meta: SuperAppMeta?) =
@@ -425,7 +429,9 @@ struct ServerAIModuleView: View {
                     if let reason = ov.reasons?.first, !reason.isEmpty {
                         Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
                     }
-                } else if store.errors["overview"] == nil {
+                } else if store.errors["overview"] != nil {
+                    Text("服务器概览不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                } else {
                     LoadingRow(text: "读取服务器状态…")
                 }
             }
@@ -443,7 +449,7 @@ struct ServerAIModuleView: View {
                     if let pct {
                         Capsule()
                             .fill(pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan))
-                            .frame(width: geo.size.width * min(max(pct, 0), 100) / 100)
+                            .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
                     }
                 }
             }
@@ -473,7 +479,7 @@ struct ServerAIModuleView: View {
     }
 
     private var servicesPanel: some View {
-        let stats = store.overview?.services
+        let stats = store.overview?.services ?? store.servicesStats
         let visible = showAllServices ? sortedServices
             : Array(sortedServices.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
         return GlassPanel {
@@ -553,13 +559,15 @@ struct ServerAIModuleView: View {
                               trailing: store.alerts.map { "共 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.red : Palette.dim,
                               symbol: "bell.badge")
-                if store.errors["alerts"] != nil && store.alerts == nil {
-                    Text("告警数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                if store.errors["alerts"] != nil {
+                    Text("告警刷新失败，数据可能过期").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.alerts == nil {
                     LoadingRow(text: "读取告警…")
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     Text("有 \(store.alerts?.active ?? 0) 条活跃告警（列表未返回）")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if active.isEmpty && store.alerts?.active == nil {
+                    Text("活跃告警数未知（数据不完整）").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if active.isEmpty {
                     Text("无活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.green)
                     if let total = store.alerts?.items?.count, total > 0 {
@@ -660,7 +668,7 @@ struct ServerAIModuleView: View {
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Palette.stroke.opacity(0.5))
                                     Capsule().fill(Palette.cyan)
-                                        .frame(width: geo.size.width * min(max(used / budget, 0), 1))
+                                        .frame(width: geo.size.width * CGFloat(min(max(used / budget, 0), 1)))
                                 }
                             }
                             .frame(height: 8)
@@ -681,7 +689,9 @@ struct ServerAIModuleView: View {
                             }
                         }
                     }
-                } else if store.errors["dispatch"] == nil {
+                } else if store.errors["dispatch"] != nil {
+                    Text("调度不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                } else {
                     LoadingRow(text: "读取调度状态…")
                 }
             }
@@ -710,7 +720,9 @@ struct ServerAIModuleView: View {
                     if let wb = r.wb2api, wb.ok == false {
                         Text("wb2api 余额不可读").font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
-                } else if store.errors["resources"] == nil {
+                } else if store.errors["resources"] != nil {
+                    Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                } else {
                     LoadingRow(text: "读取 AI 资源…")
                 }
             }
