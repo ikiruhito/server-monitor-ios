@@ -43,6 +43,14 @@ final class NotificationManager: NSObject, ObservableObject {
     private override init() {
         super.init()
         UNUserNotificationCenter.current().delegate = self
+        Task { [weak self] in await self?.refreshPermission() }
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name("UIApplicationDidBecomeActiveNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.refreshPermission() }
+        }
     }
 
     func refreshPermission() async {
@@ -138,7 +146,8 @@ enum BackgroundRefresh {
         do {
             try BGTaskScheduler.shared.submit(request)
         } catch {
-            // 模拟器 / 未登记 identifier 时会抛错，忽略即可，不阻塞主流程。
+            // 模拟器 / 未登记 identifier 时会抛错，记录但不阻塞主流程。
+            print("[BackgroundRefresh] submit failed: \(error)")
         }
     }
 

@@ -349,6 +349,10 @@ final class DispatchStore: ObservableObject {
         do {
             let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
+            if r.data.ok == false {
+                error = .transport("下发数据源不完整（ok=false），已保留上次结果")
+                return
+            }
             payload = r.data
             error = nil
             lastLoadedAt = Date()

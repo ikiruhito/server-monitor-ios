@@ -266,11 +266,8 @@ final class LifeOSStore: ObservableObject {
     }
 
     // ---- HealthKit ----
-    func refreshHealth() async {
-        // 进行中防重：下拉刷新与 .task / 回前台刷新并发时只跑一次，避免重复申请权限与状态竞态
-        guard !healthLoading else { return }
-        healthLoading = true
-        defer { healthLoading = false }
+    /// 仅在用户主动刷新/操作时申请 HealthKit 读取权限，避免首帧无上下文弹窗。
+    func requestHealthAuthorization() async {
         guard HKHealthStore.isHealthDataAvailable() else {
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
@@ -286,6 +283,22 @@ final class LifeOSStore: ObservableObject {
             trendNote = "健康权限申请失败，无法查询近 7 日步数"
             return
         }
+        await refreshHealth()
+    }
+
+    func refreshHealth() async {
+        // 进行中防重：下拉刷新与 .task / 回前台刷新并发时只跑一次，避免重复申请权限与状态竞态
+        guard !healthLoading else { return }
+        healthLoading = true
+        defer { healthLoading = false }
+        guard HKHealthStore.isHealthDataAvailable() else {
+            healthNote = "此设备不支持 HealthKit"
+            trendNote = "此设备不支持 HealthKit"
+            return
+        }
+        let stepType = HKQuantityType(.stepCount)
+        let energyType = HKQuantityType(.activeEnergyBurned)
+        let sleepType = HKCategoryType(.sleepAnalysis)
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
@@ -1152,7 +1165,7 @@ struct LifeOSHealthView: View {
                 metric(icon: "shoeprints.fill", color: .cyan, title: "步数",
                        value: store.steps.map { "\($0)" })
                 metric(icon: "moon.fill", color: .indigo, title: "睡眠",
-                       value: store.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" })
+                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" })
             }
             if let note = store.healthNote {
                 LifeOSCard { LifeOSEmpty(text: note) }

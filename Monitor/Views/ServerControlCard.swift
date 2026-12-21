@@ -6,6 +6,7 @@ struct ServerControlCard: View {
     @State private var showConfirm = false
     @State private var confirmText = ""
     @State private var isRebooting = false
+    @State private var isSubmitting = false
     @State private var rebootStartedAt: Date?
     @State private var rebootBaselineTs: Int64?
     @State private var note: String?
@@ -62,6 +63,7 @@ struct ServerControlCard: View {
                         }
                         .buttonStyle(.bordered)
                         .tint(Palette.red)
+                        .disabled(isSubmitting)
                     }
 
                     if let note { Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim) }
@@ -103,6 +105,9 @@ struct ServerControlCard: View {
     }
 
     private func reboot(confirmText typed: String) async {
+        guard !isSubmitting, !isRebooting else { return }
+        isSubmitting = true
+        defer { isSubmitting = false }
         errorText = nil
         let confirmation = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard confirmation == rebootConfirmPhrase else {

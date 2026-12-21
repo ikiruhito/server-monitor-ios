@@ -58,6 +58,30 @@ struct LearningKBFiles: Decodable {
     let libraries: [LearningKBLibrary]?
 }
 
+struct LearningKBFileRef: Identifiable {
+    let library: String
+    let name: String
+    var id: String { library + "/" + name }
+}
+
+struct LearningKBFileContent: Decodable {
+    let ok: Bool?
+    let library: String?
+    let name: String?
+    let ext: String?
+    let size: Int?
+    let truncated: Bool?
+    let content: String?
+    let error: LearningKBFileContentError?
+
+    struct LearningKBFileContentError: Decodable {
+        let code: String?
+        let message: String?
+        let source: String?
+        let retryable: Bool?
+    }
+}
+
 @MainActor
 final class LearningLibraryStore: ObservableObject {
     @Published private(set) var courses: LearningCourses?
@@ -137,6 +161,7 @@ struct LearningHomeView: View {
     @StateObject private var library = LearningLibraryStore()
     @StateObject private var plan = PlanStore()
     @State private var expandedLibrary: String?
+    @State private var selectedKBFile: LearningKBFileRef?
 
     private var learning: SuperAppLearningSection? { overview.overview?.learning }
     private var studyItems: [PlanItem] {
@@ -170,6 +195,9 @@ struct LearningHomeView: View {
                 await library.load()
                 await plan.load()
                 await overview.refresh(force: true)
+            }
+            .sheet(item: $selectedKBFile) { item in
+                LearningKBFileViewer(library: item.library, name: item.name)
             }
         }
     }
@@ -304,18 +332,24 @@ struct LearningHomeView: View {
                             }
                             if expandedLibrary == lib.name {
                                 ForEach(lib.files ?? []) { file in
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "doc.text")
-                                            .font(.system(size: 10)).foregroundStyle(Palette.dim)
-                                        Text(file.name)
-                                            .font(Typo.ui(11.5)).foregroundStyle(Palette.text)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                        Spacer(minLength: 0)
-                                        if let ext = file.ext {
-                                            Text(ext.uppercased())
-                                                .font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+                                    Button {
+                                        selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: "doc.text")
+                                                .font(.system(size: 10)).foregroundStyle(Palette.dim)
+                                            Text(file.name)
+                                                .font(Typo.ui(11.5)).foregroundStyle(Palette.text)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                            Spacer(minLength: 0)
+                                            if let ext = file.ext {
+                                                Text(ext.uppercased())
+                                                    .font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+                                            }
                                         }
+                                        .contentShape(Rectangle())
                                     }
+                                    .buttonStyle(.plain)
                                 }
                                 if lib.ok == false || lib.error != nil {
                                     EmptyView()
@@ -421,6 +455,102 @@ struct LearningHomeView: View {
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 }
             }
+        }
+    }
+}
+
+struct LearningKBFileViewer: View {
+    let library: String
+    let name: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var content: LearningKBFileContent?
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if isLoading && content == nil {
+                        Text("加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if let loaded = content {
+                        contentBody(loaded)
+                    } else if let message = errorMessage {
+                        Text(message)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                        Button {
+                            Task { await load() }
+                        } label: {
+                            Text("重试")
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+            .task { await load() }
+        }
+    }
+
+    @ViewBuilder
+    private func contentBody(_ content: LearningKBFileContent) -> some View {
+        if content.ok == false {
+            Text(content.error?.code == "UNSUPPORTED_TYPE"
+                 ? "该文件类型不支持预览"
+                 : (content.error?.message ?? "读取文件失败"))
+                .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+        } else {
+            if content.truncated == true {
+                Text("文件过大，仅显示前 512KB")
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+            }
+            if let text = content.content {
+                Text(text)
+                    .font(Typo.mono(11))
+                    .foregroundStyle(Palette.text)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text("文件内容为空")
+                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    private func load() async {
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            errorMessage = "尚未配置服务器"
+            return
+        }
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        do {
+            let r: (data: LearningKBFileContent, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.learningKBFile,
+                query: [
+                    URLQueryItem(name: "library", value: library),
+                    URLQueryItem(name: "name", value: name)
+                ]
+            )
+            content = r.data
+        } catch let e as SuperAppAPIError {
+            errorMessage = e.message
+        } catch {
+            errorMessage = "读取文件失败"
         }
     }
 }

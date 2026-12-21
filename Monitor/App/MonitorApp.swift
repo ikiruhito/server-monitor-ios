@@ -35,7 +35,9 @@ struct AllTimeApp: App {
         case .active:
             Task {
                 await store.notifications.refreshPermission()
-                await store.refreshAll()
+                if store.lastRefreshAt != nil {
+                    await store.refreshAll()
+                }
             }
             store.startAutoRefresh()
         case .background:

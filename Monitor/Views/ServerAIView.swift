@@ -141,9 +141,11 @@ struct Wb2apiBalance: Decodable {
     let quality: String?
     let source: String?
     let updatedAt: String?
+    let updatedTs: Int?
     enum CodingKeys: String, CodingKey {
         case ok, balance, unit, quality, source
         case updatedAt = "updated_at"
+        case updatedTs = "updated_ts"
     }
 }
 

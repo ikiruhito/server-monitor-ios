@@ -46,8 +46,8 @@ enum APIError: LocalizedError, Equatable {
             return "Token 无效或已轮换（401）"
         case .forbidden:
             return "没有权限访问（403）"
-        case .notFound(let path):
-            return "接口不存在：\(path)"
+        case .notFound:
+            return "接口不存在（404）"
         case .rateLimited:
             return "请求过于频繁，请稍后再试（429）"
         case .conflict(let why):
@@ -91,7 +91,7 @@ enum APIError: LocalizedError, Equatable {
         case .notFound:
             return "后端版本可能较旧，升级 server-monitor 后再试。"
         case .rateLimited:
-            return "测试推送每小时上限 10 次，等待一会儿。"
+            return "等待一会儿后重试；频繁触发时降低刷新频率。"
         case .conflict:
             return "目标状态已变化，刷新后重试。"
         case .confirmationExpired:
@@ -102,9 +102,9 @@ enum APIError: LocalizedError, Equatable {
             return "请先在设备上设置 Face ID；本 app 不降级为无确认写操作。"
         case .server(_, let detail):
             if let detail, !detail.isEmpty {
-                return "后端返回：\(detail)。详情见 journalctl -u server-monitor。"
+                return "后端返回：\(detail)。请稍后重试，或联系管理员查看服务端日志。"
             }
-            return "后端处理异常，详情见 journalctl -u server-monitor。"
+            return "后端处理异常，请稍后重试，或联系管理员查看服务端日志。"
         case .badResponse:
             return "多半是地址指向了别的服务，检查端口与路径前缀。"
         case .decoding:

@@ -104,9 +104,9 @@ struct ServiceCard: View {
     }
 
     private var statusColor: Color {
-        switch (item.status ?? "").lowercased() {
-        case "ok": return Palette.green
-        case "down": return Palette.red
+        switch (item.status ?? item.activeState ?? "").lowercased() {
+        case "ok", "active", "running": return Palette.green
+        case "down", "failed", "inactive": return Palette.red
         default: return Palette.amber
         }
     }
@@ -261,7 +261,7 @@ struct ServiceDetailView: View {
                                 Spacer()
                                 Text(probe.ok == true ? "正常" : (probe.ok == false ? "异常" : "未知"))
                                     .font(Typo.mono(9.5))
-                                    .foregroundStyle(probe.ok == true ? Palette.green : Palette.amber)
+                                    .foregroundStyle(probe.ok == true ? Palette.green : (probe.ok == false ? Palette.red : Palette.amber))
                             }
                         }
                     }
@@ -422,6 +422,7 @@ struct ServiceActionSheet: View {
                         .font(Typo.ui(12, .medium))
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity)
+                        .disabled(working)
                 }
                 .padding(16)
             }
@@ -430,11 +431,12 @@ struct ServiceActionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan)
+                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan).disabled(working)
                 }
             }
         }
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(working)
     }
 
     private func execute() async {
@@ -443,12 +445,20 @@ struct ServiceActionSheet: View {
         errorText = nil
         defer { working = false }
         do {
-            _ = try await store.operateService(
+            let response = try await store.operateService(
                 request.item,
                 action: request.action,
                 dangerConfirmed: extraDanger ? dangerAcknowledged : true,
                 confirmText: expectedConfirmText
             )
+            if response.simulated == true || response.simulate == true {
+                let detail = [response.note, response.result, response.detail]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " / ")
+                errorText = detail.isEmpty ? "操作未真正执行（模拟模式）" : "操作未真正执行：\(detail)"
+                return
+            }
             dismiss()
         } catch {
             errorText = AppStore.apiError(error).message

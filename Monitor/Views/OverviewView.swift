@@ -237,6 +237,11 @@ struct DeepTutorCard: View {
                     trailingColor: StatusPalette.color(for: dt?.overall),
                     symbol: "graduationcap.fill"
                 )
+                if store.summary.error != nil, dt != nil {
+                    Text("DeepTutor 数据刷新失败，以下为上次数据")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
+                }
                 HStack(spacing: 10) {
                     ProbeTile(title: "前端", probe: dt?.frontend)
                     ProbeTile(title: "后端", probe: dt?.backend)
@@ -291,6 +296,11 @@ struct VitalsCard: View {
                 HStack {
                     SectionHeader(title: "体征", symbol: "waveform.path.ecg")
                     UpdatedStamp(ts: store.summary.value?.generatedTs)
+                }
+                if store.summary.error != nil, v != nil {
+                    Text("体征数据刷新失败，以下为上次数据")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
                 }
 
                 LazyVGrid(

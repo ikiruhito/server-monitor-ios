@@ -62,6 +62,7 @@ enum SuperAppEndpoint {
     static let learningAnki = base + "/learning/anki"
     static let learningDeeptutor = base + "/learning/deeptutor"
     static let learningLanguage = base + "/learning/language-channel"
+    static let learningKBFile = base + "/learning/kb-file"
 
     static let cloudOverview = base + "/cloud/overview"
     static let cloudSources = base + "/cloud/sources"

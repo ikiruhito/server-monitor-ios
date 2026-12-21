@@ -152,7 +152,7 @@ struct HealthModuleView: View {
             .navigationTitle("健康")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
-                await life.refreshHealth()
+                await life.requestHealthAuthorization()
                 await weight.load()
             }
             .task {
@@ -247,6 +247,14 @@ struct HealthModuleView: View {
                     TextField("今日体重 kg，如 68.5", text: $kgText)
                         .keyboardType(.decimalPad)
                         .textFieldStyle(.roundedBorder)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("完成") {
+                                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                }
+                            }
+                        }
                     Button("保存") {
                         let submittedText = kgText
                         let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")

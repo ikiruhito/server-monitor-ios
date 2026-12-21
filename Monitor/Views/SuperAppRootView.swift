@@ -557,7 +557,7 @@ struct LearningModuleView: View {
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
-                NavigationLink("打开内置 DeepTutor（课程/题卡）", destination: DeepTutorNativeView())
+                NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
                     .font(Typo.ui(12, .semibold))
                     .foregroundStyle(Palette.cyan)
             }
@@ -1398,6 +1398,8 @@ final class PlanStore: ObservableObject {
         return f.string(from: Date())
     }
 
+    private var toggleChainTask: Task<Void, Never>?
+
     private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
     func load() async {
@@ -1455,8 +1457,15 @@ final class PlanStore: ObservableObject {
         guard !pendingItemIDs.contains(item.id) else { return }
         pendingItemIDs.insert(item.id)
         defer { pendingItemIDs.remove(item.id) }
-        await post(SuperAppEndpoint.planItemToggle,
-                   ["day": dayKey, "id": item.id, "done": !item.done])
+        let day = dayKey
+        let previous = toggleChainTask
+        let work = Task { @MainActor in
+            await previous?.value
+            _ = await self.post(SuperAppEndpoint.planItemToggle,
+                                ["day": day, "id": item.id, "done": !item.done])
+        }
+        toggleChainTask = work
+        await work.value
     }
 
     func delete(_ item: PlanItem) async {
@@ -1911,9 +1920,10 @@ struct PlanOverviewModuleView: View {
     }
 
     private func submitNew() {
-        let t = newTitle
+        let t = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
         Task { @MainActor in
-            if await plan.add(title: t, category: newCategory), newTitle == t {
+            if await plan.add(title: t, category: newCategory), newTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
                 newTitle = ""
             }
         }
@@ -2027,9 +2037,10 @@ struct PlanOverviewModuleView: View {
     }
 
     private func submitGoal() {
-        let t = newGoalTitle
+        let t = newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
         Task { @MainActor in
-            if await plan.addGoal(title: t, horizon: newGoalHorizon), newGoalTitle == t {
+            if await plan.addGoal(title: t, horizon: newGoalHorizon), newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
                 newGoalTitle = ""
             }
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - 日志筛选
 
@@ -96,9 +97,10 @@ struct TimelineList: View {
     }
 
     var body: some View {
+        let list = sorted
         LazyVStack(spacing: 0) {
-            ForEach(Array(sorted.enumerated()), id: \.element.id) { entry in
-                TimelineEntry(item: entry.element, isLast: entry.offset == sorted.count - 1)
+            ForEach(Array(list.enumerated()), id: \.element.id) { entry in
+                TimelineEntry(item: entry.element, isLast: entry.offset == list.count - 1)
             }
         }
     }
@@ -175,6 +177,14 @@ struct TimelineEntry: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var copyText: String {
+        var lines: [String] = [item.humanTitle]
+        if let detail = item.detail, !detail.isEmpty { lines.append(detail) }
+        if !item.outputs.isEmpty { lines.append(contentsOf: item.outputs.map { "· \($0)" }) }
+        if !item.evidence.isEmpty { lines.append(contentsOf: item.evidence.map { "· \($0)" }) }
+        return lines.joined(separator: "\n")
+    }
+
     private var detailBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let detail = item.detail, !detail.isEmpty {
@@ -214,6 +224,13 @@ struct TimelineEntry: View {
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.bgRaised.opacity(0.65), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .contextMenu {
+            Button {
+                UIPasteboard.general.string = copyText
+            } label: {
+                Label("复制详情", systemImage: "doc.on.doc")
+            }
+        }
     }
 
     private var categoryLabel: String {

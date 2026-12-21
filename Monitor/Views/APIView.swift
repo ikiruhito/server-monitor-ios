@@ -24,7 +24,7 @@ struct APIView: View {
             } else {
                 APIManagementCard()
 
-                SectionHeader(title: "平台额度", trailing: "\(providers.count) 个", symbol: "cpu.fill")
+                SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
                 QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
                 if loading && res == nil {
@@ -45,9 +45,17 @@ struct APIView: View {
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
                 }
 
-                SectionHeader(title: "New API 渠道", trailing: "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     .padding(.top, 6)
-                if channels.isEmpty {
+                if res == nil {
+                    if loading {
+                        GlassPanel { LoadingRow() }
+                    } else if let e = resError {
+                        GlassPanel {
+                            Text("渠道读取失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
+                        }
+                    }
+                } else if channels.isEmpty {
                     GlassPanel {
                         EmptyStateView(symbol: "link.badge.plus", title: "渠道不可读",
                                        detail: "后端未返回渠道数据。")
