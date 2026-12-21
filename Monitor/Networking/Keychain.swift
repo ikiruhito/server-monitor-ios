@@ -73,13 +73,15 @@ struct Keychain {
         return item as? Data
     }
 
-    static func delete(_ key: Key) {
+    @discardableResult
+    static func delete(_ key: Key) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key.rawValue
         ]
-        _ = SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 
     static func deleteAll() {

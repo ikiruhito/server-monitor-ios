@@ -244,7 +244,7 @@ struct SuperAppAPI {
         self.token = config.token
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 15
-        cfg.timeoutIntervalForResource = 60
+        cfg.timeoutIntervalForResource = 180
         cfg.urlCache = nil
         cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         #if canImport(Darwin)
@@ -260,6 +260,9 @@ struct SuperAppAPI {
         let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
         comps.path = prefix + path
         comps.queryItems = query.isEmpty ? nil : query
+        if let encoded = comps.percentEncodedQuery, encoded.contains("+") {
+            comps.percentEncodedQuery = encoded.replacingOccurrences(of: "+", with: "%2B")
+        }
         guard let url = comps.url else { throw SuperAppAPIError.notConfigured }
         return url
     }

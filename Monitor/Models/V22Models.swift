@@ -60,7 +60,7 @@ struct WriteResponse: Decodable {
         confirmId = c.flexOpt(String.self, forKey: .confirmId)
         confirmCode = c.flexOpt(String.self, forKey: .confirmCode)
         nonce = c.flexOpt(String.self, forKey: .nonce)
-        expiresIn = try c.decodeIfPresent(Int.self, forKey: .expiresIn)
+        expiresIn = try? c.decodeIfPresent(Int.self, forKey: .expiresIn)
         action = c.flexOpt(String.self, forKey: .action)
         actionLabel = c.flexOpt(String.self, forKey: .actionLabel)
         result = c.flexOpt(String.self, forKey: .result)
@@ -207,7 +207,7 @@ struct ServiceRegistryInfo: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        updatedTs = try c.decodeIfPresent(Int64.self, forKey: .updatedTs)
+        updatedTs = try? c.decodeIfPresent(Int64.self, forKey: .updatedTs)
         updatedBy = c.flexOpt(String.self, forKey: .updatedBy)
         degraded = c.flexOpt(Bool.self, forKey: .degraded)
         problems = c.flexOpt([String].self, forKey: .problems) ?? []
@@ -328,7 +328,7 @@ struct BarkLedgerEntry: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = try? c.decodeIfPresent(Int64.self, forKey: .ts)
         source = c.flexOpt(String.self, forKey: .source)
         result = c.flexOpt(String.self, forKey: .result)
         ok = c.flexOpt(Bool.self, forKey: .ok)
@@ -439,7 +439,7 @@ struct InterfacesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         interfaces = c.flexOpt([InterfaceItem].self, forKey: .interfaces) ?? []
         counts = c.flexOpt(InterfacesCounts.self, forKey: .counts)
         bark = c.flexOpt(BarkInfo.self, forKey: .bark)
@@ -591,7 +591,7 @@ struct TimersResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)
         timers = c.flexOpt([TimerItem].self, forKey: .timers) ?? []
         counts = c.flexOpt(TimersCounts.self, forKey: .counts)
         cron = c.flexOpt([CronItem].self, forKey: .cron) ?? []
@@ -658,9 +658,9 @@ struct MonitorTokenRow: Decodable, Identifiable {
         disabled = c.flexOpt(Bool.self, forKey: .disabled)
         deleted = c.flexOpt(Bool.self, forKey: .deleted)
         managed = c.flexOpt(Bool.self, forKey: .managed)
-        createdTs = try c.decodeIfPresent(Int64.self, forKey: .createdTs)
-        disabledTs = try c.decodeIfPresent(Int64.self, forKey: .disabledTs)
-        deletedTs = try c.decodeIfPresent(Int64.self, forKey: .deletedTs)
+        createdTs = c.flexOpt(Int64.self, forKey: .createdTs)
+        disabledTs = c.flexOpt(Int64.self, forKey: .disabledTs)
+        deletedTs = c.flexOpt(Int64.self, forKey: .deletedTs)
     }
 
     var tailDisplay: String {
@@ -769,7 +769,7 @@ struct TeamMessage: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = c.flexOpt(String.self, forKey: .id)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
         from = c.flexOpt(String.self, forKey: .from)
         to = c.flexOpt(String.self, forKey: .to)
         text = c.flexOpt(String.self, forKey: .text)
@@ -787,7 +787,7 @@ struct TeamMessagesResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         messages = c.flexOpt([TeamMessage].self, forKey: .messages) ?? []
-        count = try c.decodeIfPresent(Int.self, forKey: .count)
+        count = c.flexOpt(Int.self, forKey: .count)
     }
 }
 
@@ -868,7 +868,7 @@ struct PriorityMemberState: Decodable {
         subtask = c.flexOpt(String.self, forKey: .subtask)
         model = c.flexOpt(String.self, forKey: .model)
         reply = c.flexOpt(String.self, forKey: .reply)
-        doneTs = try c.decodeIfPresent(Int64.self, forKey: .doneTs)
+        doneTs = c.flexOpt(Int64.self, forKey: .doneTs)
     }
 }
 
@@ -941,12 +941,12 @@ struct PriorityTask: Decodable, Identifiable {
         text = c.flexOpt(String.self, forKey: .text)
         existingTaskId = c.flexOpt(String.self, forKey: .existingTaskId)
         status = c.flexOpt(String.self, forKey: .status)
-        createdTs = try c.decodeIfPresent(Int64.self, forKey: .createdTs)
-        endedTs = try c.decodeIfPresent(Int64.self, forKey: .endedTs)
+        createdTs = c.flexOpt(Int64.self, forKey: .createdTs)
+        endedTs = c.flexOpt(Int64.self, forKey: .endedTs)
         allocation = c.flexOpt([PriorityAllocation].self, forKey: .allocation) ?? []
         progress = Flex.decodeOrNone(c, .progress)
         members = c.flexOpt([String: PriorityMemberState].self, forKey: .members) ?? [:]
-        quotaSnapshotTs = try c.decodeIfPresent(Int64.self, forKey: .quotaSnapshotTs)
+        quotaSnapshotTs = c.flexOpt(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
         let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
             ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
@@ -997,7 +997,7 @@ struct RebootStatus: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         state = c.flexOpt(String.self, forKey: .state)
-        updatedTs = try c.decodeIfPresent(Int64.self, forKey: .updatedTs)
+        updatedTs = c.flexOpt(Int64.self, forKey: .updatedTs)
         actor = c.flexOpt(String.self, forKey: .actor)
         cooldownRemainingS = Flex.decodeOrNone(c, .cooldownRemainingS)
         cooldownS = Flex.decodeOrNone(c, .cooldownS)
@@ -1057,7 +1057,7 @@ struct CooperationEdge: Decodable, Identifiable {
         to = c.flexOpt(String.self, forKey: .to)
         kind = c.flexOpt(String.self, forKey: .kind)
         task = c.flexOpt(String.self, forKey: .task)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
     }
 
     var humanKind: String {
@@ -1114,14 +1114,14 @@ struct HistoryBatchResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         range = c.flexOpt(String.self, forKey: .range)
-        bucketSeconds = try c.decodeIfPresent(Int.self, forKey: .bucketSeconds)
-        requestedStartTs = try c.decodeIfPresent(Int64.self, forKey: .requestedStartTs)
-        requestedEndTs = try c.decodeIfPresent(Int64.self, forKey: .requestedEndTs)
+        bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
+        requestedStartTs = c.flexOpt(Int64.self, forKey: .requestedStartTs)
+        requestedEndTs = c.flexOpt(Int64.self, forKey: .requestedEndTs)
         series = c.flexOpt([String: [HistoryPoint]].self, forKey: .series) ?? [:]
         seriesMeta = c.flexOpt([String: HistorySeriesMeta].self, forKey: .seriesMeta) ?? [:]
         coverage = c.flexOpt(HistoryCoverage.self, forKey: .coverage)
         interpolated = c.flexOpt(Bool.self, forKey: .interpolated)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
     }
 }
 
@@ -1162,8 +1162,8 @@ struct HistoryGap: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        startTs = try c.decodeIfPresent(Int64.self, forKey: .startTs)
-        endTs = try c.decodeIfPresent(Int64.self, forKey: .endTs)
+        startTs = c.flexOpt(Int64.self, forKey: .startTs)
+        endTs = c.flexOpt(Int64.self, forKey: .endTs)
         missingBuckets = Flex.decodeOrNone(c, .missingBuckets)
     }
 }

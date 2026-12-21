@@ -33,7 +33,10 @@ struct AllTimeApp: App {
     private func handle(_ phase: ScenePhase) {
         switch phase {
         case .active:
-            Task { await store.refreshAll() }
+            Task {
+                await store.notifications.refreshPermission()
+                await store.refreshAll()
+            }
             store.startAutoRefresh()
         case .background:
             store.stopAutoRefresh()
@@ -45,6 +48,3 @@ struct AllTimeApp: App {
         }
     }
 }
-
-
-// superapp phase2 rebuild trigger 2026-12-19

@@ -212,7 +212,7 @@ struct ProbeHealth: Decodable {
         name = try c.decodeIfPresent(String.self, forKey: .name)
         label = try c.decodeIfPresent(String.self, forKey: .label)
         service = try c.decodeIfPresent(String.self, forKey: .service)
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        ok = Flex.decodeOrNone(c, .ok).bool
         statusCode = Flex.decodeOrNone(c, .statusCode)
         latencyMs = Flex.decodeOrNone(c, .latencyMs)
         error = try c.decodeIfPresent(String.self, forKey: .error)
@@ -270,7 +270,7 @@ struct Vitals: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
         cpuPct = Flex.decodeOrNone(c, .cpuPct)
         load1 = Flex.decodeOrNone(c, .load1)
         load5 = Flex.decodeOrNone(c, .load5)
@@ -428,6 +428,18 @@ struct AlertStateRow: Decodable, Identifiable {
         case firstTs = "first_ts"
         case lastChangeTs = "last_change_ts"
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        alertKey = try c.decodeIfPresent(String.self, forKey: .alertKey)
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+        severity = try c.decodeIfPresent(String.self, forKey: .severity)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind)
+        firstTs = c.flexOpt(Int64.self, forKey: .firstTs)
+        lastChangeTs = c.flexOpt(Int64.self, forKey: .lastChangeTs)
+        message = try c.decodeIfPresent(String.self, forKey: .message)
+        title = try c.decodeIfPresent(String.self, forKey: .title)
+    }
 }
 
 struct AlertRecordRow: Decodable, Identifiable {
@@ -450,7 +462,7 @@ struct AlertRecordRow: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
         alertKey = try c.decodeIfPresent(String.self, forKey: .alertKey)
         kind = try c.decodeIfPresent(String.self, forKey: .kind)
         severity = try c.decodeIfPresent(String.self, forKey: .severity)
@@ -564,8 +576,8 @@ struct AlertPolicy: Decodable {
         silencedKinds = c.flexOpt([PolicyKind].self, forKey: .silencedKinds) ?? []
         memLowNote = c.flexOpt(String.self, forKey: .memLowNote)
         dedupeMinutes = Flex.decodeOrNone(c, .dedupeMinutes)
-        quietStart = try c.decodeIfPresent(Int.self, forKey: .quietStart)
-        quietEnd = try c.decodeIfPresent(Int.self, forKey: .quietEnd)
+        quietStart = c.flexOpt(Int.self, forKey: .quietStart)
+        quietEnd = c.flexOpt(Int.self, forKey: .quietEnd)
         maintenanceWindow = c.flexOpt(String.self, forKey: .maintenanceWindow)
         nonCorePush = try c.decodeIfPresent(Bool.self, forKey: .nonCorePush)
         recoveryNotify = c.flexOpt(String.self, forKey: .recoveryNotify)
@@ -594,7 +606,7 @@ struct SummaryCompany: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
         staleReason = c.flexOpt(String.self, forKey: .staleReason)
@@ -622,8 +634,8 @@ struct HistorySeries: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         metric = try c.decodeIfPresent(String.self, forKey: .metric)
         range = try c.decodeIfPresent(String.self, forKey: .range)
-        bucketSeconds = try c.decodeIfPresent(Int.self, forKey: .bucketSeconds)
-        count = try c.decodeIfPresent(Int.self, forKey: .count)
+        bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
+        count = c.flexOpt(Int.self, forKey: .count)
         points = c.flexOpt([HistoryPoint].self, forKey: .points) ?? []
     }
 }
@@ -669,9 +681,9 @@ struct ServicesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
-        collectedTs = try c.decodeIfPresent(Int64.self, forKey: .collectedTs)
-        healthTs = try c.decodeIfPresent(Int64.self, forKey: .healthTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
+        collectedTs = c.flexOpt(Int64.self, forKey: .collectedTs)
+        healthTs = c.flexOpt(Int64.self, forKey: .healthTs)
         registry = c.flexOpt(ServiceRegistryInfo.self, forKey: .registry)
         items = c.flexOpt([ServiceItem].self, forKey: .items) ?? []
         unregistered = c.flexOpt([UnregisteredService].self, forKey: .unregistered) ?? []
@@ -700,8 +712,8 @@ struct LogsResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
-        count = try c.decodeIfPresent(Int.self, forKey: .count)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
+        count = c.flexOpt(Int.self, forKey: .count)
         items = c.flexOpt([LogItem].self, forKey: .items) ?? []
         source = c.flexOpt(String.self, forKey: .source)
         deduped = Flex.decodeOrNone(c, .deduped)
@@ -997,7 +1009,7 @@ struct ProvidersResponse: Decodable {
         struct LLMStats: Decodable {
             var readable: Bool?
             var statsDate: String?
-            var stale: Flex
+            var stale: Flex?
 
             enum CodingKeys: String, CodingKey {
                 case readable, stale

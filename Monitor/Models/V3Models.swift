@@ -247,8 +247,18 @@ struct V3Event: Decodable, Identifiable {
         case sourceLabel = "source_label"; case serviceId = "service_id"; case runId = "run_id"
         case firstTs = "first_ts"; case lastTs = "last_ts" }
 }
-struct V3EventsResponse: Decodable { let generatedTs: Int64?; let count: Int?; let items: [V3Event]
-    enum CodingKeys: String, CodingKey { case count, items; case generatedTs = "generated_ts" } }
+struct V3EventsResponse: Decodable {
+    let generatedTs: Int64?; let count: Int?; let items: [V3Event]
+    enum CodingKeys: String, CodingKey { case count, items; case generatedTs = "generated_ts" }
+    private struct LossyEvent: Decodable { let value: V3Event?; init(from decoder: Decoder) throws { value = try? V3Event(from: decoder) } }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
+        let raw = (try? c.decodeIfPresent([LossyEvent].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0.value } ?? []
+    }
+}
 
 struct V3Approval: Decodable, Identifiable {
     let approvalId: String; let kind: String?; let title: String?; let detail: String?
@@ -256,15 +266,34 @@ struct V3Approval: Decodable, Identifiable {
     var id: String { approvalId }
     enum CodingKeys: String, CodingKey { case approvalId = "approval_id"; case kind, title, detail, risk, state, result, rollback }
 }
-struct V3ApprovalsResponse: Decodable { let items: [V3Approval]; let emergencyStop: Bool?
-    enum CodingKeys: String, CodingKey { case items; case emergencyStop = "emergency_stop" } }
+struct V3ApprovalsResponse: Decodable {
+    let items: [V3Approval]; let emergencyStop: Bool?
+    enum CodingKeys: String, CodingKey { case items; case emergencyStop = "emergency_stop" }
+    private struct LossyApproval: Decodable { let value: V3Approval?; init(from decoder: Decoder) throws { value = try? V3Approval(from: decoder) } }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = (try? c.decodeIfPresent([LossyApproval].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0.value } ?? []
+        emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
+    }
+}
 
 struct V3SearchItem: Decodable, Identifiable { let kind: String; let id: String?; let title: String?; let subtitle: String?; let ts: Int64?
     var stableId: String { kind + (id ?? title ?? "") }
     var kindLabel: String {
         ["task":"任务","event":"事件","agent":"成员","service":"服务"][kind] ?? kind
     } }
-struct V3SearchResponse: Decodable { let count: Int?; let items: [V3SearchItem] }
+struct V3SearchResponse: Decodable {
+    let count: Int?; let items: [V3SearchItem]
+    enum CodingKeys: String, CodingKey { case count, items }
+    private struct LossyItem: Decodable { let value: V3SearchItem?; init(from decoder: Decoder) throws { value = try? V3SearchItem(from: decoder) } }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
+        let raw = (try? c.decodeIfPresent([LossyItem].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0.value } ?? []
+    }
+}
 
 struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let result: String?; let emergencyStop: Bool?
     enum CodingKeys: String, CodingKey { case ok, error, result; case emergencyStop = "emergency_stop" } }
@@ -331,6 +360,14 @@ struct V3BackupsResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Backup]
     enum CodingKeys: String, CodingKey {
         case count, items; case generatedTs = "generated_ts"
+    }
+    private struct LossyBackup: Decodable { let value: V3Backup?; init(from decoder: Decoder) throws { value = try? V3Backup(from: decoder) } }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
+        let raw = (try? c.decodeIfPresent([LossyBackup].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0.value } ?? []
     }
 }
 struct V3BackupResult: Decodable {

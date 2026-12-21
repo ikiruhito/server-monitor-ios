@@ -75,22 +75,27 @@ final class NotificationManager: NSObject, ObservableObject {
         primed = true
 
         guard wasPrimed, permission.isUsable else { return }
+        let removed = previous.subtracting(keys)
+        if !removed.isEmpty {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Array(removed))
+        }
+
         let fresh = critical.filter { !previous.contains($0.alertKey ?? $0.id) }
         guard let first = fresh.first else { return }
 
         let title = first.title ?? "监控告警"
         let body = first.message ?? "检测到新的严重告警"
         let extra = fresh.count > 1 ? "（另有 \(fresh.count - 1) 条）" : ""
-        deliver(title: title, body: body + extra)
+        deliver(identifier: first.alertKey ?? first.id, title: title, body: body + extra)
     }
 
-    private func deliver(title: String, body: String) {
+    private func deliver(identifier: String, title: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
         content.interruptionLevel = .timeSensitive
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { [weak self] error in
             guard error == nil else { return }
             Task { @MainActor in

@@ -1034,8 +1034,11 @@ struct DTCourseDetailView: View {
     let courseID: String
     let fallbackTitle: String
     @ObservedObject var store: DeepTutorStore
+    @State private var loadedCourseID: String?
 
-    private var detail: DTCourseDetail? { store.courseDetail }
+    private var detail: DTCourseDetail? {
+        loadedCourseID == courseID ? store.courseDetail : nil
+    }
 
     var body: some View {
         ScrollView {
@@ -1066,8 +1069,14 @@ struct DTCourseDetailView: View {
         .background(Palette.bg.ignoresSafeArea())
         .navigationTitle(detail?.displayTitle ?? fallbackTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.loadCourse(id: courseID) }
-        .refreshable { await store.loadCourse(id: courseID) }
+        .task {
+            await store.loadCourse(id: courseID)
+            if store.error == nil { loadedCourseID = courseID }
+        }
+        .refreshable {
+            await store.loadCourse(id: courseID)
+            if store.error == nil { loadedCourseID = courseID }
+        }
     }
 
     private var headerPanel: some View {
@@ -1165,10 +1174,16 @@ struct DTCourseDetailView: View {
 struct DTChatView: View {
     let session: DTSessionSummary
     @ObservedObject var store: DeepTutorStore
+    @State private var loadedSessionID: String?
     @State private var draft = ""
     @State private var sendNotice: String?
     @State private var isSending = false
     @FocusState private var inputFocused: Bool
+
+    private var sessionID: String { session.id?.value ?? "" }
+    private var messages: [DTMessage] {
+        loadedSessionID == sessionID ? store.messages : []
+    }
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -1176,13 +1191,16 @@ struct DTChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if store.messages.isEmpty {
+                    if messages.isEmpty {
                         VStack(spacing: 8) {
                             Text(store.isLoading ? "对话加载中…" : (store.error ?? "暂无消息"))
                                 .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             if !store.isLoading && store.error != nil {
                                 Button("重试") {
-                                    Task { await store.loadMessages(sessionID: session.id?.value ?? "") }
+                                    Task {
+                                        await store.loadMessages(sessionID: sessionID)
+                                        if store.error == nil { loadedSessionID = sessionID }
+                                    }
                                 }
                                 .font(Typo.ui(12, .medium))
                                 .foregroundStyle(Palette.cyan)
@@ -1191,7 +1209,7 @@ struct DTChatView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 24)
                     }
-                    ForEach(store.messages, id: \.stableID) { message in
+                    ForEach(messages, id: \.stableID) { message in
                         bubble(message)
                     }
                     if isSending {
@@ -1207,7 +1225,7 @@ struct DTChatView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: store.messages.count) { _, _ in
+            .onChange(of: messages.count) { _, _ in
                 scrollToBottom(proxy)
             }
             .onChange(of: isSending) { _, _ in
@@ -1218,7 +1236,10 @@ struct DTChatView: View {
         .navigationTitle(session.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { inputBar }
-        .task { await store.loadMessages(sessionID: session.id?.value ?? "") }
+        .task {
+            await store.loadMessages(sessionID: sessionID)
+            if store.error == nil { loadedSessionID = sessionID }
+        }
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {

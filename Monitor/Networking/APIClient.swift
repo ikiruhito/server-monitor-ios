@@ -455,6 +455,9 @@ final class APIClient {
         let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
         comps.path = prefix + path
         comps.queryItems = query.isEmpty ? nil : query
+        if let encoded = comps.percentEncodedQuery {
+            comps.percentEncodedQuery = encoded.replacingOccurrences(of: "+", with: "%2B")
+        }
         guard let url = comps.url else {
             throw APIError.invalidServerURL(baseURL.absoluteString)
         }
