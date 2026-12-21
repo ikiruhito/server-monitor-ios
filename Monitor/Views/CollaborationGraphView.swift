@@ -137,8 +137,10 @@ struct CollaborationGraphView: View {
                         Button("清除聚焦") { focusedName = nil }
                             .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
                     }
-                    Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
-                        .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
+                    if mode != .watch {
+                        Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
+                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
+                    }
                 }
                 .padding(.horizontal, 4)
 
@@ -179,8 +181,14 @@ struct CollaborationGraphView: View {
                                   text: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
                                   retry: { Task { await load() } })
                         .padding(.horizontal, 4)
-                } else if showReal && realEdges.isEmpty && mode == .real {
+                } else if !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
                     DataStateView(kind: .empty, text: "暂无真实协作记录（任务依赖与事件关联里还没有成员间协作）")
+                        .padding(.horizontal, 4)
+                } else if !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
+                    DataStateView(kind: .empty, text: "暂无协作记录（真实合作与触发链均为空）")
+                        .padding(.horizontal, 4)
+                } else if !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
+                    DataStateView(kind: .empty, text: "暂无触发链记录（后端未下发 Watch 触发边）")
                         .padding(.horizontal, 4)
                 }
 

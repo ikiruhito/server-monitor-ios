@@ -253,8 +253,8 @@ struct HighestPrioritySheet: View {
             let selected = mode == .existing ? runningOptions.first(where: { $0.id == selectedTaskID }) : nil
             let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let task = try await store.createPriority(
-                title: mode == .existing ? (selected?.title ?? String((selected?.text ?? "").prefix(40))) : (trimmedTitle.isEmpty ? String(text.prefix(40)) : trimmedTitle),
-                text: mode == .newTask ? text : (selected?.text ?? selected?.title ?? ""),
+                title: mode == .existing ? (selected.map { $0.title.isEmpty ? String($0.text.prefix(40)) : $0.title } ?? "") : (trimmedTitle.isEmpty ? String(text.prefix(40)) : trimmedTitle),
+                text: mode == .newTask ? text : (selected.map { $0.text.isEmpty ? $0.title : $0.text } ?? ""),
                 existingTaskId: mode == .existing ? selectedTaskID : nil
             )
             if let task {

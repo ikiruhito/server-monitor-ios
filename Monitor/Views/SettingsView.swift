@@ -220,8 +220,8 @@ struct ConnectionSection: View {
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
             let version = v.version.map { "v\($0)" } ?? "版本未知"
             let status = v.status.map { StatusPalette.label(for: $0) } ?? "未知"
-            result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
             await store.refreshAll(force: true)
+            result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
         } catch {
             result = .failure(AppStore.apiError(error))
         }

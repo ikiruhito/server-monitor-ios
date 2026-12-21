@@ -21,7 +21,7 @@ struct AllTimeApp: App {
                 .task {
                     await store.notifications.refreshPermission()
                     await store.refreshAll(force: true)
-                    await store.startAutoRefresh()
+                    store.startAutoRefresh()
                 }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.taskIdentifier)) {

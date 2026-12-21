@@ -168,10 +168,10 @@ struct TrendingPanel: View {
                                 .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
                                 .padding(.vertical, 2)
                             }
-                            if s.stale == true {
-                                Text("上游暂时不可用，显示缓存数据")
-                                    .font(Typo.ui(11)).foregroundStyle(Palette.amber)
-                            }
+                        }
+                        if s.ok, s.stale == true {
+                            Text("上游暂时不可用，显示缓存数据")
+                                .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }
                     }
                     if sections.isEmpty {

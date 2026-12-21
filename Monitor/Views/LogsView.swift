@@ -151,7 +151,7 @@ struct TimelineEntry: View {
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.text.opacity(0.95))
                             .multilineTextAlignment(.leading)
-                            .lineLimit(2)
+                            .lineLimit(expanded ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 5) {
                             Text(Fmt.dayTime(item.ts))

@@ -852,11 +852,13 @@ struct V3AgentCard: Decodable, Identifiable {
     private static func stringList(_ c: KeyedDecodingContainer<CodingKeys>,
                                    _ keys: [CodingKeys]) -> [String] {
         for key in keys {
-            if let arr = try? c.decodeIfPresent([String].self, forKey: key), !arr.isEmpty {
-                return arr
+            if let arr = try? c.decodeIfPresent([String].self, forKey: key) {
+                let values = arr.filter { !$0.isEmpty }
+                if !values.isEmpty { return values }
             }
-            if let named = try? c.decodeIfPresent([Named].self, forKey: key), !named.isEmpty {
-                return named.compactMap { $0.name ?? $0.title }.filter { !$0.isEmpty }
+            if let named = try? c.decodeIfPresent([Named].self, forKey: key) {
+                let values = named.compactMap { $0.name ?? $0.title }.filter { !$0.isEmpty }
+                if !values.isEmpty { return values }
             }
             if let one = try? c.decodeIfPresent(String.self, forKey: key), !one.isEmpty {
                 return [one]
@@ -904,7 +906,7 @@ struct V3AgentCardsResponse: Decodable {
         var raw: [V3AgentCard] = []
         for key in [CodingKeys.items, .cards, .agentCards] {
             if let v = try? c.decodeIfPresent([V3AgentCard].self, forKey: key),
-               !v.isEmpty { raw = v; break }
+               v.contains(where: { $0.isValid }) { raw = v; break }
         }
         cards = raw.filter(\.isValid)
         watchEdges = ((try? c.decodeIfPresent([V3CooperationEdge].self,

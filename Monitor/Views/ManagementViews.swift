@@ -246,7 +246,7 @@ struct KeyManagementView: View {
             if let err = store.keys.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
-                V22WriteError(text: err.message)
+                V22WriteError(text: err)
             }
 
             GlassPanel(tint: Palette.amber) {

@@ -579,7 +579,7 @@ struct AlertPolicy: Decodable {
         quietStart = c.flexOpt(Int.self, forKey: .quietStart)
         quietEnd = c.flexOpt(Int.self, forKey: .quietEnd)
         maintenanceWindow = c.flexOpt(String.self, forKey: .maintenanceWindow)
-        nonCorePush = try c.decodeIfPresent(Bool.self, forKey: .nonCorePush)
+        nonCorePush = c.flexOpt(Bool.self, forKey: .nonCorePush)
         recoveryNotify = c.flexOpt(String.self, forKey: .recoveryNotify)
     }
 }
@@ -608,7 +608,7 @@ struct SummaryCompany: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
-        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        stale = c.flexOpt(Bool.self, forKey: .stale)
         staleReason = c.flexOpt(String.self, forKey: .staleReason)
         activeSessions = Flex.decodeOrNone(c, .activeSessions)
         employeesWorking = c.flexOpt(String.self, forKey: .employeesWorking)
@@ -979,8 +979,8 @@ struct ApiProvider: Decodable, Identifiable {
 
     /// 额度使用比例，仅在有 limit/remain 时给出。
     var quotaFraction: Double? {
-        guard let limit = limitReq.double, limit > 0 else { return nil }
-        let remain = remainReq.double ?? limit
+        guard let limit = limitReq.double, limit > 0,
+              let remain = remainReq.double else { return nil }
         return min(max((limit - remain) / limit, 0), 1)
     }
 }

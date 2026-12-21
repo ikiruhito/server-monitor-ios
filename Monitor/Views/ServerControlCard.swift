@@ -57,7 +57,7 @@ struct ServerControlCard: View {
                             confirmText = ""
                             showConfirm = true
                         } label: {
-                            Label("重启服务器", systemImage: "power")
+                            Label(isSubmitting ? "提交中…" : "重启服务器", systemImage: "power")
                                 .font(Typo.ui(12, .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
@@ -112,6 +112,7 @@ struct ServerControlCard: View {
         isSubmitting = true
         defer { isSubmitting = false }
         errorText = nil
+        note = nil
         let confirmation = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard confirmation == rebootConfirmPhrase else {
             errorText = "请输入“重启”后再继续。"
