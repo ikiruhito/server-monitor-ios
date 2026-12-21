@@ -86,7 +86,8 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
     case learning = 1
     case health = 2
     case serverAI = 3
-    case settings = 4
+    case cloud = 4
+    case settings = 5
 
     var id: Int { rawValue }
 
@@ -96,6 +97,7 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
         case .learning: return "学习"
         case .health: return "健康"
         case .serverAI: return "服务器和AI资源"
+        case .cloud: return "云盘"
         case .settings: return "设置"
         }
     }
@@ -113,6 +115,7 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
         case .learning: return "book.fill"
         case .health: return "heart.fill"
         case .serverAI: return "server.rack"
+        case .cloud: return "externaldrive.fill"
         case .settings: return "gearshape.fill"
         }
     }
@@ -138,6 +141,9 @@ struct SuperAppRoute: Equatable {
     }
     static func serverAI(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
         SuperAppRoute(tab: .serverAI, subpage: subpage, detailId: detailId)
+    }
+    static func cloud(_ subpage: String = "home") -> SuperAppRoute {
+        SuperAppRoute(tab: .cloud, subpage: subpage)
     }
     static func settings(_ subpage: String = "account") -> SuperAppRoute {
         SuperAppRoute(tab: .settings, subpage: subpage)

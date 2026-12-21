@@ -499,7 +499,7 @@ struct EventsView: View {
                 case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
-                default: store.selectedTab = 4
+                default: store.selectedTab = SuperAppTab.settings.rawValue
                 }
             } label: { label }
             .buttonStyle(.plain)
@@ -1274,7 +1274,7 @@ struct ResourceView: View {
 struct SettingsLink: View {
     @EnvironmentObject private var store: AppStore
     var body: some View {
-        Button { store.selectedTab = 4 } label: { Image(systemName: "slider.horizontal.3") }
+        Button { store.selectedTab = SuperAppTab.settings.rawValue } label: { Image(systemName: "slider.horizontal.3") }
             .accessibilityLabel("前往设置模块")
     }
 }

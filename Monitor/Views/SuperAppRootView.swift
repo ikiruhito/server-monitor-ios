@@ -26,6 +26,9 @@ struct SuperAppRootView: View {
             ServerAIModuleView()
                 .tabItem { Label(SuperAppTab.serverAI.shortTitle, systemImage: SuperAppTab.serverAI.symbol) }
                 .tag(SuperAppTab.serverAI.rawValue)
+            CloudDriveModuleView()
+                .tabItem { Label(SuperAppTab.cloud.title, systemImage: SuperAppTab.cloud.symbol) }
+                .tag(SuperAppTab.cloud.rawValue)
             SettingsModuleView()
                 .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
                 .badge(store.hasAppUpdate ? "新" : nil)
