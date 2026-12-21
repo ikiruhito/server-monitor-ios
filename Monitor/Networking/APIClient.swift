@@ -550,7 +550,9 @@ final class APIClient {
             throw APIError.badResponse("非 HTTP 响应")
         }
 
-        if (200...299).contains(http.statusCode) || (acceptClientErrors && (400...499).contains(http.statusCode)) {
+        let mappedElsewhere: Set<Int> = [401, 403, 409, 410, 428, 429]
+        if (200...299).contains(http.statusCode) ||
+            (acceptClientErrors && (400...499).contains(http.statusCode) && !mappedElsewhere.contains(http.statusCode)) {
             do {
                 return try JSONDecoder().decode(T.self, from: data)
             } catch {

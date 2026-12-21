@@ -111,16 +111,16 @@ struct ServerControlCard: View {
         }
         do {
             let result = try await store.rebootServer(confirmText: confirmation)
-            if result.simulated == true || result.rebooted == false {
+            if result.simulated == true || result.rebooted == false || result.rebootEnabled == false {
                 isRebooting = false
-                note = result.note ?? "演练模式：后端未真重启，状态机已走完。"
+                note = result.rebootEnabled == false ? "后端未启用重启，未执行重启。" : (result.note ?? "未执行重启")
                 await store.refreshAll(force: true)
                 return
             }
             rebootBaselineTs = store.summary.value?.generatedTs
             rebootStartedAt = Date()
             isRebooting = true
-            note = result.rebootEnabled == false ? "后端声明重启未启用；仍等待真实状态确认。" : "已提交重启；等待服务恢复。"
+            note = "已提交重启；等待服务恢复。"
         } catch {
             errorText = AppStore.apiError(error).message
         }

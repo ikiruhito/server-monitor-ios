@@ -305,7 +305,7 @@ struct KeyManagementView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Palette.cyan)
-                    .disabled(working || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(working || newKeyOnce != nil || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
 
@@ -395,22 +395,22 @@ struct KeyManagementView: View {
         } message: {
             Text("将写入审计，并要求 Face ID 确认。")
         }
-        .alert("停用 Key？", isPresented: Binding(get: { pendingDisable != nil }, set: { if !$0 { pendingDisable = nil } })) {
+        .alert("停用 Key？", isPresented: Binding(get: { pendingDisable != nil }, set: { if !$0 { pendingDisable = nil } }), presenting: pendingDisable) { row in
             Button("取消", role: .cancel) { pendingDisable = nil }
-            Button("停用", role: .destructive) { Task { await disable() } }
-        } message: {
+            Button("停用", role: .destructive) { Task { await disable(row) } }
+        } message: { _ in
             Text("停用后该 Key 不能继续调用；操作写入审计。")
         }
-        .alert("软删除 Key？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
+        .alert("软删除 Key？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { row in
             Button("取消", role: .cancel) { pendingDelete = nil }
-            Button("软删除", role: .destructive) { Task { await delete() } }
-        } message: {
+            Button("软删除", role: .destructive) { Task { await delete(row) } }
+        } message: { _ in
             Text("只标记删除，不物理清空数据库；操作写入审计。")
         }
     }
 
     private func create() async {
-        guard !working else { return }
+        guard !working, newKeyOnce == nil else { return }
         working = true; errorText = nil
         defer { working = false }
         do {
@@ -420,16 +420,16 @@ struct KeyManagementView: View {
         } catch { errorText = AppStore.apiError(error).message }
     }
 
-    private func disable() async {
-        guard let row = pendingDisable, !working else { return }
+    private func disable(_ row: MonitorTokenRow) async {
+        guard !working else { return }
         working = true; errorText = nil
         defer { working = false; pendingDisable = nil }
         do { _ = try await store.disableKey(row) }
         catch { errorText = AppStore.apiError(error).message }
     }
 
-    private func delete() async {
-        guard let row = pendingDelete, !working else { return }
+    private func delete(_ row: MonitorTokenRow) async {
+        guard !working else { return }
         working = true; errorText = nil
         defer { working = false; pendingDelete = nil }
         do { _ = try await store.softDeleteKey(row) }

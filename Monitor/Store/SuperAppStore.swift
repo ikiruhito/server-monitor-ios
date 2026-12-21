@@ -298,20 +298,30 @@ struct SuperAppAPI {
         guard let http = resp as? HTTPURLResponse else {
             throw SuperAppAPIError.http(code: 0)
         }
+
+        if !(200...299).contains(http.statusCode) {
+            struct ErrorOnlyEnvelope: Decodable {
+                var ok: Bool?
+                var error: SuperAppErrorPayload?
+            }
+            if let env = try? JSONDecoder().decode(ErrorOnlyEnvelope.self, from: raw),
+               let err = env.error {
+                throw SuperAppAPIError.envelope(err)
+            }
+            throw SuperAppAPIError.http(code: http.statusCode)
+        }
+
         let env: SuperAppEnvelope<T>
         do {
             env = try JSONDecoder().decode(SuperAppEnvelope<T>.self, from: raw)
         } catch {
             throw SuperAppAPIError.decoding(Self.describe(error))
         }
-        if let err = env.error, env.ok != true || !(200...299).contains(http.statusCode) {
-            throw SuperAppAPIError.envelope(err)
-        }
-        guard (200...299).contains(http.statusCode) else {
-            throw SuperAppAPIError.http(code: http.statusCode)
-        }
-        if env.ok == false, let err = env.error {
-            throw SuperAppAPIError.envelope(err)
+        if env.ok == false {
+            if let err = env.error {
+                throw SuperAppAPIError.envelope(err)
+            }
+            throw SuperAppAPIError.decoding("ok=false 但缺少 error")
         }
         guard let data = env.data else {
             throw SuperAppAPIError.decoding("data 为空")

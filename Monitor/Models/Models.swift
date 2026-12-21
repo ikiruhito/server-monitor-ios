@@ -132,16 +132,16 @@ struct Summary: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         status = try c.decodeIfPresent(String.self, forKey: .status)
         reasons = c.flexOpt([String].self, forKey: .reasons) ?? []
-        selfInfo = try c.decodeIfPresent(SelfInfo.self, forKey: .selfInfo)
-        deeptutor = try c.decodeIfPresent(DeepTutorStatus.self, forKey: .deeptutor)
-        vitals = try c.decodeIfPresent(Vitals.self, forKey: .vitals)
+        selfInfo = c.flexOpt(SelfInfo.self, forKey: .selfInfo)
+        deeptutor = c.flexOpt(DeepTutorStatus.self, forKey: .deeptutor)
+        vitals = c.flexOpt(Vitals.self, forKey: .vitals)
         services = c.flexOpt([ServiceItem].self, forKey: .services) ?? []
-        alerts = try c.decodeIfPresent(SummaryAlerts.self, forKey: .alerts)
-        llm = try c.decodeIfPresent(SummaryLLM.self, forKey: .llm)
-        quietHours = try c.decodeIfPresent(QuietHours.self, forKey: .quietHours)
+        alerts = c.flexOpt(SummaryAlerts.self, forKey: .alerts)
+        llm = c.flexOpt(SummaryLLM.self, forKey: .llm)
+        quietHours = c.flexOpt(QuietHours.self, forKey: .quietHours)
         company = c.flexOpt(SummaryCompany.self, forKey: .company)
         policy = c.flexOpt(AlertPolicy.self, forKey: .policy)
     }
@@ -162,6 +162,16 @@ struct SelfInfo: Decodable {
         case lastHealthTs = "last_health_ts"
         case startedTs = "started_ts"
         case version
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lastSampleTs = c.flexOpt(Int64.self, forKey: .lastSampleTs)
+        sampleAgeS = c.flexOpt(Int.self, forKey: .sampleAgeS)
+        stale = c.flexOpt(Bool.self, forKey: .stale)
+        lastHealthTs = c.flexOpt(Int64.self, forKey: .lastHealthTs)
+        startedTs = c.flexOpt(Int64.self, forKey: .startedTs)
+        version = c.flexOpt(String.self, forKey: .version)
     }
 }
 
@@ -343,12 +353,12 @@ struct ServiceItem: Decodable, Identifiable {
         label = try c.decodeIfPresent(String.self, forKey: .label)
         purpose = c.flexOpt(String.self, forKey: .purpose)
         kind = c.flexOpt(String.self, forKey: .kind)
-        core = try c.decodeIfPresent(Bool.self, forKey: .core)
+        core = c.flexOpt(Bool.self, forKey: .core)
         danger = c.flexOpt(String.self, forKey: .danger)
         owner = c.flexOpt(String.self, forKey: .owner)
         ownerNote = c.flexOpt(String.self, forKey: .ownerNote)
         keep = c.flexOpt(String.self, forKey: .keep)
-        orphan = try c.decodeIfPresent(Bool.self, forKey: .orphan)
+        orphan = c.flexOpt(Bool.self, forKey: .orphan)
         stateHint = c.flexOpt(String.self, forKey: .stateHint)
         unitKey = c.flexOpt(String.self, forKey: .unitKey)
         activeState = try c.decodeIfPresent(String.self, forKey: .activeState)
@@ -358,8 +368,8 @@ struct ServiceItem: Decodable, Identifiable {
         restarts = Flex.decodeOrNone(c, .restarts)
         uptimeS = Flex.decodeOrNone(c, .uptimeS)
         sampleAgeS = Flex.decodeOrNone(c, .sampleAgeS)
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
-        healthOk = try c.decodeIfPresent(Bool.self, forKey: .healthOk)
+        ok = c.flexOpt(Bool.self, forKey: .ok)
+        healthOk = c.flexOpt(Bool.self, forKey: .healthOk)
         ports = c.flexOpt([ServicePort].self, forKey: .ports) ?? []
         deps = c.flexOpt([String].self, forKey: .deps) ?? []
         probes = c.flexOpt([ServiceProbe].self, forKey: .probes) ?? []
@@ -367,7 +377,7 @@ struct ServiceItem: Decodable, Identifiable {
         ops = c.flexOpt([String].self, forKey: .ops) ?? []
         opsNote = c.flexOpt(String.self, forKey: .opsNote)
         note = c.flexOpt(String.self, forKey: .note)
-        registered = try c.decodeIfPresent(Bool.self, forKey: .registered)
+        registered = c.flexOpt(Bool.self, forKey: .registered)
     }
 
     var isOK: Bool { ok ?? (activeState == "active") }
@@ -498,16 +508,16 @@ struct QuietHours: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        inQuiet = try c.decodeIfPresent(Bool.self, forKey: .inQuiet)
-        inMaintenance = try c.decodeIfPresent(Bool.self, forKey: .inMaintenance)
-        start = try c.decodeIfPresent(Int.self, forKey: .start)
-        end = try c.decodeIfPresent(Int.self, forKey: .end)
+        inQuiet = c.flexOpt(Bool.self, forKey: .inQuiet)
+        inMaintenance = c.flexOpt(Bool.self, forKey: .inMaintenance)
+        start = c.flexOpt(Int.self, forKey: .start)
+        end = c.flexOpt(Int.self, forKey: .end)
         neverSilenced = c.flexOpt([String].self, forKey: .neverSilenced) ?? []
         silencedKinds = c.flexOpt([PolicyKind].self, forKey: .silencedKinds) ?? []
         policySource = c.flexOpt(String.self, forKey: .policySource)
         memLowNote = c.flexOpt(String.self, forKey: .memLowNote)
         dedupeMinutes = Flex.decodeOrNone(c, .dedupeMinutes)
-        nonCorePush = try c.decodeIfPresent(Bool.self, forKey: .nonCorePush)
+        nonCorePush = c.flexOpt(Bool.self, forKey: .nonCorePush)
     }
 }
 
@@ -738,7 +748,7 @@ struct LogItem: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
         type = try c.decodeIfPresent(String.self, forKey: .type)
         kind = try c.decodeIfPresent(String.self, forKey: .kind)
         severity = try c.decodeIfPresent(String.self, forKey: .severity)
@@ -753,8 +763,8 @@ struct LogItem: Decodable, Identifiable {
         taskId = c.flexOpt(String.self, forKey: .taskId)
         actor = c.flexOpt(String.self, forKey: .actor)
         status = c.flexOpt(String.self, forKey: .status)
-        processBypass = try c.decodeIfPresent(Bool.self, forKey: .processBypass)
-        backfilled = try c.decodeIfPresent(Bool.self, forKey: .backfilled)
+        processBypass = c.flexOpt(Bool.self, forKey: .processBypass)
+        backfilled = c.flexOpt(Bool.self, forKey: .backfilled)
         outputs = c.flexOpt([String].self, forKey: .outputs) ?? []
         evidence = c.flexOpt([String].self, forKey: .evidence) ?? []
         notification = c.flexOpt(String.self, forKey: .notification)
@@ -1165,7 +1175,7 @@ struct Employee: Decodable, Identifiable {
         outputs = c.flexOpt([EmployeeOutput].self, forKey: .outputs) ?? []
         outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
         workSeconds = Flex.decodeOrNone(c, .workSeconds)
-        resting = try c.decodeIfPresent(Bool.self, forKey: .resting)
+        resting = c.flexOpt(Bool.self, forKey: .resting)
         statusSources = c.flexOpt([String].self, forKey: .statusSources) ?? []
         ideaText = c.flexOpt(String.self, forKey: .ideaText)
         idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
@@ -1364,7 +1374,7 @@ struct CompanyEvent: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         eventId = c.flexOpt(String.self, forKey: .eventId)
-        ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = c.flexOpt(Int64.self, forKey: .ts)
         actor = c.flexOpt(String.self, forKey: .actor)
         role = c.flexOpt(String.self, forKey: .role)
         type = c.flexOpt(String.self, forKey: .type)
@@ -1374,8 +1384,8 @@ struct CompanyEvent: Decodable, Identifiable {
         summary = c.flexOpt(String.self, forKey: .summary)
         outputs = c.flexOpt([String].self, forKey: .outputs) ?? []
         evidence = c.flexOpt([String].self, forKey: .evidence) ?? []
-        processBypass = try c.decodeIfPresent(Bool.self, forKey: .processBypass)
-        backfilled = try c.decodeIfPresent(Bool.self, forKey: .backfilled)
+        processBypass = c.flexOpt(Bool.self, forKey: .processBypass)
+        backfilled = c.flexOpt(Bool.self, forKey: .backfilled)
         reviewer = c.flexOpt(String.self, forKey: .reviewer)
     }
 
