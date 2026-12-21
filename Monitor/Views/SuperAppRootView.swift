@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - AllTime 五模块根导航（2026-12-21 她定版，整改步骤1）
 //
 // 底部固定五模块：0=计划总览, 1=学习, 2=健康, 3=服务器和AI资源, 4=设置（设置最右）。
-// 计划总览暂挂原 LifeOS 内容（步骤2重做）；健康/服务器和AI资源先占位；
+// 计划总览步骤2已重做（今日计划+勾选+日记，AI 手动生成）；健康/服务器和AI资源先占位；
 // 旧 TeamModuleView/CloudModuleView 代码保留不删，云盘去留未定。
 // 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
 // 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
@@ -14,7 +14,7 @@ struct SuperAppRootView: View {
 
     var body: some View {
         TabView(selection: $store.selectedTab) {
-            LifeOSModuleView()
+            PlanOverviewModuleView()
                 .tabItem { Label(SuperAppTab.plan.title, systemImage: SuperAppTab.plan.symbol) }
                 .tag(SuperAppTab.plan.rawValue)
             LearningModuleView()
@@ -741,6 +741,330 @@ struct ServerAIPlaceholderModuleView: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("服务器和AI资源")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+
+// MARK: - 0 计划总览（AllTime 步骤2：今日计划+勾选+日记，AI 手动生成）
+//
+// 首屏即总览，不下滑找入口：日期/进度、今日计划勾选、手动添加、
+// AI 生成（手动触发，生成时机她未拍板，不做自动）、日记。
+// 数据走统一接口 plan/*，勾选与日记存服务器，重进保持。
+// 旧 LifeOSModuleView/LifeOSViews 代码保留，健康/生活子视图后续步骤再迁。
+
+struct PlanItem: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let category: String?
+    let done: Bool
+    let source: String?
+    let createdAt: String?
+    enum CodingKeys: String, CodingKey {
+        case id, title, category, done, source
+        case createdAt = "created_at"
+    }
+    var categoryLabel: String {
+        switch category {
+        case "study": return "学习"
+        case "life": return "生活"
+        case "health": return "健康"
+        default: return "其他"
+        }
+    }
+}
+
+struct PlanToday: Decodable {
+    let ok: Bool?
+    let day: String?
+    let items: [PlanItem]?
+    let diary: String?
+    let diaryUpdatedAt: String?
+    let doneCount: Int?
+    let totalCount: Int?
+    let generatedCount: Int?
+    let contextNote: String?
+    enum CodingKeys: String, CodingKey {
+        case ok, day, items, diary
+        case diaryUpdatedAt = "diary_updated_at"
+        case doneCount = "done_count"
+        case totalCount = "total_count"
+        case generatedCount = "generated_count"
+        case contextNote = "context_note"
+    }
+}
+
+@MainActor
+final class PlanStore: ObservableObject {
+    @Published private(set) var today: PlanToday?
+    @Published private(set) var isLoading = false
+    @Published private(set) var isGenerating = false
+    @Published var error: String?
+    @Published var notice: String?
+
+    private var dayKey: String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f.string(from: Date())
+    }
+
+    private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    func load() async {
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planToday,
+                                  query: [URLQueryItem(name: "day", value: dayKey)])
+            today = r.data
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "读取计划失败"
+        }
+    }
+
+    private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 30) async {
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.post(path, body: body, timeout: timeout)
+            today = r.data
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e.message
+            await load()  // 失败后重新校准，避免本地状态与服务器不一致
+        } catch {
+            self.error = "操作失败"
+            await load()
+        }
+    }
+
+    func add(title: String, category: String = "other") async {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        await post(SuperAppEndpoint.planItems,
+                   ["day": dayKey, "title": t, "category": category])
+    }
+
+    func toggle(_ item: PlanItem) async {
+        await post(SuperAppEndpoint.planItemToggle,
+                   ["day": dayKey, "id": item.id, "done": !item.done])
+    }
+
+    func delete(_ item: PlanItem) async {
+        await post(SuperAppEndpoint.planItemDelete, ["day": dayKey, "id": item.id])
+    }
+
+    func saveDiary(_ text: String) async {
+        await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
+        if error == nil { notice = "日记已保存" }
+    }
+
+    func generate() async {
+        guard !isGenerating else { return }
+        isGenerating = true
+        defer { isGenerating = false }
+        await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
+        if error == nil {
+            let n = today?.generatedCount ?? 0
+            notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+        }
+    }
+}
+
+struct PlanOverviewModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @StateObject private var plan = PlanStore()
+    @State private var newTitle = ""
+    @State private var newCategory = "other"
+    @State private var diaryDraft = ""
+    @State private var diaryLoadedDay = ""
+
+    private var items: [PlanItem] { plan.today?.items ?? [] }
+    private var doneCount: Int { items.filter { $0.done }.count }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    headerPanel
+                    planPanel
+                    diaryPanel
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("计划总览")
+            .navigationBarTitleDisplayMode(.inline)
+            .refreshable {
+                await overview.refresh(force: true)
+                await plan.load()
+            }
+            .task {
+                await overview.refresh()
+                await plan.load()
+                syncDiaryDraft()
+            }
+            .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
+        }
+    }
+
+    private func syncDiaryDraft() {
+        guard let day = plan.today?.day, day != diaryLoadedDay else { return }
+        diaryLoadedDay = day
+        diaryDraft = plan.today?.diary ?? ""
+    }
+
+    private var headerPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "今日计划", symbol: "checklist",
+                              trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做")
+                if !items.isEmpty {
+                    MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
+                             color: Palette.cyan)
+                }
+                let anki = overview.overview?.lifeos?.anki
+                let news = overview.overview?.lifeos?.news
+                HStack(spacing: 14) {
+                    Text("Anki 待复习 \(anki?.dueReview.map(String.init) ?? "—")")
+                    Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
+                }
+                .font(Typo.mono(11.5))
+                .foregroundStyle(Palette.dim)
+                if let err = plan.error {
+                    V22WriteError(text: err)
+                } else if let notice = plan.notice {
+                    Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.green)
+                }
+            }
+        }
+    }
+
+    private var planPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SectionHeader(title: "计划条目", symbol: "list.bullet")
+                    Spacer()
+                    Button {
+                        Task { await plan.generate() }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if plan.isGenerating {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "sparkles")
+                            }
+                            Text(plan.isGenerating ? "生成中…" : "AI 生成")
+                        }
+                        .font(Typo.ui(12.5, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                    .disabled(plan.isGenerating)
+                }
+                if plan.isLoading && items.isEmpty {
+                    LoadingRow(text: "读取今日计划…")
+                } else if items.isEmpty {
+                    Text("今天还没有计划。点「AI 生成」，或在下面手动加一条。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(items) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Button {
+                                Task { await plan.toggle(item) }
+                            } label: {
+                                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 19))
+                                    .foregroundStyle(item.done ? Palette.green : Palette.dim)
+                            }
+                            .buttonStyle(.plain)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(Typo.ui(13.5))
+                                    .foregroundStyle(item.done ? Palette.dim : Palette.text)
+                                    .strikethrough(item.done, color: Palette.dim)
+                                Text("\(item.categoryLabel)\(item.source == "ai" ? " · AI" : "")")
+                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                            }
+                            Spacer()
+                            Button {
+                                Task { await plan.delete(item) }
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Picker("分类", selection: $newCategory) {
+                        Text("学习").tag("study")
+                        Text("生活").tag("life")
+                        Text("健康").tag("health")
+                        Text("其他").tag("other")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    TextField("手动加一条计划", text: $newTitle)
+                        .font(Typo.ui(13))
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.done)
+                        .onSubmit { submitNew() }
+                    Button("添加") { submitNew() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                if let note = plan.today?.contextNote {
+                    Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+
+    private func submitNew() {
+        let t = newTitle
+        newTitle = ""
+        Task { await plan.add(title: t, category: newCategory) }
+    }
+
+    private var diaryPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "今日日记", symbol: "book.closed",
+                              trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存")
+                TextField("写几句…", text: $diaryDraft, axis: .vertical)
+                    .font(Typo.ui(13.5))
+                    .lineLimit(4...8)
+                    .padding(8)
+                    .background(Palette.panel.opacity(0.6),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                HStack {
+                    Text("就今天这些事写几句，保存后重进还在。")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                    Spacer()
+                    Button("保存日记") {
+                        Task { await plan.saveDiary(diaryDraft) }
+                    }
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.cyan)
+                }
+            }
         }
     }
 }

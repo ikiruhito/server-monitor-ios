@@ -20,6 +20,13 @@ enum SuperAppEndpoint {
     static let lifeosNews = base + "/lifeos/news"
     static let lifeosPoints = base + "/lifeos/points"
 
+    static let planToday = base + "/plan/today"
+    static let planItems = base + "/plan/items"
+    static let planItemToggle = base + "/plan/items/toggle"
+    static let planItemDelete = base + "/plan/items/delete"
+    static let planDiary = base + "/plan/diary"
+    static let planGenerate = base + "/plan/generate"
+
     static let teamOverview = base + "/team/overview"
     static let teamDispatch = base + "/team/dispatch"
     static let teamCompany = base + "/team/company"
@@ -245,10 +252,10 @@ struct SuperAppAPI {
         return try await send(req)
     }
 
-    func post<T: Decodable>(_ path: String, body: [String: Any]) async throws -> (data: T, meta: SuperAppMeta?) {
+    func post<T: Decodable>(_ path: String, body: [String: Any], timeout: TimeInterval = 30) async throws -> (data: T, meta: SuperAppMeta?) {
         var req = URLRequest(url: try url(path))
         req.httpMethod = "POST"
-        req.timeoutInterval = 30
+        req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

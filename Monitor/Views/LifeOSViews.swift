@@ -518,79 +518,13 @@ private struct LifeOSCardSizeKey: PreferenceKey {
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
 }
 
-/// 卡片按压弹性 + 触摸位置倾斜视差。用 simultaneousGesture 低侵入叠加，
-/// 不阻塞 ScrollView 纵向滚动。减少动态效果时仅保留极轻按压反馈、不倾斜。
+/// 卡片容器修饰（2026-12-21 真机反馈修复）：原按压倾斜用
+/// DragGesture(minimumDistance: 0) 挂在每张卡上，与 ScrollView 纵向
+/// 滚动抢手势，三屏都很难滑动。已移除手势与倾斜，只保留静态卡面。
 private struct LifeOSCardPressModifier: ViewModifier {
     var cornerRadius: CGFloat
     var enabled: Bool = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pressing = false
-    @State private var tilt: CGSize = .zero
-    @State private var size: CGSize = .zero
-
-    private func clamp(_ v: CGFloat) -> CGFloat { min(max(v, -1), 1) }
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if enabled {
-            interactive(content)
-        } else {
-            content
-        }
-    }
-
-    private func interactive(_ content: Content) -> some View {
-        content
-            .scaleEffect(pressing ? (reduceMotion ? 0.99 : 0.975) : 1)
-            .rotation3DEffect(.degrees(Double(tilt.height) * (reduceMotion ? 0 : 3.5)),
-                              axis: (x: 1, y: 0, z: 0), perspective: 0.55)
-            .rotation3DEffect(.degrees(Double(-tilt.width) * (reduceMotion ? 0 : 3.5)),
-                              axis: (x: 0, y: 1, z: 0), perspective: 0.55)
-            .overlay {
-                // 高光视差：跟随触摸位置的小块柔光，不拦截点击
-                if pressing && !reduceMotion {
-                    GeometryReader { geo in
-                        let w = max(geo.size.width, 1), h = max(geo.size.height, 1)
-                        RadialGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0)],
-                                       center: .init(x: min(max((tilt.width + 1) / 2, 0), 1),
-                                                     y: min(max((tilt.height + 1) / 2, 0), 1)),
-                                       startRadius: 2, endRadius: max(w, h) * 0.55)
-                            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                    }
-                    .allowsHitTesting(false)
-                }
-            }
-            .background {
-                GeometryReader { geo in
-                    Color.clear.preference(key: LifeOSCardSizeKey.self, value: geo.size)
-                }
-            }
-            .onPreferenceChange(LifeOSCardSizeKey.self) { size = $0 }
-            .onDisappear { pressing = false; tilt = .zero }
-            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.35, dampingFraction: 0.68), value: pressing)
-            .animation(reduceMotion ? .easeOut(duration: 0.12) : .interactiveSpring(response: 0.3, dampingFraction: 0.8), value: tilt)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .local)
-                    .onChanged { value in
-                        // 手指大幅移动（纵向滚动）时立即回正，避免滚动中一直保持按压态
-                        if abs(value.translation.height) > 24 || abs(value.translation.width) > 24 {
-                            pressing = false
-                            tilt = .zero
-                            return
-                        }
-                        if !pressing { pressing = true }
-                        guard !reduceMotion, size.width > 0, size.height > 0 else { return }
-                        // 以卡片中心为原点，归一化到 [-1, 1]
-                        let nx = clamp((value.location.x / size.width) * 2 - 1)
-                        let ny = clamp((value.location.y / size.height) * 2 - 1)
-                        tilt = CGSize(width: nx, height: ny)
-                    }
-                    .onEnded { _ in
-                        pressing = false
-                        tilt = .zero
-                    }
-            )
-    }
+    func body(content: Content) -> some View { content }
 }
 
 /// 一次性粒子爆发：待办完成时触发，Canvas 绘制 20 粒、约 0.8 秒自动清理。
@@ -647,7 +581,8 @@ struct LifeOSCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
             .background(.ultraThinMaterial.opacity(0.55))
             .background(LifeOSStyle.card)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -806,25 +741,19 @@ private struct LifeOSScreen<Content: View>: View {
     var icon: String
     @ViewBuilder var content: Content
     var body: some View {
-        ZStack {
-            // 背景由 LifeOSRootView 统一铺底（流动渐变）
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 8) {
-                        Image(systemName: icon).font(.title3.bold())
-                        Text(title).font(.title.bold())
-                        Spacer()
-                    }
-                    .foregroundStyle(Palette.text)
-                    .padding(.top, 8)
-                    content
-                }
-                .padding(18)
-                .padding(.bottom, 96)
+        // 单层滚动：外层模块 ScrollView 负责滚动，此处不再嵌套同向 ScrollView
+        // （嵌套曾导致健康/生活屏滑不动、内容横向溢出，2026-12-21 真机反馈）。
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.title3.bold())
+                Text(title).font(.title.bold())
+                Spacer()
             }
-            .scrollIndicators(.hidden)
+            .foregroundStyle(Palette.text)
+            .padding(.top, 8)
+            content
         }
-        .background(Color.clear)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -841,10 +770,8 @@ struct LifeOSHomeView: View {
     }
     private var studyMinutes: Double? { store.summary?.anki?.todayMinutes }
     var body: some View {
-        ZStack {
-            // 背景由 LifeOSRootView 统一铺底（蓝紫流动渐变）
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+        // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
+        VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("LifeOS").font(.largeTitle.bold()).foregroundStyle(Palette.text)
                         Text("Better You, Every Day").font(.subheadline).foregroundStyle(Palette.dim)
@@ -923,12 +850,8 @@ struct LifeOSHomeView: View {
                             LifeOSCard { LifeOSEmpty(text: news.error ?? "新闻雷达暂不可用") }
                         }
                     }
-                }
-                .padding(18).padding(.bottom, 96)
-            }
-            .scrollIndicators(.hidden)
-            .refreshable { await store.refreshHealth() }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func ringColumn(icon: String, color: Color, progress: Double?,
                             title: String, number: Double?, suffix: String,
@@ -1313,11 +1236,11 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(.cyan).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
-                        Text("\(store.waterML) ml").font(.headline).foregroundStyle(Palette.text)
+                        Text("\(store.waterML) ml").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 1,500").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
-                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1325,11 +1248,11 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "carrot.fill").foregroundStyle(.orange).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
-                        Text("\(store.dietKcal) kcal").font(.headline).foregroundStyle(Palette.text)
+                        Text("\(store.dietKcal) kcal").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 1,400").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
-                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1343,8 +1266,8 @@ struct LifeOSLifeView: View {
                             .font(.caption2).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack {
-                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
-                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).fixedSize(horizontal: true, vertical: false).frame(minWidth: 38) }
+                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
