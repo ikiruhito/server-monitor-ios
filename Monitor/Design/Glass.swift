@@ -38,11 +38,15 @@ struct GlassSurface: ViewModifier {
     @ViewBuilder
     private func fallback<C: View>(_ content: C) -> some View {
         content
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background(
                 Palette.panel.opacity(0.62),
                 in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             )
+            .background(
+                tint?.opacity(0.16) ?? Color.clear,
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(

@@ -120,6 +120,8 @@ final class AppStore: ObservableObject {
         try Keychain.set(url.absoluteString, for: .baseURL)
         if trimmedToken.isEmpty {
             Keychain.delete(.token)
+            Keychain.delete(.lastReadTs)
+            lastReadLogTs = 0
         } else {
             try Keychain.set(trimmedToken, for: .token)
         }
@@ -150,6 +152,7 @@ final class AppStore: ObservableObject {
         refreshTask = nil
         isRefreshing = false
         lastRefreshAt = nil
+        if !isConfigured { notifications.resetBaseline() }
         interfacesLoadGen += 1
         timersLoadGen += 1
         keysLoadGen += 1

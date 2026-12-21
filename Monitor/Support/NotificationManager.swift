@@ -40,6 +40,11 @@ final class NotificationManager: NSObject, ObservableObject {
     private var seenAlertKeys: Set<String> = []
     private var primed = false
 
+    func resetBaseline() {
+        seenAlertKeys = []
+        primed = false
+    }
+
     private override init() {
         super.init()
         UNUserNotificationCenter.current().delegate = self

@@ -27,7 +27,10 @@ struct APIView: View {
                 SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
                 QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
-                if loading && res == nil {
+                if let e = resError, res != nil {
+                    Text("刷新失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
+                }
+                if res == nil && (loading || resError == nil) {
                     GlassPanel { LoadingRow() }
                 } else if let e = resError, res == nil {
                     GlassPanel {
@@ -63,6 +66,7 @@ struct APIView: View {
                 } else {
                     ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
                 }
+                SourcesNote()
             }
         }
         .task { await load() }

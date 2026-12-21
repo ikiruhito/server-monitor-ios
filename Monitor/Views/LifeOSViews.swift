@@ -1178,7 +1178,7 @@ struct LifeOSHealthView: View {
                     }
                     if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
-                    } else if store.trendNote == nil && store.weekSteps.isEmpty {
+                    } else if store.trendNote == nil {
                         LifeOSEmpty(text: "暂无近 7 日步数数据")
                     }
                 }

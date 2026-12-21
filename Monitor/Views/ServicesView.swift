@@ -230,9 +230,11 @@ struct ServiceDetailView: View {
     let item: ServiceItem
     let writeEnabled: Bool
     let policy: ServiceRegistryPolicy?
+    @EnvironmentObject private var store: AppStore
     @State private var request: ServiceActionRequest?
 
     var body: some View {
+        let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
         V22Page(title: item.label ?? "服务详情", subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
                 GlassPanel(tint: Palette.red) {

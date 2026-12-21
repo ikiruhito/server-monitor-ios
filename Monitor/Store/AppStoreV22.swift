@@ -18,7 +18,7 @@ extension AppStore {
 
         try await BiometricAuth.confirm(reason: reason)
         let prepared = try await client.opsPrepare(config: config, action: action, params: params)
-        guard prepared.ok != false,
+        guard prepared.ok == true,
               let confirmId = prepared.confirmId ?? prepared.confirmCode,
               !confirmId.isEmpty,
               let nonce = prepared.nonce,
@@ -31,7 +31,7 @@ extension AppStore {
             nonce: nonce,
             confirmText: confirmText ?? prepared.confirmTextExpected
         )
-        guard result.ok != false else { throw APIError.badResponse(result.humanError) }
+        guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         return result
     }
 
@@ -123,7 +123,7 @@ extension AppStore {
         defer { writeInFlight = false }
         try await BiometricAuth.confirm(reason: "给 \(member) 发送消息")
         let result = try await client.sendTeamMessage(config: config, to: member, text: text)
-        guard result.ok != false else { throw APIError.badResponse(result.humanError) }
+        guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         await loadTeamMessages()
         return result
     }
@@ -140,7 +140,7 @@ extension AppStore {
             text: text,
             existingTaskId: existingTaskId
         )
-        guard result.ok != false else { throw APIError.badResponse(result.humanError) }
+        guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         await loadPriority()
         return result.task ?? priority.value?.activeTask
     }
@@ -153,7 +153,7 @@ extension AppStore {
         guard let id = task.id, !id.isEmpty else { throw APIError.badResponse("任务缺少 id") }
         try await BiometricAuth.confirm(reason: "取消最高优先级任务")
         let result = try await client.cancelPriority(config: config, id: id)
-        guard result.ok != false else { throw APIError.badResponse(result.humanError) }
+        guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         await loadPriority()
         return result
     }

@@ -152,7 +152,7 @@ struct HealthModuleView: View {
             .navigationTitle("健康")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
-                await life.requestHealthAuthorization()
+                await life.refreshHealth()
                 await weight.load()
             }
             .task {
@@ -195,7 +195,7 @@ struct HealthModuleView: View {
                     .font(Typo.ui(12.5))
                     .buttonStyle(.bordered)
                 }
-                Text("健康数据仅设备端读取，不上传服务器。")
+                Text("步数/活动消耗/睡眠仅设备端读取，不上传服务器。")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }

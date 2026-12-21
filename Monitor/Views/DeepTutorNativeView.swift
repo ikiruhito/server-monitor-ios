@@ -1931,11 +1931,13 @@ struct DTNewChatView: View {
                         .foregroundStyle(.red)
                         .lineLimit(2)
                     Spacer(minLength: 4)
-                    Button("重试") {
-                        sendTask = Task { await send() }
+                    if canSend {
+                        Button("重试") {
+                            sendTask = Task { await send() }
+                        }
+                        .font(Typo.ui(12, .medium))
+                        .disabled(isSending)
                     }
-                    .font(Typo.ui(12, .medium))
-                    .disabled(isSending)
                 }
                 .padding(.horizontal, 16)
             }
@@ -2277,7 +2279,7 @@ struct DTBooksSection: View {
                 try await api.get(SuperAppEndpoint.dtBooks)
             books = r.data.books
             reading = r.data.reading
-            if let decodeError = r.data.decodeError {
+            if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
             } else if let err = r.data.error, !err.isEmpty {
                 errorText = err

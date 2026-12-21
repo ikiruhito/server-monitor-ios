@@ -272,7 +272,7 @@ struct SuperAppAPI {
     func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> (data: T, meta: SuperAppMeta?) {
         var req = URLRequest(url: try url(path, query: query))
         req.httpMethod = "GET"
-        if path.hasPrefix("/api/v1/superapp/learning/dt") {
+        if path.hasPrefix("/api/v1/superapp/learning/dt") || path.hasPrefix(SuperAppEndpoint.learningDeeptutor) {
             req.timeoutInterval = 180
         }
         req.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -286,7 +286,7 @@ struct SuperAppAPI {
     func post<T: Decodable>(_ path: String, body: [String: Any], timeout: TimeInterval = 30) async throws -> (data: T, meta: SuperAppMeta?) {
         var req = URLRequest(url: try url(path))
         req.httpMethod = "POST"
-        req.timeoutInterval = path.hasPrefix("/api/v1/superapp/learning/dt") ? 180 : timeout
+        req.timeoutInterval = (path.hasPrefix("/api/v1/superapp/learning/dt") || path.hasPrefix(SuperAppEndpoint.learningDeeptutor)) ? 180 : timeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

@@ -268,7 +268,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading && library.courses == nil && library.coursesError == nil {
+                } else if library.isLoading && library.courses == nil {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError ?? "暂无课程数据")
@@ -373,7 +373,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
+                } else if library.isLoading && library.kbFiles == nil {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError ?? "暂无知识库文件")

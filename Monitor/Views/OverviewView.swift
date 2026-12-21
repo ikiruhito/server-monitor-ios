@@ -698,7 +698,7 @@ struct ServicesCard: View {
                         }
                     }
 
-                    if items.count > visible.count || showAll {
+                    if items.count > 6 {
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) { showAll.toggle() }
                         } label: {
@@ -742,7 +742,7 @@ struct ServiceRowView: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(StatusPalette.label(for: item.activeState))
+                Text(StatusPalette.label(for: status))
                     .font(Typo.mono(10.5, .medium))
                     .foregroundStyle(StatusPalette.color(for: status))
                 HStack(spacing: 6) {

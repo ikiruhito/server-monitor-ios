@@ -324,7 +324,7 @@ struct DispatchPayload: Decodable {
             /// 轴标签：2026-12-20 -> 12-20，其余原样。
             var label: String {
                 guard let date, date.count >= 10 else { return date ?? "—" }
-                return String(date.suffix(5))
+                return date.count == 10 ? String(date.suffix(5)) : date
             }
         }
     }
@@ -350,7 +350,7 @@ final class DispatchStore: ObservableObject {
             let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
             if r.data.ok == false {
-                error = .transport("下发数据源不完整（ok=false），已保留上次结果")
+                error = .transport(payload == nil ? "下发数据源不完整（ok=false）" : "下发数据源不完整（ok=false），已保留上次结果")
                 return
             }
             payload = r.data

@@ -70,7 +70,8 @@ struct PriorityStatusCard: View {
 
     private var statusText: String {
         switch (task.status ?? "").lowercased() {
-        case "running": return "进行中"
+        case "running", "in_progress": return "进行中"
+        case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default: return task.status ?? "未知"
@@ -237,7 +238,7 @@ struct HighestPrioritySheet: View {
 
     private var canSubmit: Bool {
         if mode == .newTask {
-            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         guard let id = selectedTaskID else { return false }
         return runningOptions.contains { $0.id == id }
@@ -249,10 +250,10 @@ struct HighestPrioritySheet: View {
         errorText = nil
         defer { working = false }
         do {
-            let selected = runningOptions.first(where: { $0.id == selectedTaskID })
+            let selected = mode == .existing ? runningOptions.first(where: { $0.id == selectedTaskID }) : nil
             let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let task = try await store.createPriority(
-                title: trimmedTitle.isEmpty ? (selected?.title ?? String(text.prefix(40))) : trimmedTitle,
+                title: mode == .existing ? (selected?.title ?? String((selected?.text ?? "").prefix(40))) : (trimmedTitle.isEmpty ? String(text.prefix(40)) : trimmedTitle),
                 text: mode == .newTask ? text : (selected?.text ?? selected?.title ?? ""),
                 existingTaskId: mode == .existing ? selectedTaskID : nil
             )
@@ -467,7 +468,8 @@ struct PriorityProgressView: View {
 
     private var statusText: String {
         switch (current.status ?? "").lowercased() {
-        case "running": return "集中加速中"
+        case "running", "in_progress": return "集中加速中"
+        case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default: return current.status ?? "未知"

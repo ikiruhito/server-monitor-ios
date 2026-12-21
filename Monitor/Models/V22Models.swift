@@ -713,7 +713,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
 
     var tailDisplay: String {
         if let masked, !masked.isEmpty { return masked }
-        if let s = keySuffix ?? suffix ?? tail, !s.isEmpty {
+        if let s = [keySuffix, suffix, tail].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
             return s.count <= 8 ? s : String(s.suffix(8))
         }
         return id.isUnknown ? "尾号未下发" : "ID #\(id.display)"
@@ -966,7 +966,10 @@ struct PriorityTask: Decodable, Identifiable {
     }
 
     var isRunning: Bool { (status ?? "").lowercased() == "running" }
-    var isFinished: Bool { !isRunning }
+    var isFinished: Bool {
+        let s = (status ?? "").lowercased()
+        return ["completed", "success", "succeeded", "failed", "error", "cancelled", "canceled", "done", "finished", "stopped"].contains(s)
+    }
 }
 
 private struct QuotaReportEnvelope: Decodable {
@@ -1073,7 +1076,7 @@ struct CooperationEdge: Decodable, Identifiable {
         case "reviews", "review", "accepts", "acceptance": return "审查验收"
         case "reports", "report": return "汇报"
         case "watches", "watch", "progress": return "盯进度"
-        default: return kind ?? "关系"
+        default: return kind.flatMap { $0.isEmpty ? nil : $0 } ?? "关系"
         }
     }
 

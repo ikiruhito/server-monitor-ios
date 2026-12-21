@@ -68,18 +68,20 @@ struct HistoryDetailView: View {
                 GlassPanel { LoadingRow(text: "读取 24h 曲线…") }
             }
 
-            if let data, metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
-                V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: "后端明确返回空桶；不补 0。")
-            } else {
-                ForEach(metrics, id: \.0) { key, title, unit, color in
-                    MetricChartCard(
-                        key: key,
-                        title: title,
-                        unit: unit,
-                        color: color,
-                        points: data?.series[key] ?? [],
-                        meta: data?.seriesMeta[key]
-                    )
+            if let data {
+                if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
+                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: "后端明确返回空桶；不补 0。")
+                } else {
+                    ForEach(metrics, id: \.0) { key, title, unit, color in
+                        MetricChartCard(
+                            key: key,
+                            title: title,
+                            unit: unit,
+                            color: color,
+                            points: data.series[key] ?? [],
+                            meta: data.seriesMeta[key]
+                        )
+                    }
                 }
             }
         }

@@ -1526,6 +1526,8 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.post(path, body: body)
             goals = r.data.goals ?? []
+            goalsLoaded = true
+            goalsError = nil
             error = nil
             return true
         } catch let e as SuperAppAPIError {

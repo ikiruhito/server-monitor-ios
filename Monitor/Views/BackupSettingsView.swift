@@ -531,7 +531,10 @@ final class LocalBackupManager: ObservableObject {
             return
         }
 
-        savePreRestoreSnapshot()
+        guard savePreRestoreSnapshot() else {
+            recordFailure("恢复前快照保存失败，未执行恢复")
+            return
+        }
         let (restored, skipped) = applyEntries(pending.resolvedEntries)
 
         if restored == 0 && skipped > 0 {
@@ -586,15 +589,16 @@ final class LocalBackupManager: ObservableObject {
         objectWillChange.send()
     }
 
-    private func savePreRestoreSnapshot() {
+    private func savePreRestoreSnapshot() -> Bool {
         let (entries, _) = collectEntries()
-        let snapshot: [String: Any] = [
-            "created_at": ISO8601DateFormatter().string(from: Date()),
-            "entries": entries,
-        ]
-        if let data = try? JSONSerialization.data(withJSONObject: snapshot) {
-            UserDefaults.standard.set(data, forKey: preRestoreKey)
+        struct SnapshotPayload: Codable {
+            let created_at: String
+            let entries: [String: LocalBackupEntry]
         }
+        let snapshot = SnapshotPayload(created_at: ISO8601DateFormatter().string(from: Date()), entries: entries)
+        guard let data = try? JSONEncoder().encode(snapshot) else { return false }
+        UserDefaults.standard.set(data, forKey: preRestoreKey)
+        return true
     }
 
     private func applyEntries(_ entries: [String: LocalBackupEntry]) -> (restored: Int, skipped: Int) {
@@ -818,7 +822,7 @@ struct BackupSettingsView: View {
         text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
         if let revision = pending.revision?.value { text += "，revision \(revision)" }
-        text += "。会覆盖本机对应的待办、喝水、饮食、睡眠与外观设置；恢复前会自动存一份本地快照，可回退。不碰 Token。"
+        text += "。会覆盖本机对应的待办、喝水、饮食、睡眠、外观及语言/主题/通知/自动备份等白名单设置；恢复前会自动存一份本地快照，可回退。不碰 Token。"
         return text
     }
 

@@ -505,7 +505,8 @@ final class APIClient {
         case 429:
             throw APIError.rateLimited
         case 400...499:
-            throw APIError.badResponse("HTTP \(http.statusCode)")
+            let detail = Self.errorDetail(from: data) ?? ""
+            throw APIError.badResponse(detail.isEmpty ? "HTTP \(http.statusCode)" : detail)
         default:
             throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data))
         }
@@ -532,7 +533,9 @@ final class APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
-        req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
+        if !config.token.isEmpty {
+            req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
+        }
         do {
             req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
         } catch {
@@ -554,7 +557,7 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse("非 HTTP 响应")
         }
-        let mappedElsewhere: Set<Int> = [401, 403, 409, 410, 428, 429]
+        let mappedElsewhere: Set<Int> = [401, 403, 408, 409, 410, 428, 429]
         if (200...299).contains(http.statusCode) ||
             (acceptClientErrors && (400...499).contains(http.statusCode) && !mappedElsewhere.contains(http.statusCode)) {
             guard data.count <= 10 * 1024 * 1024 else {
@@ -576,6 +579,7 @@ final class APIClient {
         case 410: throw APIError.confirmationExpired
         case 428: throw APIError.faceIDRequired
         case 429: throw APIError.rateLimited
+        case 408: throw APIError.timeout
         case 400...499:
             let lower = detail.lowercased()
             if lower.contains("expired") || detail.contains("过期") { throw APIError.confirmationExpired }
