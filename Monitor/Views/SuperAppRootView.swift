@@ -20,7 +20,7 @@ struct SuperAppRootView: View {
             LearningHomeView()
                 .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
                 .tag(SuperAppTab.learning.rawValue)
-            HealthPlaceholderModuleView()
+            HealthModuleView()
                 .tabItem { Label(SuperAppTab.health.title, systemImage: SuperAppTab.health.symbol) }
                 .tag(SuperAppTab.health.rawValue)
             ServerAIPlaceholderModuleView()
