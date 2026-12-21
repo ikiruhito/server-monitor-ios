@@ -939,6 +939,7 @@ struct PlanToday: Decodable {
     let doneCount: Int?
     let totalCount: Int?
     let generatedCount: Int?
+    let contextBasis: [String]?
     let contextNote: String?
     enum CodingKeys: String, CodingKey {
         case ok, day, items, diary
@@ -946,13 +947,81 @@ struct PlanToday: Decodable {
         case doneCount = "done_count"
         case totalCount = "total_count"
         case generatedCount = "generated_count"
+        case contextBasis = "context_basis"
         case contextNote = "context_note"
     }
+}
+
+func planBasisLabel(_ code: String) -> String {
+    switch code {
+    case "anki": return "Anki"
+    case "news": return "新闻"
+    case "deeptutor": return "DeepTutor"
+    case "yesterday_checks": return "昨日勾选"
+    case "yesterday_diary": return "昨日日记"
+    case "goals": return "长中短期目标"
+    case "personal_kb": return "个人知识库（向量检索）"
+    case "personal_kb_empty": return "个人知识库为空"
+    case "personal_kb_degraded": return "个人知识库（降级取条目）"
+    case "personal_kb_unavailable": return "个人知识库读取失败"
+    default: return code
+    }
+}
+
+struct PlanGoal: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let horizon: String?
+    let note: String?
+    let source: String?
+    let confirmed: Bool?
+    var horizonLabel: String {
+        switch horizon {
+        case "long": return "远期"
+        case "short": return "短期"
+        default: return "中期"
+        }
+    }
+}
+
+struct PlanGoals: Decodable {
+    let ok: Bool?
+    let goals: [PlanGoal]?
+}
+
+struct KBEntry: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let content: String?
+    let category: String?
+    let embeddingStatus: String?
+    enum CodingKeys: String, CodingKey {
+        case id, title, content, category
+        case embeddingStatus = "embedding_status"
+    }
+    var categoryLabel: String {
+        switch category {
+        case "profile": return "画像"
+        case "preference": return "偏好"
+        case "study": return "学习"
+        case "life": return "生活"
+        case "health": return "健康"
+        default: return "其他"
+        }
+    }
+}
+
+struct PlanKB: Decodable {
+    let ok: Bool?
+    let entries: [KBEntry]?
+    let count: Int?
 }
 
 @MainActor
 final class PlanStore: ObservableObject {
     @Published private(set) var today: PlanToday?
+    @Published private(set) var goals: [PlanGoal] = []
+    @Published private(set) var kbEntries: [KBEntry] = []
     @Published private(set) var isLoading = false
     @Published private(set) var isGenerating = false
     @Published var error: String?
@@ -1021,6 +1090,78 @@ final class PlanStore: ObservableObject {
         if error == nil { notice = "日记已保存" }
     }
 
+    func loadGoalsAndKB() async {
+        guard let api = api() else { return }
+        if let r: (data: PlanGoals, meta: SuperAppMeta?) =
+            try? await api.get(SuperAppEndpoint.planGoals) {
+            goals = r.data.goals ?? []
+        }
+        if let r: (data: PlanKB, meta: SuperAppMeta?) =
+            try? await api.get(SuperAppEndpoint.planKB) {
+            kbEntries = r.data.entries ?? []
+        }
+    }
+
+    private func postGoals(_ path: String, _ body: [String: Any]) async {
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: PlanGoals, meta: SuperAppMeta?) =
+                try await api.post(path, body: body)
+            goals = r.data.goals ?? []
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e.message
+            await loadGoalsAndKB()
+        } catch {
+            self.error = "目标操作失败"
+            await loadGoalsAndKB()
+        }
+    }
+
+    func addGoal(title: String, horizon: String) async {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        await postGoals(SuperAppEndpoint.planGoals, ["title": t, "horizon": horizon])
+    }
+
+    func confirmGoal(_ goal: PlanGoal) async {
+        await postGoals(SuperAppEndpoint.planGoalUpdate,
+                        ["id": goal.id, "confirmed": true])
+    }
+
+    func deleteGoal(_ goal: PlanGoal) async {
+        await postGoals(SuperAppEndpoint.planGoalDelete, ["id": goal.id])
+    }
+
+    private func postKB(_ path: String, _ body: [String: Any]) async {
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: PlanKB, meta: SuperAppMeta?) =
+                try await api.post(path, body: body, timeout: 60)
+            kbEntries = r.data.entries ?? []
+            error = nil
+        } catch let e as SuperAppAPIError {
+            error = e.message
+            await loadGoalsAndKB()
+        } catch {
+            self.error = "知识库操作失败"
+            await loadGoalsAndKB()
+        }
+    }
+
+    func addKB(title: String, content: String, category: String) async {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !c.isEmpty else { return }
+        await postKB(SuperAppEndpoint.planKB,
+                     ["title": t, "content": c, "category": category])
+        if error == nil { notice = "已加入个人知识库" }
+    }
+
+    func deleteKB(_ entry: KBEntry) async {
+        await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
+    }
+
     func generate() async {
         guard !isGenerating else { return }
         isGenerating = true
@@ -1041,6 +1182,11 @@ struct PlanOverviewModuleView: View {
     @State private var newCategory = "other"
     @State private var diaryDraft = ""
     @State private var diaryLoadedDay = ""
+    @State private var newGoalTitle = ""
+    @State private var newGoalHorizon = "mid"
+    @State private var newKBTitle = ""
+    @State private var newKBContent = ""
+    @State private var newKBCategory = "other"
 
     private var items: [PlanItem] { plan.today?.items ?? [] }
     private var doneCount: Int { items.filter { $0.done }.count }
@@ -1053,6 +1199,8 @@ struct PlanOverviewModuleView: View {
                     headerPanel
                     planPanel
                     diaryPanel
+                    goalsPanel
+                    kbPanel
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
@@ -1064,10 +1212,12 @@ struct PlanOverviewModuleView: View {
             .refreshable {
                 await overview.refresh(force: true)
                 await plan.load()
+                await plan.loadGoalsAndKB()
             }
             .task {
                 await overview.refresh()
                 await plan.load()
+                await plan.loadGoalsAndKB()
                 syncDiaryDraft()
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
@@ -1185,6 +1335,10 @@ struct PlanOverviewModuleView: View {
                         .foregroundStyle(Palette.cyan)
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                if let basis = plan.today?.contextBasis, !basis.isEmpty {
+                    Text("本次依据：" + basis.map(planBasisLabel).joined(separator: "、"))
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
                 if let note = plan.today?.contextNote {
                     Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
@@ -1224,5 +1378,154 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
+    }
+
+    private var goalsPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "目标",
+                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
+                              symbol: "target")
+                if plan.goals.isEmpty {
+                    Text("还没有目标，在下面加一个。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(["long", "mid", "short"], id: \.self) { horizon in
+                        let group = plan.goals.filter { ($0.horizon ?? "mid") == horizon }
+                        if !group.isEmpty {
+                            Text(group[0].horizonLabel)
+                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            ForEach(group) { goal in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(goal.title)
+                                        .font(Typo.ui(13.5))
+                                        .foregroundStyle(Palette.text)
+                                    if goal.confirmed != true {
+                                        Button("待确认") {
+                                            Task { await plan.confirmGoal(goal) }
+                                        }
+                                        .font(Typo.mono(10))
+                                        .foregroundStyle(Palette.amber)
+                                    }
+                                    Spacer()
+                                    Button {
+                                        Task { await plan.deleteGoal(goal) }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                }
+                HStack(spacing: 8) {
+                    Picker("期限", selection: $newGoalHorizon) {
+                        Text("远期").tag("long")
+                        Text("中期").tag("mid")
+                        Text("短期").tag("short")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    TextField("加一个目标", text: $newGoalTitle)
+                        .font(Typo.ui(13))
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.done)
+                        .onSubmit { submitGoal() }
+                    Button("添加") { submitGoal() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+
+    private func submitGoal() {
+        let t = newGoalTitle
+        newGoalTitle = ""
+        Task { await plan.addGoal(title: t, horizon: newGoalHorizon) }
+    }
+
+    private var kbPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "个人知识库",
+                              trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
+                              symbol: "books.vertical")
+                if plan.kbEntries.isEmpty {
+                    Text("知识库还是空的，往里加第一条，AI 生成计划时会检索引用。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(plan.kbEntries) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.title)
+                                    .font(Typo.ui(13.5))
+                                    .foregroundStyle(Palette.text)
+                                Text("\(entry.categoryLabel)\(entry.embeddingStatus == "ready" ? " · 已向量化" : " · 向量待补")")
+                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                if let content = entry.content, !content.isEmpty {
+                                    Text(content)
+                                        .font(Typo.ui(12))
+                                        .foregroundStyle(Palette.dim)
+                                        .lineLimit(2)
+                                }
+                            }
+                            Spacer()
+                            Button {
+                                Task { await plan.deleteKB(entry) }
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                TextField("标题", text: $newKBTitle)
+                    .font(Typo.ui(13))
+                    .textFieldStyle(.roundedBorder)
+                TextField("内容：关于你的事、偏好、在学什么…", text: $newKBContent, axis: .vertical)
+                    .font(Typo.ui(13))
+                    .lineLimit(2...4)
+                    .padding(8)
+                    .background(Palette.panel.opacity(0.6),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                HStack(spacing: 8) {
+                    Picker("分类", selection: $newKBCategory) {
+                        Text("画像").tag("profile")
+                        Text("偏好").tag("preference")
+                        Text("学习").tag("study")
+                        Text("生活").tag("life")
+                        Text("健康").tag("health")
+                        Text("其他").tag("other")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    Spacer()
+                    Button("加入知识库") { submitKB() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+
+    private func submitKB() {
+        let t = newKBTitle
+        let c = newKBContent
+        newKBTitle = ""
+        newKBContent = ""
+        Task { await plan.addKB(title: t, content: c, category: newKBCategory) }
     }
 }
