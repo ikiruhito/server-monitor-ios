@@ -37,9 +37,12 @@ struct WeightList: Decodable {
 final class HealthWeightStore: ObservableObject {
     @Published private(set) var list: WeightList?
     @Published private(set) var isLoading = false
+    @Published private(set) var isSaving = false
+    @Published private(set) var isDeleting = false
     @Published var error: String?
 
     func load() async {
+        guard !isLoading, !isSaving, !isDeleting else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
             return
@@ -49,8 +52,12 @@ final class HealthWeightStore: ObservableObject {
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthWeight)
-            list = r.data
-            error = r.data.ok == false ? (r.data.error?.message ?? "体重数据不可用") : nil
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "体重数据不可用"
+            } else {
+                list = r.data
+                error = nil
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
         } catch {
@@ -58,32 +65,57 @@ final class HealthWeightStore: ObservableObject {
         }
     }
 
-    func add(kg: Double) async {
+    func add(kg: Double) async -> Bool {
+        guard !isSaving, !isDeleting, !isLoading else { return false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
-            return
+            return false
         }
+        isSaving = true
+        defer { isSaving = false }
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeight,
                                    body: ["date": f.string(from: Date()), "kg": kg])
-            list = r.data
-            error = r.data.ok == false ? (r.data.error?.message ?? "保存失败") : nil
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "保存失败"
+                return false
+            } else {
+                list = r.data
+                error = nil
+                return true
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
+            return false
         } catch {
             self.error = "保存体重失败"
+            return false
         }
     }
 
     func delete(id: String) async {
-        guard let api = SuperAppAPI(config: AppStore.shared.config) else { return }
+        guard !isDeleting, !isSaving, !isLoading else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = "尚未配置服务器"
+            return
+        }
+        isDeleting = true
+        defer { isDeleting = false }
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeightDelete, body: ["id": id])
-            list = r.data
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "删除失败"
+            } else {
+                list = r.data
+                error = nil
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
         } catch {
@@ -163,15 +195,15 @@ struct HealthModuleView: View {
     private var weightPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "体重 · 增肌", trailing: "目标 70 kg", symbol: "scalemass.fill")
+                SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", weight.list?.targetKg ?? 70), symbol: "scalemass.fill")
                 if let latest = weight.list?.latest {
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))
                     if let delta = weight.list?.deltaToTarget {
-                        MetricRow(label: "距 70kg 目标",
+                        MetricRow(label: String(format: "距 %.0fkg 目标", weight.list?.targetKg ?? 70),
                                   value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
                     }
-                } else {
+                } else if weight.list != nil && weight.error == nil {
                     Text("还没有体重记录，录入第一条开始追踪增肌进度。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 }
@@ -180,21 +212,22 @@ struct HealthModuleView: View {
                         .keyboardType(.decimalPad)
                         .textFieldStyle(.roundedBorder)
                     Button("保存") {
-                        guard let kg = Double(kgText), (30...300).contains(kg) else {
+                        let normalized = kgText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
+                        guard let kg = Double(normalized), (30...300).contains(kg) else {
                             weight.error = "请输入 30–300 之间的体重"
                             return
                         }
                         Task {
-                            await weight.add(kg: kg)
-                            if weight.error == nil { kgText = "" }
+                            if await weight.add(kg: kg) { kgText = "" }
                         }
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
                     Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
                 }
-                if let items = weight.list?.items, items.count > 1 {
+                if let items = weight.list?.items, !items.isEmpty {
                     Divider()
                     ForEach(Array(items.reversed().prefix(7))) { item in
                         HStack {
@@ -207,6 +240,7 @@ struct HealthModuleView: View {
                             } label: {
                                 Image(systemName: "trash").font(.caption)
                             }
+                            .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
                     }
                 }
