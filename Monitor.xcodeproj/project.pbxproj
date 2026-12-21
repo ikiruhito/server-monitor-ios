@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A15EAB300000000000000001 /* LearningLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB300000000000000002 /* LearningLibraryView.swift */; };
 		A1AAC7CFF58870A04E6D5009 /* MonitorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A18721051ECA8171EE7EFDC6 /* MonitorApp.swift */; };
 		A1F1A1BAEE3A79327607066E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CF6D4103FEBE65765BBFF4 /* Theme.swift */; };
 		A1453432313A9DA827F47262 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EB7834F0542B0CB2C72B9D /* Glass.swift */; };
@@ -44,6 +45,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A15EAB300000000000000002 /* LearningLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningLibraryView.swift; sourceTree = "<group>"; };
 		A195E133B4B36AD61A7F2978 /* Monitor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Monitor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A18721051ECA8171EE7EFDC6 /* MonitorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorApp.swift; sourceTree = "<group>"; };
 		A1CF6D4103FEBE65765BBFF4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -194,6 +196,7 @@
 				A1AD4ECF6D0A399B4A536266 /* V3Views.swift */,
 				A116978F9238A06C102243B9 /* LifeOSViews.swift */,
 				A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */,
+				A15EAB300000000000000002 /* LearningLibraryView.swift */,
 				A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */,
 			);
 			path = Views;
@@ -309,6 +312,7 @@
 				A1719A6F009FF91E15E080C2 /* V3Views.swift in Sources */,
 				A1A8D3C3EDF7279E5006CF01 /* LifeOSViews.swift in Sources */,
 				A15C9C056FBB16EF3276FDE1 /* SuperAppRootView.swift in Sources */,
+				A15EAB300000000000000001 /* LearningLibraryView.swift in Sources */,
 				A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -17,7 +17,7 @@ struct SuperAppRootView: View {
             PlanOverviewModuleView()
                 .tabItem { Label(SuperAppTab.plan.title, systemImage: SuperAppTab.plan.symbol) }
                 .tag(SuperAppTab.plan.rawValue)
-            LearningModuleView()
+            LearningHomeView()
                 .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
                 .tag(SuperAppTab.learning.rawValue)
             HealthPlaceholderModuleView()
