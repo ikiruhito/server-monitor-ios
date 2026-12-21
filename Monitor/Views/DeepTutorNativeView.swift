@@ -29,7 +29,7 @@ enum DTJSONValue: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
-        if c.decodeNil() {
+        if (try? c.decodeNil()) == true {
             self = .null
         } else if let b = try? c.decode(Bool.self) {
             self = .bool(b)
@@ -50,7 +50,7 @@ enum DTJSONValue: Decodable {
         switch self {
         case .string(let s): return s
         case .number(let n):
-            return n == n.rounded() ? String(Int(n)) : String(n)
+            return n == n.rounded() ? (Int(exactly: n).map(String.init) ?? String(n)) : String(n)
         case .bool(let b): return b ? "true" : "false"
         default: return nil
         }
@@ -67,7 +67,7 @@ enum DTJSONValue: Decodable {
     /// 计数语义：数字本身 / 数字字符串 / 数组长度 / {count|total|value|items}。
     var countValue: Int? {
         switch self {
-        case .number(let n): return Int(n)
+        case .number(let n): return Int(exactly: n.rounded())
         case .string(let s): return Int(s) ?? Double(s).map { Int($0) }
         case .array(let a): return a.count
         case .object(let o):
@@ -125,7 +125,7 @@ struct DTCourseSummary: Decodable {
     let interactions: DTFlexibleCount?
     let updatedAt: DTFlexibleText?
 
-    var stableID: String { id?.value ?? displayTitle }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
     var displayTitle: String { title ?? name ?? "未命名课程" }
 
     enum CodingKeys: String, CodingKey {
@@ -150,7 +150,7 @@ struct DTKnowledgePoint: Decodable {
     let type: String?
     let mastery: DTFlexibleDouble?
 
-    var stableID: String { id?.value ?? displayName }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
     var displayName: String { name ?? title ?? "知识点" }
     /// 掌握度归一到 0...1（后端可能是 0-1 或 0-100）。
     var masteryFraction: Double? {
@@ -168,7 +168,7 @@ struct DTModule: Decodable {
     let description: String?
     let knowledgePoints: [DTKnowledgePoint]?
 
-    var stableID: String { id?.value ?? displayName }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
     var displayName: String { name ?? title ?? "模块" }
     var displayObjective: String? { objective ?? description }
     var points: [DTKnowledgePoint] { knowledgePoints ?? [] }
@@ -233,7 +233,7 @@ struct DTSessionSummary: Decodable {
     let preview: String?
     let lastMessage: String?
 
-    var stableID: String { id?.value ?? displayTitle }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
     var displayTitle: String { title ?? name ?? "未命名对话" }
     var displayPreview: String? { preview ?? lastMessage }
 
@@ -262,7 +262,7 @@ struct DTMessage: Decodable {
     let capability: String?
     let createdAt: DTFlexibleText?
 
-    var stableID: String { id?.value ?? "\(role ?? "")-\(displayContent.prefix(24))" }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return "\(role ?? "")-\(displayContent.prefix(24))" }
     var displayContent: String { content ?? text ?? "" }
     var isUser: Bool {
         let r = (role ?? sender ?? "").lowercased()
@@ -304,7 +304,7 @@ struct DTQuestion: Decodable {
     let sectionTitle: String?
     let result: String?
 
-    var stableID: String { id?.value ?? displayQuestion }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayQuestion }
     var displayQuestion: String { question ?? text ?? stem ?? "（题干为空）" }
     var displayType: String? { questionType ?? type }
 
@@ -1351,7 +1351,7 @@ struct DTQuestionPracticeView: View {
                     }
                 }
                 Text(question.explanation?.isEmpty == false
-                     ? question.explanation! : "暂无解析。")
+                     ? (question.explanation ?? "") : "暂无解析。")
                     .font(Typo.ui(14)).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 sourceLine(question)
