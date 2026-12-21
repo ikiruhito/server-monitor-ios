@@ -142,6 +142,8 @@ final class LifeOSStore: ObservableObject {
     /// 近 7 日步数（含今天，按日期升序；无数据的日期为 nil，不补 0）
     @Published var weekSteps: [LifeOSDailyMetric] = []
     @Published var trendNote: String?
+    /// HealthKit 查询进行中：用于如实显示「读取中」，避免与真无数据混淆
+    @Published var healthLoading = false
 
     private var loadedDay: String = ""
     private let healthStore = HKHealthStore()
@@ -154,10 +156,18 @@ final class LifeOSStore: ObservableObject {
         loadLocal()
         let center = NotificationCenter.default
         center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refreshDayIfNeeded() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.refreshDayIfNeeded()
+                await self.refreshHealth()
+            }
         }
         center.addObserver(forName: Notification.Name("UIApplicationDidBecomeActiveNotification"), object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refreshDayIfNeeded() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.refreshDayIfNeeded()
+                await self.refreshHealth()
+            }
         }
     }
 
@@ -239,6 +249,10 @@ final class LifeOSStore: ObservableObject {
 
     // ---- HealthKit ----
     func refreshHealth() async {
+        // 进行中防重：下拉刷新与 .task / 回前台刷新并发时只跑一次，避免重复申请权限与状态竞态
+        guard !healthLoading else { return }
+        healthLoading = true
+        defer { healthLoading = false }
         guard HKHealthStore.isHealthDataAvailable() else {
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
@@ -262,9 +276,12 @@ final class LifeOSStore: ObservableObject {
         steps = stepRes.value
         activeKcal = energyRes.value
         sleepMinutes = sleepRes.value
-        let errs = [stepRes.error, energyRes.error, sleepRes.error].compactMap { $0 }
-        if let first = errs.first {
-            healthNote = "HealthKit 查询失败：\(first)"
+        var failed: [String] = []
+        if let e = stepRes.error { failed.append("步数（\(e)）") }
+        if let e = energyRes.error { failed.append("活动消耗（\(e)）") }
+        if let e = sleepRes.error { failed.append("睡眠（\(e)）") }
+        if !failed.isEmpty {
+            healthNote = "HealthKit 查询失败：" + failed.joined(separator: "；")
         } else if steps == nil && sleepMinutes == nil && activeKcal == nil {
             healthNote = "健康 App 里暂无今日数据（或未授权读取）"
         } else {

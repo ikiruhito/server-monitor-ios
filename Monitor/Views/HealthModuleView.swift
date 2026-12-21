@@ -125,6 +125,7 @@ final class HealthWeightStore: ObservableObject {
 }
 
 struct HealthModuleView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var life = LifeOSStore()
     @StateObject private var weight = HealthWeightStore()
     @State private var kgText = ""
@@ -156,6 +157,14 @@ struct HealthModuleView: View {
                 await life.refreshHealth()
                 await weight.load()
             }
+            .onChange(of: scenePhase) { _, phase in
+                // 跨天 / 切后台回来：刷新 HealthKit 与体重（两者均有进行中防重）
+                guard phase == .active else { return }
+                Task {
+                    await life.refreshHealth()
+                    await weight.load()
+                }
+            }
         }
     }
 
@@ -163,10 +172,12 @@ struct HealthModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
-                MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
-                MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
+                MetricRow(label: "步数",
+                          value: life.steps.map { "\($0)" } ?? (life.healthLoading ? "读取中…" : "暂无"))
+                MetricRow(label: "活动消耗",
+                          value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                 MetricRow(label: "睡眠",
-                          value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
+                          value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                 if let note = life.healthNote {
                     Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
                 }
@@ -181,8 +192,15 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
                 if life.weekSteps.isEmpty {
-                    Text(life.trendNote ?? "暂无近 7 日步数数据")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    if life.healthLoading {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text("读取中…").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        }
+                    } else {
+                        Text(life.trendNote ?? "暂无近 7 日步数数据")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
                 } else {
                     ForEach(life.weekSteps) { day in
                         MetricRow(label: Self.dayLabel(day.date),
@@ -200,11 +218,18 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", weight.list?.targetKg ?? 70), symbol: "scalemass.fill")
                 if let latest = weight.list?.latest {
+                    let target = weight.list?.targetKg ?? 70
+                    // 服务器 delta_to_target 缺失时用 target - latest 本地兜底，与 3D 面板口径一致
+                    let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))
-                    if let delta = weight.list?.deltaToTarget {
-                        MetricRow(label: String(format: "距 %.0fkg 目标", weight.list?.targetKg ?? 70),
-                                  value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
+                    MetricRow(label: String(format: "距 %.0fkg 目标", target),
+                              value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
+                } else if weight.list == nil && weight.error == nil {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("体重数据读取中…")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else if weight.list != nil && weight.error == nil {
                     Text("还没有体重记录，录入第一条开始追踪增肌进度。")
@@ -225,14 +250,20 @@ struct HealthModuleView: View {
                         }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(weight.isLoading || weight.isSaving || weight.isDeleting)
+                    .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
                     Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
                 }
-                if let items = weight.list?.items, !items.isEmpty {
+                let recentItems = Self.recentWeightItems(weight.list?.items)
+                if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
+                    let change = newest.kg - oldest.kg
+                    Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", change))
+                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                }
+                if !recentItems.isEmpty {
                     Divider()
-                    ForEach(Array(items.reversed().prefix(7))) { item in
+                    ForEach(recentItems) { item in
                         HStack {
                             Text(item.date).font(Typo.mono(11)).foregroundStyle(Palette.dim)
                             Spacer()
@@ -252,6 +283,12 @@ struct HealthModuleView: View {
                 }
             }
         }
+    }
+
+    /// 体重列表按 date（yyyy-MM-dd）降序取最近 7 条，不依赖服务器返回顺序
+    private static func recentWeightItems(_ items: [WeightEntry]?) -> [WeightEntry] {
+        guard let items else { return [] }
+        return Array(items.sorted { $0.date > $1.date }.prefix(7))
     }
 
     private static func dayLabel(_ date: Date) -> String {

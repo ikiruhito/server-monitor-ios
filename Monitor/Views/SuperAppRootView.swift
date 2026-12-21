@@ -1295,11 +1295,16 @@ struct PlanGoal: Decodable, Identifiable {
     let note: String?
     let source: String?
     let confirmed: Bool?
+    var horizonKey: String {
+        guard let h = horizon else { return "mid" }
+        return ["long", "mid", "short"].contains(h) ? h : "other"
+    }
     var horizonLabel: String {
-        switch horizon {
+        switch horizonKey {
         case "long": return "远期"
+        case "mid": return "中期"
         case "short": return "短期"
-        default: return "中期"
+        default: return "其他"
         }
     }
 }
@@ -1329,6 +1334,13 @@ struct KBEntry: Decodable, Identifiable {
         default: return "其他"
         }
     }
+    var embeddingLabel: String {
+        guard let status = embeddingStatus else { return "向量状态未知" }
+        switch status {
+        case "ready": return "已向量化"
+        default: return "向量待补"
+        }
+    }
 }
 
 struct PlanKB: Decodable {
@@ -1342,8 +1354,20 @@ final class PlanStore: ObservableObject {
     @Published private(set) var today: PlanToday?
     @Published private(set) var goals: [PlanGoal] = []
     @Published private(set) var kbEntries: [KBEntry] = []
+    @Published private(set) var goalsLoaded = false
+    @Published private(set) var kbLoaded = false
+    @Published private(set) var goalsError: String?
+    @Published private(set) var kbError: String?
     @Published private(set) var isLoading = false
     @Published private(set) var isGenerating = false
+    @Published private(set) var isAddingItem = false
+    @Published private(set) var isAddingGoal = false
+    @Published private(set) var isAddingKB = false
+    @Published private(set) var isSavingDiary = false
+    @Published private(set) var isUpdatingConfig = false
+    @Published private(set) var pendingItemIDs: Set<String> = []
+    @Published private(set) var pendingGoalIDs: Set<String> = []
+    @Published private(set) var pendingKBIDs: Set<String> = []
     @Published var error: String?
     @Published var notice: String?
 
@@ -1357,6 +1381,7 @@ final class PlanStore: ObservableObject {
     private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
     func load() async {
+        notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
         isLoading = true
         defer { isLoading = false }
@@ -1375,6 +1400,7 @@ final class PlanStore: ObservableObject {
 
     @discardableResult
     private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 30) async -> Bool {
+        notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
@@ -1393,41 +1419,73 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    func add(title: String, category: String = "other") async {
+    @discardableResult
+    func add(title: String, category: String = "other") async -> Bool {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
-        await post(SuperAppEndpoint.planItems,
+        guard !t.isEmpty, !isAddingItem else { return false }
+        isAddingItem = true
+        defer { isAddingItem = false }
+        return await post(SuperAppEndpoint.planItems,
                    ["day": dayKey, "title": t, "category": category])
     }
 
     func toggle(_ item: PlanItem) async {
+        guard !pendingItemIDs.contains(item.id) else { return }
+        pendingItemIDs.insert(item.id)
+        defer { pendingItemIDs.remove(item.id) }
         await post(SuperAppEndpoint.planItemToggle,
                    ["day": dayKey, "id": item.id, "done": !item.done])
     }
 
     func delete(_ item: PlanItem) async {
+        guard !pendingItemIDs.contains(item.id) else { return }
+        pendingItemIDs.insert(item.id)
+        defer { pendingItemIDs.remove(item.id) }
         await post(SuperAppEndpoint.planItemDelete, ["day": dayKey, "id": item.id])
     }
 
     func saveDiary(_ text: String) async {
+        guard !isSavingDiary else { return }
+        isSavingDiary = true
+        defer { isSavingDiary = false }
         let ok = await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
         if ok { notice = "日记已保存" }
     }
 
     func loadGoalsAndKB() async {
-        guard let api = api() else { return }
-        if let r: (data: PlanGoals, meta: SuperAppMeta?) =
-            try? await api.get(SuperAppEndpoint.planGoals) {
-            goals = r.data.goals ?? []
+        notice = nil
+        guard let api = api() else {
+            goalsError = "尚未配置服务器"
+            kbError = "尚未配置服务器"
+            return
         }
-        if let r: (data: PlanKB, meta: SuperAppMeta?) =
-            try? await api.get(SuperAppEndpoint.planKB) {
+        do {
+            let r: (data: PlanGoals, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planGoals)
+            goals = r.data.goals ?? []
+            goalsLoaded = true
+            goalsError = nil
+        } catch let e as SuperAppAPIError {
+            goalsError = e.message
+        } catch {
+            goalsError = "读取目标失败"
+        }
+        do {
+            let r: (data: PlanKB, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planKB)
             kbEntries = r.data.entries ?? []
+            kbLoaded = true
+            kbError = nil
+        } catch let e as SuperAppAPIError {
+            kbError = e.message
+        } catch {
+            kbError = "读取知识库失败"
         }
     }
 
     @discardableResult
     private func postGoals(_ path: String, _ body: [String: Any]) async -> Bool {
+        notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
@@ -1446,23 +1504,33 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    func addGoal(title: String, horizon: String) async {
+    @discardableResult
+    func addGoal(title: String, horizon: String) async -> Bool {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
-        await postGoals(SuperAppEndpoint.planGoals, ["title": t, "horizon": horizon])
+        guard !t.isEmpty, !isAddingGoal else { return false }
+        isAddingGoal = true
+        defer { isAddingGoal = false }
+        return await postGoals(SuperAppEndpoint.planGoals, ["title": t, "horizon": horizon])
     }
 
     func confirmGoal(_ goal: PlanGoal) async {
+        guard !pendingGoalIDs.contains(goal.id) else { return }
+        pendingGoalIDs.insert(goal.id)
+        defer { pendingGoalIDs.remove(goal.id) }
         await postGoals(SuperAppEndpoint.planGoalUpdate,
                         ["id": goal.id, "confirmed": true])
     }
 
     func deleteGoal(_ goal: PlanGoal) async {
+        guard !pendingGoalIDs.contains(goal.id) else { return }
+        pendingGoalIDs.insert(goal.id)
+        defer { pendingGoalIDs.remove(goal.id) }
         await postGoals(SuperAppEndpoint.planGoalDelete, ["id": goal.id])
     }
 
     @discardableResult
     private func postKB(_ path: String, _ body: [String: Any]) async -> Bool {
+        notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
@@ -1481,16 +1549,23 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    func addKB(title: String, content: String, category: String) async {
+    @discardableResult
+    func addKB(title: String, content: String, category: String) async -> Bool {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !c.isEmpty else { return }
+        guard !t.isEmpty, !c.isEmpty, !isAddingKB else { return false }
+        isAddingKB = true
+        defer { isAddingKB = false }
         let ok = await postKB(SuperAppEndpoint.planKB,
                               ["title": t, "content": c, "category": category])
         if ok { notice = "已加入个人知识库" }
+        return ok
     }
 
     func deleteKB(_ entry: KBEntry) async {
+        guard !pendingKBIDs.contains(entry.id) else { return }
+        pendingKBIDs.insert(entry.id)
+        defer { pendingKBIDs.remove(entry.id) }
         await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
     }
 
@@ -1509,14 +1584,17 @@ final class PlanStore: ObservableObject {
         guard !isGenerating else { return }
         isGenerating = true
         defer { isGenerating = false }
+        notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
                                    body: ["target": "tomorrow"], timeout: 120)
             let n = r.data.generatedCount ?? 0
-            notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
             await load()
+            if error == nil {
+                notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
         } catch {
@@ -1525,7 +1603,11 @@ final class PlanStore: ObservableObject {
     }
 
     func updateConfig(autoEnabled: Bool? = nil, autoTime: String? = nil) async {
+        notice = nil
+        guard !isUpdatingConfig else { return }
         guard let api = api() else { error = "尚未配置服务器"; return }
+        isUpdatingConfig = true
+        defer { isUpdatingConfig = false }
         var body: [String: Any] = [:]
         if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
         if let autoTime = autoTime { body["auto_time"] = autoTime }
@@ -1545,6 +1627,8 @@ struct PlanOverviewModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
     @StateObject private var plan = PlanStore()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var observedDayKey = ""
     @State private var newTitle = ""
     @State private var newCategory = "other"
     @State private var diaryDraft = ""
@@ -1557,6 +1641,14 @@ struct PlanOverviewModuleView: View {
 
     private var items: [PlanItem] { plan.today?.items ?? [] }
     private var doneCount: Int { items.filter { $0.done }.count }
+    private var planConfig: PlanConfig? { plan.today?.config }
+
+    private func todayKey() -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f.string(from: Date())
+    }
 
     var body: some View {
         NavigationStack {
@@ -1587,6 +1679,27 @@ struct PlanOverviewModuleView: View {
                 await plan.load()
                 await plan.loadGoalsAndKB()
                 syncDiaryDraft()
+                observedDayKey = todayKey()
+                while !Task.isCancelled {
+                    do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { break }
+                    let key = todayKey()
+                    if key != observedDayKey {
+                        observedDayKey = key
+                        await plan.load()
+                        await plan.loadGoalsAndKB()
+                        syncDiaryDraft()
+                    }
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task {
+                    await overview.refresh()
+                    await plan.load()
+                    await plan.loadGoalsAndKB()
+                    syncDiaryDraft()
+                    observedDayKey = todayKey()
+                }
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
         }
@@ -1604,6 +1717,9 @@ struct PlanOverviewModuleView: View {
                 SectionHeader(title: "今日计划",
                               trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
                               symbol: "checklist")
+                if let day = plan.today?.day, !day.isEmpty {
+                    Text(day).font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                }
                 if !items.isEmpty {
                     MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
                              color: Palette.cyan)
@@ -1660,17 +1776,18 @@ struct PlanOverviewModuleView: View {
                 }
                 HStack(spacing: 8) {
                     Toggle("自动生成明日计划", isOn: Binding(
-                        get: { plan.today?.config?.autoEnabled ?? true },
+                        get: { planConfig?.autoEnabled ?? false },
                         set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
                         .font(Typo.ui(12.5, .regular))
                         .tint(Palette.cyan)
+                        .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
                     Spacer()
                     DatePicker("", selection: Binding(
                         get: {
                             let formatter = DateFormatter()
                             formatter.dateFormat = "HH:mm"
                             formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-                            return formatter.date(from: plan.today?.config?.autoTime ?? "23:30") ?? Date()
+                            return formatter.date(from: planConfig?.autoTime ?? "23:30") ?? Date()
                         },
                         set: { date in
                             let formatter = DateFormatter()
@@ -1682,13 +1799,14 @@ struct PlanOverviewModuleView: View {
                         .labelsHidden()
                         .font(Typo.ui(12.5, .regular))
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
-                    Text(plan.today?.config?.autoTime ?? "23:30")
+                        .disabled(planConfig?.autoTime == nil || plan.isUpdatingConfig)
+                    Text(planConfig == nil ? "未加载" : (planConfig?.autoTime ?? "未设置"))
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
                     LoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    Text("今天还没有计划。点「AI 生成」，或在下面手动加一条。")
+                    Text("今天还没有计划。点「AI 今日」，或在下面手动加一条。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(items) { item in
@@ -1699,8 +1817,12 @@ struct PlanOverviewModuleView: View {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 19))
                                     .foregroundStyle(item.done ? Palette.green : Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(plan.pendingItemIDs.contains(item.id))
+                            .accessibilityLabel(item.done ? "标记为未完成" : "标记为已完成")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
                                     .font(Typo.ui(13.5))
@@ -1722,8 +1844,12 @@ struct PlanOverviewModuleView: View {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(plan.pendingItemIDs.contains(item.id))
+                            .accessibilityLabel("删除计划条目")
                         }
                         .padding(.vertical, 3)
                     }
@@ -1745,7 +1871,7 @@ struct PlanOverviewModuleView: View {
                     Button("添加") { submitNew() }
                         .font(Typo.ui(13, .semibold))
                         .foregroundStyle(Palette.cyan)
-                        .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
                 if let basis = plan.today?.contextBasis, !basis.isEmpty {
                     Text("本次依据：" + basis.map(planBasisLabel).joined(separator: "、"))
@@ -1760,8 +1886,11 @@ struct PlanOverviewModuleView: View {
 
     private func submitNew() {
         let t = newTitle
-        newTitle = ""
-        Task { await plan.add(title: t, category: newCategory) }
+        Task { @MainActor in
+            if await plan.add(title: t, category: newCategory), newTitle == t {
+                newTitle = ""
+            }
+        }
     }
 
     private var diaryPanel: some View {
@@ -1787,6 +1916,7 @@ struct PlanOverviewModuleView: View {
                     }
                     .font(Typo.ui(13, .semibold))
                     .foregroundStyle(Palette.cyan)
+                    .disabled(plan.isSavingDiary || diaryDraft == (plan.today?.diary ?? ""))
                 }
             }
         }
@@ -1798,12 +1928,21 @@ struct PlanOverviewModuleView: View {
                 SectionHeader(title: "目标",
                               trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
                               symbol: "target")
-                if plan.goals.isEmpty {
+                if let err = plan.goalsError, plan.goals.isEmpty {
+                    Text("目标加载失败：\(err)")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if plan.goals.isEmpty && !plan.goalsLoaded {
+                    Text("读取目标…")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else if plan.goals.isEmpty {
                     Text("还没有目标，在下面加一个。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
-                    ForEach(["long", "mid", "short"], id: \.self) { horizon in
-                        let group = plan.goals.filter { ($0.horizon ?? "mid") == horizon }
+                    if let err = plan.goalsError {
+                        V22WriteError(text: err)
+                    }
+                    ForEach(["long", "mid", "short", "other"], id: \.self) { horizon in
+                        let group = plan.goals.filter { $0.horizonKey == horizon }
                         if !group.isEmpty {
                             Text(group[0].horizonLabel)
                                 .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
@@ -1818,6 +1957,7 @@ struct PlanOverviewModuleView: View {
                                         }
                                         .font(Typo.mono(10))
                                         .foregroundStyle(Palette.amber)
+                                        .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     }
                                     Spacer()
                                     Button {
@@ -1826,8 +1966,12 @@ struct PlanOverviewModuleView: View {
                                         Image(systemName: "trash")
                                             .font(.system(size: 12))
                                             .foregroundStyle(Palette.dim)
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
+                                    .disabled(plan.pendingGoalIDs.contains(goal.id))
+                                    .accessibilityLabel("删除目标")
                                 }
                                 .padding(.vertical, 2)
                             }
@@ -1850,7 +1994,7 @@ struct PlanOverviewModuleView: View {
                     Button("添加") { submitGoal() }
                         .font(Typo.ui(13, .semibold))
                         .foregroundStyle(Palette.cyan)
-                        .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingGoal)
                 }
             }
         }
@@ -1858,8 +2002,11 @@ struct PlanOverviewModuleView: View {
 
     private func submitGoal() {
         let t = newGoalTitle
-        newGoalTitle = ""
-        Task { await plan.addGoal(title: t, horizon: newGoalHorizon) }
+        Task { @MainActor in
+            if await plan.addGoal(title: t, horizon: newGoalHorizon), newGoalTitle == t {
+                newGoalTitle = ""
+            }
+        }
     }
 
     private var kbPanel: some View {
@@ -1868,17 +2015,26 @@ struct PlanOverviewModuleView: View {
                 SectionHeader(title: "个人知识库",
                               trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
                               symbol: "books.vertical")
-                if plan.kbEntries.isEmpty {
+                if let err = plan.kbError, plan.kbEntries.isEmpty {
+                    Text("知识库加载失败：\(err)")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
+                    Text("读取知识库…")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else if plan.kbEntries.isEmpty {
                     Text("知识库还是空的，往里加第一条，AI 生成计划时会检索引用。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
+                    if let err = plan.kbError {
+                        V22WriteError(text: err)
+                    }
                     ForEach(plan.kbEntries) { entry in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.title)
                                     .font(Typo.ui(13.5))
                                     .foregroundStyle(Palette.text)
-                                Text("\(entry.categoryLabel)\(entry.embeddingStatus == "ready" ? " · 已向量化" : " · 向量待补")")
+                                Text("\(entry.categoryLabel) · \(entry.embeddingLabel)")
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                 if let content = entry.content, !content.isEmpty {
                                     Text(content)
@@ -1894,8 +2050,12 @@ struct PlanOverviewModuleView: View {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(plan.pendingKBIDs.contains(entry.id))
+                            .accessibilityLabel("删除知识库条目")
                         }
                         .padding(.vertical, 2)
                     }
@@ -1927,7 +2087,8 @@ struct PlanOverviewModuleView: View {
                         .font(Typo.ui(13, .semibold))
                         .foregroundStyle(Palette.cyan)
                         .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
-                                  || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty)
+                                  || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || plan.isAddingKB)
                 }
             }
         }
@@ -1936,8 +2097,11 @@ struct PlanOverviewModuleView: View {
     private func submitKB() {
         let t = newKBTitle
         let c = newKBContent
-        newKBTitle = ""
-        newKBContent = ""
-        Task { await plan.addKB(title: t, content: c, category: newKBCategory) }
+        Task { @MainActor in
+            if await plan.addKB(title: t, content: c, category: newKBCategory) {
+                if newKBTitle == t { newKBTitle = "" }
+                if newKBContent == c { newKBContent = "" }
+            }
+        }
     }
 }

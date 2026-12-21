@@ -90,6 +90,8 @@ final class Health3DSceneController: ObservableObject {
     private var inner: Entity?    // 体重联动：只缩 X 方向宽度
     private var updateToken: Cancellable?
     private var loadTask: Task<Void, Never>?
+    /// 加载代次令牌：detached 的 Entity.load 不可取消，靠代次让过期结果作废，避免重复 install
+    private var loadGeneration = 0
     private var gestureDelegate: Health3DGestureDelegate?
     private var yaw: Float = 0
     private var zoom: Float = 1.0
@@ -106,6 +108,10 @@ final class Health3DSceneController: ObservableObject {
         if didAttach {
             updateToken?.cancel()
             updateToken = nil
+            // 旧 ARView 的加载结果必须作废，否则会装进新场景
+            loadTask?.cancel()
+            loadTask = nil
+            loadGeneration += 1
             stageAnchor?.removeFromParent()
             stageAnchor = nil
             root = nil
@@ -211,6 +217,8 @@ final class Health3DSceneController: ObservableObject {
         }
 
         state = .loading
+        loadGeneration += 1
+        let generation = loadGeneration
         loadTask = Task { [weak self] in
             do {
                 // iOS 17 真实 API：Entity(contentsOf:) 异步构造要 iOS 18；loadAsync(contentsOf:) 返回的
@@ -220,11 +228,14 @@ final class Health3DSceneController: ObservableObject {
                 let model = try await Task.detached(priority: .userInitiated) {
                     try Entity.load(contentsOf: url)
                 }.value
-                self?.install(model: model)
+                guard let self, self.loadGeneration == generation else { return }
+                self.install(model: model)
             } catch {
-                self?.state = .failed("模型加载失败：\(error.localizedDescription)")
+                guard let self, self.loadGeneration == generation else { return }
+                self.state = .failed("模型加载失败：\(error.localizedDescription)")
             }
-            self?.loadTask = nil
+            guard let self else { return }
+            if self.loadGeneration == generation { self.loadTask = nil }
         }
     }
 
@@ -251,6 +262,8 @@ final class Health3DSceneController: ObservableObject {
                                                        -before.center.z * ratio)
         model.name = "realistic-male-character"
 
+        // 幂等：先清掉 inner 里已装的旧模型，避免叠两个
+        for child in innerEntity.children { child.removeFromParent() }
         innerEntity.addChild(model)
         innerEntity.scale = SIMD3<Float>(widthScale, 1, 1)
         state = .ready
@@ -408,9 +421,13 @@ struct Health3DView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var controller = Health3DSceneController()
-    @State private var autoRotate = true
+    @State private var autoRotateUser: Bool?
     @State private var isVisible = false
+
+    /// 默认自动慢转，但「减少动态效果」开启时默认不转；用户手动切换后以用户选择为准
+    private var autoRotate: Bool { autoRotateUser ?? !reduceMotion }
 
     var body: some View {
         GlassPanel {
@@ -473,7 +490,7 @@ struct Health3DView: View {
     private var controls: some View {
         HStack(spacing: 6) {
             Button {
-                autoRotate.toggle()
+                autoRotateUser = !autoRotate
             } label: {
                 Image(systemName: autoRotate ? "pause.fill" : "play.fill")
                     .font(.system(size: 11, weight: .semibold))
@@ -491,7 +508,9 @@ struct Health3DView: View {
                     .font(.system(size: 11, weight: .semibold))
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .controlSize(.regular)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
             .accessibilityLabel("复位视角")
         }
         .padding(8)
@@ -560,8 +579,11 @@ struct Health3DView: View {
     }
 
     private var deltaText: String {
-        guard latestKg != nil, let delta = delta, delta.isFinite else { return "—" }
-        return delta <= 0 ? "已达体重目标" : String(format: "%.1f kg", delta)
+        guard let kg = latestKg, kg.isFinite else { return "—" }
+        // 服务器 delta_to_target 缺失时用 target - latest 本地兜底，与体重面板口径一致
+        let fallback: Double? = targetKg.isFinite ? targetKg - kg : nil
+        guard let d = delta ?? fallback, d.isFinite else { return "—" }
+        return d <= 0 ? "已达体重目标" : String(format: "%.1f kg", d)
     }
 
     // MARK: 派生值
@@ -588,7 +610,10 @@ struct Health3DView: View {
             parts.append("暂无体重记录")
         }
         parts.append(String(format: "目标 %.0f 公斤", targetKg))
-        if let d = delta {
+        let resolvedDelta: Double? = delta ?? latestKg.flatMap { kg -> Double? in
+            targetKg.isFinite ? targetKg - kg : nil
+        }
+        if let d = resolvedDelta, d.isFinite {
             parts.append(d <= 0 ? "已达标" : String(format: "还差 %.1f 公斤", d))
         }
         parts.append("宽度缩放仅为视觉示意，可用右下角按钮暂停自动旋转或复位视角")
