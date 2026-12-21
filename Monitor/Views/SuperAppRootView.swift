@@ -1083,8 +1083,9 @@ struct PlanOverviewModuleView: View {
     private var headerPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "今日计划", symbol: "checklist",
-                              trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做")
+                SectionHeader(title: "今日计划",
+                              trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
+                              symbol: "checklist")
                 if !items.isEmpty {
                     MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
                              color: Palette.cyan)
@@ -1200,8 +1201,9 @@ struct PlanOverviewModuleView: View {
     private var diaryPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "今日日记", symbol: "book.closed",
-                              trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存")
+                SectionHeader(title: "今日日记",
+                              trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
+                              symbol: "book.closed")
                 TextField("写几句…", text: $diaryDraft, axis: .vertical)
                     .font(Typo.ui(13.5))
                     .lineLimit(4...8)
