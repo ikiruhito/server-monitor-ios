@@ -658,6 +658,8 @@ final class SuperAppStore: ObservableObject {
     }
 
     func clear() {
+        generation += 1
+        loading = false
         overview = nil
         meta = nil
         error = nil

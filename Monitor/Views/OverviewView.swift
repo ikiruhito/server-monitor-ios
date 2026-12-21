@@ -102,6 +102,11 @@ struct ServicesSummaryCard: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(Palette.dim)
                     }
+                    if store.services.error != nil, !items.isEmpty {
+                        Text("服务数据刷新失败，以下为上次数据")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.amber)
+                    }
                     if !down.isEmpty {
                         Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
                             .font(Typo.mono(9.5))
@@ -120,6 +125,7 @@ struct ServicesSummaryCard: View {
 
     private var summaryText: String {
         if items.isEmpty {
+            if store.services.error != nil { return "读取失败" }
             return store.services.isLoading ? "读取中" : "未知"
         }
         let ok = items.filter { $0.isOK }.count
@@ -468,13 +474,20 @@ struct ChartCard: View {
 
     @ViewBuilder
     private var chartBody: some View {
-        if let err = store.history.error {
+        if let series = store.history.value, !series.points.isEmpty {
+            VStack(spacing: 6) {
+                if store.history.error != nil {
+                    Text("曲线刷新失败，以下为上次数据")
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.amber)
+                }
+                HistoryChart(series: series, metric: store.historyMetric)
+            }
+        } else if let err = store.history.error {
             ErrorStateView(error: err, compact: true) {
                 Task { await store.loadHistory() }
             }
             .frame(height: 168, alignment: .top)
-        } else if let series = store.history.value, !series.points.isEmpty {
-            HistoryChart(series: series, metric: store.historyMetric)
         } else if store.history.isLoading || !store.history.hasLoadedOnce {
             LoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
@@ -651,6 +664,11 @@ struct ServicesCard: View {
                         EmptyStateView(symbol: "tray", title: "没有服务数据")
                     }
                 } else {
+                    if store.services.error != nil {
+                        Text("服务列表刷新失败，以下为上次数据")
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.amber)
+                    }
                     VStack(spacing: 0) {
                         ForEach(visible) { item in
                             ServiceRowView(item: item)

@@ -86,6 +86,12 @@ final class AppStore: ObservableObject {
 
     private var refreshTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var interfacesLoadGen = 0
+    private var timersLoadGen = 0
+    private var keysLoadGen = 0
+    private var teamMessagesLoadGen = 0
+    private var historyBatchLoadGen = 0
+    private var priorityLoadGen = 0
 
     // MARK: 初始化
 
@@ -134,6 +140,16 @@ final class AppStore: ObservableObject {
     }
 
     private func resetSections() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        isRefreshing = false
+        lastRefreshAt = nil
+        interfacesLoadGen += 1
+        timersLoadGen += 1
+        keysLoadGen += 1
+        teamMessagesLoadGen += 1
+        historyBatchLoadGen += 1
+        priorityLoadGen += 1
         summary = .idle
         services = .idle
         history = .idle
@@ -238,23 +254,47 @@ final class AppStore: ObservableObject {
 
     func loadInterfaces() async {
         guard isConfigured else { return }
+        interfacesLoadGen += 1
+        let gen = interfacesLoadGen
         if interfaces.value == nil { interfaces = .loading }
-        do { interfaces = .loaded(try await client.interfaces(config: config)) }
-        catch { interfaces = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.interfaces(config: config)
+            guard gen == interfacesLoadGen else { return }
+            interfaces = .loaded(v)
+        } catch {
+            guard gen == interfacesLoadGen else { return }
+            interfaces = .failed(Self.apiError(error))
+        }
     }
 
     func loadTimers() async {
         guard isConfigured else { return }
+        timersLoadGen += 1
+        let gen = timersLoadGen
         if timers.value == nil { timers = .loading }
-        do { timers = .loaded(try await client.timers(config: config)) }
-        catch { timers = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.timers(config: config)
+            guard gen == timersLoadGen else { return }
+            timers = .loaded(v)
+        } catch {
+            guard gen == timersLoadGen else { return }
+            timers = .failed(Self.apiError(error))
+        }
     }
 
     func loadKeys() async {
         guard isConfigured else { return }
+        keysLoadGen += 1
+        let gen = keysLoadGen
         if keys.value == nil { keys = .loading }
-        do { keys = .loaded(try await client.keys(config: config)) }
-        catch { keys = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.keys(config: config)
+            guard gen == keysLoadGen else { return }
+            keys = .loaded(v)
+        } catch {
+            guard gen == keysLoadGen else { return }
+            keys = .failed(Self.apiError(error))
+        }
     }
 
     func loadPriority() async {
@@ -264,16 +304,32 @@ final class AppStore: ObservableObject {
 
     func loadTeamMessages() async {
         guard isConfigured else { return }
+        teamMessagesLoadGen += 1
+        let gen = teamMessagesLoadGen
         if teamMessages.value == nil { teamMessages = .loading }
-        do { teamMessages = .loaded(try await client.teamMessages(config: config)) }
-        catch { teamMessages = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.teamMessages(config: config)
+            guard gen == teamMessagesLoadGen else { return }
+            teamMessages = .loaded(v)
+        } catch {
+            guard gen == teamMessagesLoadGen else { return }
+            teamMessages = .failed(Self.apiError(error))
+        }
     }
 
     func loadHistoryBatch24h() async {
         guard isConfigured else { return }
+        historyBatchLoadGen += 1
+        let gen = historyBatchLoadGen
         if historyBatch.value == nil { historyBatch = .loading }
-        do { historyBatch = .loaded(try await client.historyBatch24h(config: config)) }
-        catch { historyBatch = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.historyBatch24h(config: config)
+            guard gen == historyBatchLoadGen else { return }
+            historyBatch = .loaded(v)
+        } catch {
+            guard gen == historyBatchLoadGen else { return }
+            historyBatch = .failed(Self.apiError(error))
+        }
     }
 
     // MARK: 各栏实现
@@ -382,13 +438,15 @@ final class AppStore: ObservableObject {
 
     private func loadPriorityIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        priorityLoadGen += 1
+        let gen = priorityLoadGen
         if priority.value == nil { priority = .loading }
         do {
             let v = try await client.priority(config: cfg)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == priorityLoadGen else { return }
             priority = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == priorityLoadGen else { return }
             priority = .failed(Self.apiError(error))
         }
     }

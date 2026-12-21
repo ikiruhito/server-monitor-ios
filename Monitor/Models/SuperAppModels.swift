@@ -184,11 +184,11 @@ struct SuperAppList<T: Decodable>: Decodable {
     let items: [T]
     let pagination: SuperAppPagination?
 
-    enum CodingKeys: String, CodingKey { case items }
+    enum CodingKeys: String, CodingKey { case items, pagination }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         items = (try? c.decodeIfPresent([T].self, forKey: .items)) ?? []
-        pagination = nil
+        pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
     }
 }

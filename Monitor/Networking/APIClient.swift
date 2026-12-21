@@ -184,7 +184,7 @@ final class APIClient {
     init() {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 10
-        cfg.timeoutIntervalForResource = 20
+        cfg.timeoutIntervalForResource = 60
         cfg.httpAdditionalHeaders = ["Accept": "application/json"]
         cfg.urlCache = nil
         #if canImport(Darwin)

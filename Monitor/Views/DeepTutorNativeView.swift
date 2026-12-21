@@ -556,7 +556,12 @@ final class DeepTutorStore: ObservableObject {
             } else {
                 courses = r.data.list
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
+            if Task.isCancelled { return }
             report(error, "读取课程失败")
         }
     }
@@ -602,8 +607,13 @@ final class DeepTutorStore: ObservableObject {
                 courseDetail = r.data.course
                 error = nil
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
             guard token == courseRequestID else { return }
+            if Task.isCancelled { return }
             report(error, "读取课程详情失败")
         }
     }
@@ -710,8 +720,13 @@ final class DeepTutorStore: ObservableObject {
                 questions = r.data.list
                 error = nil
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
             guard token == questionRequestID else { return }
+            if Task.isCancelled { return }
             questions = []
             report(error, "读取题卡失败")
         }
@@ -1382,6 +1397,7 @@ struct DTChatView: View {
                     "message": text,
                     "history": history,
                     "course_title": courseTitle,
+                    "session_id": sessionID,
                 ],
                 timeout: 60
             )

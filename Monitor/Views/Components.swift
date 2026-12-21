@@ -57,6 +57,7 @@ struct StatusDot: View {
                     animate = true
                 }
             }
+            .onDisappear { withAnimation(nil) { animate = false } }
     }
 }
 
@@ -283,6 +284,7 @@ struct LoadingRow: View {
                 dim = true
             }
         }
+        .onDisappear { withAnimation(nil) { dim = false } }
     }
 }
 

@@ -637,8 +637,11 @@ struct ServerAIModuleView: View {
                 if store.errors["alerts"] != nil {
                     Text(store.alerts == nil ? "告警不可用" : "告警刷新失败，数据可能过期")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
-                } else if store.alerts == nil {
-                    LoadingRow(text: "读取告警…")
+                }
+                if store.alerts == nil {
+                    if store.errors["alerts"] == nil {
+                        LoadingRow(text: "读取告警…")
+                    }
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     Text("有 \(store.alerts?.active ?? 0) 条活跃告警（列表未返回）")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.red)

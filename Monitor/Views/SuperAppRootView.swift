@@ -11,6 +11,7 @@ import SwiftUI
 struct SuperAppRootView: View {
     @EnvironmentObject private var store: AppStore
     @StateObject private var overview = SuperAppStore.shared
+    @State private var didInitialLoad = false
 
     var body: some View {
         TabView(selection: $store.selectedTab) {
@@ -36,9 +37,9 @@ struct SuperAppRootView: View {
         }
         .toolbarBackground(Palette.panel, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .task { await overview.refresh(force: true) }
-        .onChange(of: store.selectedTab) { _, _ in
-            Task { await overview.refresh() }
+        .task(id: store.selectedTab) {
+            await overview.refresh(force: !didInitialLoad)
+            didInitialLoad = true
         }
     }
 }
@@ -1393,8 +1394,10 @@ final class PlanStore: ObservableObject {
             today = r.data
             error = nil
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
             error = e.message
         } catch {
+            if Task.isCancelled { return }
             self.error = "读取计划失败"
         }
     }
@@ -1467,8 +1470,10 @@ final class PlanStore: ObservableObject {
             goalsLoaded = true
             goalsError = nil
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
             goalsError = e.message
         } catch {
+            if Task.isCancelled { return }
             goalsError = "读取目标失败"
         }
         do {
@@ -1478,8 +1483,10 @@ final class PlanStore: ObservableObject {
             kbLoaded = true
             kbError = nil
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
             kbError = e.message
         } catch {
+            if Task.isCancelled { return }
             kbError = "读取知识库失败"
         }
     }
@@ -1676,9 +1683,9 @@ struct PlanOverviewModuleView: View {
                 await plan.loadGoalsAndKB()
             }
             .task {
-                await overview.refresh()
                 await plan.load()
                 await plan.loadGoalsAndKB()
+                guard !Task.isCancelled else { return }
                 syncDiaryDraft()
                 observedDayKey = todayKey()
                 while !Task.isCancelled {

@@ -446,6 +446,7 @@ private struct PulseDot: View {
             .onAppear { startIfNeeded() }
             .onChange(of: pulse) { _, _ in startIfNeeded() }
             .onChange(of: reduceMotion) { _, _ in startIfNeeded() }
+            .onDisappear { withAnimation(nil) { animate = false } }
     }
 
     private func startIfNeeded() {

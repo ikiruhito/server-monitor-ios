@@ -851,11 +851,20 @@ private struct LifeOSScreen<Content: View>: View {
 struct LifeOSHomeView: View {
     @ObservedObject var store: LifeOSStore
     @State private var newTodo = ""
+    @AppStorage("lifeos.goal.studyMinutes") private var studyGoalMinutes = 120
+    @AppStorage("lifeos.goal.steps") private var stepsGoal = 6000
+    @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
 
     private var dateText: String {
         let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN")
         f.dateFormat = "M月d日 EEEE"
         return f.string(from: Date())
+    }
+    private var studyGoalText: String {
+        studyGoalMinutes % 60 == 0 ? "\(studyGoalMinutes / 60)h" : String(format: "%.1fh", Double(studyGoalMinutes) / 60)
+    }
+    private var stepsGoalText: String {
+        stepsGoal >= 1000 && stepsGoal % 1000 == 0 ? "\(stepsGoal / 1000)k" : stepsGoal.formatted()
     }
     private var studyMinutes: Double? { store.summary?.anki?.todayMinutes }
     var body: some View {
@@ -877,31 +886,31 @@ struct LifeOSHomeView: View {
                     LifeOSCard {
                         HStack(alignment: .top) {
                             ringColumn(icon: "book.fill", color: .cyan,
-                                       progress: studyMinutes.map { $0 / 120 },
+                                       progress: studyMinutes.map { $0 / Double(max(studyGoalMinutes, 1)) },
                                        title: "今日学习",
                                        number: studyMinutes,
                                        suffix: "分钟",
                                        fallback: "暂无",
                                        delay: 0.0,
-                                       sub: "目标 2h")
+                                       sub: "目标 \(studyGoalText)")
                             Spacer()
                             ringColumn(icon: "figure.run", color: .teal,
-                                       progress: store.steps.map { Double($0) / 6000 },
+                                       progress: store.steps.map { Double($0) / Double(max(stepsGoal, 1)) },
                                        title: "运动",
                                        number: store.steps.map { Double($0) },
                                        suffix: "步",
                                        fallback: "暂无",
                                        delay: 0.12,
-                                       sub: "目标 6k")
+                                       sub: "目标 \(stepsGoalText)")
                             Spacer()
                             ringColumn(icon: "fork.knife", color: .green,
-                                       progress: store.dietRecorded ? Double(store.dietKcal) / 1400 : nil,
+                                       progress: store.dietRecorded ? Double(store.dietKcal) / Double(max(dietGoalKcal, 1)) : nil,
                                        title: "饮食热量",
                                        number: store.dietRecorded ? Double(store.dietKcal) : nil,
                                        suffix: "kcal",
                                        fallback: "未记录",
                                        delay: 0.24,
-                                       sub: "目标 1400")
+                                       sub: "目标 \(dietGoalKcal.formatted())")
                         }
                     }
                     LifeOSCard(interactive: false) {
@@ -1128,6 +1137,7 @@ struct LifeOSStudyView: View {
 
 struct LifeOSHealthView: View {
     @ObservedObject var store: LifeOSStore
+    @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
     var body: some View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
             HStack(spacing: 12) {
@@ -1160,7 +1170,7 @@ struct LifeOSHealthView: View {
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
                         .font(.title.bold()).foregroundStyle(Palette.text)
                     if store.dietRecorded {
-                        ProgressView(value: min(Double(store.dietKcal) / 1400, 1))
+                        ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(.green)
                     }
                     Text("推荐 1,400–1,600 kcal（生活页手动记录）")
@@ -1315,6 +1325,12 @@ private struct LifeOSStepTrend: View {
 
 struct LifeOSLifeView: View {
     @ObservedObject var store: LifeOSStore
+    @AppStorage("lifeos.goal.waterML") private var waterGoalML = 1500
+    @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
+    @AppStorage("lifeos.goal.sleepMinutes") private var sleepGoalMinutes = 450
+    private var sleepGoalText: String {
+        sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
+    }
     private var sleepText: String {
         guard let m = store.manualSleepMinutes ?? store.sleepMinutes else { return "暂无" }
         return "\(m / 60)h \(m % 60)min"
@@ -1332,7 +1348,7 @@ struct LifeOSLifeView: View {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(.cyan).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                        Text("目标 1,500").font(.caption2).foregroundStyle(Palette.dim)
+                        Text("目标 \(waterGoalML.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
                             Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
@@ -1344,7 +1360,7 @@ struct LifeOSLifeView: View {
                         Image(systemName: "carrot.fill").foregroundStyle(.orange).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                        Text("目标 1,400").font(.caption2).foregroundStyle(Palette.dim)
+                        Text("目标 \(dietGoalKcal.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
                             Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
@@ -1357,7 +1373,7 @@ struct LifeOSLifeView: View {
                         Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
                         Text(sleepText).font(.headline).foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        Text("目标 7.5h · \(sleepSource)")
+                        Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(.caption2).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack {
@@ -1526,20 +1542,25 @@ struct LifeOSMeView: View {
 
 private struct LifeOSMeDetailView: View {
     var which: LifeOSMeSheet
+    @AppStorage("lifeos.goal.studyMinutes") private var studyGoalMinutes = 120
+    @AppStorage("lifeos.goal.steps") private var stepsGoal = 6000
+    @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
+    @AppStorage("lifeos.goal.waterML") private var waterGoalML = 1500
+    @AppStorage("lifeos.goal.sleepMinutes") private var sleepGoalMinutes = 450
+    private var sleepGoalText: String {
+        sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
+    }
     var body: some View {
         NavigationStack {
             List {
                 switch which {
                 case .goals:
-                    Section("当前目标（本地展示）") {
-                        LabeledContent("今日学习", value: "2 小时")
-                        LabeledContent("步数", value: "6,000 步")
-                        LabeledContent("饮食热量", value: "1,400 kcal")
-                        LabeledContent("喝水", value: "1,500 ml")
-                        LabeledContent("睡眠", value: "7.5 小时")
-                    }
-                    Section {
-                        Text("目标自定义与编辑：第二期。")
+                    Section("目标设置") {
+                        Stepper("今日学习：\(studyGoalMinutes) 分钟", value: $studyGoalMinutes, in: 15...600, step: 15)
+                        Stepper("步数：\(stepsGoal.formatted()) 步", value: $stepsGoal, in: 1000...30000, step: 500)
+                        Stepper("饮食热量：\(dietGoalKcal.formatted()) kcal", value: $dietGoalKcal, in: 800...4000, step: 50)
+                        Stepper("喝水：\(waterGoalML.formatted()) ml", value: $waterGoalML, in: 500...5000, step: 100)
+                        Stepper("睡眠：\(sleepGoalText)", value: $sleepGoalMinutes, in: 240...720, step: 30)
                     }
                 case .report:
                     Section("数据报告") {
