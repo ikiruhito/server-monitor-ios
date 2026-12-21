@@ -225,6 +225,11 @@ enum SuperAppAPIError: LocalizedError, Equatable {
     }
 }
 
+private struct ErrorOnlyEnvelope: Decodable {
+    var ok: Bool?
+    var error: SuperAppErrorPayload?
+}
+
 // MARK: - 统一请求器
 
 struct SuperAppAPI {
@@ -301,10 +306,6 @@ struct SuperAppAPI {
         }
 
         if !(200...299).contains(http.statusCode) {
-            struct ErrorOnlyEnvelope: Decodable {
-                var ok: Bool?
-                var error: SuperAppErrorPayload?
-            }
             if let env = try? JSONDecoder().decode(ErrorOnlyEnvelope.self, from: raw),
                let err = env.error {
                 throw SuperAppAPIError.envelope(err)
