@@ -328,6 +328,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var shares: [CDShareItem] = []
     @Published var loading: Bool = false
     @Published var errorText: String?
+    @Published var sharesError: String?
     @Published var actionError: String?
     @Published var actionInfo: String?
     @Published var busyText: String?
@@ -420,23 +421,48 @@ final class CloudDriveStore: ObservableObject {
         }
     }
 
+    private var loadGeneration = 0
+    private var loadFilesActive = 0
+    private var loadingOwnedByReload = false
+
     func loadFiles() async {
         guard let api = api else {
             errorText = "尚未配置服务器地址"
             return
         }
+        loadGeneration += 1
+        let gen = loadGeneration
+        let reqSource = source
+        let reqPath = path
+        if !loading {
+            loadingOwnedByReload = false
+            loading = true
+        } else if loadFilesActive == 0 && !loadingOwnedByReload {
+            // 进入 loadFiles 前 loading 已为 true，说明由 reload() 持有 loading
+            loadingOwnedByReload = true
+        }
+        loadFilesActive += 1
+        defer {
+            loadFilesActive -= 1
+            if loadFilesActive == 0 && !loadingOwnedByReload {
+                loading = false
+            }
+        }
         do {
             let query = [
-                URLQueryItem(name: "source", value: source),
-                URLQueryItem(name: "path", value: path),
+                URLQueryItem(name: "source", value: reqSource),
+                URLQueryItem(name: "path", value: reqPath),
                 URLQueryItem(name: "limit", value: "50")
             ]
             let res: (data: CDFileListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/files", query: query)
+            // 只接受最新一次请求的结果，避免旧目录/旧来源覆盖新数据
+            guard gen == loadGeneration else { return }
             items = res.data.items
             breadcrumb = res.data.breadcrumb ?? []
             errorText = nil
         } catch {
+            guard gen == loadGeneration else { return }
             items = []
             breadcrumb = []
             errorText = describeError(error)
@@ -444,13 +470,23 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func loadShares() async {
-        guard let api = api else { return }
+        guard let api = api else {
+            sharesError = "尚未配置服务器地址"
+            return
+        }
         do {
             let res: (data: CDShareListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/shares", query: [URLQueryItem(name: "limit", value: "50")])
+            if res.data.ok == false {
+                // ok=false 时保留已有分享列表，避免无 items 时先清空再报错
+                sharesError = res.data.error ?? "分享列表加载失败"
+                return
+            }
             shares = res.data.items
+            sharesError = nil
         } catch {
-            // 分享列表失败不阻塞主流程
+            // 分享列表失败不阻塞主流程，但要让用户可见
+            sharesError = describeError(error)
         }
     }
 
@@ -465,13 +501,24 @@ final class CloudDriveStore: ObservableObject {
         errorText = nil
         actionError = nil
         actionInfo = nil
-        if id == "personal_pc" && pcOffline { return }
+        // 让在途的旧来源请求失效，避免其回写覆盖新来源
+        loadGeneration += 1
+        if id == "personal_pc" && pcOffline {
+            loading = false
+            return
+        }
         Task { await loadFiles() }
     }
 
     func openFolder(_ item: CDFileItem) async {
         guard item.isDirectory else { return }
-        path = item.path ?? item.name
+        if let p = item.path, !p.isEmpty {
+            path = p
+        } else if path.isEmpty {
+            path = item.name
+        } else {
+            path = path + "/" + item.name
+        }
         await loadFiles()
     }
 
@@ -937,6 +984,24 @@ struct CloudDriveModuleView: View {
                         ProgressView()
                         Text("加载中…").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
+                } else if store.items.isEmpty, let err = store.errorText, !err.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("加载失败：\(err)")
+                            .font(Typo.ui(13))
+                            .foregroundColor(Palette.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await store.loadFiles() }
+                        } label: {
+                            Label("重试", systemImage: "arrow.clockwise")
+                                .font(Typo.ui(13, .medium))
+                                .foregroundColor(Palette.cyan)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.loading)
+                    }
                 } else if store.items.isEmpty {
                     Text("此目录为空").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
@@ -1072,7 +1137,24 @@ struct CloudDriveModuleView: View {
                     trailingColor: Palette.green,
                     symbol: "link"
                 )
-                if store.shares.isEmpty {
+                if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("分享列表加载失败：\(err)")
+                            .font(Typo.ui(13))
+                            .foregroundColor(Palette.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await store.loadShares() }
+                        } label: {
+                            Label("重试", systemImage: "arrow.clockwise")
+                                .font(Typo.ui(13, .medium))
+                                .foregroundColor(Palette.cyan)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else if store.shares.isEmpty {
                     Text("暂无分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     VStack(spacing: 8) {
@@ -1169,6 +1251,7 @@ private struct CDActionButton: View {
     let title: String
     let symbol: String
     let color: Color
+    var isDisabled: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -1180,8 +1263,10 @@ private struct CDActionButton: View {
                 .background(color.opacity(0.15))
                 .foregroundColor(color)
                 .clipShape(Capsule())
+                .opacity(isDisabled ? 0.4 : 1)
         }
         .buttonStyle(.plain)
+        .disabled(isDisabled)
     }
 }
 
@@ -1201,6 +1286,13 @@ private struct FileDetailSheet: View {
     @State private var renameText = ""
     @State private var showDeleteAlert = false
     @State private var deleteText = ""
+
+    private var isBusy: Bool { busyText != nil || store.busyText != nil }
+
+    private var isPreviewing: Bool {
+        if case .loading = previewState { return true }
+        return false
+    }
 
     var body: some View {
         NavigationStack {
@@ -1236,7 +1328,11 @@ private struct FileDetailSheet: View {
                     let name = renameText
                     Task {
                         await store.rename(item: item, newName: name)
-                        if store.actionError == nil { dismiss() }
+                        if let e = store.actionError {
+                            localError = e
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 Button("取消", role: .cancel) {}
@@ -1253,7 +1349,11 @@ private struct FileDetailSheet: View {
                     }
                     Task {
                         await store.delete(item: item, typedText: typed)
-                        if store.actionError == nil { dismiss() }
+                        if let e = store.actionError {
+                            localError = e
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 Button("取消", role: .cancel) {}
@@ -1348,28 +1448,28 @@ private struct FileDetailSheet: View {
                 }
                 HStack(spacing: 10) {
                     if item.canPreview {
-                        CDActionButton(title: "预览", symbol: "eye", color: Palette.cyan) {
+                        CDActionButton(title: "预览", symbol: "eye", color: Palette.cyan, isDisabled: isBusy || isPreviewing) {
                             Task { await loadPreview() }
                         }
                     }
                     if item.canDownload {
-                        CDActionButton(title: "下载", symbol: "arrow.down.circle", color: Palette.green) {
+                        CDActionButton(title: "下载", symbol: "arrow.down.circle", color: Palette.green, isDisabled: isBusy) {
                             Task { await download() }
                         }
                     }
                     if store.source == "server" && item.canShare {
-                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.amber) {
+                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.amber, isDisabled: isBusy) {
                             Task { await createShare() }
                         }
                     }
                 }
                 if store.canModify {
                     HStack(spacing: 10) {
-                        CDActionButton(title: "重命名", symbol: "pencil", color: Palette.cyan) {
+                        CDActionButton(title: "重命名", symbol: "pencil", color: Palette.cyan, isDisabled: isBusy) {
                             renameText = item.name
                             showRenameAlert = true
                         }
-                        CDActionButton(title: "删除", symbol: "trash", color: Palette.red) {
+                        CDActionButton(title: "删除", symbol: "trash", color: Palette.red, isDisabled: isBusy) {
                             deleteText = ""
                             showDeleteAlert = true
                         }
@@ -1459,7 +1559,7 @@ private struct FileDetailSheet: View {
         do {
             let url = try await store.download(item: item)
             downloadedURL = url
-            busyText = "下载完成，可点击下方按钮分享"
+            busyText = nil
         } catch {
             busyText = nil
             localError = store.describeError(error)
@@ -1470,12 +1570,13 @@ private struct FileDetailSheet: View {
         localError = nil
         busyText = "创建分享…"
         let result = await store.createShare(item: item)
+        busyText = nil
         if let r = result {
             shareResult = r
-            busyText = "分享已创建"
+        } else if let e = store.actionError {
+            localError = e
         } else {
-            busyText = nil
-            if let e = store.actionError { localError = e }
+            localError = "分享已创建，但服务器未返回分享信息"
         }
     }
 }

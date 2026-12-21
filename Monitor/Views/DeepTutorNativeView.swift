@@ -565,9 +565,12 @@ final class DeepTutorStore: ObservableObject {
         do {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
-            sessions = r.data.list
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
+            } else if r.data.ok == false {
+                error = "读取对话列表失败"
+            } else {
+                sessions = r.data.list
             }
         } catch {
             report(error, "读取对话列表失败")
@@ -575,21 +578,29 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadCourse(id: String) async {
-        guard !id.isEmpty else { error = "课程标识缺失"; return }
-        guard let api else { error = "尚未配置服务器"; return }
         courseRequestID += 1
         let token = courseRequestID
+        courseDetail = nil
         isLoading = true
         defer { if token == courseRequestID { isLoading = false } }
-        courseDetail = nil
+        guard !id.isEmpty else { error = "课程标识缺失"; return }
+        guard let api else { error = "尚未配置服务器"; return }
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtCourse,
                 query: [URLQueryItem(name: "id", value: id)]
             )
             guard token == courseRequestID else { return }
-            courseDetail = r.data.course
-            error = r.data.error?.displayText
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                courseDetail = nil
+                error = message
+            } else if r.data.ok == false {
+                courseDetail = nil
+                error = "读取课程详情失败"
+            } else {
+                courseDetail = r.data.course
+                error = nil
+            }
         } catch {
             guard token == courseRequestID else { return }
             report(error, "读取课程详情失败")
@@ -597,13 +608,13 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadMessages(sessionID: String) async {
-        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
-        guard let api else { error = "尚未配置服务器"; return }
         messageRequestID += 1
         let token = messageRequestID
+        messages = []
         isLoading = true
         defer { if token == messageRequestID { isLoading = false } }
-        messages = []
+        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
+        guard let api else { error = "尚未配置服务器"; return }
         do {
             let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtMessages,
@@ -613,10 +624,18 @@ final class DeepTutorStore: ObservableObject {
                 ]
             )
             guard token == messageRequestID else { return }
-            let serverMessages = r.data.list
             let localMessages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
-            messages = serverMessages + localMessages
-            error = r.data.error?.displayText
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                messages = localMessages
+                error = message
+            } else if r.data.ok == false {
+                messages = localMessages
+                error = "读取对话失败"
+            } else {
+                let serverMessages = r.data.list
+                messages = serverMessages + localMessages
+                error = nil
+            }
         } catch {
             guard token == messageRequestID else { return }
             messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
@@ -663,20 +682,28 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadQuestions(filter: String) async {
-        guard let api else { error = "尚未配置服务器"; return }
         questionRequestID += 1
         let token = questionRequestID
+        questions = []
         isLoading = true
         defer { if token == questionRequestID { isLoading = false } }
-        questions = []
+        guard let api else { error = "尚未配置服务器"; return }
         do {
             let r: (data: DTQuestionsResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtQuestions,
                 query: [URLQueryItem(name: "filter", value: filter)]
             )
             guard token == questionRequestID else { return }
-            questions = r.data.list
-            error = r.data.error?.displayText
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                questions = []
+                error = message
+            } else if r.data.ok == false {
+                questions = []
+                error = "读取题卡失败"
+            } else {
+                questions = r.data.list
+                error = nil
+            }
         } catch {
             guard token == questionRequestID else { return }
             questions = []
@@ -1408,12 +1435,20 @@ struct DTQuestionPracticeView: View {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(store.isLoading ? "题卡加载中…"
-                                 : "这个范围暂时没有题卡。")
+                                 : (store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。"))
                                 .font(Typo.ui(13)).foregroundStyle(Palette.dim)
                             if let err = store.error, !store.isLoading {
                                 Text(err)
                                     .font(Typo.mono(10)).foregroundStyle(Palette.amber)
                                     .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if !store.isLoading && store.error != nil {
+                                Button("重试") {
+                                    Task { await reload() }
+                                }
+                                .font(Typo.ui(13, .medium))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(minHeight: 44)
                             }
                         }
                     }
@@ -1874,13 +1909,17 @@ struct DTNewChatView: View {
     private func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
+        guard text.count <= 4000 else {
+            errorText = "消息过长（最多 4000 字）"
+            return
+        }
         guard let api else {
             errorText = "尚未配置服务器"
             return
         }
 
-        let history: [[String: String]] = messages.map {
-            ["role": $0.role, "content": $0.content]
+        let history: [[String: String]] = messages.suffix(20).map {
+            ["role": $0.role, "content": String($0.content.prefix(4000))]
         }
 
         errorText = nil
@@ -2066,6 +2105,12 @@ struct DTBooksSection: View {
             emptyState
         } else {
             VStack(alignment: .leading, spacing: 14) {
+                if let errorText, !errorText.isEmpty {
+                    Text(errorText)
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !reading.isEmpty {
                     group(title: "继续阅读", items: reading)
                 }
@@ -2144,10 +2189,12 @@ struct DTBooksSection: View {
                 try await api.get(SuperAppEndpoint.dtBooks)
             books = r.data.books
             reading = r.data.reading
-            if let decodeError = r.data.decodeError, books.isEmpty, reading.isEmpty {
+            if let decodeError = r.data.decodeError {
                 errorText = decodeError
-            } else if let err = r.data.error?.displayText, !err.isEmpty, books.isEmpty, reading.isEmpty {
+            } else if let err = r.data.error?.displayText, !err.isEmpty {
                 errorText = err
+            } else if r.data.ok == false {
+                errorText = "读取学习资料失败"
             }
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"

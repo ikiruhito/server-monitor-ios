@@ -64,31 +64,43 @@ final class LearningLibraryStore: ObservableObject {
     @Published private(set) var kbFiles: LearningKBFiles?
     @Published private(set) var isLoading = false
     @Published var error: String?
+    @Published private(set) var coursesError: String?
+    @Published private(set) var kbError: String?
 
     func load() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
+            coursesError = "尚未配置服务器"
+            kbError = "尚未配置服务器"
             return
         }
+        guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
+        error = nil
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
             courses = c.data
+            coursesError = nil
         } catch let e as SuperAppAPIError {
             error = e.message
+            coursesError = e.message
         } catch {
             self.error = "读取课程失败"
+            coursesError = "读取课程失败"
         }
         do {
             let k: (data: LearningKBFiles, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBFiles)
             kbFiles = k.data
+            kbError = nil
         } catch let e as SuperAppAPIError {
             error = e.message
+            kbError = e.message
         } catch {
             self.error = "读取知识库文件失败"
+            kbError = "读取知识库文件失败"
         }
     }
 }
@@ -192,11 +204,26 @@ struct LearningHomeView: View {
                         }
                         .padding(.vertical, 2)
                     }
+                    if let err = library.coursesError {
+                        Text("刷新失败，以上为旧数据：\(err)")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    }
                 } else if library.isLoading {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(library.courses?.error?.displayText ?? library.error ?? "暂无课程数据")
+                    Text(library.courses?.error?.displayText ?? library.coursesError ?? "暂无课程数据")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    if library.coursesError != nil || library.courses?.error != nil {
+                        Button {
+                            Task { await library.load() }
+                        } label: {
+                            Text("重试")
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -205,7 +232,8 @@ struct LearningHomeView: View {
                     Link("打开 DeepTutor 继续学习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text("DeepTutor 入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    Text(learning?.links?.deeptutor == nil ? "DeepTutor 入口未配置" : "DeepTutor 入口链接无效")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
             }
         }
@@ -264,8 +292,19 @@ struct LearningHomeView: View {
                 } else if library.isLoading {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(library.kbFiles?.error?.displayText ?? library.error ?? "暂无知识库文件")
+                    Text(library.kbFiles?.error?.displayText ?? library.kbError ?? "暂无知识库文件")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    if library.kbError != nil || library.kbFiles?.error != nil {
+                        Button {
+                            Task { await library.load() }
+                        } label: {
+                            Text("重试")
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
@@ -286,8 +325,11 @@ struct LearningHomeView: View {
                     MetricRow(label: "今日学习",
                               value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
                     MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
+                } else if let r = review {
+                    Text(r.error?.displayText ?? "Anki 不可用")
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(review?.error?.displayText ?? "Anki 数据加载中…")
+                    Text(learning == nil ? "Anki 状态未知：概览未加载" : "Anki 未接入")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 let stats = learning?.anki?.stats
@@ -296,7 +338,7 @@ struct LearningHomeView: View {
                               value: stats?.reviewsToday.map { "\($0) 次" } ?? "不可用")
                     MetricRow(label: "保持率",
                               value: stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "不可用")
-                } else {
+                } else if learning != nil {
                     Text("统计不可用：\(stats?.error?.displayText ?? "anki.stats 降级")")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
@@ -304,7 +346,8 @@ struct LearningHomeView: View {
                     Link("打开 Anki 复习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text("Anki 入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    Text(learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
             }
         }
@@ -314,7 +357,10 @@ struct LearningHomeView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 6) {
                 SectionHeader(title: "语言频道", symbol: "waveform")
-                if learning?.languageChannel?.available != true {
+                if learning == nil {
+                    Text("语言频道状态未知：概览未加载")
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                } else if learning?.languageChannel?.available != true {
                     Text("暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
