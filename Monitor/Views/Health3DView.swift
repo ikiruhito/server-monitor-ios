@@ -214,7 +214,7 @@ final class Health3DSceneController: ObservableObject {
         loadTask = Task { [weak self] in
             do {
                 // RealityKit 在后台线程解析 usdz，主线程不阻塞
-                let model = try await Entity(contentsOf: url)
+                let model = try await Entity.loadAsync(contentsOf: url).value
                 self?.install(model: model)
             } catch {
                 self?.state = .failed("模型加载失败：\(error.localizedDescription)")
