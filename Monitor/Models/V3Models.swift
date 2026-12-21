@@ -126,11 +126,15 @@ struct V3Task: Decodable, Identifiable {
 
     /// 归档分类键：扁平 failure_classification 优先，回退 category。
     var classificationKey: String {
-        (failureClassification ?? category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let primary = (failureClassification ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !primary.isEmpty { return primary }
+        return (category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
     var classificationLabel: String { V3Task.label(forClassification: classificationKey) }
     var archiveReasonText: String {
-        (archivedReason ?? reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let primary = (archivedReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !primary.isEmpty { return primary }
+        return (reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
     var evidenceList: [String] { evidence ?? [] }
     static func label(forClassification key: String) -> String {
@@ -150,7 +154,7 @@ struct V3Task: Decodable, Identifiable {
     var stateLabel: String {
         ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中",
          "waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成",
-         "failed":"失败","cancelled":"已取消"][state] ?? state
+         "failed":"失败","cancelled":"已取消","unknown":"未知"][state] ?? state
     }
 }
 
@@ -408,13 +412,14 @@ struct V3Quality: Decodable {
     var isUnknownValue: Bool { value.isUnknown }
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
     var severity: Int {
+        if isUnknownValue { return 4 }
         switch quality {
         case "unknown": return 4
         case "stale", "expired": return 3
         case "estimate", "estimated": return 2
         case "local": return 1
         case "exact": return 0
-        default: return isUnknownValue ? 4 : 1
+        default: return 4
         }
     }
 }

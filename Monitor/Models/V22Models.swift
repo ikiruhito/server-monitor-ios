@@ -505,6 +505,8 @@ struct TimerItem: Decodable, Identifiable {
     var activates: String?
     var nextTs: Flex
     var lastTs: Flex
+    var nextAt: String?
+    var lastAt: String?
     var control: String?
     var registered: Bool?
     var owner: String?
@@ -518,6 +520,8 @@ struct TimerItem: Decodable, Identifiable {
         case unit, activates, control, registered, owner, note, ops, missing
         case nextTs = "next_ts"
         case lastTs = "last_ts"
+        case nextAt = "next_at"
+        case lastAt = "last_at"
     }
 
     init(from decoder: Decoder) throws {
@@ -526,6 +530,8 @@ struct TimerItem: Decodable, Identifiable {
         activates = c.flexOpt(String.self, forKey: .activates)
         nextTs = Flex.decodeOrNone(c, .nextTs)
         lastTs = Flex.decodeOrNone(c, .lastTs)
+        nextAt = c.flexOpt(String.self, forKey: .nextAt)
+        lastAt = c.flexOpt(String.self, forKey: .lastAt)
         control = c.flexOpt(String.self, forKey: .control)
         registered = c.flexOpt(Bool.self, forKey: .registered)
         owner = c.flexOpt(String.self, forKey: .owner)

@@ -102,17 +102,10 @@ struct HighestPrioritySheet: View {
     private var runningOptions: [RunningTaskOption] {
         var out: [RunningTaskOption] = []
         var seen = Set<String>()
-        for task in store.priority.value?.tasks ?? [] where task.isRunning {
-            if let id = task.id, !seen.contains(id) {
-                seen.insert(id)
-                out.append(RunningTaskOption(id: id, title: task.title ?? task.text ?? "最高优先级任务", text: task.text ?? ""))
-            }
-        }
         for event in store.company.value?.events ?? [] {
             let status = (event.status ?? "").lowercased()
             guard ["in_progress", "working", "running", "started"].contains(status) else { continue }
-            let id = event.taskId ?? event.eventId
-            guard let id, !id.isEmpty, !seen.contains(id) else { continue }
+            guard let id = event.taskId, !id.isEmpty, !seen.contains(id) else { continue }
             seen.insert(id)
             out.append(RunningTaskOption(id: id, title: event.title ?? "进行中任务", text: event.summary ?? ""))
         }
@@ -152,7 +145,11 @@ struct HighestPrioritySheet: View {
                                 GlassPanel {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(runningOptions.count) 个进行中", symbol: "arrow.up.forward.circle")
-                                        if runningOptions.isEmpty {
+                                        if runningOptions.isEmpty && store.company.value == nil {
+                                            Text("进行中任务加载中或加载失败；可切回「新任务」直接输入。")
+                                                .font(Typo.mono(10))
+                                                .foregroundStyle(Palette.dim)
+                                        } else if runningOptions.isEmpty {
                                             Text("后端没有进行中任务；可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))
                                                 .foregroundStyle(Palette.dim)
@@ -257,7 +254,10 @@ struct HighestPrioritySheet: View {
                 text: mode == .newTask ? text : (selected?.text ?? selected?.title ?? ""),
                 existingTaskId: mode == .existing ? selectedTaskID : nil
             )
-            if let task { created = task }
+            if let task {
+                created = task
+                await store.loadPriority()
+            }
             else { errorText = "后端未返回任务详情" }
         } catch {
             errorText = AppStore.apiError(error).message
@@ -502,6 +502,7 @@ struct PriorityProgressView: View {
         defer { working = false }
         do {
             _ = try await store.cancelPriority(current)
+            await store.loadPriority()
             if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) { current = updated }
         } catch { errorText = AppStore.apiError(error).message }
     }

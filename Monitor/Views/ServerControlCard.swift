@@ -9,6 +9,7 @@ struct ServerControlCard: View {
     @State private var isSubmitting = false
     @State private var rebootStartedAt: Date?
     @State private var rebootBaselineTs: Int64?
+    @State private var sawOffline = false
     @State private var note: String?
     @State private var errorText: String?
 
@@ -87,10 +88,12 @@ struct ServerControlCard: View {
                 try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
                 guard !Task.isCancelled else { break }
                 await store.refreshAll(force: true)
+                if store.summary.error != nil { sawOffline = true }
                 let freshTs = store.summary.value?.generatedTs ?? 0
                 let gotFreshSummary = store.summary.value != nil &&
                     (rebootBaselineTs == nil || freshTs > (rebootBaselineTs ?? 0))
-                if gotFreshSummary, Date().timeIntervalSince(rebootStartedAt ?? Date()) > 12 {
+                let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
+                if gotFreshSummary, (sawOffline || elapsed > 60), elapsed > 12 {
                     isRebooting = false
                     note = "已重新连上服务器；收到重启后的新摘要。"
                     break
@@ -124,6 +127,7 @@ struct ServerControlCard: View {
             }
             rebootBaselineTs = store.summary.value?.generatedTs
             rebootStartedAt = Date()
+            sawOffline = false
             isRebooting = true
             note = "已提交重启；等待服务恢复。"
         } catch {

@@ -374,7 +374,7 @@ final class LocalBackupManager: ObservableObject {
         }
 
         if let sizeData = try? JSONSerialization.data(withJSONObject: entries),
-           sizeData.count > 5 * 1024 * 1024 {
+           sizeData.count > 2 * 1024 * 1024 {
             recordFailure("备份数据过大（\(sizeData.count / 1024) KB），已中止上传，请清理大体积数据")
             return
         }
@@ -484,7 +484,13 @@ final class LocalBackupManager: ObservableObject {
                 recordFailure("服务器最新备份为空（entries 为空），未恢复任何数据")
                 return
             }
+            let writable = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
+            guard writable > 0 else {
+                recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
+                return
+            }
             pendingRestore = r.data
+            clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             if Self.isNotFound(e) {

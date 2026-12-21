@@ -165,7 +165,7 @@ struct TrendingPanel: View {
                                     }
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(item.url == nil)
+                                .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
                                 .padding(.vertical, 2)
                             }
                             if s.stale == true {

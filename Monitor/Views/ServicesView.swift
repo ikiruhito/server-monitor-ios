@@ -13,8 +13,25 @@ struct ServicesView: View {
 
     var body: some View {
         V22Page(title: "服务注册表", subtitle: "列表完全来自后端注册表；新服务登记后自动出现，不在 app 内写死。") {
-            if let err = store.services.error, items.isEmpty {
-                GlassPanel { ErrorStateView(error: err) { Task { await store.loadServices() } } }
+            if let err = store.services.error {
+                if items.isEmpty {
+                    GlassPanel { ErrorStateView(error: err) { Task { await store.loadServices() } } }
+                } else {
+                    GlassPanel {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Palette.amber)
+                            Text("刷新失败，以下为上次成功读取的数据。")
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 2)
+                            Button("重试") { Task { await store.loadServices() } }
+                                .font(Typo.mono(9.5, .medium))
+                                .foregroundStyle(Palette.cyan)
+                        }
+                    }
+                }
             }
 
             if writeEnabled {

@@ -188,6 +188,13 @@ struct HealthModuleView: View {
                 if let note = life.healthNote {
                     Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
                 }
+                if let note = life.healthNote, note.contains("未授权") {
+                    Button("授权读取健康数据") {
+                        Task { await life.requestHealthAuthorization() }
+                    }
+                    .font(Typo.ui(12.5))
+                    .buttonStyle(.bordered)
+                }
                 Text("健康数据仅设备端读取，不上传服务器。")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }

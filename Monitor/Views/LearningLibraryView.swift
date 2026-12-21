@@ -512,6 +512,17 @@ struct LearningKBFileViewer: View {
                  ? "该文件类型不支持预览"
                  : (content.error?.message ?? "读取文件失败"))
                 .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+            if content.error?.retryable == true {
+                Button {
+                    Task { await load() }
+                } label: {
+                    Text("重试")
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
         } else {
             if content.truncated == true {
                 Text("文件过大，仅显示前 512KB")

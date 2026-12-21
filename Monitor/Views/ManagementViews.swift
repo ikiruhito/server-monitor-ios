@@ -166,8 +166,8 @@ struct TimersView: View {
                                 Text("触发 \(activates)").font(Typo.mono(9)).foregroundStyle(Palette.dim)
                             }
                             HStack(spacing: 8) {
-                                Text("下次 \(Fmt.dayTime(timer.nextTs.int.map { Int64($0) }))")
-                                Text("上次 \(Fmt.ago(timer.lastTs))")
+                                Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
+                                Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs) : (timer.lastAt ?? "—"))")
                             }
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.dim)
@@ -367,7 +367,7 @@ struct KeyManagementView: View {
                             HStack(spacing: 0) {
                                 StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.amber)
                                 StatCell(title: "已用", value: row.usedQuota.display, accent: Palette.text)
-                                StatCell(title: "过期", value: row.expiredTime.int == -1 ? "永不过期" : row.expiredTime.display, accent: Palette.dim)
+                                StatCell(title: "过期", value: row.expiredTime.int == -1 ? "永不过期" : (row.expiredTime.int.map { Fmt.dayTime(Int64($0)) } ?? row.expiredTime.display), accent: Palette.dim)
                             }
                         }
                     }
@@ -417,6 +417,7 @@ struct KeyManagementView: View {
             let result = try await store.createKey(name: newName, scope: newScope)
             newKeyOnce = result.keyOnce
             newName = ""
+            newScope = "write"
         } catch { errorText = AppStore.apiError(error).message }
     }
 

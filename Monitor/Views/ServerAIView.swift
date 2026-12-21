@@ -795,6 +795,8 @@ struct ServerAIModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
+                Text("来源：resources 汇总（adapt_resources）；与 API 页 v3/resources 分开刷新")
+                    .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)

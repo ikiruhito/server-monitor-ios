@@ -190,6 +190,9 @@ struct CollaborationGraphView: View {
             }
         }
         .task { await load() }
+        .onChange(of: knownNames) { _, names in
+            if let f = focusedName, !names.contains(f) { focusedName = nil }
+        }
     }
 
     private var legend: some View {
@@ -224,8 +227,8 @@ struct CollaborationGraphView: View {
                 Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
                 Text("活着的在前").font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
                 Spacer()
-                if watchEdges.count > 6 {
-                    Button(showAllWatch ? "收起" : "全部 \(watchEdges.count) 条") { showAllWatch.toggle() }
+                if dedupedWatch.count > 6 {
+                    Button(showAllWatch ? "收起" : "全部 \(dedupedWatch.count) 条") { showAllWatch.toggle() }
                         .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.purple)
                 }
             }
@@ -251,14 +254,14 @@ struct CollaborationGraphView: View {
         }
     }
 
-    private var liveChains: [V3CooperationEdge] { watchEdges.filter { isWorking($0.toName) } }
+    private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
         if liveChains.isEmpty { return "暂无正在触发的链" }
         return "活链 " + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }
     /// 下游工作中=触发链活着，排前面；默认只露 6 条，信息减法。
     private var visibleWatchEdges: [V3CooperationEdge] {
-        let sorted = watchEdges.sorted { isWorking($0.toName) && !isWorking($1.toName) }
+        let sorted = dedupedWatch.sorted { isWorking($0.toName) && !isWorking($1.toName) }
         return showAllWatch ? sorted : Array(sorted.prefix(6))
     }
 
@@ -290,8 +293,11 @@ struct CollaborationGraphView: View {
         case "Vesper Kade": point = CGPoint(x: 0.91, y: 0.68)
         case "Odette Lumière": point = CGPoint(x: 0.50, y: 0.95)
         default:
-            let idx = ordered.firstIndex(where: { $0.name == name }) ?? 0
-            point = CGPoint(x: Double(idx) / Double(max(ordered.count, 1)), y: 0.5)
+            let fixedNames: Set<String> = ["Seraphine Veyr", "Isolde Thorne", "Nyx Valerius", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"]
+            let fixedCount = ordered.filter { fixedNames.contains($0.name ?? "") }.count
+            let slot = max(0, (ordered.firstIndex(where: { $0.name == name }) ?? fixedCount) - fixedCount)
+            let extras = max(1, ordered.count - fixedCount)
+            point = CGPoint(x: 0.5, y: 0.28 + 0.44 * Double(slot) / Double(max(extras - 1, 1)))
         }
         return CGPoint(x: inset + w * point.x, y: inset + h * point.y)
     }
@@ -305,10 +311,16 @@ struct CollaborationGraphView: View {
             }
         }
         if showReal {
-            for edge in aggregatedReal where !realProminent(edge) {
+            let aggregated = aggregatedReal
+            let prominentIDs: Set<String> = (focusedName == nil && !showAllEdges) ? prominentRealIDs : []
+            let isProminent: (AggregatedEdge) -> Bool = { edge in
+                if let f = focusedName { return edge.involves(f) }
+                return showAllEdges || prominentIDs.contains(edge.id)
+            }
+            for edge in aggregated where !isProminent(edge) {
                 drawRealEdge(context: &context, size: size, edge: edge, prominent: false)
             }
-            for edge in aggregatedReal where realProminent(edge) {
+            for edge in aggregated where isProminent(edge) {
                 if let label = drawRealEdge(context: &context, size: size, edge: edge, prominent: true) {
                     labels.append(label)
                 }

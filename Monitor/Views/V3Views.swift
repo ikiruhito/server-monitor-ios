@@ -121,7 +121,7 @@ struct TasksView: View {
         var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedCount)"]
         if let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
-        } else if let raw = rawFailedTotal, let na = needsAttentionHistorical {
+        } else if let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(na)")
         }
         return parts.joined(separator: " · ")
@@ -372,7 +372,9 @@ struct TasksView: View {
     }
     func openFocused() {
         guard let id = store.focusTaskId else { return }
-        if let t = v3.tasks.first(where: { $0.taskId == id }) { focusedTask = t }
+        if let t = v3.tasks.first(where: { $0.taskId == id }) ?? v3.archivedFailures.first(where: { $0.taskId == id }) {
+            focusedTask = t
+        }
         store.focusTaskId = nil
     }
     func transition(_ t: V3Task, _ s: String) {
@@ -526,6 +528,7 @@ struct EventsView: View {
                 case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "event": store.selectedTab = SuperAppTab.serverAI.rawValue
                 default: store.selectedTab = SuperAppTab.settings.rawValue
                 }
             } label: { label }
@@ -553,7 +556,7 @@ struct EventsView: View {
 enum QuotaFmt {
     static func num(_ v: Double?) -> String {
         guard let v else { return "未知" }
-        if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
+        if v >= 999_950 { return String(format: "%.2fM", v / 1_000_000) }
         if v >= 1_000 { return String(format: "%.1fK", v / 1_000) }
         if v == v.rounded() { return String(format: "%.0f", v) }
         return String(format: "%.2f", v)
@@ -902,7 +905,7 @@ struct ChannelQuotaCard: View {
         callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown
     }
     private var balanceShortReason: String {
-        if balance?.updatedAt == nil {
+        if c.balanceUpdatedTs == nil {
             return "未刷新"
         }
         return "后端未提供"
@@ -1812,6 +1815,10 @@ struct BackupRestoreView: View {
             }
             if let result {
                 banner(ok: result.ok, text: result.text)
+            }
+            if restoring {
+                HStack(spacing: 8) { ProgressView().controlSize(.small)
+                    Text("正在恢复，请稍候…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             }
             if let error {
                 banner(ok: false, text: error)
