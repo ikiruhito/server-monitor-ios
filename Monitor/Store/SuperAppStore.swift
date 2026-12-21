@@ -26,6 +26,7 @@ enum SuperAppEndpoint {
     static let planItemDelete = base + "/plan/items/delete"
     static let planDiary = base + "/plan/diary"
     static let planGenerate = base + "/plan/generate"
+    static let planConfig = base + "/plan/config"
     static let planGoals = base + "/plan/goals"
     static let planGoalUpdate = base + "/plan/goals/update"
     static let planGoalDelete = base + "/plan/goals/delete"

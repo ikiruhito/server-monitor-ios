@@ -901,8 +901,9 @@ struct PlanItem: Decodable, Identifiable {
     let done: Bool
     let source: String?
     let createdAt: String?
+    let reason: String?
     enum CodingKeys: String, CodingKey {
-        case id, title, category, done, source
+        case id, title, category, done, source, reason
         case createdAt = "created_at"
     }
     var categoryLabel: String {
@@ -912,6 +913,15 @@ struct PlanItem: Decodable, Identifiable {
         case "health": return "健康"
         default: return "其他"
         }
+    }
+}
+
+struct PlanConfig: Decodable {
+    let autoEnabled: Bool?
+    let autoTime: String?
+    enum CodingKeys: String, CodingKey {
+        case autoEnabled = "auto_enabled"
+        case autoTime = "auto_time"
     }
 }
 
@@ -926,6 +936,8 @@ struct PlanToday: Decodable {
     let generatedCount: Int?
     let contextBasis: [String]?
     let contextNote: String?
+    let generatedAt: String?
+    let config: PlanConfig?
     enum CodingKeys: String, CodingKey {
         case ok, day, items, diary
         case diaryUpdatedAt = "diary_updated_at"
@@ -934,6 +946,8 @@ struct PlanToday: Decodable {
         case generatedCount = "generated_count"
         case contextBasis = "context_basis"
         case contextNote = "context_note"
+        case generatedAt = "generated_at"
+        case config
     }
 }
 
@@ -942,6 +956,9 @@ func planBasisLabel(_ code: String) -> String {
     case "anki": return "Anki"
     case "news": return "新闻"
     case "deeptutor": return "DeepTutor"
+    case "courses": return "DeepTutor 课程进度"
+    case "health_weight": return "体重"
+    case "week_completion": return "近7天完成率"
     case "yesterday_checks": return "昨日勾选"
     case "yesterday_diary": return "昨日日记"
     case "goals": return "长中短期目标"
@@ -1169,6 +1186,41 @@ final class PlanStore: ObservableObject {
             notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
         }
     }
+
+    func generateTomorrow() async {
+        guard !isGenerating else { return }
+        isGenerating = true
+        defer { isGenerating = false }
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.planGenerate,
+                                   body: ["target": "tomorrow"], timeout: 120)
+            let n = r.data.generatedCount ?? 0
+            notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
+            await load()
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "AI 生成明日计划失败"
+        }
+    }
+
+    func updateConfig(autoEnabled: Bool? = nil, autoTime: String? = nil) async {
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        var body: [String: Any] = [:]
+        if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
+        if let autoTime = autoTime { body["auto_time"] = autoTime }
+        do {
+            let _: (data: PlanConfig, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
+            await load()
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "保存自动生成配置失败"
+        }
+    }
 }
 
 struct PlanOverviewModuleView: View {
@@ -1258,24 +1310,62 @@ struct PlanOverviewModuleView: View {
     private var planPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
+                HStack(spacing: 10) {
                     SectionHeader(title: "计划条目", symbol: "list.bullet")
                     Spacer()
                     Button {
                         Task { await plan.generate() }
                     } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 4) {
                             if plan.isGenerating {
                                 ProgressView().controlSize(.small)
                             } else {
                                 Image(systemName: "sparkles")
                             }
-                            Text(plan.isGenerating ? "生成中…" : "AI 生成")
+                            Text(plan.isGenerating ? "生成中…" : "AI 今日")
                         }
-                        .font(Typo.ui(12.5, .semibold))
+                        .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.cyan)
                     }
                     .disabled(plan.isGenerating)
+                    Button {
+                        Task { await plan.generateTomorrow() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sunrise")
+                            Text("AI 明日")
+                        }
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                    .disabled(plan.isGenerating)
+                }
+                HStack(spacing: 8) {
+                    Toggle("自动生成明日计划", isOn: Binding(
+                        get: { plan.today?.config?.autoEnabled ?? true },
+                        set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
+                        .font(Typo.ui(12.5, .regular))
+                        .tint(Palette.cyan)
+                    Spacer()
+                    DatePicker("", selection: Binding(
+                        get: {
+                            let formatter = DateFormatter()
+                            formatter.dateFormat = "HH:mm"
+                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
+                            return formatter.date(from: plan.today?.config?.autoTime ?? "21:30") ?? Date()
+                        },
+                        set: { date in
+                            let formatter = DateFormatter()
+                            formatter.dateFormat = "HH:mm"
+                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
+                            let time = formatter.string(from: date)
+                            Task { await plan.updateConfig(autoTime: time) }
+                        }), displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .font(Typo.ui(12.5, .regular))
+                        .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
+                    Text(plan.today?.config?.autoTime ?? "21:30")
+                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
                     LoadingRow(text: "读取今日计划…")
@@ -1300,6 +1390,12 @@ struct PlanOverviewModuleView: View {
                                     .strikethrough(item.done, color: Palette.dim)
                                 Text("\(item.categoryLabel)\(item.source == "ai" ? " · AI" : "")")
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                if let reason = item.reason, !reason.isEmpty {
+                                    Text(reason)
+                                        .font(Typo.mono(9.5))
+                                        .foregroundStyle(Palette.dim)
+                                        .lineLimit(2)
+                                }
                             }
                             Spacer()
                             Button {
