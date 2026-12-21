@@ -213,8 +213,13 @@ final class Health3DSceneController: ObservableObject {
         state = .loading
         loadTask = Task { [weak self] in
             do {
-                // RealityKit 在后台线程解析 usdz，主线程不阻塞
-                let model = try await Entity.loadAsync(contentsOf: url).value
+                // iOS 17 真实 API：Entity(contentsOf:) 异步构造要 iOS 18；loadAsync(contentsOf:) 返回的
+                // LoadRequest<Entity> 是 Combine Publisher，没有 .value。
+                // 改用 iOS 13 起就有的同步 Entity.load(contentsOf:)（throws -> Entity），
+                // 放到 detached 后台任务里解析，主线程不阻塞；回到当前 MainActor 任务再 install
+                let model = try await Task.detached(priority: .userInitiated) {
+                    try Entity.load(contentsOf: url)
+                }.value
                 self?.install(model: model)
             } catch {
                 self?.state = .failed("模型加载失败：\(error.localizedDescription)")
