@@ -220,8 +220,7 @@ final class Health3DSceneController: ObservableObject {
     // MARK: 模型异步加载 + 归一化
 
     func retry() {
-        loadTask?.cancel()
-        loadTask = nil
+        guard loadTask == nil else { return }
         didRequestLoad = false
         loadIfNeeded()
     }
@@ -245,6 +244,7 @@ final class Health3DSceneController: ObservableObject {
         let generation = loadGeneration
         loadTask = Task { [weak self] in
             do {
+                try Task.checkCancellation()
                 // iOS 17 真实 API：Entity(contentsOf:) 异步构造要 iOS 18；loadAsync(contentsOf:) 返回的
                 // LoadRequest<Entity> 是 Combine Publisher，没有 .value。
                 // 改用 iOS 13 起就有的同步 Entity.load(contentsOf:)（throws -> Entity），
@@ -339,9 +339,9 @@ final class Health3DSceneController: ObservableObject {
         guard recognizer.state == .changed else { return }
         let next = zoom * Float(recognizer.scale)
         // 缩放以脚底（stage 原点）为锚点：1.5 倍时头顶到 y≈1.55m，超出 60° 视场（可见半高≈1.25m）被裁。
-        // 上限收到 1.25 保证头顶不出画；若要保留 1.5 倍，改为以人物中点为锚点：
+        // 上限收到 1.2：头顶 y = 1.55 × (zoom / 1.5)，需 zoom ≤ 1.25 × 1.5 / 1.55 ≈ 1.21 才不出画，取 1.2 留余量；若要保留 1.5 倍，改为以人物中点为锚点：
         // root?.position = SIMD3<Float>(0, Health3DModelInfo.normalizedHeight * 0.5 * (1 - zoom), 0)（applyTransforms / resetView 中同样要归零）
-        zoom = min(max(next, 0.7), 1.25)
+        zoom = min(max(next, 0.7), 1.2)
         recognizer.scale = 1
         root?.scale = SIMD3<Float>(repeating: zoom)
     }

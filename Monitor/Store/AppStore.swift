@@ -550,7 +550,7 @@ final class AppStore: ObservableObject {
     /// 总览整体灯：优先用后端 status；后端没有时按 reasons 兜底。
     var overallStatus: String {
         if let s = summary.value?.status, !s.isEmpty { return s }
-        return "unknown"
+        return overallReasons.isEmpty ? "unknown" : "degraded"
     }
 
     var overallReasons: [String] {

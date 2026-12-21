@@ -509,7 +509,6 @@ final class LocalBackupManager: ObservableObject {
     func beginConfirmRestore() -> LocalBackupLatest? {
         guard let pending = pendingRestore else { return nil }
         guard !isBusy else {
-            pendingRestore = nil
             recordFailure("当前有备份任务进行中，恢复未执行，请稍后重试")
             return nil
         }

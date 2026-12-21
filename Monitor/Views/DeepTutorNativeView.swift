@@ -914,7 +914,8 @@ struct DeepTutorNativeView: View {
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
                 GlassPanel {
-                    Text(store.isLoading ? "课程加载中…" : "暂无课程数据")
+                    Text(store.isLoading ? "课程加载中…"
+                         : (store.error != nil ? "课程加载失败，下拉刷新重试" : "暂无课程数据"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
             } else {
@@ -1983,6 +1984,7 @@ struct DTNewChatView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("输入消息…", text: $draft, axis: .vertical)
                     .lineLimit(1...4)
+                    .disabled(isSending)
                     .font(Typo.ui(14, .regular))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -2086,7 +2088,7 @@ struct DTNewChatView: View {
         isSending = false
     }
 
-    private func rollback(text: String, error: String) {
+    private func rollback(text: String, error: String?) {
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let last = messages.last, last.isUser, last.content == text {
                 messages.removeLast()

@@ -176,7 +176,7 @@ struct TasksView: View {
                         }
                     }
                     taskSection("执行中", running, Palette.green)
-                    if running.isEmpty {
+                    if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty {
                         V3Card {
                             Text("当前无进行中任务")
                                 .font(.subheadline).foregroundStyle(Palette.dim)
@@ -652,7 +652,7 @@ struct ProviderQuotaCard: View {
         if p.perModel == true, let limit = p.perModelLimit ?? p.remainingDetail?.perModelLimit {
             return "≤\(QuotaFmt.plain(v))/\(QuotaFmt.plain(limit))"
         }
-        if let unit = p.remainingUnit, !unit.isEmpty {
+        if let unit = p.remainingUnit ?? p.remainingDetail?.unit, !unit.isEmpty {
             return "\(QuotaFmt.plain(v)) \(unit)"
         }
         return QuotaFmt.plain(v)
@@ -666,7 +666,7 @@ struct ProviderQuotaCard: View {
             var parts: [String] = []
             if callsUnknown { parts.append("调用(\(p.callsToday?.reason ?? "后端未提供"))") }
             if tokensUnknown { parts.append("Token(\(p.tokensToday?.reason ?? "后端未提供"))") }
-            if cacheUnknown { parts.append("缓存(无缓存来源)") }
+            if cacheUnknown { parts.append("缓存(\(p.cacheHitRate?.reason ?? "无缓存来源"))") }
             if remainUnknown { parts.append("剩余(\(p.remaining?.reason ?? p.remainNote ?? "后端未提供"))") }
             if latencyUnknown { parts.append("上次响应(未记录)") }
             return "未知：" + parts.joined(separator: "；")
@@ -788,7 +788,7 @@ struct ProviderQuotaCard: View {
         if let ts = p.lastActivityTs, ts > 0 {
             s.append("上次活动 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))")
         }
-        if (p.callsToday?.value.double ?? -1) == 0 { s.append("今日 0 为真实值") }
+        if !callsUnknown, (p.callsToday?.value.double ?? -1) == 0 { s.append("今日 0 为真实值") }
         return s.isEmpty ? nil : s.joined(separator: " · ")
     }
     private var modelsLine: String? {
@@ -1833,6 +1833,7 @@ struct BackupRestoreView: View {
                 banner(ok: false, text: error)
                 Button("重试") { Task { await load() } }
                     .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    .disabled(loading)
             }
             Button {
                 Task { await create() }
@@ -1920,6 +1921,7 @@ struct BackupRestoreView: View {
     }
 
     private func create() async {
+        guard !creating, !restoring else { return }
         creating = true; defer { creating = false }
         do {
             let r = try await store.client.v3BackupCreate(config: store.config)
@@ -1933,6 +1935,7 @@ struct BackupRestoreView: View {
     }
 
     private func restore(_ backup: V3Backup) async {
+        guard !restoring, !creating else { return }
         restoring = true; defer { restoring = false }
         result = nil
         do {

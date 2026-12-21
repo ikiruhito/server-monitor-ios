@@ -635,7 +635,7 @@ final class SuperAppStore: ObservableObject {
             error = .notConfigured
             return
         }
-        if !force, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
+        if !force, error == nil, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
         if loading, !force { return }
         generation += 1
         let gen = generation

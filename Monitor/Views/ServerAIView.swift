@@ -278,7 +278,12 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorOverviewData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorOverview)
-            overview = r.data
+            if r.data.ok == false {
+                let reason = r.data.reasons?.joined(separator: "；") ?? ""
+                newErrors["overview"] = reason.isEmpty ? "服务器概览异常" : reason
+            } else {
+                overview = r.data
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["overview"] = Self.message(error, "读取服务器概览失败")
@@ -317,7 +322,11 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorResourcesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorResources)
-            resources = r.data
+            if r.data.ok == false {
+                newErrors["resources"] = "AI 资源探测未通过"
+            } else {
+                resources = r.data
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["resources"] = Self.message(error, "读取 AI 资源失败")
@@ -326,14 +335,18 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorProcessesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.base + "/monitor/processes")
-            processes = r.data
+            if r.data.ok == false {
+                newErrors["processes"] = "进程列表探测未通过"
+            } else {
+                processes = r.data
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["processes"] = Self.message(error, "读取进程列表失败")
         }
         if Task.isCancelled { return }
         errors = newErrors
-        fetchedAt = Date()
+        if newErrors.isEmpty { fetchedAt = Date() }
     }
 
     func poll() async {
@@ -778,6 +791,9 @@ struct ServerAIModuleView: View {
                     if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
                         Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
                             .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                    }
+                    if (d.queue?.items ?? []).isEmpty {
+                        Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in
                         HStack(spacing: 8) {

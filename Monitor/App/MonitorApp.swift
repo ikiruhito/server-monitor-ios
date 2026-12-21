@@ -21,7 +21,9 @@ struct AllTimeApp: App {
                 .task {
                     await store.notifications.refreshPermission()
                     await store.refreshAll(force: true)
-                    store.startAutoRefresh()
+                    if UIApplication.shared.applicationState == .active {
+                        store.startAutoRefresh()
+                    }
                 }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.taskIdentifier)) {

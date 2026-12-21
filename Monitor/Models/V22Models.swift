@@ -60,7 +60,7 @@ struct WriteResponse: Decodable {
         confirmId = c.flexOpt(String.self, forKey: .confirmId)
         confirmCode = c.flexOpt(String.self, forKey: .confirmCode)
         nonce = c.flexOpt(String.self, forKey: .nonce)
-        expiresIn = try? c.decodeIfPresent(Int.self, forKey: .expiresIn)
+        expiresIn = (try? c.decodeIfPresent(Int.self, forKey: .expiresIn)) ?? (try? c.decodeIfPresent(String.self, forKey: .expiresIn)).flatMap { Int($0) }
         action = c.flexOpt(String.self, forKey: .action)
         actionLabel = c.flexOpt(String.self, forKey: .actionLabel)
         result = c.flexOpt(String.self, forKey: .result)
@@ -207,7 +207,7 @@ struct ServiceRegistryInfo: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        updatedTs = try? c.decodeIfPresent(Int64.self, forKey: .updatedTs)
+        updatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .updatedTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .updatedTs)).flatMap { Int64($0) }
         updatedBy = c.flexOpt(String.self, forKey: .updatedBy)
         degraded = c.flexOpt(Bool.self, forKey: .degraded)
         problems = c.flexOpt([String].self, forKey: .problems) ?? []
@@ -328,7 +328,7 @@ struct BarkLedgerEntry: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = try? c.decodeIfPresent(Int64.self, forKey: .ts)
+        ts = (try? c.decodeIfPresent(Int64.self, forKey: .ts)) ?? (try? c.decodeIfPresent(String.self, forKey: .ts)).flatMap { Int64($0) }
         source = c.flexOpt(String.self, forKey: .source)
         result = c.flexOpt(String.self, forKey: .result)
         ok = c.flexOpt(Bool.self, forKey: .ok)
@@ -439,7 +439,7 @@ struct InterfacesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .generatedTs)).flatMap { Int64($0) }
         interfaces = c.flexOpt([InterfaceItem].self, forKey: .interfaces) ?? []
         counts = c.flexOpt(InterfacesCounts.self, forKey: .counts)
         bark = c.flexOpt(BarkInfo.self, forKey: .bark)
@@ -597,7 +597,7 @@ struct TimersResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .generatedTs)).flatMap { Int64($0) }
         timers = c.flexOpt([TimerItem].self, forKey: .timers) ?? []
         counts = c.flexOpt(TimersCounts.self, forKey: .counts)
         cron = c.flexOpt([CronItem].self, forKey: .cron) ?? []
