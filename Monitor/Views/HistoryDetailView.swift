@@ -21,6 +21,15 @@ struct HistoryDetailView: View {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadHistoryBatch24h() } } }
             }
 
+            if let err = store.historyBatch.error, data != nil {
+                GlassPanel {
+                    Text("刷新失败，以上为旧数据：\(err.message)")
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.amber)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
             if let coverage = data?.coverage {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 6) {

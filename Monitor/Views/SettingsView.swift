@@ -750,6 +750,8 @@ struct AboutSection: View {
             return
         }
         if isChecking { return }
+        if !force, store.version.value != nil { return }
+        if force { checkResult = nil }
         isChecking = true
         defer { isChecking = false }
         await store.loadVersion()

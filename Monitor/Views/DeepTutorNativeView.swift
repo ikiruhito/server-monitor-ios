@@ -639,7 +639,7 @@ final class DeepTutorStore: ObservableObject {
                 error = nil
             }
         } catch {
-            guard token == messageRequestID else { return }
+            guard token == messageRequestID, !Task.isCancelled else { return }
             messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
             report(error, "读取对话失败")
         }
@@ -1155,10 +1155,19 @@ struct DTChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if store.messages.isEmpty {
-                        Text(store.isLoading ? "对话加载中…" : (store.error ?? "暂无消息"))
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.top, 24)
+                        VStack(spacing: 8) {
+                            Text(store.isLoading ? "对话加载中…" : (store.error ?? "暂无消息"))
+                                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            if !store.isLoading && store.error != nil {
+                                Button("重试") {
+                                    Task { await store.loadMessages(sessionID: session.id?.value ?? "") }
+                                }
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(Palette.cyan)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 24)
                     }
                     ForEach(Array(store.messages.enumerated()), id: \.offset) { offset, message in
                         bubble(message)

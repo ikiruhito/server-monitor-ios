@@ -337,7 +337,11 @@ struct TasksView: View {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
                                 let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.min()
                                 let startedLabel: String = startedTs.map { Fmt.ago($0) } ?? "未知"
-                                Text("开始 \(startedLabel) · 已进行 \(startedLabel)")
+                                let elapsedLabel: String = startedTs.map { ts in
+                                    let mins = max(0, Int64(Date().timeIntervalSince1970) - ts) / 60
+                                    return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
+                                } ?? "未知"
+                                Text("开始 \(startedLabel) · 已进行 \(elapsedLabel)")
                                     .font(.caption2).foregroundStyle(Palette.green)
                                 if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
                                     Text("当前步骤 \(step)").font(.caption2)
@@ -1117,7 +1121,7 @@ private struct QuotaBar: View {
                 if let f = fraction {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(color)
-                        .frame(width: max(f * geo.size.width, f > 0 ? 3 : 0))
+                        .frame(width: max(CGFloat(f) * geo.size.width, f > 0 ? 3 : 0))
                 } else {
                     Canvas { context, size in
                         let step: CGFloat = 6
@@ -1210,7 +1214,7 @@ struct ResourceView: View {
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: nil) }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
                     SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")

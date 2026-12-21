@@ -51,6 +51,12 @@ struct LogsView: View {
                 .pickerStyle(.segmented)
 
                 GlassPanel(padding: 12) {
+                    if let err = store.logs.error, !allItems.isEmpty {
+                        Text("刷新失败，以上为旧数据：\(err.message)")
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.amber)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if let err = store.logs.error, allItems.isEmpty {
                         ErrorStateView(error: err) {
                             Task { await store.loadLogs() }

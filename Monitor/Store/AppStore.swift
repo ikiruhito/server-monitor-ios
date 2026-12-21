@@ -171,9 +171,12 @@ final class AppStore: ObservableObject {
         guard isConfigured else { return }
         isRefreshing = true
         defer {
-            isRefreshing = false
-            lastRefreshAt = Date()
+            if !Task.isCancelled {
+                isRefreshing = false
+                lastRefreshAt = Date()
+            }
         }
+        guard !Task.isCancelled else { return }
 
         let cfg = config
         let client = self.client
@@ -182,11 +185,14 @@ final class AppStore: ObservableObject {
         if summary.value == nil { summary = .loading }
         do {
             let s = try await client.summary(config: cfg)
+            guard !Task.isCancelled else { return }
             summary = .loaded(s)
             notifications.process(summary: s)
         } catch {
+            guard !Task.isCancelled else { return }
             summary = .failed(Self.apiError(error))
         }
+        guard !Task.isCancelled else { return }
 
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadServicesIntoState(cfg: cfg, client: client) }
@@ -273,32 +279,41 @@ final class AppStore: ObservableObject {
     // MARK: 各栏实现
 
     private func loadServicesIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if services.value == nil { services = .loading }
-        do { services = .loaded(try await client.services(config: cfg)) }
-        catch { services = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.services(config: cfg)
+            guard !Task.isCancelled else { return }
+            services = .loaded(v)
+        } catch {
+            guard !Task.isCancelled else { return }
+            services = .failed(Self.apiError(error))
+        }
     }
 
     private func loadHistoryIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         let metric = historyMetric
         let range = historyRange
         if history.value == nil { history = .loading }
         do {
             let series = try await client.history(config: cfg, metric: metric, range: range)
             // 防止用户在请求期间又切了参数
-            guard metric == historyMetric, range == historyRange else { return }
+            guard !Task.isCancelled, metric == historyMetric, range == historyRange else { return }
             history = .loaded(series)
         } catch {
-            guard metric == historyMetric, range == historyRange else { return }
+            guard !Task.isCancelled, metric == historyMetric, range == historyRange else { return }
             history = .failed(Self.apiError(error))
         }
     }
 
     private func loadLogsIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if logs.value == nil { logs = .loading }
         let source = logSource
         do {
             let response = try await client.logs(config: cfg, source: source)
-            guard source == logSource else { return }
+            guard !Task.isCancelled, source == logSource else { return }
             logs = .loaded(response)
             // 首次装好 app 时把基线定在最新一条，红点只统计「之后新到的」，
             // 而不是一上来就顶着 80 条未读。
@@ -308,42 +323,74 @@ final class AppStore: ObservableObject {
                 try? Keychain.set(String(newest), for: .lastReadTs)
             }
         } catch {
-            guard source == logSource else { return }
+            guard !Task.isCancelled, source == logSource else { return }
             logs = .failed(Self.apiError(error))
         }
     }
 
     private func loadLLMIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if llm.value == nil { llm = .loading }
-        do { llm = .loaded(try await client.llm(config: cfg)) }
-        catch { llm = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.llm(config: cfg)
+            guard !Task.isCancelled else { return }
+            llm = .loaded(v)
+        } catch {
+            guard !Task.isCancelled else { return }
+            llm = .failed(Self.apiError(error))
+        }
     }
 
     private func loadProvidersIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if providers.value == nil { providers = .loading }
-        do { providers = .loaded(try await client.providers(config: cfg)) }
-        catch { providers = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.providers(config: cfg)
+            guard !Task.isCancelled else { return }
+            providers = .loaded(v)
+        } catch {
+            guard !Task.isCancelled else { return }
+            providers = .failed(Self.apiError(error))
+        }
     }
 
     private func loadCompanyIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if company.value == nil { company = .loading }
-        do { company = .loaded(try await client.company(config: cfg)) }
-        catch { company = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.company(config: cfg)
+            guard !Task.isCancelled else { return }
+            company = .loaded(v)
+        } catch {
+            guard !Task.isCancelled else { return }
+            company = .failed(Self.apiError(error))
+        }
     }
 
     private func loadVersionIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if version.value == nil { version = .loading }
         do {
-            version = .loaded(try await client.version(config: cfg, current: AppVersion.marketing))
+            let v = try await client.version(config: cfg, current: AppVersion.marketing)
+            guard !Task.isCancelled else { return }
+            version = .loaded(v)
         } catch {
+            guard !Task.isCancelled else { return }
             version = .failed(Self.apiError(error))
         }
     }
 
     private func loadPriorityIntoState(cfg: ServerConfig, client: APIClient) async {
+        guard !Task.isCancelled else { return }
         if priority.value == nil { priority = .loading }
-        do { priority = .loaded(try await client.priority(config: cfg)) }
-        catch { priority = .failed(Self.apiError(error)) }
+        do {
+            let v = try await client.priority(config: cfg)
+            guard !Task.isCancelled else { return }
+            priority = .loaded(v)
+        } catch {
+            guard !Task.isCancelled else { return }
+            priority = .failed(Self.apiError(error))
+        }
     }
 
     // MARK: 未读

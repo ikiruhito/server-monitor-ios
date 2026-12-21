@@ -311,7 +311,12 @@ struct LearningHomeView: View {
                                         }
                                     }
                                 }
-                                if lib.files == nil {
+                                if let files = lib.files {
+                                    if files.isEmpty {
+                                        Text("该库暂无文件")
+                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                    }
+                                } else {
                                     Text("文件列表未知")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                 }

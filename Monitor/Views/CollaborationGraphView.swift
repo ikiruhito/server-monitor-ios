@@ -349,7 +349,7 @@ struct CollaborationGraphView: View {
         var path = Path()
         path.move(to: start)
         path.addQuadCurve(to: end, control: control)
-        let width = prominent ? min(3.4, 1.4 + Double(edge.weight) * 0.22) : 1.0
+        let width: CGFloat = prominent ? min(3.4, 1.4 + CGFloat(edge.weight) * 0.22) : 1.0
         context.stroke(path,
                        with: .color(color.opacity(prominent ? 0.92 : 0.10)),
                        style: StrokeStyle(lineWidth: width, lineCap: .round))

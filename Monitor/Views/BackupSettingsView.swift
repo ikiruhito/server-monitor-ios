@@ -84,7 +84,7 @@ struct LocalBackupStatus: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        latest = try? c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
+        latest = try c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
         if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
             versions = list
             versionCount = list.count
@@ -364,6 +364,7 @@ final class LocalBackupManager: ObservableObject {
         let (entries, skipped) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
+            if lastError != nil { return }
             if status?.latest != nil {
                 recordFailure("本机暂无待办/健康等业务数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
             } else {
@@ -454,7 +455,7 @@ final class LocalBackupManager: ObservableObject {
         let (entries, _) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
-            if status?.latest != nil {
+            if lastError == nil, status?.latest != nil {
                 lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
                 lastNoticeIsWarning = true
                 objectWillChange.send()

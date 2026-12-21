@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // MARK: - 统一接口客户端（唯一基路径 /api/v1/superapp）
 //

@@ -132,6 +132,8 @@ final class LifeOSStore: ObservableObject {
     @Published var todos: [LifeOSTodo] = []
     @Published var waterML: Int = 0
     @Published var dietKcal: Int = 0
+    @Published var waterRecorded = false
+    @Published var dietRecorded = false
     /// 生活页睡眠手动记录（分钟），nil = 未手动记录
     @Published var manualSleepMinutes: Int?
     // HealthKit
@@ -189,8 +191,12 @@ final class LifeOSStore: ObservableObject {
         let day = todayKey
         loadedDay = day
         todos = allStoredTodos().filter { $0.day == day }
-        waterML = d.integer(forKey: "lifeos.water.\(day)")
-        dietKcal = d.integer(forKey: "lifeos.diet.\(day)")
+        let waterKey = "lifeos.water.\(day)"
+        let dietKey = "lifeos.diet.\(day)"
+        waterRecorded = d.object(forKey: waterKey) != nil
+        dietRecorded = d.object(forKey: dietKey) != nil
+        waterML = d.integer(forKey: waterKey)
+        dietKcal = d.integer(forKey: dietKey)
         if d.object(forKey: "lifeos.sleep.\(day)") != nil {
             manualSleepMinutes = d.integer(forKey: "lifeos.sleep.\(day)")
         } else {
@@ -210,8 +216,8 @@ final class LifeOSStore: ObservableObject {
         if let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
         }
-        d.set(waterML, forKey: "lifeos.water.\(day)")
-        d.set(dietKcal, forKey: "lifeos.diet.\(day)")
+        if waterRecorded { d.set(waterML, forKey: "lifeos.water.\(day)") }
+        if dietRecorded { d.set(dietKcal, forKey: "lifeos.diet.\(day)") }
         d.set(manualSleepMinutes, forKey: "lifeos.sleep.\(day)")
     }
     func addTodo(_ title: String) {
@@ -235,8 +241,8 @@ final class LifeOSStore: ObservableObject {
         refreshDayIfNeeded()
         todos.removeAll { $0.id == todo.id }; saveLocal()
     }
-    func addWater(_ ml: Int) { refreshDayIfNeeded(); waterML = max(0, waterML + ml); saveLocal() }
-    func addDiet(_ kcal: Int) { refreshDayIfNeeded(); dietKcal = max(0, dietKcal + kcal); saveLocal() }
+    func addWater(_ ml: Int) { refreshDayIfNeeded(); waterRecorded = true; waterML = max(0, waterML + ml); saveLocal() }
+    func addDiet(_ kcal: Int) { refreshDayIfNeeded(); dietRecorded = true; dietKcal = max(0, dietKcal + kcal); saveLocal() }
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
@@ -889,9 +895,9 @@ struct LifeOSHomeView: View {
                                        sub: "目标 6k")
                             Spacer()
                             ringColumn(icon: "fork.knife", color: .green,
-                                       progress: store.dietKcal > 0 ? Double(store.dietKcal) / 1400 : nil,
+                                       progress: store.dietRecorded ? Double(store.dietKcal) / 1400 : nil,
                                        title: "饮食热量",
-                                       number: store.dietKcal > 0 ? Double(store.dietKcal) : nil,
+                                       number: store.dietRecorded ? Double(store.dietKcal) : nil,
                                        suffix: "kcal",
                                        fallback: "未记录",
                                        delay: 0.24,
@@ -1078,7 +1084,7 @@ struct LifeOSStudyView: View {
                         .font(.system(size: 9)).foregroundStyle(Palette.dim)
                     if let m = mins {
                         // 真实数据：从 0 生长到目标高度，按日错峰；减少动态效果直接到终态
-                        GrowingBar(target: max(6, min(90, m / maxMin * 90)),
+                        GrowingBar(target: CGFloat(max(6, min(90, m / maxMin * 90))),
                                    color: d.date == week.last?.date ? Color.cyan : Palette.dim.opacity(0.55),
                                    delay: Double(index) * 0.06)
                     } else {
@@ -1151,9 +1157,9 @@ struct LifeOSHealthView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("今日饮食").font(.headline).foregroundStyle(Palette.text)
-                    Text(store.dietKcal > 0 ? "\(store.dietKcal) kcal" : "未记录")
+                    Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
                         .font(.title.bold()).foregroundStyle(Palette.text)
-                    if store.dietKcal > 0 {
+                    if store.dietRecorded {
                         ProgressView(value: min(Double(store.dietKcal) / 1400, 1))
                             .tint(.green)
                     }
@@ -1325,7 +1331,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(.cyan).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
-                        Text("\(store.waterML) ml").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 1,500").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
@@ -1337,7 +1343,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "carrot.fill").foregroundStyle(.orange).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
-                        Text("\(store.dietKcal) kcal").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 1,400").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }

@@ -626,7 +626,7 @@ final class SuperAppStore: ObservableObject {
     @Published private(set) var error: SuperAppAPIError?
     @Published private(set) var lastLoadedAt: Date?
 
-    private var task: Task<Void, Never>?
+    private var generation: Int = 0
 
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
@@ -636,19 +636,23 @@ final class SuperAppStore: ObservableObject {
             return
         }
         if !force, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
-        task?.cancel()
+        generation += 1
+        let gen = generation
         loading = true
-        defer { loading = false }
+        defer { if gen == generation { loading = false } }
         do {
             let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
+            guard gen == generation else { return }
             overview = r.data
             meta = r.meta
             error = nil
             lastLoadedAt = Date()
         } catch let e as SuperAppAPIError {
+            guard gen == generation else { return }
             if case .cancelled = e { return }
             error = e
         } catch {
+            guard gen == generation else { return }
             self.error = .transport((error as NSError).localizedDescription)
         }
     }

@@ -103,6 +103,15 @@ struct TrendingPanel: View {
                     LoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
                     Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Button {
+                        Task { await store.load() }
+                    } label: {
+                        Text("重试")
+                            .font(Typo.ui(12, .semibold))
+                            .foregroundStyle(Palette.cyan)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -161,7 +170,11 @@ struct TrendingPanel: View {
                             }
                         }
                     }
-                    Text("国内热榜 newsnow · 国际大事 news-radar · X 热门 FxTwitter/getdaytrends")
+                    if sections.isEmpty {
+                        Text("暂无热榜数据")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
+                    Text(store.payload?.sourceNote ?? "国内热榜 newsnow · 国际大事 news-radar · X 热门 FxTwitter/getdaytrends")
                         .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                 }
             }

@@ -55,7 +55,8 @@ struct ModuleCapsuleBar: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(items, id: \.id) { item in
+                ForEach(items.indices, id: \.self) { index in
+                    let item = items[index]
                     let selected = selection == item.id
                     Button {
                         if reduceMotion {
@@ -376,8 +377,8 @@ struct TeamModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "任务中心", trailing: "共 \(t.count ?? 0)", symbol: "checklist")
-                        ForEach((t.byState ?? [:]).sorted { $0.key < $1.key }, id: \.key) { k, v in
-                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: "\(v)")
+                        ForEach((t.byState ?? [:]).keys.sorted(), id: \.self) { k in
+                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "0")
                         }
                     }
                 }

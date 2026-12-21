@@ -1425,8 +1425,8 @@ struct EmployeeOutput: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let k = try decoder.container(keyedBy: CodingKeys.self)
         name = k.flexOpt(String.self, forKey: .name)
-        mtimeTs = try k.decodeIfPresent(Int64.self, forKey: .mtimeTs)
-        sizeBytes = try k.decodeIfPresent(Int64.self, forKey: .sizeBytes)
+        mtimeTs = k.flexOpt(Int64.self, forKey: .mtimeTs)
+        sizeBytes = k.flexOpt(Int64.self, forKey: .sizeBytes)
         kind = k.flexOpt(String.self, forKey: .kind)
         kindLabel = k.flexOpt(String.self, forKey: .kindLabel)
         taskId = k.flexOpt(String.self, forKey: .taskId)
