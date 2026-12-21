@@ -1,10 +1,10 @@
 import SwiftUI
 
-// MARK: - AllTime 步骤6 Trending 聚合（国内热榜 + 国际大事）
+// MARK: - AllTime 步骤6/6b Trending 聚合（国内热榜 + 国际大事 + X热门）
 //
 // 归属合理默认：计划总览区块（她可改）。国内 11 平台经后端 lifeos/trending
 // （newsnow 公开 API，服务端 30 分钟缓存，stale 如实标注）；国际大事吃
-// news-radar clusters。X 未接入（6b 单独选源），不宣称含 X。
+// news-radar clusters；X热门主源 FxTwitter 第三方公开 API、备源 getdaytrends 美国区，服务端 30 分钟缓存。
 
 extension SuperAppEndpoint {
     static let lifeosTrending = base + "/lifeos/trending"
