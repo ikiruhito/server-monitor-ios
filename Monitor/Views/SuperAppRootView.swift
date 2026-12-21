@@ -1201,6 +1201,7 @@ struct PlanOverviewModuleView: View {
                     diaryPanel
                     goalsPanel
                     kbPanel
+                    TrendingPanel()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
