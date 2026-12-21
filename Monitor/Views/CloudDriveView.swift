@@ -860,19 +860,19 @@ struct CloudDriveModuleView: View {
                     symbol: "desktopcomputer"
                 )
                 Text("个人电脑当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认电脑端已上线后重试。")
-                    .font(Typo.ui(size: 13))
+                    .font(Typo.ui(13))
                     .foregroundColor(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 MetricRow(label: "最近在线", value: store.pcLastSeenText)
                 if let err = store.pcSource?.error, !err.isEmpty {
                     Text(err)
-                        .font(Typo.mono(size: 11))
+                        .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let err = store.section?.pcError, !err.isEmpty {
                     Text(err)
-                        .font(Typo.mono(size: 11))
+                        .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -880,7 +880,7 @@ struct CloudDriveModuleView: View {
                     store.selectSource("server")
                 } label: {
                     Label("切回服务器", systemImage: "arrow.left.arrow.right")
-                        .font(Typo.ui(size: 13, weight: .medium))
+                        .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.cyan)
                 }
                 .buttonStyle(.plain)
@@ -906,7 +906,7 @@ struct CloudDriveModuleView: View {
                     if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                     if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                 } else {
-                    Text("暂无容量数据").font(Typo.ui(size: 13)).foregroundColor(Palette.dim)
+                    Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 }
             }
         }
@@ -927,10 +927,10 @@ struct CloudDriveModuleView: View {
                 if store.loading && store.items.isEmpty {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("加载中…").font(Typo.ui(size: 13)).foregroundColor(Palette.dim)
+                        Text("加载中…").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 } else if store.items.isEmpty {
-                    Text("此目录为空").font(Typo.ui(size: 13)).foregroundColor(Palette.dim)
+                    Text("此目录为空").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     VStack(spacing: 8) {
                         ForEach(store.items) { item in
@@ -950,20 +950,20 @@ struct CloudDriveModuleView: View {
                     Task { await store.goToRoot() }
                 } label: {
                     Text("根目录")
-                        .font(Typo.mono(size: 12))
+                        .font(Typo.mono(12))
                         .foregroundColor(Palette.cyan)
                 }
                 .buttonStyle(.plain)
 
                 ForEach(store.breadcrumb) { crumb in
                     Text("/")
-                        .font(Typo.mono(size: 12))
+                        .font(Typo.mono(12))
                         .foregroundColor(Palette.dim)
                     Button {
                         Task { await store.openCrumb(crumb) }
                     } label: {
                         Text(crumb.name)
-                            .font(Typo.mono(size: 12))
+                            .font(Typo.mono(12))
                             .foregroundColor(Palette.cyan)
                     }
                     .buttonStyle(.plain)
@@ -974,7 +974,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.goUp() }
                     } label: {
                         Label("上级", systemImage: "arrow.up")
-                            .font(Typo.ui(size: 12))
+                            .font(Typo.ui(12))
                             .foregroundColor(Palette.amber)
                     }
                     .buttonStyle(.plain)
@@ -997,17 +997,17 @@ struct CloudDriveModuleView: View {
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
-                        .font(Typo.ui(size: 14, weight: .medium))
+                        .font(Typo.ui(14, .medium))
                         .foregroundColor(.primary)
                         .lineLimit(1)
                     Text(item.modifiedAt ?? item.mime ?? (item.isDirectory ? "目录" : "文件"))
-                        .font(Typo.mono(size: 11))
+                        .font(Typo.mono(11))
                         .foregroundColor(Palette.dim)
                         .lineLimit(1)
                 }
                 Spacer()
                 Text(item.displaySize)
-                    .font(Typo.mono(size: 11))
+                    .font(Typo.mono(11))
                     .foregroundColor(Palette.dim)
             }
             .padding(.vertical, 8)
@@ -1026,7 +1026,7 @@ struct CloudDriveModuleView: View {
                 showNewFolderAlert = true
             } label: {
                 Label("新建文件夹", systemImage: "folder.badge.plus")
-                    .font(Typo.ui(size: 13, weight: .medium))
+                    .font(Typo.ui(13, .medium))
                     .foregroundColor(store.canModify ? Palette.green : Palette.dim)
             }
             .buttonStyle(.plain)
@@ -1036,7 +1036,7 @@ struct CloudDriveModuleView: View {
                 showImporter = true
             } label: {
                 Label("上传", systemImage: "arrow.up.doc")
-                    .font(Typo.ui(size: 13, weight: .medium))
+                    .font(Typo.ui(13, .medium))
                     .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
             }
             .buttonStyle(.plain)
@@ -1046,7 +1046,7 @@ struct CloudDriveModuleView: View {
 
             if let busy = store.busyText {
                 Text(busy)
-                    .font(Typo.mono(size: 11))
+                    .font(Typo.mono(11))
                     .foregroundColor(Palette.amber)
                     .lineLimit(1)
             }
@@ -1065,7 +1065,7 @@ struct CloudDriveModuleView: View {
                     symbol: "link"
                 )
                 if store.shares.isEmpty {
-                    Text("暂无分享记录").font(Typo.ui(size: 13)).foregroundColor(Palette.dim)
+                    Text("暂无分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     VStack(spacing: 8) {
                         ForEach(store.shares) { share in
@@ -1081,11 +1081,11 @@ struct CloudDriveModuleView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(share.fileName ?? share.itemId ?? "未命名文件")
-                    .font(Typo.ui(size: 13, weight: .medium))
+                    .font(Typo.ui(13, .medium))
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 Text(shareSubtitle(share))
-                    .font(Typo.mono(size: 11))
+                    .font(Typo.mono(11))
                     .foregroundColor(Palette.dim)
                     .lineLimit(1)
             }
@@ -1095,14 +1095,14 @@ struct CloudDriveModuleView: View {
                     Task { await store.revokeShare(share) }
                 } label: {
                     Text("撤销")
-                        .font(Typo.ui(size: 12, weight: .medium))
+                        .font(Typo.ui(12, .medium))
                         .foregroundColor(Palette.red)
                 }
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
             } else {
                 Text("已失效")
-                    .font(Typo.mono(size: 11))
+                    .font(Typo.mono(11))
                     .foregroundColor(Palette.dim)
             }
         }
@@ -1126,19 +1126,19 @@ struct CloudDriveModuleView: View {
     private var statusLine: some View {
         if let e = store.errorText, !e.isEmpty {
             Text(e)
-                .font(Typo.ui(size: 12))
+                .font(Typo.ui(12))
                 .foregroundColor(Palette.red)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if let e = store.actionError, !e.isEmpty {
             Text(e)
-                .font(Typo.ui(size: 12))
+                .font(Typo.ui(12))
                 .foregroundColor(Palette.red)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if let i = store.actionInfo, !i.isEmpty {
             Text(i)
-                .font(Typo.ui(size: 12))
+                .font(Typo.ui(12))
                 .foregroundColor(Palette.green)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1166,7 +1166,7 @@ private struct CDActionButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(size: 12, weight: .medium))
+                .font(Typo.ui(12, .medium))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(color.opacity(0.15))
@@ -1203,7 +1203,7 @@ private struct FileDetailSheet: View {
                     actionPanel
                     if let e = localError, !e.isEmpty {
                         Text(e)
-                            .font(Typo.ui(size: 12))
+                            .font(Typo.ui(12))
                             .foregroundColor(Palette.red)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1291,17 +1291,17 @@ private struct FileDetailSheet: View {
                 switch previewState {
                 case .idle:
                     Text(item.canPreview ? "点击「预览」查看文件内容。" : "该文件不支持在线预览。")
-                        .font(Typo.ui(size: 13))
+                        .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                 case .loading:
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("加载中…").font(Typo.ui(size: 13)).foregroundColor(Palette.dim)
+                        Text("加载中…").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 case .text(let content):
                     ScrollView {
                         Text(content)
-                            .font(Typo.mono(size: 12))
+                            .font(Typo.mono(12))
                             .foregroundColor(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -1314,12 +1314,12 @@ private struct FileDetailSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 case .note(let note):
                     Text(note)
-                        .font(Typo.ui(size: 13))
+                        .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 case .failed(let message):
                     Text(message)
-                        .font(Typo.ui(size: 13))
+                        .font(Typo.ui(13))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1335,7 +1335,7 @@ private struct FileDetailSheet: View {
                 SectionHeader(title: "操作", symbol: "slider.horizontal.3")
                 if let busy = busyText {
                     Text(busy)
-                        .font(Typo.mono(size: 11))
+                        .font(Typo.mono(11))
                         .foregroundColor(Palette.amber)
                 }
                 HStack(spacing: 10) {
@@ -1371,11 +1371,11 @@ private struct FileDetailSheet: View {
                     Divider().opacity(0.3)
                     ShareLink(item: url) {
                         Label("分享已下载文件", systemImage: "square.and.arrow.up")
-                            .font(Typo.ui(size: 13, weight: .medium))
+                            .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.green)
                     }
                     Text("已保存到临时文件：\(url.lastPathComponent)")
-                        .font(Typo.mono(size: 11))
+                        .font(Typo.mono(11))
                         .foregroundColor(Palette.dim)
                 }
             }
@@ -1393,20 +1393,20 @@ private struct FileDetailSheet: View {
                 )
                 if let link = result.link, !link.isEmpty {
                     Text(link)
-                        .font(Typo.mono(size: 12))
+                        .font(Typo.mono(12))
                         .foregroundColor(Palette.cyan)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let token = result.token, !token.isEmpty {
                     Text("提取码：\(token)")
-                        .font(Typo.mono(size: 12))
+                        .font(Typo.mono(12))
                         .foregroundColor(Palette.amber)
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
                     Text("分享已创建，但服务器未返回链接或提取码。")
-                        .font(Typo.ui(size: 12))
+                        .font(Typo.ui(12))
                         .foregroundColor(Palette.dim)
                 }
             }

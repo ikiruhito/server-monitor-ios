@@ -359,13 +359,13 @@ struct DTQuestion: Decodable {
     ) -> [DTOption] {
         // 形态一：{"A": "...", "B": "..."}
         if let dict = try? c.decodeIfPresent([String: String].self, forKey: .options),
-           let dict, !dict.isEmpty {
+           !dict.isEmpty {
             return dict.map { DTOption(key: $0.key, label: $0.value) }
                 .sorted { $0.key < $1.key }
         }
         // 形态二：["...", "..."] -> A/B/C...
         if let arr = try? c.decodeIfPresent([String].self, forKey: .options),
-           let arr, !arr.isEmpty {
+           !arr.isEmpty {
             return arr.enumerated().map {
                 DTOption(key: String(UnicodeScalar(UInt8(65 + min($0.offset, 25)))),
                          label: $0.element)
@@ -373,7 +373,7 @@ struct DTQuestion: Decodable {
         }
         // 形态三：[{"key":"A","label":"..."}, ...]
         if let arr = try? c.decodeIfPresent([[String: DTJSONValue]].self, forKey: .options),
-           let arr, !arr.isEmpty {
+           !arr.isEmpty {
             return arr.enumerated().map { idx, item in
                 let key = item["key"]?.stringValue
                     ?? item["id"]?.stringValue
