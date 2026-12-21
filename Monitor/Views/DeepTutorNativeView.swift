@@ -472,7 +472,7 @@ final class DeepTutorStore: ObservableObject {
             overview = r.data
             if courses.isEmpty, let items = r.data.courseItems { courses = items }
             if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
-            if let err = r.data.error { error = err.displayText }
+            error = r.data.error?.displayText
         } catch {
             report(error, "读取 DeepTutor 概览失败")
         }
@@ -504,13 +504,14 @@ final class DeepTutorStore: ObservableObject {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
             sessions = r.data.list
-            if let err = r.data.error { error = err.displayText }
+            error = r.data.error?.displayText
         } catch {
             report(error, "读取对话列表失败")
         }
     }
 
     func loadCourse(id: String) async {
+        guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置服务器"; return }
         isLoading = true
         defer { isLoading = false }
@@ -521,13 +522,14 @@ final class DeepTutorStore: ObservableObject {
                 query: [URLQueryItem(name: "id", value: id)]
             )
             courseDetail = r.data.course
-            if let err = r.data.error { error = err.displayText }
+            error = r.data.error?.displayText
         } catch {
             report(error, "读取课程详情失败")
         }
     }
 
     func loadMessages(sessionID: String) async {
+        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else { error = "尚未配置服务器"; return }
         isLoading = true
         defer { isLoading = false }
@@ -541,7 +543,7 @@ final class DeepTutorStore: ObservableObject {
                 ]
             )
             messages = r.data.list
-            if let err = r.data.error { error = err.displayText }
+            error = r.data.error?.displayText
         } catch {
             report(error, "读取对话失败")
         }
@@ -557,7 +559,7 @@ final class DeepTutorStore: ObservableObject {
                 query: [URLQueryItem(name: "filter", value: filter)]
             )
             questions = r.data.list
-            if let err = r.data.error { error = err.displayText }
+            error = r.data.error?.displayText
         } catch {
             questions = []
             report(error, "读取题卡失败")
@@ -592,8 +594,9 @@ enum DTFormat {
     }
 
     static func percent(_ fraction: Double?) -> String {
-        guard let fraction else { return "—" }
-        return "\(Int((fraction * 100).rounded()))%"
+        guard let fraction, fraction.isFinite else { return "—" }
+        let bounded = min(max(fraction * 100, -99999), 99999)
+        return "\(Int(bounded.rounded()))%"
     }
 }
 
@@ -1300,7 +1303,7 @@ struct DTQuestionPracticeView: View {
             : revealed && isSelected ? Palette.red.opacity(0.14)
             : Palette.panel.opacity(0.6)
         return Button {
-            guard selectedKey == nil else { return }
+            guard selectedKey == nil, !flipped else { return }
             selectedKey = option.key
             answeredCount += 1
             if isCorrect { correctCount += 1 }
