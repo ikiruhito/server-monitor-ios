@@ -430,6 +430,7 @@ final class LocalBackupManager: ObservableObject {
             if let revision = result.revision?.value { notice += " · revision \(revision)" }
             if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
             await refreshStatus()
+            guard !Task.isCancelled else { return }
             lastNotice = notice
             lastNoticeIsWarning = false
         } catch let e as SuperAppAPIError {
@@ -455,6 +456,7 @@ final class LocalBackupManager: ObservableObject {
         let (entries, _) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
+            guard !Task.isCancelled else { return }
             if lastError == nil, status?.latest != nil {
                 lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
                 lastNoticeIsWarning = true

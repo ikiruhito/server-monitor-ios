@@ -1193,7 +1193,7 @@ struct DTChatView: View {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if messages.isEmpty {
                         VStack(spacing: 8) {
-                            Text(store.isLoading ? "对话加载中…" : (store.error ?? "暂无消息"))
+                            Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "暂无消息" : "对话加载中…")))
                                 .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             if !store.isLoading && store.error != nil {
                                 Button("重试") {
@@ -1819,6 +1819,7 @@ struct DTNewChatView: View {
     @State private var draft: String = ""
     @State private var isSending = false
     @State private var errorText: String?
+    @State private var sendTask: Task<Void, Never>?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -1854,6 +1855,9 @@ struct DTNewChatView: View {
         }
         .safeAreaInset(edge: .bottom) {
             composer
+        }
+        .onDisappear {
+            sendTask?.cancel()
         }
     }
 
@@ -1921,7 +1925,7 @@ struct DTNewChatView: View {
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Button("重试") {
-                        Task { await send() }
+                        sendTask = Task { await send() }
                     }
                     .font(Typo.ui(12, .medium))
                     .disabled(isSending)
@@ -1940,7 +1944,7 @@ struct DTNewChatView: View {
                     )
                     .disabled(isSending)
                 Button {
-                    Task { await send() }
+                    sendTask = Task { await send() }
                 } label: {
                     if isSending {
                         ProgressView()
@@ -2000,6 +2004,10 @@ struct DTNewChatView: View {
                 ],
                 timeout: 180
             )
+            if Task.isCancelled {
+                isSending = false
+                return
+            }
             if !r.data.ok {
                 rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
             } else if let reply = r.data.reply, !reply.isEmpty {
@@ -2008,6 +2016,10 @@ struct DTNewChatView: View {
                 rollback(text: text, error: "未收到回复，请重试")
             }
         } catch {
+            if Task.isCancelled {
+                isSending = false
+                return
+            }
             let msg = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
             rollback(text: text, error: msg)
         }
@@ -2061,7 +2073,7 @@ struct DTBook: Decodable {
 
 struct DTBooksResponse: Decodable {
     let ok: Bool?
-    let error: SuperAppErrorPayload?
+    let error: String?
     let books: [DTBook]
     let reading: [DTBook]
     let decodeError: String?
@@ -2073,7 +2085,7 @@ struct DTBooksResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
-        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
         let b = Self.decodeBooks(from: c, key: .books)
         let r = Self.decodeBooks(from: c, key: .reading)
         books = b.items
@@ -2255,7 +2267,7 @@ struct DTBooksSection: View {
             reading = r.data.reading
             if let decodeError = r.data.decodeError {
                 errorText = decodeError
-            } else if let err = r.data.error?.displayText, !err.isEmpty {
+            } else if let err = r.data.error, !err.isEmpty {
                 errorText = err
             } else if r.data.ok == false {
                 errorText = "读取学习资料失败"

@@ -515,7 +515,10 @@ struct HistoryChart: View {
             let peak = series.points.compactMap { max($0.rx ?? 0, $0.tx ?? 0) }.max() ?? 0
             return 0...(max(1024, peak * 1.15))
         }
-        return 0...100
+        let values = series.points.compactMap { $0.value }
+        let low = min(0, values.min() ?? 0)
+        let high = max(100, (values.max() ?? 100) * 1.15)
+        return low...high
     }
 
     var body: some View {

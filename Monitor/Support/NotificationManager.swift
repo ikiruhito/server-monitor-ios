@@ -65,6 +65,7 @@ final class NotificationManager: NSObject, ObservableObject {
 
     /// 首次刷新只记录基线，不补发历史告警；之后只对新增的 critical 告警发通知。
     func process(summary: Summary) {
+        guard summary.alerts != nil else { return }
         let active = summary.alerts?.active ?? []
         let critical = active.filter { ($0.severity ?? "") == "critical" }
         let keys = Set(critical.map { $0.alertKey ?? $0.id })

@@ -545,7 +545,10 @@ struct ServerAIModuleView: View {
             let b = order[$1.status ?? ""] ?? 4
             if a != b { return a < b }
             if ($0.core ?? false) != ($1.core ?? false) { return ($0.core ?? false) }
-            return ($0.label ?? "") < ($1.label ?? "")
+            let la = $0.label ?? ""
+            let lb = $1.label ?? ""
+            if la != lb { return la < lb }
+            return ($0.id ?? "") < ($1.id ?? "")
         }
     }
 
@@ -653,7 +656,7 @@ struct ServerAIModuleView: View {
                         Text("共 \(total) 条告警记录（历史）").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
-                    ForEach(active.prefix(10)) { alert in
+                    ForEach(active) { alert in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
                                 .fill(alert.severity == "critical" ? Palette.red : Palette.amber)

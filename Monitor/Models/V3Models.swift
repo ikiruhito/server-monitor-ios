@@ -255,8 +255,8 @@ struct V3EventsResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyEvent].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0.value } ?? []
+        let raw = (try? c.decodeIfPresent([LossyEvent?].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0?.value } ?? []
     }
 }
 
@@ -272,8 +272,8 @@ struct V3ApprovalsResponse: Decodable {
     private struct LossyApproval: Decodable { let value: V3Approval?; init(from decoder: Decoder) throws { value = try? V3Approval(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let raw = (try? c.decodeIfPresent([LossyApproval].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0.value } ?? []
+        let raw = (try? c.decodeIfPresent([LossyApproval?].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0?.value } ?? []
         emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
     }
 }
@@ -290,8 +290,8 @@ struct V3SearchResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyItem].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0.value } ?? []
+        let raw = (try? c.decodeIfPresent([LossyItem?].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0?.value } ?? []
     }
 }
 
@@ -366,8 +366,8 @@ struct V3BackupsResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyBackup].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0.value } ?? []
+        let raw = (try? c.decodeIfPresent([LossyBackup?].self, forKey: .items)) ?? nil
+        items = raw?.compactMap { $0?.value } ?? []
     }
 }
 struct V3BackupResult: Decodable {

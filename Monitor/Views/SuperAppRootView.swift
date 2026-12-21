@@ -208,6 +208,7 @@ struct LifeOSModuleView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 await overview.refresh()
+                if Task.isCancelled { return }
                 life.inject(summary: injectedSummary())
                 await life.refreshHealth()
             }
@@ -556,6 +557,9 @@ struct LearningModuleView: View {
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
+                NavigationLink("打开内置 DeepTutor（课程/题卡）", destination: DeepTutorNativeView())
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(Palette.cyan)
             }
         }
     }
@@ -1177,14 +1181,15 @@ struct ClusterStatusPanel: View {
     }
 
     private func normalizedStage(_ agent: ClusterAgent) -> String {
-        if let s = agent.stage, !s.isEmpty { return normalizedKey(s) }
+        if let s = agent.stage?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return normalizedKey(s) }
         if agent.stale == true { return "stale" }
         return normalizedKey(agent.status)
     }
 
     private func normalizedKey(_ raw: String) -> String {
-        switch raw {
-        case "working", "waiting_human", "error", "stale", "idle": return raw
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch key {
+        case "working", "waiting_human", "error", "stale", "idle": return key
         default: return "idle"
         }
     }
@@ -1820,7 +1825,7 @@ struct PlanOverviewModuleView: View {
                         .labelsHidden()
                         .font(Typo.ui(12.5, .regular))
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
-                        .disabled(planConfig?.autoTime == nil || plan.isUpdatingConfig)
+                        .disabled(planConfig == nil || plan.isUpdatingConfig)
                     Text(planConfig == nil ? "未加载" : (planConfig?.autoTime ?? "未设置"))
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }

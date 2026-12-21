@@ -183,7 +183,11 @@ final class AppStore: ObservableObject {
             await self.performRefresh()
         }
         refreshTask = task
-        await task.value
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     private func performRefresh() async {

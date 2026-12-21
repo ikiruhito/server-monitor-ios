@@ -32,6 +32,7 @@ final class V3Store: ObservableObject {
     @Published var loading = false
     @Published var loadedOnce = false
     func load(_ store: AppStore) async {
+        guard !loading else { return }
         loading = true; defer { loading = false }
         do {
             cockpit = try await store.client.v3Cockpit(config: store.config)
@@ -80,7 +81,7 @@ struct TasksView: View {
     private var running: [V3Task] { activeTasks.filter { $0.state == "running" } }
     private var queued: [V3Task] { activeTasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
     private var done: [V3Task] { activeTasks.filter { ["completed","cancelled"].contains($0.state) }
-        .sorted { ($0.updatedTs ?? 0) > ($1.updatedTs ?? 0) } }
+        .sorted { let a = $0.updatedTs ?? 0; let b = $1.updatedTs ?? 0; if a != b { return a > b }; return $0.title < $1.title } }
     /// 未知/A2A 状态不许消失，兜底进排队组。
     private var other: [V3Task] { activeTasks.filter { t in
         !failed.contains { $0.taskId == t.taskId } && !otherNeeds.contains { $0.taskId == t.taskId }
@@ -142,7 +143,7 @@ struct TasksView: View {
                             Text(failed.isEmpty ? "正在做什么" : "需处理 \(failed.count) 个失败")
                                 .font(.headline)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
-                            Text("执行中 \(running.count) · 排队 \(queued.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成 \(done.count)")
+                            Text("执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成 \(done.count)")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
