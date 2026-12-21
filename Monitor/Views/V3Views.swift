@@ -496,9 +496,9 @@ struct EventsView: View {
         } else {
             Button {
                 switch r.kind {
-                case "task": store.focusTaskId = r.id; store.selectedTab = 1
-                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = 1
-                case "service": store.selectedTab = 1
+                case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
                 default: store.selectedTab = 4
                 }
             } label: { label }
@@ -1334,7 +1334,7 @@ struct PendingOverviewCard: View {
                     title: it.title ?? "待处理事项",
                     color: isFail ? Palette.red : Palette.amber,
                     taskId: it.taskId,
-                    tab: it.taskId != nil ? 1 : 4))
+                    tab: it.taskId != nil ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
             }
             return items
         }
@@ -1346,12 +1346,12 @@ struct PendingOverviewCard: View {
         for t in tasks.filter({ $0.state == "failed" }) {
             items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
                                   title: t.title, color: Palette.red,
-                                  taskId: t.taskId, tab: 1))
+                                  taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
         }
         for t in tasks.filter({ $0.state == "awaiting_acceptance" }) {
             items.append(LaneItem(id: "at-\(t.taskId)", lane: "待验收",
                                   title: t.title, color: Palette.amber,
-                                  taskId: t.taskId, tab: 1))
+                                  taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
         }
         return Array(items.prefix(3))
     }
@@ -1387,7 +1387,7 @@ struct PendingOverviewCard: View {
                         laneChip("等你拍板", decisionCount,
                                  detail: decisionDetail, color: Palette.amber, tab: 4)
                         laneChip("失败待处理", failedCount,
-                                 detail: nil, color: Palette.red, tab: 1)
+                                 detail: nil, color: Palette.red, tab: SuperAppTab.serverAI.rawValue)
                         laneChip("未确认告警", unackedCount,
                                  detail: nil, color: Palette.amber, tab: 4)
                     }
@@ -1695,7 +1695,7 @@ struct EventDetailView: View {
                         if let a = event.agentId, !a.isEmpty {
                             Button {
                                 store.focusAgentName = a
-                                store.selectedTab = 2
+                                store.selectedTab = SuperAppTab.serverAI.rawValue
                             } label: {
                                 HStack(spacing: 8) {
                                     TeamAvatarView(name: a, size: 26, resting: false)
@@ -1710,7 +1710,7 @@ struct EventDetailView: View {
                                 }
                             }.buttonStyle(.plain)
                         }
-                        Button { store.selectedTab = 3 } label: {
+                        Button { store.selectedTab = SuperAppTab.serverAI.rawValue } label: {
                             relatedRow(icon: "server.rack", label: "服务 / 来源",
                                        value: event.serviceId ?? event.sourceLabel ?? event.source ?? "未知")
                         }.buttonStyle(.plain)

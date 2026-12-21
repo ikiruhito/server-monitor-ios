@@ -61,38 +61,40 @@ enum SuperAppEndpoint {
     static let settingsBackups = base + "/settings/backups"
 }
 
+/// AllTime 五模块（2026-12-21 她定版）：计划总览/学习/健康/服务器和AI资源/设置，设置最右。
+/// 旧模型团队/云盘视图代码保留不删，云盘去留未定，本步不挂入口。
 enum SuperAppTab: Int, CaseIterable, Identifiable {
-    case lifeos = 0
-    case team = 1
-    case learning = 2
-    case cloud = 3
+    case plan = 0
+    case learning = 1
+    case health = 2
+    case serverAI = 3
     case settings = 4
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
-        case .lifeos: return "LifeOS"
-        case .team: return "模型/团队"
+        case .plan: return "计划总览"
         case .learning: return "学习"
-        case .cloud: return "云盘"
+        case .health: return "健康"
+        case .serverAI: return "服务器和AI资源"
         case .settings: return "设置"
         }
     }
 
     var shortTitle: String {
         switch self {
-        case .team: return "模型"
+        case .serverAI: return "服务器"
         default: return title
         }
     }
 
     var symbol: String {
         switch self {
-        case .lifeos: return "sparkles"
-        case .team: return "cpu"
+        case .plan: return "checklist"
         case .learning: return "book.fill"
-        case .cloud: return "externaldrive.connected.to.line.below"
+        case .health: return "heart.fill"
+        case .serverAI: return "server.rack"
         case .settings: return "gearshape.fill"
         }
     }
@@ -101,27 +103,30 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
 /// 统一深链路由：从任意模块跳到目标模块的指定子页。
 struct SuperAppRoute: Equatable {
     var tab: SuperAppTab
-    /// 模块内二级页标识（LifeOS: home/health/life/todo；team: monitor/members/tasks/resources；
-    /// learning: anki/deeptutor/language；cloud: files/shares；settings: account/budget/notify/appearance）。
+    /// 模块内二级页标识（plan: home/health/life/todo；learning: anki/deeptutor/language；
+    /// health: home；serverAI: dispatch/monitor/members/quota/resources；settings: account/budget/notify/appearance）。
     var subpage: String
     /// 可选三级详情 ID（任务/成员/服务/事件/文件）。
     var detailId: String?
 
-    static func lifeos(_ subpage: String = "home") -> SuperAppRoute {
-        SuperAppRoute(tab: .lifeos, subpage: subpage)
-    }
-    static func team(_ subpage: String = "monitor", detailId: String? = nil) -> SuperAppRoute {
-        SuperAppRoute(tab: .team, subpage: subpage, detailId: detailId)
+    static func plan(_ subpage: String = "home") -> SuperAppRoute {
+        SuperAppRoute(tab: .plan, subpage: subpage)
     }
     static func learning(_ subpage: String = "anki") -> SuperAppRoute {
         SuperAppRoute(tab: .learning, subpage: subpage)
     }
-    static func cloud(_ subpage: String = "files") -> SuperAppRoute {
-        SuperAppRoute(tab: .cloud, subpage: subpage)
+    static func health(_ subpage: String = "home") -> SuperAppRoute {
+        SuperAppRoute(tab: .health, subpage: subpage)
+    }
+    static func serverAI(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
+        SuperAppRoute(tab: .serverAI, subpage: subpage, detailId: detailId)
     }
     static func settings(_ subpage: String = "account") -> SuperAppRoute {
         SuperAppRoute(tab: .settings, subpage: subpage)
     }
+    // 兼容旧深链命名：LifeOS 位即计划总览（她已定）。模型/团队与云盘的合并/去留未定，
+    // 不预设映射，旧 team/cloud 工厂随旧枚举一并移除（无调用方，视图代码保留）。
+    static func lifeos(_ subpage: String = "home") -> SuperAppRoute { plan(subpage) }
 }
 
 /// 统一错误：按 error.code 映射，不解析自由文本。

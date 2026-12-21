@@ -1,8 +1,10 @@
 import SwiftUI
 
-// MARK: - 超级 App 五模块根导航（Phase 2 骨架版）
+// MARK: - AllTime 五模块根导航（2026-12-21 她定版，整改步骤1）
 //
-// 底部固定五模块：0=LifeOS, 1=模型/团队, 2=学习, 3=云盘, 4=设置。
+// 底部固定五模块：0=计划总览, 1=学习, 2=健康, 3=服务器和AI资源, 4=设置（设置最右）。
+// 计划总览暂挂原 LifeOS 内容（步骤2重做）；健康/服务器和AI资源先占位；
+// 旧 TeamModuleView/CloudModuleView 代码保留不删，云盘去留未定。
 // 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
 // 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
 
@@ -13,17 +15,17 @@ struct SuperAppRootView: View {
     var body: some View {
         TabView(selection: $store.selectedTab) {
             LifeOSModuleView()
-                .tabItem { Label(SuperAppTab.lifeos.title, systemImage: SuperAppTab.lifeos.symbol) }
-                .tag(SuperAppTab.lifeos.rawValue)
-            TeamModuleView()
-                .tabItem { Label(SuperAppTab.team.title, systemImage: SuperAppTab.team.symbol) }
-                .tag(SuperAppTab.team.rawValue)
+                .tabItem { Label(SuperAppTab.plan.title, systemImage: SuperAppTab.plan.symbol) }
+                .tag(SuperAppTab.plan.rawValue)
             LearningModuleView()
                 .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
                 .tag(SuperAppTab.learning.rawValue)
-            CloudModuleView()
-                .tabItem { Label(SuperAppTab.cloud.title, systemImage: SuperAppTab.cloud.symbol) }
-                .tag(SuperAppTab.cloud.rawValue)
+            HealthPlaceholderModuleView()
+                .tabItem { Label(SuperAppTab.health.title, systemImage: SuperAppTab.health.symbol) }
+                .tag(SuperAppTab.health.rawValue)
+            ServerAIPlaceholderModuleView()
+                .tabItem { Label(SuperAppTab.serverAI.shortTitle, systemImage: SuperAppTab.serverAI.symbol) }
+                .tag(SuperAppTab.serverAI.rawValue)
             SettingsModuleView()
                 .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
                 .badge(store.hasAppUpdate ? "新" : nil)
@@ -108,7 +110,7 @@ struct OverviewStatusBanner: View {
     }
 }
 
-// MARK: - 0 LifeOS
+// MARK: - 0 计划总览（暂挂原 LifeOS 内容，步骤2重做）
 
 struct LifeOSModuleView: View {
     @EnvironmentObject private var store: AppStore
@@ -194,7 +196,7 @@ struct LifeOSModuleView: View {
                 .scrollIndicators(.hidden)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("LifeOS")
+            .navigationTitle("计划总览")
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 await overview.refresh()
@@ -285,7 +287,7 @@ struct LifeOSModuleView: View {
     }
 }
 
-// MARK: - 1 模型/团队
+// MARK: - 旧模型/团队（代码保留，步骤4并入服务器和AI资源）
 
 struct TeamModuleView: View {
     @EnvironmentObject private var store: AppStore
@@ -427,7 +429,7 @@ struct TeamModuleView: View {
     }
 }
 
-// MARK: - 2 学习
+// MARK: - 1 学习
 
 struct LearningModuleView: View {
     @EnvironmentObject private var store: AppStore
@@ -547,7 +549,7 @@ struct LearningModuleView: View {
     }
 }
 
-// MARK: - 3 云盘（骨架）
+// MARK: - 旧云盘（代码保留，去留未定）
 
 struct CloudModuleView: View {
     @EnvironmentObject private var store: AppStore
@@ -681,6 +683,64 @@ struct SettingsModuleView: View {
                     Text("占位：尚未排程（Phase 3 后评估）。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
             }
+        }
+    }
+}
+
+// MARK: - 2 健康（占位，内容待她拍板，步骤5）
+
+struct HealthPlaceholderModuleView: View {
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 8) {
+                            SectionHeader(title: "健康", symbol: "heart.fill")
+                            Text("健康模块占位：放什么待定，定版后在此接入。")
+                                .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                            Text("For All Time. Always.")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("健康")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+// MARK: - 3 服务器和AI资源（占位，合并骨架待她拍板，步骤4）
+
+struct ServerAIPlaceholderModuleView: View {
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 8) {
+                            SectionHeader(title: "服务器和AI资源", symbol: "server.rack")
+                            Text("服务器和AI资源占位：服务器监控与 AI 资源/调度合并方式待定，定版后在此接入既有 monitor/team 与调度可视化。")
+                                .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                            Text("For All Time. Always.")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("服务器和AI资源")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
