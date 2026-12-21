@@ -135,6 +135,9 @@ struct HealthModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     todayPanel
+                    Health3DView(latestKg: weight.list?.latest?.kg,
+                                 targetKg: weight.list?.targetKg ?? 70,
+                                 delta: weight.list?.deltaToTarget)
                     trendPanel
                     weightPanel
                 }
@@ -240,6 +243,9 @@ struct HealthModuleView: View {
                             } label: {
                                 Image(systemName: "trash").font(.caption)
                             }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                            .accessibilityLabel("删除 \(item.date) 的体重记录")
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
                     }

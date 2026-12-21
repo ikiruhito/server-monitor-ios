@@ -48,6 +48,8 @@
 		A15C9C056FBB16EF3276FDE1 /* SuperAppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */; };
 		A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */; };
 		A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A15606FC5F67E3820637CC4B /* Assets.xcassets */; };
+		A15EAB900000000000000001 /* Health3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB900000000000000002 /* Health3DView.swift */; };
+		A15EAB910000000000000001 /* realistic-male-character.usdz in Resources */ = {isa = PBXBuildFile; fileRef = A15EAB910000000000000002 /* realistic-male-character.usdz */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -94,6 +96,8 @@
 		A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DispatchVizView.swift; sourceTree = "<group>"; };
 		A15606FC5F67E3820637CC4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A18019E0C309D6A4CCB51371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A15EAB900000000000000002 /* Health3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health3DView.swift; sourceTree = "<group>"; };
+		A15EAB910000000000000002 /* realistic-male-character.usdz */ = {isa = PBXFileReference; lastKnownFileType = file; path = "realistic-male-character.usdz"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +129,7 @@
 				A140C4E3BEF6A912D72D6180 /* Store */,
 				A1B22F1F16D85BB2FFFD1279 /* Support */,
 				A1B5608B21A8C5F2EB2B2A38 /* Views */,
+				A15EAB920000000000000000 /* Resources */,
 				A15606FC5F67E3820637CC4B /* Assets.xcassets */,
 				A18019E0C309D6A4CCB51371 /* Info.plist */,
 			);
@@ -214,10 +219,19 @@
 				A15EAB400000000000000002 /* BackupSettingsView.swift */,
 				A15EAB800000000000000002 /* CloudDriveView.swift */,
 				A15EAB500000000000000002 /* HealthModuleView.swift */,
+				A15EAB900000000000000002 /* Health3DView.swift */,
 				A15EAB700000000000000002 /* ServerAIView.swift */,
 				A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		A15EAB920000000000000000 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A15EAB910000000000000002 /* realistic-male-character.usdz */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		A15151B46607EBC8890D8DFC /* Products */ = {
@@ -288,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */,
+				A15EAB910000000000000001 /* realistic-male-character.usdz in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -336,6 +351,7 @@
 				A15EAB400000000000000001 /* BackupSettingsView.swift in Sources */,
 				A15EAB800000000000000001 /* CloudDriveView.swift in Sources */,
 				A15EAB500000000000000001 /* HealthModuleView.swift in Sources */,
+				A15EAB900000000000000001 /* Health3DView.swift in Sources */,
 				A15EAB700000000000000001 /* ServerAIView.swift in Sources */,
 				A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */,
 			);
