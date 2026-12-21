@@ -363,33 +363,40 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var error: SuperAppAPIError?
     @Published private(set) var pagination: SuperAppPagination?
+    private var generation = 0
 
     var hasMore: Bool { pagination?.hasMore == true && pagination?.nextCursor != nil }
 
     /// `fetch` 接收 (limit, cursor) 并返回统一列表结果。
     func reset(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?)) async {
+        generation += 1
+        let gen = generation
         items = []
         pagination = nil
-        await load(limit: limit, cursor: nil, fetch: fetch, replace: true)
+        error = nil
+        await load(limit: limit, cursor: nil, fetch: fetch, replace: true, generation: gen)
     }
 
     func loadMore(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?)) async {
         guard hasMore, !isLoading else { return }
-        await load(limit: limit, cursor: pagination?.nextCursor, fetch: fetch, replace: false)
+        let gen = generation
+        await load(limit: limit, cursor: pagination?.nextCursor, fetch: fetch, replace: false, generation: gen)
     }
 
-    private func load(limit: Int, cursor: String?, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?), replace: Bool) async {
-        guard !isLoading else { return }
+    private func load(limit: Int, cursor: String?, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?), replace: Bool, generation gen: Int) async {
         isLoading = true
-        defer { isLoading = false }
+        defer { if gen == generation { isLoading = false } }
         do {
             let r = try await fetch(limit, cursor)
+            guard gen == generation else { return }
             items = replace ? r.items : items + r.items
             pagination = r.meta?.pagination
             error = nil
         } catch let e as SuperAppAPIError {
+            guard gen == generation else { return }
             error = e
         } catch let err {
+            guard gen == generation else { return }
             error = .transport((err as NSError).localizedDescription)
         }
     }

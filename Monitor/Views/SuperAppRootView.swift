@@ -748,12 +748,22 @@ struct ClusterAgent: Decodable, Identifiable {
     let task: String?
     let lastError: String?
     let heartbeatAgeSeconds: Int?
+    let stage: String?
+    let stageLabel: String?
+    let workingSeconds: Int?
+    let idleSeconds: Int?
+    let progress: Double?
+    let hasTask: Bool?
     var id: String { (source ?? "") + "/" + name }
     enum CodingKeys: String, CodingKey {
-        case name, source, status, stale, task
+        case name, source, status, stale, task, stage, progress
         case rawStatus = "raw_status"
         case lastError = "last_error"
         case heartbeatAgeSeconds = "heartbeat_age_seconds"
+        case stageLabel = "stage_label"
+        case workingSeconds = "working_seconds"
+        case idleSeconds = "idle_seconds"
+        case hasTask = "has_task"
     }
     var statusLabel: String {
         switch status {
@@ -761,7 +771,7 @@ struct ClusterAgent: Decodable, Identifiable {
         case "waiting_human": return "等人工"
         case "error": return "出错"
         case "stale": return "⚠ 已过期/无响应"
-        default: return "空闲"
+        default: return "待命 · 没干活"
         }
     }
     var statusColor: Color {
@@ -774,15 +784,80 @@ struct ClusterAgent: Decodable, Identifiable {
     }
 }
 
+struct ClusterVerdict: Decodable {
+    let working: Int?
+    let idle: Int?
+    let stale: Int?
+    let error: Int?
+    let waitingHuman: Int?
+    let total: Int?
+    let headline: String?
+    enum CodingKeys: String, CodingKey {
+        case working, idle, stale, error, total, headline
+        case waitingHuman = "waiting_human"
+    }
+}
+
+struct ClusterQueueItem: Decodable, Identifiable {
+    let id: String
+    let to: String?
+    let title: String?
+    let ageSeconds: Int?
+    enum CodingKeys: String, CodingKey {
+        case id, to, title
+        case ageSeconds = "age_seconds"
+    }
+}
+
+struct ClusterStage: Decodable, Identifiable {
+    let key: String
+    let label: String?
+    let count: Int?
+    let names: [String]?
+    var id: String { key }
+}
+
+struct ClusterWorkflow: Decodable {
+    let stages: [ClusterStage]?
+    let queueCount: Int?
+    let queueItems: [ClusterQueueItem]?
+    enum CodingKeys: String, CodingKey {
+        case stages
+        case queueCount = "queue_count"
+        case queueItems = "queue_items"
+    }
+}
+
+struct ClusterConcurrency: Decodable {
+    let wb2apiEstablished: Int?
+    let calls5m: Int?
+    let calls1m: Int?
+    let lastCallAgeSeconds: Int?
+    let ok: Bool?
+    enum CodingKeys: String, CodingKey {
+        case ok
+        case wb2apiEstablished = "wb2api_established"
+        case calls5m = "calls_5m"
+        case calls1m = "calls_1m"
+        case lastCallAgeSeconds = "last_call_age_seconds"
+    }
+}
+
 struct ClusterStatus: Decodable {
     let ok: Bool?
     let agents: [ClusterAgent]?
     let summary: [String: Int]?
+    let verdict: ClusterVerdict?
+    let workflow: ClusterWorkflow?
+    let concurrency: ClusterConcurrency?
 }
 
 @MainActor
 final class ClusterStore: ObservableObject {
     @Published private(set) var agents: [ClusterAgent] = []
+    @Published private(set) var verdict: ClusterVerdict?
+    @Published private(set) var workflow: ClusterWorkflow?
+    @Published private(set) var concurrency: ClusterConcurrency?
     @Published private(set) var fetchedAt: Date?
     @Published var error: String?
 
@@ -794,6 +869,9 @@ final class ClusterStore: ObservableObject {
             let r: (data: ClusterStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamCluster)
             agents = r.data.agents ?? []
+            verdict = r.data.verdict
+            workflow = r.data.workflow
+            concurrency = r.data.concurrency
             fetchedAt = Date()
             error = nil
         } catch let e as SuperAppAPIError {
@@ -835,10 +913,11 @@ struct ClusterStatusPanel: View {
                     LoadingRow(text: "读取集群状态…")
                 } else {
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(cluster.agents) { agent in
-                                agentRow(agent)
-                            }
+                        VStack(alignment: .leading, spacing: 12) {
+                            verdictHeader
+                            concurrencyRow
+                            stagesView
+                            queueView
                         }
                     }
                 }
@@ -850,9 +929,120 @@ struct ClusterStatusPanel: View {
     }
 
     @ViewBuilder
+    private var verdictHeader: some View {
+        let v = cluster.verdict
+        let working = v?.working ?? localCount("working")
+        let idle = v?.idle ?? localCount("idle")
+        let stale = v?.stale ?? localCount("stale")
+        let error = v?.error ?? localCount("error")
+        let waiting = v?.waitingHuman ?? localCount("waiting_human")
+        VStack(alignment: .leading, spacing: 6) {
+            Text(v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting))
+                .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+            HStack(spacing: 6) {
+                statusChip("干活", working, Palette.green)
+                statusChip("待命", idle, Palette.dim)
+                statusChip("过期", stale, Palette.red)
+                statusChip("出错", error, Palette.red)
+                statusChip("等人工", waiting, Palette.amber)
+            }
+        }
+    }
+
+    private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
+        Text("\(label) \(count)")
+            .font(Typo.mono(10.5)).foregroundStyle(color)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(color.opacity(0.12)).clipShape(Capsule())
+    }
+
+    @ViewBuilder
+    private var concurrencyRow: some View {
+        let c = cluster.concurrency
+        let established = c?.wb2apiEstablished.map { "\($0)" } ?? "读取失败"
+        let calls5 = c?.calls5m.map { "\($0)" } ?? "读取失败"
+        let last = c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? "读取失败"
+        Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
+            .font(Typo.mono(10.5))
+            .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
+    }
+
+    private var stages: [ClusterStage] {
+        if let s = cluster.workflow?.stages, !s.isEmpty { return s }
+        return localStages()
+    }
+
+    private func localStages() -> [ClusterStage] {
+        let keys: [(String, String)] = [
+            ("working", "干活中"),
+            ("waiting_human", "等人工"),
+            ("error", "出错"),
+            ("stale", "过期无响应"),
+            ("idle", "待命 · 没干活")
+        ]
+        return keys.map { key, label in
+            let members = cluster.agents.filter { normalizedStage($0) == key }
+            return ClusterStage(key: key, label: label, count: members.count, names: members.map(\.name))
+        }
+    }
+
+    @ViewBuilder
+    private var stagesView: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(stages) { stage in
+                let members = cluster.agents.filter { normalizedStage($0) == stage.key }
+                let count = stage.count ?? members.count
+                if count > 0 || !members.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text(stage.label ?? stageDefaultLabel(stage.key))
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(stage.key == "idle" ? Palette.dim : Palette.text)
+                            Text("\(count)人")
+                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        }
+                        ForEach(members) { agent in
+                            agentRow(agent)
+                        }
+                        if members.isEmpty, let names = stage.names, !names.isEmpty {
+                            Text(names.joined(separator: "、"))
+                                .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .opacity(stage.key == "idle" ? 0.65 : 1)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var queueView: some View {
+        let items = cluster.workflow?.queueItems ?? []
+        let q = cluster.workflow?.queueCount ?? items.count
+        if q > 0 {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("排队待派 \(q) 单")
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.amber)
+                ForEach(Array(items.prefix(3))) { item in
+                    HStack(spacing: 8) {
+                        Text(item.title ?? "未命名")
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
+                        Spacer()
+                        Text(item.to ?? "未指定")
+                            .font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
+                        Text("等待 \(ageText(item.ageSeconds ?? 0))")
+                            .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
     private func agentRow(_ agent: ClusterAgent) -> some View {
         let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
+        let stage = normalizedStage(agent)
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 Circle().fill(agent.statusColor).frame(width: 9, height: 9)
@@ -860,15 +1050,44 @@ struct ClusterStatusPanel: View {
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Spacer()
-                Text(agent.statusLabel)
-                    .font(Typo.ui(12, .semibold)).foregroundStyle(agent.statusColor)
+                Text(displayStatus(agent, stage))
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(stage == "stale" ? Palette.red : agent.statusColor)
             }
             HStack(spacing: 8) {
                 Text("心跳 \(ageText(age))前")
                     .font(Typo.mono(10.5))
-                    .foregroundStyle(agent.stale == true ? Palette.red : Palette.dim)
-                if let task = agent.task, !task.isEmpty {
+                    .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.red : Palette.dim)
+                if stage == "working" {
+                    Text(taskText(agent))
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                    if let ws = agent.workingSeconds {
+                        Text("已干 \(ageText(ws))")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else if stage == "idle" {
+                    if let isec = agent.idleSeconds {
+                        Text("已待命 \(ageText(isec))")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("已待命时长未上报")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else if let task = agent.task, !task.isEmpty {
                     Text(task).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+            }
+            if stage == "working" {
+                if let p = agent.progress {
+                    HStack(spacing: 6) {
+                        ProgressView(value: min(max(p, 0), 100), total: 100)
+                            .frame(width: 90).tint(Palette.green)
+                        Text("\(Int(p.rounded()))%")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else {
+                    Text("进度未上报")
+                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
             }
             if let err = agent.lastError, !err.isEmpty {
@@ -878,6 +1097,54 @@ struct ClusterStatusPanel: View {
             }
         }
         .padding(.vertical, 2)
+    }
+
+    private func taskText(_ agent: ClusterAgent) -> String {
+        if let task = agent.task, !task.isEmpty { return task }
+        return "未上报任务"
+    }
+
+    private func displayStatus(_ agent: ClusterAgent, _ stage: String) -> String {
+        if stage == "idle" { return "待命 · 没干活" }
+        if let label = agent.stageLabel, !label.isEmpty { return label }
+        return agent.statusLabel
+    }
+
+    private func normalizedStage(_ agent: ClusterAgent) -> String {
+        if let s = agent.stage, !s.isEmpty { return normalizedKey(s) }
+        if agent.stale == true { return "stale" }
+        return normalizedKey(agent.status)
+    }
+
+    private func normalizedKey(_ raw: String) -> String {
+        switch raw {
+        case "working", "waiting_human", "error", "stale", "idle": return raw
+        default: return "idle"
+        }
+    }
+
+    private func stageDefaultLabel(_ key: String) -> String {
+        switch key {
+        case "working": return "干活中"
+        case "waiting_human": return "等人工"
+        case "error": return "出错"
+        case "stale": return "过期无响应"
+        default: return "待命 · 没干活"
+        }
+    }
+
+    private func localCount(_ key: String) -> Int {
+        cluster.agents.filter { normalizedStage($0) == key }.count
+    }
+
+    private func fallbackHeadline(working: Int, idle: Int, stale: Int, error: Int, waiting: Int) -> String {
+        var parts: [String] = []
+        parts.append(working > 0 ? "\(working)人干活中" : "现在没人干活")
+        parts.append("\(idle)人待命(没干活)")
+        if stale > 0 { parts.append("\(stale)人过期无响应") }
+        if error > 0 { parts.append("\(error)人出错") }
+        if waiting > 0 { parts.append("\(waiting)人等人工") }
+        return parts.joined(separator: " · ")
     }
 
     private func ageText(_ seconds: Int) -> String {

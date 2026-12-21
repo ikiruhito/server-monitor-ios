@@ -122,16 +122,16 @@ struct DTFlexibleText: Decodable {
 
 struct DTCourseSummary: Decodable {
     let id: DTFlexibleID?
-    let title: String?
-    let name: String?
-    let description: String?
-    let status: String?
-    let currentStage: String?
+    let title: DTFlexibleText?
+    let name: DTFlexibleText?
+    let description: DTFlexibleText?
+    let status: DTFlexibleText?
+    let currentStage: DTFlexibleText?
     let interactions: DTFlexibleCount?
     let updatedAt: DTFlexibleText?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
-    var displayTitle: String { title ?? name ?? "未命名课程" }
+    var displayTitle: String { title?.value ?? name?.value ?? "未命名课程" }
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, description, status, interactions
@@ -223,8 +223,13 @@ struct DTCourseResponse: Decodable {
         if let nested = try c.decodeIfPresent(DTCourseDetail.self, forKey: .course) {
             course = nested
         } else {
-            // 容错：课程字段直接平铺在 data 层。
-            course = try? DTCourseDetail(from: decoder)
+            // 容错：课程字段直接平铺在 data 层；避免把 {ok:true} 解成空课程。
+            let flat = try? DTCourseDetail(from: decoder)
+            if flat?.id != nil || flat?.title != nil || flat?.name != nil || flat?.modules != nil || flat?.status != nil {
+                course = flat
+            } else {
+                course = nil
+            }
         }
     }
 }
@@ -235,12 +240,12 @@ struct DTSessionSummary: Decodable {
     let name: String?
     let updatedAt: DTFlexibleText?
     let messageCount: DTFlexibleCount?
-    let preview: String?
-    let lastMessage: String?
+    let preview: DTFlexibleText?
+    let lastMessage: DTFlexibleText?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
     var displayTitle: String { title ?? name ?? "未命名对话" }
-    var displayPreview: String? { preview ?? lastMessage }
+    var displayPreview: String? { preview?.value ?? lastMessage?.value }
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, preview
@@ -295,9 +300,9 @@ struct DTOption {
 
 struct DTQuestion: Decodable {
     let id: DTFlexibleID?
-    let question: String?
-    let text: String?
-    let stem: String?
+    let question: DTFlexibleText?
+    let text: DTFlexibleText?
+    let stem: DTFlexibleText?
     let questionType: String?
     let type: String?
     /// 归一后的选项：[(key: "A", label: "...")]，按 key 排序。
@@ -310,7 +315,7 @@ struct DTQuestion: Decodable {
     let result: String?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayQuestion }
-    var displayQuestion: String { question ?? text ?? stem ?? "（题干为空）" }
+    var displayQuestion: String { question?.value ?? text?.value ?? stem?.value ?? "（题干为空）" }
     var displayType: String? { questionType ?? type }
 
     /// 正确答案对应的选项 key：correct_answer 可能是 "A" 也可能是选项全文。
@@ -341,9 +346,9 @@ struct DTQuestion: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(DTFlexibleID.self, forKey: .id)
-        question = try c.decodeIfPresent(String.self, forKey: .question)
-        text = try c.decodeIfPresent(String.self, forKey: .text)
-        stem = try c.decodeIfPresent(String.self, forKey: .stem)
+        question = try c.decodeIfPresent(DTFlexibleText.self, forKey: .question)
+        text = try c.decodeIfPresent(DTFlexibleText.self, forKey: .text)
+        stem = try c.decodeIfPresent(DTFlexibleText.self, forKey: .stem)
         questionType = try c.decodeIfPresent(String.self, forKey: .questionType)
         type = try c.decodeIfPresent(String.self, forKey: .type)
         let correct = try c.decodeIfPresent(DTFlexibleText.self, forKey: .correctAnswer)?.value
@@ -363,16 +368,19 @@ struct DTQuestion: Decodable {
         from c: KeyedDecodingContainer<CodingKeys>
     ) -> [DTOption] {
         // 形态一：{"A": "...", "B": "..."}
-        if let dict = try? c.decodeIfPresent([String: String].self, forKey: .options),
+        // 形态一：{"A": "...", "B": "..."}，值兼容数字/布尔等标量。
+        if let dict = try? c.decodeIfPresent([String: DTJSONValue].self, forKey: .options),
            !dict.isEmpty {
-            return dict.map { DTOption(key: $0.key, label: $0.value) }
-                .sorted { $0.key < $1.key }
+            return dict.compactMap { key, value in
+                guard let label = value.stringValue else { return nil }
+                return DTOption(key: key, label: label)
+            }.sorted { $0.key < $1.key }
         }
         // 形态二：["...", "..."] -> A/B/C...
         if let arr = try? c.decodeIfPresent([String].self, forKey: .options),
            !arr.isEmpty {
             return arr.enumerated().map {
-                DTOption(key: String(UnicodeScalar(UInt8(65 + min($0.offset, 25)))),
+                DTOption(key: Self.optionKey(for: $0.offset),
                          label: $0.element)
             }
         }
@@ -382,7 +390,7 @@ struct DTQuestion: Decodable {
             return arr.enumerated().map { idx, item in
                 let key = item["key"]?.stringValue
                     ?? item["id"]?.stringValue
-                    ?? String(UnicodeScalar(UInt8(65 + min(idx, 25))))
+                    ?? Self.optionKey(for: idx)
                 let label = item["label"]?.stringValue
                     ?? item["text"]?.stringValue
                     ?? item["value"]?.stringValue
@@ -392,6 +400,17 @@ struct DTQuestion: Decodable {
             }.sorted { $0.key < $1.key }
         }
         return []
+    }
+
+    /// A...Z、AA... 生成选项 key，避免超过 26 个时重复。
+    private static func optionKey(for index: Int) -> String {
+        var n = index
+        var key = ""
+        repeat {
+            key = String(UnicodeScalar(UInt8(65 + n % 26))) + key
+            n = n / 26 - 1
+        } while n >= 0
+        return key
     }
 }
 
@@ -460,6 +479,9 @@ final class DeepTutorStore: ObservableObject {
     @Published var error: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+    private var courseRequestID = 0
+    private var messageRequestID = 0
+    private var questionRequestID = 0
 
     private func report(_ e: Error, _ fallback: String) {
         if let apiError = e as? SuperAppAPIError {
@@ -477,13 +499,16 @@ final class DeepTutorStore: ObservableObject {
             overview = r.data
             if courses.isEmpty, let items = r.data.courseItems { courses = items }
             if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
-            error = r.data.error?.displayText
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            }
         } catch {
             report(error, "读取 DeepTutor 概览失败")
         }
     }
 
     func loadHome() async {
+        error = nil
         isLoading = true
         defer { isLoading = false }
         await loadOverview()
@@ -492,14 +517,18 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadCourses() async {
-        guard let api else { return }
+        guard let api else { error = "尚未配置服务器"; return }
         do {
             // 复用步骤3 已通的课程列表接口；概览若带课程数组则以它为准补位。
             let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
-            if !r.data.list.isEmpty { courses = r.data.list }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            } else {
+                courses = r.data.list
+            }
         } catch {
-            if courses.isEmpty { report(error, "读取课程失败") }
+            report(error, "读取课程失败")
         }
     }
 
@@ -509,7 +538,9 @@ final class DeepTutorStore: ObservableObject {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
             sessions = r.data.list
-            error = r.data.error?.displayText
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            }
         } catch {
             report(error, "读取对话列表失败")
         }
@@ -518,17 +549,21 @@ final class DeepTutorStore: ObservableObject {
     func loadCourse(id: String) async {
         guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置服务器"; return }
+        courseRequestID += 1
+        let token = courseRequestID
         isLoading = true
-        defer { isLoading = false }
+        defer { if token == courseRequestID { isLoading = false } }
         courseDetail = nil
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtCourse,
                 query: [URLQueryItem(name: "id", value: id)]
             )
+            guard token == courseRequestID else { return }
             courseDetail = r.data.course
             error = r.data.error?.displayText
         } catch {
+            guard token == courseRequestID else { return }
             report(error, "读取课程详情失败")
         }
     }
@@ -536,8 +571,10 @@ final class DeepTutorStore: ObservableObject {
     func loadMessages(sessionID: String) async {
         guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else { error = "尚未配置服务器"; return }
+        messageRequestID += 1
+        let token = messageRequestID
         isLoading = true
-        defer { isLoading = false }
+        defer { if token == messageRequestID { isLoading = false } }
         messages = []
         do {
             let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
@@ -547,25 +584,32 @@ final class DeepTutorStore: ObservableObject {
                     URLQueryItem(name: "limit", value: "100"),
                 ]
             )
+            guard token == messageRequestID else { return }
             messages = r.data.list
             error = r.data.error?.displayText
         } catch {
+            guard token == messageRequestID else { return }
             report(error, "读取对话失败")
         }
     }
 
     func loadQuestions(filter: String) async {
         guard let api else { error = "尚未配置服务器"; return }
+        questionRequestID += 1
+        let token = questionRequestID
         isLoading = true
-        defer { isLoading = false }
+        defer { if token == questionRequestID { isLoading = false } }
+        questions = []
         do {
             let r: (data: DTQuestionsResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtQuestions,
                 query: [URLQueryItem(name: "filter", value: filter)]
             )
+            guard token == questionRequestID else { return }
             questions = r.data.list
             error = r.data.error?.displayText
         } catch {
+            guard token == questionRequestID else { return }
             questions = []
             report(error, "读取题卡失败")
         }
@@ -753,7 +797,7 @@ struct DeepTutorNativeView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
-                if let desc = course.description, !desc.isEmpty {
+                if let desc = course.description?.value, !desc.isEmpty {
                     Text(desc)
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -762,12 +806,12 @@ struct DeepTutorNativeView: View {
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
-                    StatusPill(raw: course.status, text: course.status ?? "状态未知",
+                    StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
                                compact: true)
-                    Text("互动 \(course.interactions?.value ?? 0) 次")
+                    Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
                         .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                 }
-                if let stage = course.currentStage, !stage.isEmpty {
+                if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)
                         .font(Typo.mono(10)).foregroundStyle(Palette.cyan)
                         .lineLimit(1)
@@ -923,7 +967,7 @@ struct DTCourseDetailView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Text("互动 \(detail?.interactions?.value ?? 0) 次")
+                    Text("互动 \((detail?.interactions?.value).map(String.init) ?? "—") 次")
                         .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                 }
             }
@@ -1097,8 +1141,8 @@ struct DTChatView: View {
                             .strokeBorder(Palette.stroke, lineWidth: 0.8)
                     )
                 Button {
-                    // 本期后端无发送接口：保留草稿，如实提示，不假装发送成功。
-                    sendNotice = "发送下一期接入，草稿已保留在本页。"
+                    // 历史对话只读：保留草稿，如实提示，不假装发送成功。
+                    sendNotice = "历史对话暂不支持发送，请从「AI 对话」入口发起新对话；草稿已保留在本页。"
                 } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 32))
@@ -1287,6 +1331,10 @@ struct DTQuestionPracticeView: View {
                         .font(Typo.ui(13)).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
+                    if question.correctKey == nil {
+                        Text("暂无答案，本题不计分。")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                    }
                     ForEach(question.options, id: \.key) { option in
                         optionRow(question, option: option)
                     }
@@ -1300,9 +1348,10 @@ struct DTQuestionPracticeView: View {
     private func optionRow(
         _ question: DTQuestion, option: DTOption
     ) -> some View {
+        let hasAnswer = question.correctKey != nil
         let isSelected = selectedKey == option.key
-        let isCorrect = question.correctKey == option.key
-        let revealed = selectedKey != nil
+        let isCorrect = hasAnswer && question.correctKey == option.key
+        let revealed = selectedKey != nil && hasAnswer
         let border: Color = revealed && isCorrect ? Palette.green
             : revealed && isSelected ? Palette.red
             : Palette.stroke
@@ -1311,6 +1360,7 @@ struct DTQuestionPracticeView: View {
             : Palette.panel.opacity(0.6)
         return Button {
             guard selectedKey == nil, !flipped else { return }
+            guard hasAnswer else { return }
             selectedKey = option.key
             answeredCount += 1
             if isCorrect { correctCount += 1 }
@@ -1607,6 +1657,7 @@ struct DTNewChatView: View {
                     }
                 }
                 .disabled(!canSend || isSending)
+                .accessibilityLabel(isSending ? "发送中" : "发送")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -1714,6 +1765,7 @@ struct DTBooksResponse: Decodable {
     let error: SuperAppErrorPayload?
     let books: [DTBook]
     let reading: [DTBook]
+    let decodeError: String?
 
     enum CodingKeys: String, CodingKey {
         case ok, error, books, reading
@@ -1723,8 +1775,36 @@ struct DTBooksResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
         error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
-        books = (try? c.decode([DTBook].self, forKey: .books)) ?? []
-        reading = (try? c.decode([DTBook].self, forKey: .reading)) ?? []
+        let b = Self.decodeBooks(from: c, key: .books)
+        let r = Self.decodeBooks(from: c, key: .reading)
+        books = b.items
+        reading = r.items
+        decodeError = (b.failed || r.failed) ? "学习资料数据解析失败" : nil
+    }
+
+    private static func decodeBooks(
+        from c: KeyedDecodingContainer<CodingKeys>,
+        key: CodingKeys
+    ) -> (items: [DTBook], failed: Bool) {
+        guard c.contains(key) else { return ([], false) }
+        if (try? c.decodeNil(forKey: key)) == true { return ([], false) }
+        guard let raw = try? c.decode([DTJSONValue].self, forKey: key) else {
+            return ([], true)
+        }
+        var skipped = false
+        let items = raw.compactMap { value -> DTBook? in
+            guard case .object(let o) = value else {
+                skipped = true
+                return nil
+            }
+            return DTBook(
+                name: o["name"]?.stringValue,
+                title: o["title"]?.stringValue,
+                kind: o["kind"]?.stringValue,
+                ext: o["ext"]?.stringValue
+            )
+        }
+        return (items, skipped)
     }
 }
 
@@ -1868,7 +1948,9 @@ struct DTBooksSection: View {
                 try await api.get(SuperAppEndpoint.dtBooks)
             books = r.data.books
             reading = r.data.reading
-            if let err = r.data.error?.displayText, !err.isEmpty, books.isEmpty, reading.isEmpty {
+            if let decodeError = r.data.decodeError, books.isEmpty, reading.isEmpty {
+                errorText = decodeError
+            } else if let err = r.data.error?.displayText, !err.isEmpty, books.isEmpty, reading.isEmpty {
                 errorText = err
             }
         } catch {

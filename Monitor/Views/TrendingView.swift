@@ -62,6 +62,7 @@ final class TrendingStore: ObservableObject {
     @Published var error: String?
 
     func load() async {
+        guard !isLoading else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
             return
@@ -70,7 +71,8 @@ final class TrendingStore: ObservableObject {
         defer { isLoading = false }
         do {
             let r: (data: TrendingPayload, meta: SuperAppMeta?) =
-                try await api.get(SuperAppEndpoint.lifeosTrending + "?limit=15")
+                try await api.get(SuperAppEndpoint.lifeosTrending,
+                                  query: [URLQueryItem(name: "limit", value: "15")])
             payload = r.data
             error = nil
         } catch let e as SuperAppAPIError {

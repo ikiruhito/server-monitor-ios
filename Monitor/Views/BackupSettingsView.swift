@@ -482,12 +482,14 @@ final class LocalBackupManager: ObservableObject {
             }
             pendingRestore = r.data
         } catch let e as SuperAppAPIError {
+            if Self.isCancellation(e) { return }
             if Self.isNotFound(e) {
                 recordFailure("服务器暂无备份（404），无可恢复")
             } else {
                 recordFailure("读取最新备份失败：\(e.message)")
             }
         } catch {
+            if Self.isCancellation(error) { return }
             recordFailure("读取最新备份失败：\((error as NSError).localizedDescription)")
         }
     }
@@ -543,6 +545,11 @@ final class LocalBackupManager: ObservableObject {
             return
         }
         let entries = snapshot.entries ?? [:]
+        let writable = entries.filter { Self.canApply($0.value, to: $0.key) }
+        guard !writable.isEmpty else {
+            recordFailure("恢复前快照中没有可写入项，未回退")
+            return
+        }
         let (currentEntries, _) = collectEntries()
         let defaults = UserDefaults.standard
         var removed = 0
@@ -586,6 +593,63 @@ final class LocalBackupManager: ObservableObject {
         return (restored, skipped)
     }
 
+    static func canApply(_ entry: LocalBackupEntry, to key: String) -> Bool {
+        guard isWhitelisted(key) else { return false }
+        switch entry.type {
+        case "string":
+            guard case .string? = entry.value else { return false }
+        case "bool":
+            guard case .bool? = entry.value else { return false }
+        case "int":
+            switch entry.value {
+            case .int?:
+                break
+            case .double(let d)?:
+                guard Int(exactly: d) != nil else { return false }
+            default:
+                return false
+            }
+        case "double":
+            switch entry.value {
+            case .double?:
+                break
+            case .int?:
+                break
+            default:
+                return false
+            }
+        case "date":
+            guard case .string(let s)? = entry.value,
+                  ISO8601DateFormatter().date(from: s) != nil else { return false }
+        case "data":
+            guard let b64 = entry.dataBase64, Data(base64Encoded: b64) != nil else { return false }
+        case "json":
+            guard let b64 = entry.dataBase64,
+                  let data = Data(base64Encoded: b64),
+                  let obj = try? JSONSerialization.jsonObject(with: data),
+                  let cleaned = Self.strippingNulls(obj),
+                  PropertyListSerialization.propertyList(cleaned, isValidFor: .binary) else { return false }
+        default:
+            return false
+        }
+        return true
+    }
+
+    private static func strippingNulls(_ value: Any) -> Any? {
+        if value is NSNull { return nil }
+        if let dict = value as? [String: Any] {
+            var out: [String: Any] = [:]
+            for (key, item) in dict {
+                if let cleaned = strippingNulls(item) { out[key] = cleaned }
+            }
+            return out
+        }
+        if let arr = value as? [Any] {
+            return arr.compactMap { strippingNulls($0) }
+        }
+        return value
+    }
+
     private static func apply(_ entry: LocalBackupEntry, to key: String, defaults: UserDefaults) -> Bool {
         switch entry.type {
         case "string":
@@ -622,8 +686,10 @@ final class LocalBackupManager: ObservableObject {
             defaults.set(data, forKey: key)
         case "json":
             guard let b64 = entry.dataBase64, let data = Data(base64Encoded: b64),
-                  let obj = try? JSONSerialization.jsonObject(with: data) else { return false }
-            defaults.set(obj, forKey: key)
+                  let obj = try? JSONSerialization.jsonObject(with: data),
+                  let cleaned = Self.strippingNulls(obj),
+                  PropertyListSerialization.propertyList(cleaned, isValidFor: .binary) else { return false }
+            defaults.set(cleaned, forKey: key)
         default:
             return false
         }
@@ -680,6 +746,7 @@ final class LocalBackupManager: ObservableObject {
 struct BackupSettingsView: View {
     @ObservedObject private var manager = LocalBackupManager.shared
     @State private var confirmRollback = false
+    @State private var showRestoreConfirm = false
 
     var body: some View {
         ScreenScaffold(title: "本地备份") {
@@ -695,10 +762,7 @@ struct BackupSettingsView: View {
         }
         .confirmationDialog(
             "恢复服务器最新备份？",
-            isPresented: Binding(
-                get: { manager.pendingRestore != nil },
-                set: { _ in }
-            ),
+            isPresented: $showRestoreConfirm,
             titleVisibility: .visible
         ) {
             Button("确认恢复", role: .destructive) {
@@ -708,6 +772,16 @@ struct BackupSettingsView: View {
             Button("取消", role: .cancel) { manager.cancelPendingRestore() }
         } message: {
             Text(restorePreviewText)
+        }
+        .onChange(of: manager.pendingRestore != nil) { hasPending in
+            showRestoreConfirm = hasPending
+        }
+        .onChange(of: showRestoreConfirm) { shown in
+            if !shown {
+                DispatchQueue.main.async {
+                    if manager.pendingRestore != nil { manager.cancelPendingRestore() }
+                }
+            }
         }
         .confirmationDialog("回退到恢复前快照？", isPresented: $confirmRollback, titleVisibility: .visible) {
             Button("确认回退", role: .destructive) { manager.rollbackToPreRestore() }
@@ -720,8 +794,8 @@ struct BackupSettingsView: View {
     private var restorePreviewText: String {
         guard let pending = manager.pendingRestore else { return "" }
         let entries = pending.resolvedEntries
-        let writable = entries.keys.filter { LocalBackupManager.isWhitelisted($0) }.count
-        var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外跳过）"
+        let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
+        var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外或类型不支持跳过）"
         text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
         if let revision = pending.revision?.value { text += "，revision \(revision)" }
@@ -761,6 +835,8 @@ struct BackupSettingsView: View {
                     }
                 } else if manager.status != nil {
                     MetricRow(label: "服务器最新版本", value: "暂无备份", valueColor: Palette.amber)
+                } else if manager.lastError != nil {
+                    MetricRow(label: "服务器最新版本", value: "读取失败", valueColor: Palette.red)
                 } else {
                     MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
                 }

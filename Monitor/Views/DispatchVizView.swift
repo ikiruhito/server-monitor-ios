@@ -8,18 +8,18 @@ import Charts
 
 // MARK: 柔性字段解码（数字可能是 Int/Double/字符串，布尔可能是字符串）
 
-private func flexDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
+func flexDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
     if let v = try? c.decodeIfPresent(Double.self, forKey: key) { return v }
     if let s = try? c.decodeIfPresent(String.self, forKey: key) { return Double(s) }
     return nil
 }
 
-private func flexInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
+func flexInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
     guard let d = flexDouble(c, key), d.isFinite else { return nil }
     return Int(exactly: d.rounded())
 }
 
-private func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
+func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
     if let s = try? c.decodeIfPresent(String.self, forKey: key) { return s }
     if let v = try? c.decodeIfPresent(Double.self, forKey: key), v.isFinite {
         if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
@@ -28,7 +28,7 @@ private func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) 
     return nil
 }
 
-private func flexBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool? {
+func flexBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool? {
     if let b = try? c.decodeIfPresent(Bool.self, forKey: key) { return b }
     if let s = try? c.decodeIfPresent(String.self, forKey: key) {
         switch s.lowercased() {
@@ -445,13 +445,17 @@ private struct PulseDot: View {
             .shadow(color: color.opacity(0.7), radius: 4)
             .onAppear { startIfNeeded() }
             .onChange(of: pulse) { _, _ in startIfNeeded() }
-            .onChange(of: reduceMotion) { _, reduce in
-                if reduce { animate = false } else { startIfNeeded() }
-            }
+            .onChange(of: reduceMotion) { _, _ in startIfNeeded() }
     }
 
     private func startIfNeeded() {
-        guard pulse, !reduceMotion, !animate else { return }
+        if !pulse || reduceMotion {
+            if animate {
+                withAnimation(nil) { animate = false }
+            }
+            return
+        }
+        guard !animate else { return }
         withAnimation(.easeOut(duration: 1.5).repeatForever(autoreverses: false)) {
             animate = true
         }
@@ -647,7 +651,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "成员",
-                    trailing: members.map { "\($0.filter(\.isWorking).count)/\($0.count) 工作中" },
+                    trailing: members.flatMap { $0.isEmpty ? nil : "\($0.filter(\.isWorking).count)/\($0.count) 工作中" },
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
@@ -919,13 +923,13 @@ struct DispatchVizView: View {
     // MARK: 积分曲线
 
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
-        let budget = points?.teamBudget ?? 300
+        let budget = points?.teamBudget
         return GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "积分",
-                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed)) / 预算 \(DispatchFmt.points(budget))",
-                    trailingColor: (points?.todayUsed ?? 0) > budget ? Palette.red : Palette.dim,
+                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? ""),
+                    trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.red : Palette.dim,
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 cumulativeChart(points, budget: budget)
@@ -940,14 +944,14 @@ struct DispatchVizView: View {
     }
 
     @ViewBuilder
-    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double) -> some View {
+    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
         let series = (points?.hourly ?? [])
             .compactMap { h -> (hour: Double, cumulative: Double)? in
                 guard let hour = h.hour, let cumulative = h.cumulative else { return nil }
                 return (hour, cumulative)
             }
             .sorted { $0.hour < $1.hour }
-        let peak = max(1, budget, series.map { $0.cumulative }.max() ?? 0)
+        let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
             emptyText("暂无今日积分曲线数据")
         } else {
@@ -975,14 +979,16 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.cyan)
                     .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 }
-                RuleMark(y: .value("预算", budget))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                    .foregroundStyle(Palette.amber.opacity(0.85))
-                    .annotation(position: .top, alignment: .leading) {
-                        Text("预算 \(DispatchFmt.points(budget))")
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.amber)
-                    }
+                if let budget {
+                    RuleMark(y: .value("预算", budget))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("预算 \(DispatchFmt.points(budget))")
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.amber)
+                        }
+                }
             }
             .chartXScale(domain: 0.0...23.0)
             .chartYScale(domain: 0.0...(peak * 1.15))

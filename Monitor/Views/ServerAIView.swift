@@ -83,6 +83,15 @@ struct MonitorServiceItem: Decodable, Identifiable {
         case id, label, status, core, restarts
         case memoryMb = "memory_mb"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = flexString(c, .id)
+        label = flexString(c, .label)
+        status = flexString(c, .status)
+        core = flexBool(c, .core)
+        memoryMb = flexDouble(c, .memoryMb)
+        restarts = flexInt(c, .restarts)
+    }
 }
 
 struct MonitorServicesData: Decodable {
@@ -130,6 +139,12 @@ struct Wb2apiBalance: Decodable {
     let balance: Double?
     let unit: String?
     let quality: String?
+    let source: String?
+    let updatedAt: String?
+    enum CodingKeys: String, CodingKey {
+        case ok, balance, unit, quality, source
+        case updatedAt = "updated_at"
+    }
 }
 
 struct MonitorResourcesData: Decodable {
@@ -240,11 +255,11 @@ final class ServerAIStore: ObservableObject {
     @Published private(set) var servicesStats: MonitorServicesStats?
     @Published private(set) var alerts: MonitorAlertsData?
     @Published private(set) var resources: MonitorResourcesData?
-    @Published private(set) var dispatch: TeamDispatchData?
+    @Published private(set) var dispatch: DispatchPayload?
     @Published private(set) var processes: MonitorProcessesData?
     @Published private(set) var errors: [String: String] = [:]
     @Published private(set) var fetchedAt: Date?
-    private var inFlight = false
+    @Published private(set) var inFlight = false
 
     func load() async {
         guard !Task.isCancelled, !inFlight else { return }
@@ -257,39 +272,64 @@ final class ServerAIStore: ObservableObject {
             return
         }
         var newErrors: [String: String] = [:]
+        if Task.isCancelled { return }
         do {
             let r: (data: MonitorOverviewData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorOverview)
             overview = r.data
-        } catch { newErrors["overview"] = Self.message(error, "读取服务器概览失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["overview"] = Self.message(error, "读取服务器概览失败")
+        }
+        if Task.isCancelled { return }
         do {
             let r: (data: MonitorServicesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorServices,
                                   query: [URLQueryItem(name: "limit", value: "50")])
             services = r.data.items ?? []
             servicesStats = r.data.stats
-        } catch { newErrors["services"] = Self.message(error, "读取服务列表失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["services"] = Self.message(error, "读取服务列表失败")
+        }
+        if Task.isCancelled { return }
         do {
             let r: (data: MonitorAlertsData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorAlerts,
                                   query: [URLQueryItem(name: "limit", value: "20")])
             alerts = r.data
-        } catch { newErrors["alerts"] = Self.message(error, "读取告警失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["alerts"] = Self.message(error, "读取告警失败")
+        }
+        if Task.isCancelled { return }
         do {
-            let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
+            let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
             dispatch = r.data
-        } catch { newErrors["dispatch"] = Self.message(error, "读取调度状态失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["dispatch"] = Self.message(error, "读取调度状态失败")
+        }
+        if Task.isCancelled { return }
         do {
             let r: (data: MonitorResourcesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorResources)
             resources = r.data
-        } catch { newErrors["resources"] = Self.message(error, "读取 AI 资源失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["resources"] = Self.message(error, "读取 AI 资源失败")
+        }
+        if Task.isCancelled { return }
         do {
             let r: (data: MonitorProcessesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.base + "/monitor/processes")
             processes = r.data
-        } catch { newErrors["processes"] = Self.message(error, "读取进程列表失败") }
+        } catch {
+            if Task.isCancelled || Self.isCancellation(error) { return }
+            newErrors["processes"] = Self.message(error, "读取进程列表失败")
+        }
+        if Task.isCancelled { return }
         errors = newErrors
         fetchedAt = Date()
     }
@@ -305,6 +345,11 @@ final class ServerAIStore: ObservableObject {
         if let e = error as? SuperAppAPIError, !e.message.isEmpty { return e.message }
         let desc = error.localizedDescription
         return desc.isEmpty ? fallback : desc
+    }
+    private static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let e = error as? SuperAppAPIError, case .cancelled = e { return true }
+        return false
     }
 }
 
@@ -351,7 +396,9 @@ struct ServerAIModuleView: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.cyan)
+                            .opacity(store.inFlight ? 0.35 : 1)
                     }
+                    .disabled(store.inFlight)
                 }
             }
         }
@@ -362,21 +409,39 @@ struct ServerAIModuleView: View {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
 
+    private var errorRows: [(key: String, label: String, message: String)] {
+        if let all = store.errors["all"] {
+            return [("all", "全部", all)]
+        }
+        let labels: [String: String] = [
+            "overview": "概览",
+            "services": "服务",
+            "alerts": "告警",
+            "dispatch": "调度",
+            "resources": "AI 资源",
+            "processes": "进程"
+        ]
+        return store.errors
+            .map { (key: $0.key, label: labels[$0.key] ?? $0.key, message: $0.value) }
+            .sorted { $0.key < $1.key }
+    }
+
     private var topErrorAndRefresh: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !store.errors.isEmpty {
+                let rows = errorRows
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "数据读取失败",
-                                      trailing: "\(store.errors.count) 项",
+                                      trailing: "\(rows.count) 项",
                                       trailingColor: Palette.red,
                                       symbol: "exclamationmark.triangle.fill")
-                        ForEach(Array(store.errors.sorted(by: { $0.key < $1.key }).enumerated()),
+                        ForEach(Array(rows.enumerated()),
                                 id: \.offset) { _, item in
                             HStack(alignment: .top, spacing: 8) {
-                                Text(item.key).font(Typo.mono(10.5)).foregroundStyle(Palette.amber)
+                                Text(item.label).font(Typo.mono(10.5)).foregroundStyle(Palette.amber)
                                     .frame(width: 68, alignment: .leading)
-                                Text(item.value).font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(3)
+                                Text(item.message).font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(3)
                                 Spacer(minLength: 0)
                             }
                         }
@@ -562,7 +627,8 @@ struct ServerAIModuleView: View {
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.red : Palette.dim,
                               symbol: "bell.badge")
                 if store.errors["alerts"] != nil {
-                    Text("告警刷新失败，数据可能过期").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text(store.alerts == nil ? "告警不可用" : "告警刷新失败，数据可能过期")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.alerts == nil {
                     LoadingRow(text: "读取告警…")
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
@@ -621,8 +687,6 @@ struct ServerAIModuleView: View {
                     }
                 } else if store.errors["processes"] != nil {
                     Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
-                } else if store.processes?.ok == false {
-                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.processes == nil {
                     LoadingRow(text: "读取进程列表…")
                 } else {
@@ -641,9 +705,6 @@ struct ServerAIModuleView: View {
                               trailing: store.dispatch?.routing?.routerDefault,
                               symbol: "arrow.triangle.branch")
                 if let d = store.dispatch, d.ok != false {
-                    if d.ok == false {
-                        Text("调度数据不可用（后端返回 ok=false）").font(Typo.ui(12)).foregroundStyle(Palette.red)
-                    }
                     HStack(spacing: 14) {
                         metricText("队列", d.queue?.count.map(String.init) ?? "—")
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
@@ -682,13 +743,13 @@ struct ServerAIModuleView: View {
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
-                    ForEach((d.queue?.items ?? []).prefix(5), id: \.rowId) { item in
+                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { pair in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
-                            Text(item.title ?? item.id ?? "排队任务")
+                            Text(pair.element.title ?? pair.element.id ?? "排队任务")
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
-                            if let to = item.to {
+                            if let to = pair.element.to {
                                 Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
                             }
                         }
@@ -709,9 +770,6 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
                 if let r = store.resources, r.ok != false {
-                    if r.ok == false {
-                        Text("AI 资源不可用（后端返回 ok=false）").font(Typo.ui(12)).foregroundStyle(Palette.red)
-                    }
                     HStack(spacing: 14) {
                         metricText("Providers", r.providers?.total.map(String.init) ?? "—")
                         metricText("NewAPI 渠道",

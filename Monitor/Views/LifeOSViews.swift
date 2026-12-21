@@ -143,13 +143,28 @@ final class LifeOSStore: ObservableObject {
     @Published var weekSteps: [LifeOSDailyMetric] = []
     @Published var trendNote: String?
 
+    private var loadedDay: String = ""
     private let healthStore = HKHealthStore()
     private var todayKey: String {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date())
     }
 
-    init() { loadLocal() }
+    init() {
+        loadLocal()
+        let center = NotificationCenter.default
+        center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshDayIfNeeded() }
+        }
+        center.addObserver(forName: Notification.Name("UIApplicationDidBecomeActiveNotification"), object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshDayIfNeeded() }
+        }
+    }
+
+    private func refreshDayIfNeeded() {
+        guard loadedDay != todayKey else { return }
+        loadLocal()
+    }
 
     // ---- 本地记录（待办/喝水/饮食/睡眠，按天存 UserDefaults）----
     private func allStoredTodos() -> [LifeOSTodo] {
@@ -161,43 +176,54 @@ final class LifeOSStore: ObservableObject {
     }
     private func loadLocal() {
         let d = UserDefaults.standard
-        todos = allStoredTodos().filter { $0.day == todayKey }
-        waterML = d.integer(forKey: "lifeos.water.\(todayKey)")
-        dietKcal = d.integer(forKey: "lifeos.diet.\(todayKey)")
-        if d.object(forKey: "lifeos.sleep.\(todayKey)") != nil {
-            manualSleepMinutes = d.integer(forKey: "lifeos.sleep.\(todayKey)")
+        let day = todayKey
+        loadedDay = day
+        todos = allStoredTodos().filter { $0.day == day }
+        waterML = d.integer(forKey: "lifeos.water.\(day)")
+        dietKcal = d.integer(forKey: "lifeos.diet.\(day)")
+        if d.object(forKey: "lifeos.sleep.\(day)") != nil {
+            manualSleepMinutes = d.integer(forKey: "lifeos.sleep.\(day)")
         } else {
             manualSleepMinutes = nil
         }
     }
     private func saveLocal() {
+        let day = todayKey
+        guard loadedDay == day else {
+            loadLocal()
+            return
+        }
         let d = UserDefaults.standard
         // 保留其它日期的待办，只替换今天的部分，实现按天持久化
-        let others = allStoredTodos().filter { $0.day != todayKey }
+        let others = allStoredTodos().filter { $0.day != day }
         if let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
         }
-        d.set(waterML, forKey: "lifeos.water.\(todayKey)")
-        d.set(dietKcal, forKey: "lifeos.diet.\(todayKey)")
-        d.set(manualSleepMinutes, forKey: "lifeos.sleep.\(todayKey)")
+        d.set(waterML, forKey: "lifeos.water.\(day)")
+        d.set(dietKcal, forKey: "lifeos.diet.\(day)")
+        d.set(manualSleepMinutes, forKey: "lifeos.sleep.\(day)")
     }
     func addTodo(_ title: String) {
+        refreshDayIfNeeded()
         let t = title.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
         todos.append(LifeOSTodo(title: t, day: todayKey)); saveLocal()
     }
     func toggleTodo(_ todo: LifeOSTodo) {
+        refreshDayIfNeeded()
         if let i = todos.firstIndex(where: { $0.id == todo.id }) {
             todos[i].done.toggle(); saveLocal()
         }
     }
     func deleteTodo(_ todo: LifeOSTodo) {
+        refreshDayIfNeeded()
         todos.removeAll { $0.id == todo.id }; saveLocal()
     }
-    func addWater(_ ml: Int) { waterML = max(0, waterML + ml); saveLocal() }
-    func addDiet(_ kcal: Int) { dietKcal = max(0, dietKcal + kcal); saveLocal() }
+    func addWater(_ ml: Int) { refreshDayIfNeeded(); waterML = max(0, waterML + ml); saveLocal() }
+    func addDiet(_ kcal: Int) { refreshDayIfNeeded(); dietKcal = max(0, dietKcal + kcal); saveLocal() }
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
     func adjustSleep(_ deltaMinutes: Int) {
+        refreshDayIfNeeded()
         let base = manualSleepMinutes ?? sleepMinutes ?? 0
         manualSleepMinutes = max(0, base + deltaMinutes)
         saveLocal()
@@ -335,7 +361,16 @@ final class LifeOSStore: ObservableObject {
                     || $0.value == HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue
                 }
                 guard !asleep.isEmpty else { cont.resume(returning: (nil, nil)); return }
-                let secs = asleep.reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+                // 多来源（Watch/iPhone）同一晚睡眠样本会重叠，先按开始时间排序并合并重叠区间再累加
+                let intervals = asleep.map { ($0.startDate, $0.endDate) }.sorted { $0.0 < $1.0 }
+                var secs: TimeInterval = 0
+                var curStart = intervals[0].0
+                var curEnd = intervals[0].1
+                for (s, e) in intervals.dropFirst() {
+                    if s <= curEnd { curEnd = max(curEnd, e) }
+                    else { secs += curEnd.timeIntervalSince(curStart); curStart = s; curEnd = e }
+                }
+                secs += curEnd.timeIntervalSince(curStart)
                 let minutes = secs / 60
                 guard minutes.isFinite else { cont.resume(returning: (nil, nil)); return }
                 let value = minutes >= Double(Int.max) ? Int.max
@@ -451,6 +486,9 @@ private struct LifeOSRollingNumber: View {
                         entered = true
                         shown = 0
                         withAnimation(lifeOSSpring(reduceMotion)) { shown = target }
+                    } else if entered {
+                        // 目标变为 nil（显示「—」）后重新出现：同步到最新值，不沿用旧数字
+                        shown = target
                     }
                 }
                 .onChange(of: appeared) { _, now in
@@ -642,6 +680,8 @@ struct LifeOSRing: View {
                         } else if appeared && !entered {
                             entered = true
                             withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(delay)) { shown = p }
+                        } else if entered {
+                            shown = p
                         }
                     }
                     .onChange(of: appeared) { _, now in
@@ -911,6 +951,7 @@ private struct LifeOSTodoRow: View {
                 Image(systemName: todo.done ? "checkmark.square.fill" : "square")
                     .foregroundStyle(todo.done ? .green : Palette.text)
             }
+            .accessibilityLabel(todo.done ? "标记为未完成" : "标记为已完成")
             Text(todo.title)
                 .foregroundStyle(Palette.text)
                 .strikethrough(todo.done, color: Palette.dim)
@@ -918,6 +959,7 @@ private struct LifeOSTodoRow: View {
             Button { onDelete() } label: {
                 Image(systemName: "trash").foregroundStyle(Palette.dim)
             }
+            .accessibilityLabel("删除待办")
         }
         .background(alignment: .leading) {
             if burst {
@@ -932,10 +974,12 @@ private struct LifeOSTodoRow: View {
         // 单次触发：先归零再动画到 1，动画完成后移除视图；不驻留计时器
         burstProgress = 0
         burst = true
-        withAnimation(.easeOut(duration: 0.8)) {
-            burstProgress = 1
-        } completion: {
-            burst = false
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.8)) {
+                burstProgress = 1
+            } completion: {
+                burst = false
+            }
         }
     }
 }
@@ -995,7 +1039,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
-                        LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? "学习数据加载中…")
+                        LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? (store.summary == nil ? "学习数据加载中…" : "该模块暂无数据"))
                     }
                 }
             }
@@ -1034,12 +1078,12 @@ struct LifeOSStudyView: View {
                 Text("DeepTutor").font(.headline).foregroundStyle(Palette.text)
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
-                        row("状态", dt.status ?? "运行中")
+                        row("状态", dt.status ?? "状态未知")
                     } else {
                         LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error ?? dt.status ?? "未知原因"))
                     }
                 } else {
-                    LifeOSEmpty(text: store.loadError ?? "DeepTutor 状态加载中…")
+                    LifeOSEmpty(text: store.loadError ?? (store.summary == nil ? "DeepTutor 状态加载中…" : "该模块暂无数据"))
                 }
             }
         }
@@ -1088,8 +1132,10 @@ struct LifeOSHealthView: View {
                     Text("今日饮食").font(.headline).foregroundStyle(Palette.text)
                     Text(store.dietKcal > 0 ? "\(store.dietKcal) kcal" : "未记录")
                         .font(.title.bold()).foregroundStyle(Palette.text)
-                    ProgressView(value: min(Double(store.dietKcal) / 1400, 1))
-                        .tint(.green)
+                    if store.dietKcal > 0 {
+                        ProgressView(value: min(Double(store.dietKcal) / 1400, 1))
+                            .tint(.green)
+                    }
                     Text("推荐 1,400–1,600 kcal（生活页手动记录）")
                         .font(.caption).foregroundStyle(Palette.dim)
                 }
@@ -1130,8 +1176,10 @@ private struct LifeOSStepTrend: View {
     }()
 
     private func position(index: Int, value: Int, size: CGSize) -> CGPoint {
+        // 与下方等宽日期标签居中对齐：首末点各内缩半个单元格
+        let cell = size.width / CGFloat(max(points.count, 1))
         let n = max(points.count - 1, 1)
-        let x = size.width * CGFloat(index) / CGFloat(n)
+        let x = cell / 2 + (size.width - cell) * CGFloat(index) / CGFloat(n)
         let y = size.height * (1 - CGFloat(value) / CGFloat(maxValue))
         return CGPoint(x: x, y: y)
     }
@@ -1301,9 +1349,10 @@ struct LifeOSLifeView: View {
                         if minsList.isEmpty && reviewsList.isEmpty {
                             LifeOSEmpty(text: "本周学习数据字段缺失（暂无）")
                         } else {
-                            let mins = minsList.reduce(0, +)
-                            let reviews = reviewsList.reduce(0, +)
-                            Text(String(format: "学习 %.0f 分钟 · 复习 %d 张", mins, reviews))
+                            // 缺字段显示「—」，不把缺失当成 0
+                            let minsText = minsList.isEmpty ? "—" : String(format: "%.0f", minsList.reduce(0, +))
+                            let reviewsText = reviewsList.isEmpty ? "—" : "\(reviewsList.reduce(0, +))"
+                            Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
                                 .foregroundStyle(Palette.dim)
                         }
                     } else {
@@ -1373,19 +1422,23 @@ struct LifeOSMeView: View {
                     HStack {
                         Text("今日已用").foregroundStyle(Palette.dim)
                         Spacer()
-                        Text(p.todayUsed.map { String(format: "%.2f / %d 分", $0, p.teamBudget ?? 300) }
-                             ?? "暂无 / \(p.teamBudget ?? 300) 分")
+                        Text(p.todayUsed.map { used in
+                            p.teamBudget.map { String(format: "%.2f / %d 分", used, $0) }
+                                ?? String(format: "%.2f 分", used)
+                        } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无"))
                             .fontWeight(.semibold).foregroundStyle(Palette.text)
                     }
-                    if let used = p.todayUsed {
-                        ProgressView(value: min(used / Double(max(p.teamBudget ?? 300, 1)), 1))
+                    if let used = p.todayUsed, let budget = p.teamBudget {
+                        ProgressView(value: min(used / Double(max(budget, 1)), 1))
                             .tint(.cyan)
                     }
                     HStack {
                         Text("宝宝额度").foregroundStyle(Palette.dim)
                         Spacer()
-                        Text(p.babyUsed.map { String(format: "%.2f / %d 分", $0, p.babyBudget ?? 50) }
-                             ?? "未单独记账 / \(p.babyBudget ?? 50) 分")
+                        Text(p.babyUsed.map { used in
+                            p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) }
+                                ?? String(format: "%.2f 分", used)
+                        } ?? (p.babyBudget.map { "未单独记账 / \($0) 分" } ?? "未单独记账"))
                             .foregroundStyle(Palette.text)
                     }
                     if let bal = p.balance {
@@ -1415,7 +1468,7 @@ struct LifeOSMeView: View {
                     Text("积分预算").font(.headline).foregroundStyle(Palette.text)
                     Text("今日已用：暂无").foregroundStyle(Palette.text)
                     Text("宝宝额度：未单独记账").foregroundStyle(Palette.text)
-                    LifeOSEmpty(text: store.summary?.points?.error ?? store.loadError ?? "积分数据加载中…")
+                    LifeOSEmpty(text: store.summary?.points?.error ?? store.loadError ?? (store.summary == nil ? "积分数据加载中…" : "该模块暂无数据"))
                 }
             }
         }
