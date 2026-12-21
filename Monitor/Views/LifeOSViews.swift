@@ -150,7 +150,10 @@ final class LifeOSStore: ObservableObject {
     private var loadedDay: String = ""
     private let healthStore = HKHealthStore()
     private var todayKey: String {
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
         return f.string(from: Date())
     }
 
@@ -212,8 +215,11 @@ final class LifeOSStore: ObservableObject {
         }
         let d = UserDefaults.standard
         // 保留其它日期的待办，只替换今天的部分，实现按天持久化
+        let existing = d.data(forKey: "lifeos.todos")
+        let existingDecodable = existing.flatMap { try? JSONDecoder().decode([LifeOSTodo].self, from: $0) } != nil
         let others = allStoredTodos().filter { $0.day != day }
-        if let data = try? JSONEncoder().encode(others + todos) {
+        if existing == nil || existingDecodable,
+           let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
         }
         if waterRecorded { d.set(waterML, forKey: "lifeos.water.\(day)") }

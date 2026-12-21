@@ -340,7 +340,7 @@ final class LocalBackupManager: ObservableObject {
             let r: (data: LocalBackupStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupStatus)
             status = r.data
-            lastError = nil
+            clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("读取备份状态失败：\(e.message)")
@@ -746,6 +746,7 @@ final class LocalBackupManager: ObservableObject {
     static func displayDate(_ date: Date?) -> String {
         guard let date else { return "从未" }
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.string(from: date)
     }

@@ -1285,7 +1285,7 @@ struct ResourceView: View {
     private func nextText(_ t: TimerItem) -> String {
         guard let ts = t.nextTs.double, ts > 0 else { return "下次 未知" }
         let d = Date(timeIntervalSince1970: ts)
-        let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MM-dd HH:mm"
         return "下次 " + f.string(from: d)
     }
     private func load() async {

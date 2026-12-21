@@ -255,6 +255,8 @@ struct ErrorStateView: View {
                 } label: {
                     Label("重试", systemImage: "arrow.clockwise")
                         .font(Typo.ui(12, .medium))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.bordered)
                 .tint(Palette.blue)
@@ -354,9 +356,13 @@ struct DataStateView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             if let retry {
-                Button("重试", action: retry)
-                    .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(Palette.cyan)
+                Button(action: retry) {
+                    Text("重试")
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
         }
         .padding(.vertical, 4)

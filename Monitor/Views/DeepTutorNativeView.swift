@@ -278,7 +278,7 @@ struct DTMessage: Decodable {
     let capability: String?
     let createdAt: DTFlexibleText?
 
-    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return "\(role ?? "")-\(displayContent.prefix(24))" }
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return "\(role ?? "")-\(createdAt?.value ?? "")-\(displayContent.prefix(24))" }
     var displayContent: String { content ?? text ?? "" }
     var isUser: Bool {
         let r = (role ?? sender ?? "").lowercased()
@@ -655,20 +655,23 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
-    private func localMessagesKey(_ sessionID: String) -> String {
-        "dt.chat.local.\(sessionID)"
+    private func localMessagesKey(_ sessionID: String) -> String? {
+        guard !sessionID.isEmpty else { return nil }
+        return "dt.chat.local.\(sessionID)"
     }
 
     private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
-        guard let data = UserDefaults.standard.data(forKey: localMessagesKey(sessionID)) else {
+        guard let key = localMessagesKey(sessionID),
+              let data = UserDefaults.standard.data(forKey: key) else {
             return []
         }
         return (try? JSONDecoder().decode([DTLocalChatMessage].self, from: data)) ?? []
     }
 
     private func saveLocalMessages(_ list: [DTLocalChatMessage], sessionID: String) {
-        guard let data = try? JSONEncoder().encode(list) else { return }
-        UserDefaults.standard.set(data, forKey: localMessagesKey(sessionID))
+        guard let key = localMessagesKey(sessionID),
+              let data = try? JSONEncoder().encode(list) else { return }
+        UserDefaults.standard.set(data, forKey: key)
     }
 
     @discardableResult
@@ -681,6 +684,7 @@ final class DeepTutorStore: ObservableObject {
         )
         var list = loadLocalMessages(sessionID)
         list.append(local)
+        if list.count > 200 { list = Array(list.suffix(200)) }
         saveLocalMessages(list, sessionID: sessionID)
         if activeSessionID == sessionID {
             messages.append(local.asDTMessage())
@@ -1184,9 +1188,8 @@ struct DTChatView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 24)
                     }
-                    ForEach(Array(store.messages.enumerated()), id: \.offset) { offset, message in
+                    ForEach(store.messages, id: \.stableID) { message in
                         bubble(message)
-                            .id("\(offset)-\(message.stableID)")
                     }
                     if isSending {
                         typingBubble
@@ -1323,6 +1326,8 @@ struct DTChatView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .disabled(isSending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel(isSending ? "发送中" : "发送")
             }

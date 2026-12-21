@@ -95,6 +95,8 @@ struct ConnectionSection: View {
                         } label: {
                             Label(revealToken ? "隐藏" : "显示", systemImage: revealToken ? "eye.slash" : "eye")
                                 .font(Typo.mono(9.5))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.dim)
@@ -125,8 +127,11 @@ struct ConnectionSection: View {
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundStyle(Palette.dim)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("清除 Token 输入")
                         }
                     }
                 }
@@ -146,6 +151,7 @@ struct ConnectionSection: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
+                        .frame(minHeight: 44)
                         .background(Palette.cyan.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
@@ -159,10 +165,12 @@ struct ConnectionSection: View {
                             .font(.system(size: 12, weight: .medium))
                             .padding(.vertical, 9)
                             .padding(.horizontal, 12)
+                            .frame(minWidth: 44, minHeight: 44)
                             .background(Palette.stroke.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(Palette.text)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("恢复默认服务器地址")
                 }
 
                 if let result {
@@ -284,6 +292,8 @@ struct TokenSection: View {
                             .padding(.vertical, 8)
                             .background(Palette.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .foregroundStyle(Palette.red)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
 
@@ -296,6 +306,8 @@ struct TokenSection: View {
                             .padding(.vertical, 8)
                             .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .foregroundStyle(Palette.text)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -371,6 +383,7 @@ struct NotificationsSection: View {
                             .font(Typo.ui(12, .medium))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
+                            .frame(minHeight: 44)
                             .background(Palette.blue.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .foregroundStyle(Palette.blue)
                     }

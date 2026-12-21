@@ -7,15 +7,18 @@ enum SectionState<Value> {
     case idle
     case loading
     case loaded(Value)
-    case failed(APIError)
+    case failed(APIError, Value?)
 
     var value: Value? {
-        if case .loaded(let v) = self { return v }
-        return nil
+        switch self {
+        case .loaded(let v): return v
+        case .failed(_, let previous): return previous
+        default: return nil
+        }
     }
 
     var error: APIError? {
-        if case .failed(let e) = self { return e }
+        if case .failed(let e, _) = self { return e }
         return nil
     }
 
@@ -206,7 +209,7 @@ final class AppStore: ObservableObject {
             notifications.process(summary: s)
         } catch {
             guard !Task.isCancelled else { return }
-            summary = .failed(Self.apiError(error))
+            summary = .failed(Self.apiError(error), summary.value)
         }
         guard !Task.isCancelled else { return }
 
@@ -263,7 +266,7 @@ final class AppStore: ObservableObject {
             interfaces = .loaded(v)
         } catch {
             guard gen == interfacesLoadGen else { return }
-            interfaces = .failed(Self.apiError(error))
+            interfaces = .failed(Self.apiError(error), interfaces.value)
         }
     }
 
@@ -278,7 +281,7 @@ final class AppStore: ObservableObject {
             timers = .loaded(v)
         } catch {
             guard gen == timersLoadGen else { return }
-            timers = .failed(Self.apiError(error))
+            timers = .failed(Self.apiError(error), timers.value)
         }
     }
 
@@ -293,7 +296,7 @@ final class AppStore: ObservableObject {
             keys = .loaded(v)
         } catch {
             guard gen == keysLoadGen else { return }
-            keys = .failed(Self.apiError(error))
+            keys = .failed(Self.apiError(error), keys.value)
         }
     }
 
@@ -313,7 +316,7 @@ final class AppStore: ObservableObject {
             teamMessages = .loaded(v)
         } catch {
             guard gen == teamMessagesLoadGen else { return }
-            teamMessages = .failed(Self.apiError(error))
+            teamMessages = .failed(Self.apiError(error), teamMessages.value)
         }
     }
 
@@ -328,7 +331,7 @@ final class AppStore: ObservableObject {
             historyBatch = .loaded(v)
         } catch {
             guard gen == historyBatchLoadGen else { return }
-            historyBatch = .failed(Self.apiError(error))
+            historyBatch = .failed(Self.apiError(error), historyBatch.value)
         }
     }
 
@@ -343,7 +346,7 @@ final class AppStore: ObservableObject {
             services = .loaded(v)
         } catch {
             guard !Task.isCancelled else { return }
-            services = .failed(Self.apiError(error))
+            services = .failed(Self.apiError(error), services.value)
         }
     }
 
@@ -359,7 +362,7 @@ final class AppStore: ObservableObject {
             history = .loaded(series)
         } catch {
             guard !Task.isCancelled, metric == historyMetric, range == historyRange else { return }
-            history = .failed(Self.apiError(error))
+            history = .failed(Self.apiError(error), history.value)
         }
     }
 
@@ -380,7 +383,7 @@ final class AppStore: ObservableObject {
             }
         } catch {
             guard !Task.isCancelled, source == logSource else { return }
-            logs = .failed(Self.apiError(error))
+            logs = .failed(Self.apiError(error), logs.value)
         }
     }
 
@@ -393,7 +396,7 @@ final class AppStore: ObservableObject {
             llm = .loaded(v)
         } catch {
             guard !Task.isCancelled else { return }
-            llm = .failed(Self.apiError(error))
+            llm = .failed(Self.apiError(error), llm.value)
         }
     }
 
@@ -406,7 +409,7 @@ final class AppStore: ObservableObject {
             providers = .loaded(v)
         } catch {
             guard !Task.isCancelled else { return }
-            providers = .failed(Self.apiError(error))
+            providers = .failed(Self.apiError(error), providers.value)
         }
     }
 
@@ -419,7 +422,7 @@ final class AppStore: ObservableObject {
             company = .loaded(v)
         } catch {
             guard !Task.isCancelled else { return }
-            company = .failed(Self.apiError(error))
+            company = .failed(Self.apiError(error), company.value)
         }
     }
 
@@ -432,7 +435,7 @@ final class AppStore: ObservableObject {
             version = .loaded(v)
         } catch {
             guard !Task.isCancelled else { return }
-            version = .failed(Self.apiError(error))
+            version = .failed(Self.apiError(error), version.value)
         }
     }
 
@@ -447,7 +450,7 @@ final class AppStore: ObservableObject {
             priority = .loaded(v)
         } catch {
             guard !Task.isCancelled, gen == priorityLoadGen else { return }
-            priority = .failed(Self.apiError(error))
+            priority = .failed(Self.apiError(error), priority.value)
         }
     }
 

@@ -610,7 +610,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "排队中", trailing: "\(items.count) 条",
                               trailingColor: Palette.amber, symbol: "hourglass")
-                ForEach(Array(items.enumerated()), id: \.offset) { pair in
+                ForEach(Array(items.enumerated()), id: \.element.id) { pair in
                     let item = pair.element
                     let overdue = (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: 8) {
@@ -745,7 +745,7 @@ struct DispatchVizView: View {
                             .offset(x: 8)
                             .padding(.vertical, 8)
                         VStack(alignment: .leading, spacing: 16) {
-                            ForEach(Array(shown.enumerated()), id: \.offset) { pair in
+                            ForEach(Array(shown.enumerated()), id: \.element.taskId) { pair in
                                 timelineRow(pair.element)
                             }
                         }
@@ -1010,9 +1010,8 @@ struct DispatchVizView: View {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                     AxisValueLabel {
-                        if let v = value.as(Double.self), v.isFinite,
-                           let vi = Int(exactly: v.rounded(.towardZero)) {
-                            Text("\(vi)")
+                        if let v = value.as(Double.self), v.isFinite {
+                            Text(v, format: .number.precision(.fractionLength(0...1)))
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }
@@ -1047,9 +1046,8 @@ struct DispatchVizView: View {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                     AxisValueLabel {
-                        if let v = value.as(Double.self), v.isFinite,
-                           let vi = Int(exactly: v.rounded(.towardZero)) {
-                            Text("\(vi)")
+                        if let v = value.as(Double.self), v.isFinite {
+                            Text(v, format: .number.precision(.fractionLength(0...1)))
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }

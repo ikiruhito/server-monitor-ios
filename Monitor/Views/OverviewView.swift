@@ -111,7 +111,7 @@ struct ServicesSummaryCard: View {
                         Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.red)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("注册表动态驱动；点开看每项状态与启停")
                             .font(Typo.mono(9))
@@ -178,7 +178,7 @@ struct StatusHeroCard: View {
                     Spacer()
                 }
 
-                if case .failed(let err) = store.summary {
+                if case .failed(let err, _) = store.summary {
                     Divider().overlay(Palette.stroke)
                     ErrorStateView(error: err) {
                         Task { await store.refreshAll(force: true) }
@@ -617,6 +617,7 @@ struct HistoryChart: View {
 
     private func axisLabel(_ d: Date) -> String {
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = series.range == "7d" ? "MM-dd" : "HH:mm"
         return f.string(from: d)
     }

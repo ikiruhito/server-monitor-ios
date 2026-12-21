@@ -73,6 +73,8 @@ struct ModuleCapsuleBar: View {
                             .foregroundStyle(selected ? Palette.bg : Palette.text)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .background {
                                 if selected {
                                     Capsule()
@@ -85,6 +87,7 @@ struct ModuleCapsuleBar: View {
                             .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 16)
@@ -240,6 +243,8 @@ struct LifeOSModuleView: View {
                     Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
                     Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
             }
         }
@@ -1683,11 +1688,11 @@ struct PlanOverviewModuleView: View {
                 await plan.loadGoalsAndKB()
             }
             .task {
+                observedDayKey = todayKey()
                 await plan.load()
                 await plan.loadGoalsAndKB()
                 guard !Task.isCancelled else { return }
                 syncDiaryDraft()
-                observedDayKey = todayKey()
                 while !Task.isCancelled {
                     do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { break }
                     let key = todayKey()
@@ -1702,11 +1707,11 @@ struct PlanOverviewModuleView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task {
+                    observedDayKey = todayKey()
                     await overview.refresh()
                     await plan.load()
                     await plan.loadGoalsAndKB()
                     syncDiaryDraft()
-                    observedDayKey = todayKey()
                 }
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }

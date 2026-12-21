@@ -764,7 +764,7 @@ struct ServerAIModuleView: View {
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
-                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { pair in
+                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
                             Text(pair.element.title ?? pair.element.id ?? "排队任务")
@@ -801,7 +801,7 @@ struct ServerAIModuleView: View {
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")
                         metricText("wb2api 余额",
                                    r.wb2api?.ok == false ? "不可读" :
-                                   (r.wb2api?.balance.map { String(format: "%.2f %@", $0, r.wb2api?.unit ?? "") } ?? "—"))
+                                   (r.wb2api?.balance.map { String(format: "%.2f %@", $0, r.wb2api?.unit ?? "").trimmingCharacters(in: .whitespaces) } ?? "—"))
                     }
                     if let wb = r.wb2api {
                         let src = wb.source ?? ""

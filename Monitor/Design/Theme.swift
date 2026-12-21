@@ -65,14 +65,30 @@ extension Color {
 // MARK: - 字体
 
 enum Typo {
+    /// 字号 -> 语义文本样式，供 relativeTo 动态字体缩放使用（默认字号下视觉不变）。
+    private static func textStyle(for size: CGFloat) -> Font.TextStyle {
+        switch size {
+        case ..<11.5: return .caption2
+        case ..<12.5: return .caption
+        case ..<13.5: return .footnote
+        case ..<15.5: return .subheadline
+        case ..<16.5: return .callout
+        case ..<17.5: return .body
+        case ..<20.5: return .title3
+        case ..<24.5: return .title2
+        case ..<30.5: return .title
+        default: return .largeTitle
+        }
+    }
+
     /// 系统字体，等宽数字。数据面板统一走这里。
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .monospaced)
+        .system(size: size, weight: weight, design: .monospaced, relativeTo: textStyle(for: size))
     }
 
     /// 系统字体，正文/标题。
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        .system(size: size, weight: weight, design: .default, relativeTo: textStyle(for: size))
     }
 }
 
