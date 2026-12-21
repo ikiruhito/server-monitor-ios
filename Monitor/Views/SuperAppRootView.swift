@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - AllTime 五模块根导航（2026-12-21 她定版，整改步骤1）
 //
 // 底部固定五模块：0=计划总览, 1=学习, 2=健康, 3=服务器和AI资源, 4=设置（设置最右）。
-// 计划总览步骤2已重做（今日计划+勾选+日记，AI 手动生成）；健康/服务器和AI资源先占位；
+// 计划总览步骤2已重做（今日计划+勾选+日记，AI 手动生成）；健康先占位，服务器和AI资源步骤4只读合并页；
 // 旧 TeamModuleView/CloudModuleView 代码保留不删，云盘去留未定。
 // 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
 // 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
@@ -23,7 +23,7 @@ struct SuperAppRootView: View {
             HealthModuleView()
                 .tabItem { Label(SuperAppTab.health.title, systemImage: SuperAppTab.health.symbol) }
                 .tag(SuperAppTab.health.rawValue)
-            ServerAIPlaceholderModuleView()
+            ServerAIModuleView()
                 .tabItem { Label(SuperAppTab.serverAI.shortTitle, systemImage: SuperAppTab.serverAI.symbol) }
                 .tag(SuperAppTab.serverAI.rawValue)
             SettingsModuleView()
@@ -870,37 +870,6 @@ struct ClusterStatusPanel: View {
         return String(format: "%.1f小时", Double(seconds) / 3600)
     }
 }
-
-// MARK: - 3 服务器和AI资源（占位，合并骨架待她拍板，步骤4）
-
-struct ServerAIPlaceholderModuleView: View {
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    OverviewStatusBanner()
-                    ClusterStatusPanel()
-                    GlassPanel {
-                        VStack(alignment: .leading, spacing: 8) {
-                            SectionHeader(title: "服务器和AI资源", symbol: "server.rack")
-                            Text("服务器监控与 AI 资源/调度合并方式待定，定版后在此接入既有 monitor/team 与调度可视化。")
-                                .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
-                            Text("For All Time. Always.")
-                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 92)
-            }
-            .scrollIndicators(.hidden)
-            .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("服务器和AI资源")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-}
-
 
 // MARK: - 0 计划总览（AllTime 步骤2：今日计划+勾选+日记，AI 手动生成）
 //
