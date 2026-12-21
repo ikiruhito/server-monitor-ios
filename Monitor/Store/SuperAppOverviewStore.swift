@@ -636,6 +636,7 @@ final class SuperAppStore: ObservableObject {
             return
         }
         if !force, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
+        if loading { return }
         generation += 1
         let gen = generation
         loading = true

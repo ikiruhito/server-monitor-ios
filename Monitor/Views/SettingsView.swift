@@ -191,7 +191,7 @@ struct ConnectionSection: View {
             tokenText = store.config.token
         }
         .onChange(of: store.config.token) { _, newValue in
-            if newValue.isEmpty { tokenText = "" }
+            if newValue != tokenText { tokenText = newValue }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }
@@ -330,7 +330,7 @@ struct TokenSection: View {
     private var maskedToken: String {
         let t = store.config.token
         guard !t.isEmpty else { return "未设置" }
-        return "••••\(t.suffix(4))"
+        return t.count > 4 ? "••••\(t.suffix(4))" : "••••"
     }
 }
 
@@ -712,7 +712,7 @@ struct AboutSection: View {
                         .font(Typo.mono(9))
                         .foregroundStyle(Palette.dim.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if let note = ipa?.notes ?? latest?.notes.last, !(ipa?.available ?? false) {
+                } else if let note = ipa?.notes, !(ipa?.available ?? false) {
                     Text("IPA 暂不可下载：\(note)")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber.opacity(0.9))
@@ -764,7 +764,14 @@ struct AboutSection: View {
             return
         }
         if isChecking { return }
-        if !force, store.version.value != nil { return }
+        if !force, let v = store.version.value {
+            if v.updateAvailable == true,
+               let path = v.latest?.ipa?.url,
+               v.latest?.ipa?.available == true {
+                downloadURL = store.client.downloadURL(config: store.config, path: path)
+            }
+            return
+        }
         if force { checkResult = nil }
         isChecking = true
         defer { isChecking = false }

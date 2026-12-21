@@ -1626,7 +1626,7 @@ struct DTQuestionPracticeView: View {
                         .font(Typo.ui(13)).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    if question.correctKey == nil {
+                    if (question.correctKey ?? "").isEmpty {
                         Text("暂无答案，本题不计分。")
                             .font(Typo.ui(12)).foregroundStyle(Palette.amber)
                     }
@@ -1643,7 +1643,7 @@ struct DTQuestionPracticeView: View {
     private func optionRow(
         _ question: DTQuestion, option: DTOption
     ) -> some View {
-        let hasAnswer = question.correctKey != nil
+        let hasAnswer = question.correctKey?.isEmpty == false
         let isSelected = selectedKey == option.key
         let isCorrect = hasAnswer && question.correctKey == option.key
         let revealed = selectedKey != nil && hasAnswer

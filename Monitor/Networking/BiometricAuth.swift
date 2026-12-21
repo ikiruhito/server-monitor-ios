@@ -9,6 +9,7 @@ enum BiometricAuth {
     static func confirm(reason: String) async throws {
         let context = LAContext()
         context.localizedCancelTitle = "取消"
+        context.localizedFallbackTitle = ""
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
             throw APIError.faceIDUnavailable(error?.localizedDescription ?? "设备未启用 Face ID")

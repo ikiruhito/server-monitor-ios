@@ -157,6 +157,7 @@ struct CollaborationGraphView: View {
                                         GraphNodeView(employee: employee,
                                                       dimmed: focusedName != nil && focusedName != name,
                                                       focused: focusedName == name)
+                                            .scaleEffect(nodeScale(for: name, in: geo.size))
                                     }
                                     .buttonStyle(.plain)
                                     .position(position(for: name, in: geo.size))
@@ -300,6 +301,16 @@ struct CollaborationGraphView: View {
             point = CGPoint(x: 0.5, y: 0.28 + 0.44 * Double(slot) / Double(max(extras - 1, 1)))
         }
         return CGPoint(x: inset + w * point.x, y: inset + h * point.y)
+    }
+
+    private func nodeScale(for name: String, in size: CGSize) -> CGFloat {
+        let fixedNames: Set<String> = ["Seraphine Veyr", "Isolde Thorne", "Nyx Valerius", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"]
+        guard !fixedNames.contains(name) else { return 1 }
+        let fixedCount = ordered.filter { fixedNames.contains($0.name ?? "") }.count
+        let extras = max(1, ordered.count - fixedCount)
+        let h = max(1, size.height - 92)
+        let spacing = h * 0.44 / CGFloat(max(extras - 1, 1))
+        return min(1, spacing / 66)
     }
 
     private func drawEdges(context: inout GraphicsContext, size: CGSize) {

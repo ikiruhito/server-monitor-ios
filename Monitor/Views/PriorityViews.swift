@@ -239,7 +239,8 @@ struct HighestPrioritySheet: View {
         if mode == .newTask {
             return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
-        return selectedTaskID != nil
+        guard let id = selectedTaskID else { return false }
+        return runningOptions.contains { $0.id == id }
     }
 
     private func submit() async {

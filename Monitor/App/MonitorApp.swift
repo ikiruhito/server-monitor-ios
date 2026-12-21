@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - 入口
 
@@ -16,6 +17,7 @@ struct AllTimeApp: App {
                 .preferredColorScheme(AppearanceMode(rawValue: appearanceRaw)?.colorScheme)
                 .onChange(of: scenePhase) { _, phase in handle(phase) }
                 .tint(Palette.cyan)
+                .onAppear { updatePrivacyShield(scenePhase != .active) }
                 .task {
                     await store.notifications.refreshPermission()
                     await store.refreshAll(force: true)
@@ -31,6 +33,7 @@ struct AllTimeApp: App {
 
     @MainActor
     private func handle(_ phase: ScenePhase) {
+        updatePrivacyShield(phase != .active)
         switch phase {
         case .active:
             Task {
@@ -47,6 +50,22 @@ struct AllTimeApp: App {
             break
         @unknown default:
             break
+        }
+    }
+
+    @MainActor
+    private func updatePrivacyShield(_ visible: Bool) {
+        let tag = 0x50524956
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
+            if visible, window.viewWithTag(tag) == nil {
+                let shield = UIView(frame: window.bounds)
+                shield.tag = tag
+                shield.backgroundColor = .systemBackground
+                shield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                window.addSubview(shield)
+            } else if !visible {
+                window.viewWithTag(tag)?.removeFromSuperview()
+            }
         }
     }
 }

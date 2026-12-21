@@ -542,6 +542,7 @@ struct LearningKBFileViewer: View {
     }
 
     private func load() async {
+        guard !isLoading else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             errorMessage = "尚未配置服务器"
             return

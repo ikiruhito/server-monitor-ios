@@ -329,7 +329,7 @@ struct ServiceItem: Decodable, Identifiable {
     var note: String?
     var registered: Bool?
 
-    var id: String { serviceId ?? unit ?? label ?? UUID().uuidString }
+    var id: String { serviceId ?? unit ?? label ?? "\(purpose ?? "")-\(kind ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case unit, label, purpose, kind, core, danger, owner, keep, orphan, status, ok, ports, deps, probes, interfaces, ops, note, registered
@@ -420,7 +420,7 @@ struct AlertStateRow: Decodable, Identifiable {
     var message: String?
     var title: String?
 
-    var id: String { alertKey ?? UUID().uuidString }
+    var id: String { alertKey ?? "\(kind ?? "")-\(firstTs ?? 0)" }
 
     enum CodingKeys: String, CodingKey {
         case state, severity, kind, message, title
@@ -537,7 +537,7 @@ struct QuietHours: Decodable {
 struct PolicyKind: Decodable, Identifiable {
     var kind: String?
     var label: String?
-    var id: String { kind ?? label ?? UUID().uuidString }
+    var id: String { kind ?? label ?? "unknown" }
 }
 
 /// 后端告警策略（/summary.policy）。设置页优先读它，读不到再退到 quiet_hours。

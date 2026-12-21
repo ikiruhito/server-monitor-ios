@@ -23,7 +23,7 @@ enum Fmt {
 
     static func mb(_ flex: Flex) -> String {
         guard let v = flex.double, v.isFinite else { return "—" }
-        if v >= 1024 { return String(format: "%.1f GB", v / 1024) }
+        if v >= 1023.5 { return String(format: "%.1f GB", v / 1024) }
         return String(format: "%.0f MB", v)
     }
 
@@ -39,8 +39,8 @@ enum Fmt {
 
     static func rate(_ bps: Double) -> String {
         guard bps.isFinite else { return "—" }
-        if bps >= 1024 * 1024 { return String(format: "%.2f MB/s", bps / (1024 * 1024)) }
-        if bps >= 1024 { return String(format: "%.1f KB/s", bps / 1024) }
+        if bps >= 1023.95 * 1024 { return String(format: "%.2f MB/s", bps / (1024 * 1024)) }
+        if bps >= 1023.5 { return String(format: "%.1f KB/s", bps / 1024) }
         return String(format: "%.0f B/s", bps)
     }
 
@@ -102,7 +102,7 @@ enum Fmt {
 
     static func bytes(_ count: Int64?) -> String {
         guard let count else { return "—" }
-        if count >= 1024 * 1024 { return String(format: "%.1f MB", Double(count) / (1024 * 1024)) }
+        if count >= 1024 * 1024 - 51 { return String(format: "%.1f MB", Double(count) / (1024 * 1024)) }
         if count >= 1024 { return String(format: "%.1f KB", Double(count) / 1024) }
         return "\(count) B"
     }

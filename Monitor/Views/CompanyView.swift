@@ -39,7 +39,15 @@ final class AgentCardStore: ObservableObject {
             backendCards = cards
         }
         if let edges = resp.backendWatchEdges, !edges.isEmpty {
-            backendWatchEdges = edges
+            let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
+            let filtered = edges.filter {
+                members.contains($0.fromName.lowercased())
+                    && members.contains($0.toName.lowercased())
+            }
+            if !filtered.isEmpty { backendWatchEdges = filtered }
+        }
+        if !backendCards.isEmpty || backendWatchEdges != nil {
+            loadAttempted = true
         }
     }
 
@@ -396,7 +404,7 @@ struct TeamConclusionStrip: View {
     private var conclusionLine: String {
         var parts: [String] = []
         if !working.isEmpty {
-            parts.append(working.compactMap(\.name).joined(separator: "、") + " 工作中")
+            parts.append(working.map { $0.name ?? "—" }.joined(separator: "、") + " 工作中")
         }
         if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
         // 与卡片同一 isWorking 口径：有工作成员时不把任何人算进「空闲 N 人」造成自相矛盾。
@@ -440,7 +448,7 @@ struct AgentCardSummaryView: View {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 7) {
                     SectionHeader(title: "Agent Card",
-                                  trailing: agentCards.sourceLabel,
+                                  trailing: agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）",
                                   symbol: "person.text.rectangle")
                     if !card.skillsLine.isEmpty {
                         summaryRow(label: "技能", value: card.skillsLine)
