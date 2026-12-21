@@ -6,7 +6,7 @@ import SwiftUI
 // 对话气泡流 + 底部输入（键盘避让）、题卡全屏翻面判对错。
 // 后端 /learning/dt/* 契约字段可能微调，所有 Decodable 全可选 + 容错解码
 // （id/计数/时间戳兼容数字与字符串，概览的 courses/sessions 兼容计数或数组）。
-// 本期无发送接口：输入框保留，点发送如实提示「发送下一期接入」，不假装成功。
+// 历史对话续聊：POST /learning/dt/chat 带上下文发送；续聊消息本地持久化并在 loadMessages 后合并显示。
 
 extension SuperAppEndpoint {
     static let dtOverview = base + "/learning/dt/overview"
@@ -88,6 +88,9 @@ enum DTJSONValue: Decodable {
 /// 兼容 String / Int 的 id。
 struct DTFlexibleID: Decodable, Hashable {
     let value: String
+    init(value: String) {
+        self.value = value
+    }
     init(from decoder: Decoder) throws {
         let v = try DTJSONValue(from: decoder)
         value = v.stringValue ?? ""
@@ -113,6 +116,9 @@ struct DTFlexibleDouble: Decodable {
 /// 兼容字符串 / 数字 / 布尔的文本（难度、结果、时间戳文本）。
 struct DTFlexibleText: Decodable {
     let value: String?
+    init(value: String) {
+        self.value = value
+    }
     init(from decoder: Decoder) throws {
         value = try DTJSONValue(from: decoder).stringValue
     }
@@ -277,6 +283,16 @@ struct DTMessage: Decodable {
     var isUser: Bool {
         let r = (role ?? sender ?? "").lowercased()
         return r == "user" || r == "human"
+    }
+
+    init(localID: String, role: String, content: String, createdAt: String) {
+        self.id = DTFlexibleID(value: localID)
+        self.role = role
+        self.sender = nil
+        self.content = content
+        self.text = nil
+        self.capability = nil
+        self.createdAt = DTFlexibleText(value: createdAt)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -467,6 +483,18 @@ struct DTOverview: Decodable {
 
 // MARK: - 数据层
 
+/// 历史对话续聊的本地消息（后端 chat 无状态、不写回会话库）。
+private struct DTLocalChatMessage: Codable {
+    let id: String
+    let role: String
+    let content: String
+    let createdAt: Double
+
+    func asDTMessage() -> DTMessage {
+        DTMessage(localID: id, role: role, content: content, createdAt: String(createdAt))
+    }
+}
+
 @MainActor
 final class DeepTutorStore: ObservableObject {
     @Published private(set) var overview: DTOverview?
@@ -585,12 +613,53 @@ final class DeepTutorStore: ObservableObject {
                 ]
             )
             guard token == messageRequestID else { return }
-            messages = r.data.list
+            let serverMessages = r.data.list
+            let localMessages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
+            messages = serverMessages + localMessages
             error = r.data.error?.displayText
         } catch {
             guard token == messageRequestID else { return }
+            messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
             report(error, "读取对话失败")
         }
+    }
+
+    private func localMessagesKey(_ sessionID: String) -> String {
+        "dt.chat.local.\(sessionID)"
+    }
+
+    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+        guard let data = UserDefaults.standard.data(forKey: localMessagesKey(sessionID)) else {
+            return []
+        }
+        return (try? JSONDecoder().decode([DTLocalChatMessage].self, from: data)) ?? []
+    }
+
+    private func saveLocalMessages(_ list: [DTLocalChatMessage], sessionID: String) {
+        guard let data = try? JSONEncoder().encode(list) else { return }
+        UserDefaults.standard.set(data, forKey: localMessagesKey(sessionID))
+    }
+
+    @discardableResult
+    func appendLocalMessage(sessionID: String, role: String, content: String) -> String {
+        let local = DTLocalChatMessage(
+            id: UUID().uuidString,
+            role: role,
+            content: content,
+            createdAt: Date().timeIntervalSince1970
+        )
+        var list = loadLocalMessages(sessionID)
+        list.append(local)
+        saveLocalMessages(list, sessionID: sessionID)
+        messages.append(local.asDTMessage())
+        return local.id
+    }
+
+    func removeLocalMessage(sessionID: String, localID: String) {
+        var list = loadLocalMessages(sessionID)
+        list.removeAll { $0.id == localID }
+        saveLocalMessages(list, sessionID: sessionID)
+        messages.removeAll { $0.id?.value == localID }
     }
 
     func loadQuestions(filter: String) async {
@@ -1043,7 +1112,10 @@ struct DTChatView: View {
     @ObservedObject var store: DeepTutorStore
     @State private var draft = ""
     @State private var sendNotice: String?
+    @State private var isSending = false
     @FocusState private var inputFocused: Bool
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -1059,6 +1131,12 @@ struct DTChatView: View {
                         bubble(message)
                             .id("\(offset)-\(message.stableID)")
                     }
+                    if isSending {
+                        typingBubble
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id("dt-chat-bottom")
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 10)
@@ -1067,12 +1145,10 @@ struct DTChatView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: store.messages.count) { _, _ in
-                if let last = store.messages.last {
-                    let target = "\(store.messages.count - 1)-\(last.stableID)"
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        proxy.scrollTo(target, anchor: .bottom)
-                    }
-                }
+                scrollToBottom(proxy)
+            }
+            .onChange(of: isSending) { _, _ in
+                scrollToBottom(proxy)
             }
         }
         .background(Palette.bg.ignoresSafeArea())
@@ -1080,6 +1156,29 @@ struct DTChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { inputBar }
         .task { await store.loadMessages(sessionID: session.id?.value ?? "") }
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.25)) {
+            proxy.scrollTo("dt-chat-bottom", anchor: .bottom)
+        }
+    }
+
+    private var typingBubble: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text("正在思考…")
+                .font(Typo.ui(14))
+                .foregroundStyle(Palette.dim)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
+                )
+            Spacer(minLength: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func bubble(_ message: DTMessage) -> some View {
@@ -1118,13 +1217,23 @@ struct DTChatView: View {
                alignment: message.isUser ? .trailing : .leading)
     }
 
-    /// 底部输入栏：safeAreaInset 随键盘上移避让；本期无发送接口，如实提示。
+    /// 底部输入栏：safeAreaInset 随键盘上移避让；续聊发送带历史上下文。
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let sendNotice {
-                Text(sendNotice)
-                    .font(Typo.ui(12)).foregroundStyle(Palette.amber)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 8) {
+                    Text(sendNotice)
+                        .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button("重试") {
+                            Task { await send() }
+                        }
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                }
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("输入消息…", text: $draft, axis: .vertical)
@@ -1132,6 +1241,7 @@ struct DTChatView: View {
                     .foregroundStyle(Palette.text)
                     .lineLimit(1...4)
                     .focused($inputFocused)
+                    .disabled(isSending)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(Palette.panel,
@@ -1141,25 +1251,111 @@ struct DTChatView: View {
                             .strokeBorder(Palette.stroke, lineWidth: 0.8)
                     )
                 Button {
-                    // 历史对话只读：保留草稿，如实提示，不假装发送成功。
-                    sendNotice = "历史对话暂不支持发送，请从「AI 对话」入口发起新对话；草稿已保留在本页。"
+                    Task { await send() }
                 } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(
-                            draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                ? Palette.dim : Palette.cyan
-                        )
+                    if isSending {
+                        ProgressView()
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 32))
+                            .foregroundStyle(
+                                draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                    ? Palette.dim : Palette.cyan
+                            )
+                    }
                 }
                 .buttonStyle(.plain)
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityLabel("发送")
+                .disabled(isSending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel(isSending ? "发送中" : "发送")
             }
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 6)
         .background(.ultraThinMaterial)
+    }
+
+    @MainActor
+    private func buildHistory() -> [[String: String]] {
+        var picked: [[String: String]] = []
+        var total = 0
+        let maxCount = 20
+        let maxItem = 4000
+        let maxTotal = 16000
+        for message in store.messages.reversed() {
+            if picked.count >= maxCount { break }
+            let role = message.isUser ? "user" : "assistant"
+            let content = message.displayContent.trimmingCharacters(in: .whitespacesAndNewlines)
+            if content.isEmpty { continue }
+            let truncated = String(content.prefix(maxItem))
+            if truncated.isEmpty { continue }
+            let remaining = maxTotal - total
+            if remaining <= 0 { break }
+            let piece = truncated.count > remaining
+                ? String(truncated.prefix(remaining))
+                : truncated
+            if piece.isEmpty { break }
+            picked.append(["role": role, "content": piece])
+            total += piece.count
+        }
+        return picked.reversed()
+    }
+
+    @MainActor
+    private func send() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        guard text.count <= 4000 else {
+            sendNotice = "消息过长（最多 4000 字）"
+            return
+        }
+        let sessionID = session.id?.value ?? ""
+        guard !sessionID.isEmpty else {
+            sendNotice = "对话标识缺失"
+            return
+        }
+        guard let api else {
+            sendNotice = "尚未配置服务器"
+            return
+        }
+
+        let originalDraft = draft
+        let history = buildHistory()
+        let courseTitle = String(session.displayTitle.prefix(200))
+
+        sendNotice = nil
+        isSending = true
+        let localUserID = store.appendLocalMessage(sessionID: sessionID, role: "user", content: text)
+        draft = ""
+
+        do {
+            let r: (data: DTChatResponse, meta: SuperAppMeta?) = try await api.post(
+                SuperAppEndpoint.dtChat,
+                body: [
+                    "message": text,
+                    "history": history,
+                    "course_title": courseTitle,
+                ],
+                timeout: 60
+            )
+            if !r.data.ok {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                sendNotice = r.data.error?.displayText ?? "对话失败，请重试"
+            } else if let reply = r.data.reply, !reply.isEmpty {
+                store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
+            } else {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                sendNotice = "未收到回复，请重试"
+            }
+        } catch {
+            store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+            draft = originalDraft
+            sendNotice = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+        }
+        isSending = false
     }
 }
 
