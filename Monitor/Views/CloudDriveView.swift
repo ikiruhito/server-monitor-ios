@@ -864,14 +864,14 @@ struct CloudDriveModuleView: View {
                     .foregroundColor(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 MetricRow(label: "最近在线", value: store.pcLastSeenText)
-                if let err = store.pcSource?.error, !err.isEmpty {
-                    Text(err)
+                if let err = store.pcSource?.error, !err.displayText.isEmpty {
+                    Text(err.displayText)
                         .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let err = store.section?.pcError, !err.isEmpty {
-                    Text(err)
+                if let err = store.section?.pcError, !err.displayText.isEmpty {
+                    Text(err.displayText)
                         .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
