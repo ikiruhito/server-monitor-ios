@@ -67,8 +67,13 @@ enum DTJSONValue: Decodable {
     /// 计数语义：数字本身 / 数字字符串 / 数组长度 / {count|total|value|items}。
     var countValue: Int? {
         switch self {
-        case .number(let n): return Int(exactly: n.rounded())
-        case .string(let s): return Int(s) ?? Double(s).map { Int($0) }
+        case .number(let n): return n.isFinite ? Int(exactly: n.rounded()) : nil
+        case .string(let s):
+            if let i = Int(s) { return i }
+            guard let d = Double(s), d.isFinite else { return nil }
+            if d >= Double(Int.max) { return Int.max }
+            if d <= Double(Int.min) { return Int.min }
+            return Int(d)
         case .array(let a): return a.count
         case .object(let o):
             for key in ["count", "total", "value", "items"] {

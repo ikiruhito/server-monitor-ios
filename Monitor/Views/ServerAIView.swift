@@ -422,8 +422,10 @@ struct ServerAIModuleView: View {
                         metricText("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
                         metricText("活跃告警", ov.alerts?.active.map(String.init) ?? "—")
                         metricText("未确认", ov.alerts?.unacked.map(String.init) ?? "—")
-                        if let age = ov.sampleAgeSeconds {
-                            metricText("采样", "\(Int(age))秒前")
+                        if let age = ov.sampleAgeSeconds, age.isFinite {
+                            let seconds = age >= Double(Int.max) ? Int.max
+                                : (age <= Double(Int.min) ? Int.min : Int(age))
+                            metricText("采样", "\(seconds)秒前")
                         }
                     }
                     if let reason = ov.reasons?.first, !reason.isEmpty {

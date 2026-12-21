@@ -24,14 +24,22 @@ private func cdBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Boo
 
 private func cdInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Int? {
     if let i = try? c.decode(Int.self, forKey: k) { return i }
-    if let d = try? c.decode(Double.self, forKey: k) { return Int(d) }
+    if let d = try? c.decode(Double.self, forKey: k) {
+        guard d.isFinite else { return nil }
+        let t = d.rounded(.towardZero)
+        return Int(exactly: t)
+    }
     if let s = try? c.decode(String.self, forKey: k) { return Int(s) }
     return nil
 }
 
 private func cdInt64<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Int64? {
     if let i = try? c.decode(Int64.self, forKey: k) { return i }
-    if let d = try? c.decode(Double.self, forKey: k) { return Int64(d) }
+    if let d = try? c.decode(Double.self, forKey: k) {
+        guard d.isFinite else { return nil }
+        let t = d.rounded(.towardZero)
+        return Int64(exactly: t)
+    }
     if let s = try? c.decode(String.self, forKey: k) { return Int64(s) }
     return nil
 }

@@ -54,7 +54,7 @@ struct WriteResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        ok = c.flexOpt(Bool.self, forKey: .ok)
         error = c.flexOpt(String.self, forKey: .error)
         detail = c.flexOpt(String.self, forKey: .detail)
         confirmId = c.flexOpt(String.self, forKey: .confirmId)
@@ -70,10 +70,10 @@ struct WriteResponse: Decodable {
         extraWarning = c.flexOpt(String.self, forKey: .extraWarning)
         networkScope = c.flexOpt(String.self, forKey: .networkScope)
         confirmTextExpected = c.flexOpt(String.self, forKey: .confirmTextExpected)
-        simulate = try c.decodeIfPresent(Bool.self, forKey: .simulate)
-        simulated = try c.decodeIfPresent(Bool.self, forKey: .simulated)
-        rebooted = try c.decodeIfPresent(Bool.self, forKey: .rebooted)
-        rebootEnabled = try c.decodeIfPresent(Bool.self, forKey: .rebootEnabled)
+        simulate = c.flexOpt(Bool.self, forKey: .simulate)
+        simulated = c.flexOpt(Bool.self, forKey: .simulated)
+        rebooted = c.flexOpt(Bool.self, forKey: .rebooted)
+        rebootEnabled = c.flexOpt(Bool.self, forKey: .rebootEnabled)
         state = c.flexOpt(String.self, forKey: .state)
         scope = c.flexOpt(String.self, forKey: .scope)
         id = Flex.decodeOrNone(c, .id)
@@ -124,7 +124,7 @@ struct ServiceProbe: Decodable, Identifiable {
         label = c.flexOpt(String.self, forKey: .label)
         type = c.flexOpt(String.self, forKey: .type)
         state = c.flexOpt(String.self, forKey: .state)
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        ok = c.flexOpt(Bool.self, forKey: .ok)
         statusCode = Flex.decodeOrNone(c, .statusCode)
         latencyMs = Flex.decodeOrNone(c, .latencyMs)
         error = c.flexOpt(String.self, forKey: .error)
@@ -180,12 +180,12 @@ struct ServiceRegistryPolicy: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        writeGatewayEnabled = try c.decodeIfPresent(Bool.self, forKey: .writeGatewayEnabled)
-        unregisteredReadonly = try c.decodeIfPresent(Bool.self, forKey: .unregisteredReadonly)
-        coreOpsBlocked = try c.decodeIfPresent(Bool.self, forKey: .coreOpsBlocked)
+        writeGatewayEnabled = c.flexOpt(Bool.self, forKey: .writeGatewayEnabled)
+        unregisteredReadonly = c.flexOpt(Bool.self, forKey: .unregisteredReadonly)
+        coreOpsBlocked = c.flexOpt(Bool.self, forKey: .coreOpsBlocked)
         coreOpsAllow = c.flexOpt([String].self, forKey: .coreOpsAllow) ?? []
-        rebootEnabled = try c.decodeIfPresent(Bool.self, forKey: .rebootEnabled)
-        dangerTailscaleOnly = try c.decodeIfPresent(Bool.self, forKey: .dangerTailscaleOnly)
+        rebootEnabled = c.flexOpt(Bool.self, forKey: .rebootEnabled)
+        dangerTailscaleOnly = c.flexOpt(Bool.self, forKey: .dangerTailscaleOnly)
         rebootCooldownS = Flex.decodeOrNone(c, .rebootCooldownS)
         dangerExtraWarning = c.flexOpt([String].self, forKey: .dangerExtraWarning) ?? []
         note = c.flexOpt(String.self, forKey: .note)
@@ -209,7 +209,7 @@ struct ServiceRegistryInfo: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         updatedTs = try c.decodeIfPresent(Int64.self, forKey: .updatedTs)
         updatedBy = c.flexOpt(String.self, forKey: .updatedBy)
-        degraded = try c.decodeIfPresent(Bool.self, forKey: .degraded)
+        degraded = c.flexOpt(Bool.self, forKey: .degraded)
         problems = c.flexOpt([String].self, forKey: .problems) ?? []
         policy = c.flexOpt(ServiceRegistryPolicy.self, forKey: .policy)
     }
@@ -245,7 +245,7 @@ struct UnregisteredService: Decodable, Identifiable {
         restarts = Flex.decodeOrNone(c, .restarts)
         ops = c.flexOpt([String].self, forKey: .ops) ?? []
         note = c.flexOpt(String.self, forKey: .note)
-        registered = try c.decodeIfPresent(Bool.self, forKey: .registered)
+        registered = c.flexOpt(Bool.self, forKey: .registered)
     }
 }
 
@@ -280,7 +280,7 @@ struct InterfaceItem: Decodable, Identifiable {
         serviceId = c.flexOpt(String.self, forKey: .serviceId)
         service = c.flexOpt(String.self, forKey: .service)
         owner = c.flexOpt(String.self, forKey: .owner)
-        core = try c.decodeIfPresent(Bool.self, forKey: .core)
+        core = c.flexOpt(Bool.self, forKey: .core)
         danger = c.flexOpt(String.self, forKey: .danger)
         id = c.flexOpt(String.self, forKey: .id)
         kind = c.flexOpt(String.self, forKey: .kind)
@@ -331,8 +331,8 @@ struct BarkLedgerEntry: Decodable, Identifiable {
         ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
         source = c.flexOpt(String.self, forKey: .source)
         result = c.flexOpt(String.self, forKey: .result)
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
-        skipped = try c.decodeIfPresent(Bool.self, forKey: .skipped)
+        ok = c.flexOpt(Bool.self, forKey: .ok)
+        skipped = c.flexOpt(Bool.self, forKey: .skipped)
         detail = c.flexOpt(String.self, forKey: .detail)
     }
 }
@@ -359,7 +359,7 @@ struct BarkInfo: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sendEntry = c.flexOpt(BarkSendEntry.self, forKey: .sendEntry)
         callers = c.flexOpt([BarkCaller].self, forKey: .callers) ?? []
-        ledgerReadonly = try c.decodeIfPresent(Bool.self, forKey: .ledgerReadonly)
+        ledgerReadonly = c.flexOpt(Bool.self, forKey: .ledgerReadonly)
         ledgerSummary = c.flexOpt(BarkLedgerSummary.self, forKey: .ledgerSummary)
         ledger = c.flexOpt([BarkLedgerEntry].self, forKey: .ledger) ?? []
         failures = c.flexOpt([BarkLedgerEntry].self, forKey: .failures) ?? []
@@ -389,10 +389,10 @@ struct BarkSendEntry: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         type = c.flexOpt(String.self, forKey: .type)
         path = c.flexOpt(String.self, forKey: .path)
-        exists = try c.decodeIfPresent(Bool.self, forKey: .exists)
-        connectable = try c.decodeIfPresent(Bool.self, forKey: .connectable)
+        exists = c.flexOpt(Bool.self, forKey: .exists)
+        connectable = c.flexOpt(Bool.self, forKey: .connectable)
         auth = c.flexOpt(String.self, forKey: .auth)
-        credentialExposed = try c.decodeIfPresent(Bool.self, forKey: .credentialExposed)
+        credentialExposed = c.flexOpt(Bool.self, forKey: .credentialExposed)
         testPushEndpoint = c.flexOpt(String.self, forKey: .testPushEndpoint)
         testPushLimit = c.flexOpt(String.self, forKey: .testPushLimit)
     }
@@ -445,7 +445,7 @@ struct InterfacesResponse: Decodable {
         bark = c.flexOpt(BarkInfo.self, forKey: .bark)
         secrets = c.flexOpt(SecretMaskState.self, forKey: .secrets)
         problems = c.flexOpt([String].self, forKey: .problems) ?? []
-        degraded = try c.decodeIfPresent(Bool.self, forKey: .degraded)
+        degraded = c.flexOpt(Bool.self, forKey: .degraded)
     }
 }
 
@@ -457,7 +457,7 @@ struct SecretMaskState: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        readable = try c.decodeIfPresent(Bool.self, forKey: .readable)
+        readable = c.flexOpt(Bool.self, forKey: .readable)
         clients = c.flexOpt([SecretMaskClient].self, forKey: .clients) ?? []
     }
 }
@@ -476,7 +476,7 @@ struct SecretMaskClient: Decodable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         client = c.flexOpt(String.self, forKey: .client)
         scope = c.flexOpt(String.self, forKey: .scope)
-        configured = try c.decodeIfPresent(Bool.self, forKey: .configured)
+        configured = c.flexOpt(Bool.self, forKey: .configured)
         masked = c.flexOpt(String.self, forKey: .masked)
     }
 }
@@ -527,11 +527,11 @@ struct TimerItem: Decodable, Identifiable {
         nextTs = Flex.decodeOrNone(c, .nextTs)
         lastTs = Flex.decodeOrNone(c, .lastTs)
         control = c.flexOpt(String.self, forKey: .control)
-        registered = try c.decodeIfPresent(Bool.self, forKey: .registered)
+        registered = c.flexOpt(Bool.self, forKey: .registered)
         owner = c.flexOpt(String.self, forKey: .owner)
         note = c.flexOpt(String.self, forKey: .note)
         ops = c.flexOpt([String].self, forKey: .ops) ?? []
-        missing = try c.decodeIfPresent(Bool.self, forKey: .missing)
+        missing = c.flexOpt(Bool.self, forKey: .missing)
     }
 }
 
@@ -568,7 +568,7 @@ struct ExternalTimer: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         source = c.flexOpt(String.self, forKey: .source)
-        available = try c.decodeIfPresent(Bool.self, forKey: .available)
+        available = c.flexOpt(Bool.self, forKey: .available)
         note = c.flexOpt(String.self, forKey: .note)
     }
 }
@@ -596,7 +596,7 @@ struct TimersResponse: Decodable {
         counts = c.flexOpt(TimersCounts.self, forKey: .counts)
         cron = c.flexOpt([CronItem].self, forKey: .cron) ?? []
         external = c.flexOpt([ExternalTimer].self, forKey: .external) ?? []
-        writeEnabled = try c.decodeIfPresent(Bool.self, forKey: .writeEnabled)
+        writeEnabled = c.flexOpt(Bool.self, forKey: .writeEnabled)
         problems = c.flexOpt([String].self, forKey: .problems) ?? []
         note = c.flexOpt(String.self, forKey: .note)
     }
@@ -655,9 +655,9 @@ struct MonitorTokenRow: Decodable, Identifiable {
         name = c.flexOpt(String.self, forKey: .name)
         scope = c.flexOpt(String.self, forKey: .scope)
         masked = c.flexOpt(String.self, forKey: .masked)
-        disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled)
-        deleted = try c.decodeIfPresent(Bool.self, forKey: .deleted)
-        managed = try c.decodeIfPresent(Bool.self, forKey: .managed)
+        disabled = c.flexOpt(Bool.self, forKey: .disabled)
+        deleted = c.flexOpt(Bool.self, forKey: .deleted)
+        managed = c.flexOpt(Bool.self, forKey: .managed)
         createdTs = try c.decodeIfPresent(Int64.self, forKey: .createdTs)
         disabledTs = try c.decodeIfPresent(Int64.self, forKey: .disabledTs)
         deletedTs = try c.decodeIfPresent(Int64.self, forKey: .deletedTs)
@@ -695,7 +695,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = Flex.decodeOrNone(c, .id)
         name = c.flexOpt(String.self, forKey: .name)
-        disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled)
+        disabled = c.flexOpt(Bool.self, forKey: .disabled)
         remainQuota = Flex.decodeOrNone(c, .remainQuota)
         usedQuota = Flex.decodeOrNone(c, .usedQuota)
         expiredTime = Flex.decodeOrNone(c, .expiredTime)
@@ -738,7 +738,7 @@ struct KeysResponse: Decodable {
         monitorTokens = c.flexOpt([MonitorTokenRow].self, forKey: .monitorTokens) ?? []
         externalKeys = c.flexOpt([NewAPIKeyRow].self, forKey: .externalKeys) ?? []
         newapiTokens = c.flexOpt([NewAPIKeyRow].self, forKey: .newapiTokens) ?? []
-        externalReadonly = try c.decodeIfPresent(Bool.self, forKey: .externalReadonly)
+        externalReadonly = c.flexOpt(Bool.self, forKey: .externalReadonly)
         externalError = c.flexOpt(String.self, forKey: .externalError)
         newapiError = c.flexOpt(String.self, forKey: .newapiError)
         note = c.flexOpt(String.self, forKey: .note)
@@ -948,8 +948,8 @@ struct PriorityTask: Decodable, Identifiable {
         members = c.flexOpt([String: PriorityMemberState].self, forKey: .members) ?? [:]
         quotaSnapshotTs = try c.decodeIfPresent(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
-        let rawReport = c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
-            ?? c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
+        let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
+            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
             ?? [:]
         quotaReport = rawReport.map { key, value in
             QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
@@ -970,7 +970,7 @@ private struct QuotaReportEnvelope: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        entries = c.flexOpt([String: QuotaDelta].self, forKey: .entries) ?? [:]
+        entries = try c.decode([String: QuotaDelta].self, forKey: .entries)
     }
 }
 
@@ -1001,8 +1001,8 @@ struct RebootStatus: Decodable {
         actor = c.flexOpt(String.self, forKey: .actor)
         cooldownRemainingS = Flex.decodeOrNone(c, .cooldownRemainingS)
         cooldownS = Flex.decodeOrNone(c, .cooldownS)
-        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled)
-        simulateDefault = try c.decodeIfPresent(Bool.self, forKey: .simulateDefault)
+        enabled = c.flexOpt(Bool.self, forKey: .enabled)
+        simulateDefault = c.flexOpt(Bool.self, forKey: .simulateDefault)
         networkScope = c.flexOpt(String.self, forKey: .networkScope)
         note = c.flexOpt(String.self, forKey: .note)
     }
@@ -1120,7 +1120,7 @@ struct HistoryBatchResponse: Decodable {
         series = c.flexOpt([String: [HistoryPoint]].self, forKey: .series) ?? [:]
         seriesMeta = c.flexOpt([String: HistorySeriesMeta].self, forKey: .seriesMeta) ?? [:]
         coverage = c.flexOpt(HistoryCoverage.self, forKey: .coverage)
-        interpolated = try c.decodeIfPresent(Bool.self, forKey: .interpolated)
+        interpolated = c.flexOpt(Bool.self, forKey: .interpolated)
         generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
     }
 }
@@ -1202,9 +1202,9 @@ struct HistoryCoverage: Decodable {
         actualEndTs = try c.decodeIfPresent(Int64.self, forKey: .actualEndTs)
         coveredSeconds = Flex.decodeOrNone(c, .coveredSeconds)
         requestedSeconds = Flex.decodeOrNone(c, .requestedSeconds)
-        partial = try c.decodeIfPresent(Bool.self, forKey: .partial)
-        empty = try c.decodeIfPresent(Bool.self, forKey: .empty)
-        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        partial = c.flexOpt(Bool.self, forKey: .partial)
+        empty = c.flexOpt(Bool.self, forKey: .empty)
+        stale = c.flexOpt(Bool.self, forKey: .stale)
         ageS = Flex.decodeOrNone(c, .ageS)
     }
 }

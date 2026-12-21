@@ -349,7 +349,12 @@ struct VitalsCard: View {
     private var diskDisplayValue: String {
         if let rounded = v?.diskPctDisplay.int { return String(rounded) }
         // 后端没给 display 时按 df 的口径向上取整兜底，避免两处口径不一致
-        if let raw = v?.diskPct.double { return String(Int(raw.rounded(.up))) }
+        if let raw = v?.diskPct.double {
+            guard raw.isFinite else { return "—" }
+            let rounded = raw.rounded(.up)
+            guard let value = Int(exactly: rounded) else { return "—" }
+            return String(value)
+        }
         return "—"
     }
 
@@ -559,7 +564,11 @@ struct HistoryChart: View {
                 AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(isNet ? Fmt.rate(v) : "\(Int(v))")
+                        Text(isNet ? Fmt.rate(v) : {
+                            guard v.isFinite else { return "—" }
+                            let t = v.rounded(.towardZero)
+                            return Int(exactly: t).map { String($0) } ?? "—"
+                        }())
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.dim)
                     }

@@ -282,7 +282,13 @@ final class LifeOSStore: ObservableObject {
                 for offset in 0..<days {
                     guard let day = cal.date(byAdding: .day, value: offset, to: first) else { continue }
                     let sum = collection.statistics(for: day)?.sumQuantity()?.doubleValue(for: .count())
-                    out.append(LifeOSDailyMetric(date: day, value: sum.map { Int($0.rounded()) }))
+                    let value: Int? = sum.flatMap { raw in
+                        guard raw.isFinite else { return nil }
+                        if raw >= Double(Int.max) { return Int.max }
+                        if raw <= Double(Int.min) { return Int.min }
+                        return Int(raw.rounded())
+                    }
+                    out.append(LifeOSDailyMetric(date: day, value: value))
                 }
                 cont.resume(returning: (out, nil))
             }
@@ -299,7 +305,11 @@ final class LifeOSStore: ObservableObject {
                     cont.resume(returning: (nil, err.localizedDescription)); return
                 }
                 if let sum = stats?.sumQuantity() {
-                    cont.resume(returning: (Int(sum.doubleValue(for: unit).rounded()), nil))
+                    let raw = sum.doubleValue(for: unit)
+                    guard raw.isFinite else { cont.resume(returning: (nil, nil)); return }
+                    let value = raw >= Double(Int.max) ? Int.max
+                        : (raw <= Double(Int.min) ? Int.min : Int(raw.rounded()))
+                    cont.resume(returning: (value, nil))
                 } else { cont.resume(returning: (nil, nil)) }
             }
             healthStore.execute(q)
@@ -326,7 +336,11 @@ final class LifeOSStore: ObservableObject {
                 }
                 guard !asleep.isEmpty else { cont.resume(returning: (nil, nil)); return }
                 let secs = asleep.reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
-                cont.resume(returning: (Int(secs / 60), nil))
+                let minutes = secs / 60
+                guard minutes.isFinite else { cont.resume(returning: (nil, nil)); return }
+                let value = minutes >= Double(Int.max) ? Int.max
+                    : (minutes <= Double(Int.min) ? Int.min : Int(minutes))
+                cont.resume(returning: (value, nil))
             }
             healthStore.execute(q)
         }
@@ -404,8 +418,14 @@ private struct RollingNumberText: View, Animatable {
         get { value }
         set { value = newValue }
     }
+    private var displayValue: Int {
+        guard value.isFinite else { return 0 }
+        if value >= Double(Int.max) { return Int.max }
+        if value <= Double(Int.min) { return Int.min }
+        return Int(value.rounded())
+    }
     var body: some View {
-        Text("\(Int(value.rounded())) \(suffix)")
+        Text("\(displayValue) \(suffix)")
             .monospacedDigit()
     }
 }

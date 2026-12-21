@@ -43,7 +43,7 @@ enum Flex: Decodable, Hashable {
 
     var int: Int? {
         guard let d = double, d.isFinite else { return nil }
-        return Int(d)
+        return Int(exactly: d.rounded(.towardZero))
     }
 
     var string: String? {
@@ -80,7 +80,8 @@ enum Flex: Decodable, Hashable {
     var display: String {
         switch self {
         case .number(let d):
-            if d == d.rounded() && abs(d) < 1e15 { return String(Int(d)) }
+            if d.isFinite && d == d.rounded() && abs(d) < 1e15,
+               let v = Int(exactly: d) { return String(v) }
             return String(format: "%.1f", d)
         case .text(let s):
             return ["unknown", "null", ""].contains(s.lowercased()) ? "—" : s
@@ -1066,7 +1067,11 @@ struct CompanyResponse: Decodable {
     var ageSeconds: Int? {
         if let v = dataAgeS.int { return v }
         guard let g = generatedTs else { return nil }
-        return max(0, Int(Date().timeIntervalSince1970) - Int(g))
+        let now = Date().timeIntervalSince1970
+        guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return nil }
+        let (diff, overflow) = now64.subtractingReportingOverflow(g)
+        guard !overflow else { return nil }
+        return max(0, Int(clamping: diff))
     }
 
     var isStale: Bool { stale == true || (ageSeconds ?? 0) > 30 }
@@ -1340,7 +1345,10 @@ struct EmployeeIdea: Decodable {
     var isFresh: Bool {
         if let age = ageS.int { return age >= 0 && age <= 30 * 60 }
         guard let generatedTs, generatedTs > 0 else { return false }
-        let age = Int64(Date().timeIntervalSince1970) - generatedTs
+        let now = Date().timeIntervalSince1970
+        guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return false }
+        let (age, overflow) = now64.subtractingReportingOverflow(generatedTs)
+        guard !overflow else { return false }
         return age >= 0 && age <= 30 * 60
     }
 }

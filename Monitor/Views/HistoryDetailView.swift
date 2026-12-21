@@ -44,8 +44,10 @@ struct HistoryDetailView: View {
                                 .foregroundStyle(Palette.amber)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if let age = coverage.ageS.double {
-                            Text("最新样本 \(Int(age)) 秒前")
+                        if let age = coverage.ageS.double, age.isFinite {
+                            let seconds = age >= Double(Int.max) ? Int.max
+                                : (age <= Double(Int.min) ? Int.min : Int(age))
+                            Text("最新样本 \(seconds) 秒前")
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }

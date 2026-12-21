@@ -50,8 +50,8 @@ enum Fmt {
     }
 
     static func uptime(_ seconds: Flex) -> String {
-        guard let s = seconds.double, s > 0 else { return "—" }
-        let total = Int(s)
+        guard let s = seconds.double, s.isFinite, s > 0 else { return "—" }
+        let total = s >= Double(Int.max) ? Int.max : Int(s)
         let d = total / 86400
         let h = (total % 86400) / 3600
         let m = (total % 3600) / 60
@@ -81,8 +81,10 @@ enum Fmt {
     }
 
     static func ago(_ flex: Flex) -> String {
-        guard let v = flex.double else { return "—" }
-        return ago(Int64(v))
+        guard let v = flex.double, v.isFinite else { return "—" }
+        let ts: Int64 = v >= Double(Int64.max) ? Int64.max
+            : (v <= Double(Int64.min) ? Int64.min : Int64(v))
+        return ago(ts)
     }
 
     static func clock(_ ts: Int64?) -> String {

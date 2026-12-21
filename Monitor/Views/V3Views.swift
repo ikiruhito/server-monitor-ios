@@ -156,7 +156,15 @@ struct TasksView: View {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
                                     }.labelsHidden()
                                     Button("创建") {
-                                        Task { _ = try? await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee); newTitle = ""; await v3.load(store) }
+                                        Task {
+                                            do {
+                                                _ = try await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee)
+                                                newTitle = ""
+                                                await v3.load(store)
+                                            } catch {
+                                                v3.error = (error as? APIError)?.message ?? "创建任务失败"
+                                            }
+                                        }
                                     }.disabled(newTitle.isEmpty)
                                 }
                             }.font(.subheadline)
@@ -363,7 +371,14 @@ struct TasksView: View {
         store.focusTaskId = nil
     }
     func transition(_ t: V3Task, _ s: String) {
-        Task { _ = try? await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: s); await v3.load(store) }
+        Task {
+            do {
+                _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: s)
+                await v3.load(store)
+            } catch {
+                v3.error = (error as? APIError)?.message ?? "任务状态更新失败"
+            }
+        }
     }
 }
 
@@ -487,7 +502,14 @@ struct EventsView: View {
         }
         if r.kind == "task", let t = v3.tasks.first(where: { $0.taskId == r.id }) {
             NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
-                Task { _ = try? await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: state); await v3.load(store) }
+                Task {
+                    do {
+                        _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: state)
+                        await v3.load(store)
+                    } catch {
+                        v3.error = (error as? APIError)?.message ?? "任务状态更新失败"
+                    }
+                }
             } } label: { label }
                 .buttonStyle(.plain)
         } else if r.kind == "event", let e = v3.events.first(where: { $0.eventId == r.id }) {
@@ -509,7 +531,14 @@ struct EventsView: View {
         switch s { case "critical", "error": return Palette.red; case "warning": return Palette.amber; default: return Palette.cyan }
     }
     func decide(_ a: V3Approval, _ ok: Bool) {
-        Task { _ = try? await store.client.v3Decide(config: store.config, approvalId: a.approvalId, approve: ok); await v3.load(store) }
+        Task {
+            do {
+                _ = try await store.client.v3Decide(config: store.config, approvalId: a.approvalId, approve: ok)
+                await v3.load(store)
+            } catch {
+                v3.error = (error as? APIError)?.message ?? "审批操作失败"
+            }
+        }
     }
 }
 
@@ -1461,19 +1490,27 @@ struct PendingOverviewCard: View {
 
     private func load() async {
         loading = true; defer { loading = false }
-        async let cockpitReq = try? store.client.v3Cockpit(config: store.config)
-        async let tasksReq = try? store.client.v3Tasks(config: store.config)
-        async let approvalsReq = try? store.client.v3Approvals(config: store.config)
-        let (c, t, a) = await (cockpitReq, tasksReq, approvalsReq)
-        if let c {
-            cockpit = c; loadError = nil
-        } else if cockpit == nil {
-            loadError = "总览接口无响应"
-        } else {
-            loadError = "刷新失败"
+        var firstError: String?
+        do {
+            cockpit = try await store.client.v3Cockpit(config: store.config)
+        } catch {
+            firstError = cockpit == nil ? "总览接口无响应" : "刷新失败"
         }
-        if let t { tasks = t.items }
-        if let a { approvals = a.items }
+        do {
+            tasks = try await store.client.v3Tasks(config: store.config).items
+        } catch {
+            if firstError == nil {
+                firstError = (error as? APIError)?.message ?? "任务读取失败"
+            }
+        }
+        do {
+            approvals = try await store.client.v3Approvals(config: store.config).items
+        } catch {
+            if firstError == nil {
+                firstError = (error as? APIError)?.message ?? "审批读取失败"
+            }
+        }
+        loadError = firstError
     }
 }
 

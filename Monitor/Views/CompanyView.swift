@@ -274,8 +274,9 @@ struct TeamMemberCard: View {
     /// 双维状态：在线性来自后端 online_status / 心跳年龄（60/180s 阈值，与后端一致），
     /// 工作状态来自 state_canonical；两者同源 /api/v1/company。
     private var heartbeatText: String? {
-        guard let age = employee.heartbeatAgeSeconds else { return nil }
-        let s = Int(age)
+        guard let age = employee.heartbeatAgeSeconds, age.isFinite else { return nil }
+        let s = age >= Double(Int.max) ? Int.max
+            : (age <= Double(Int.min) ? Int.min : Int(age))
         if s < 120 { return "心跳 刚刚" }
         if s < 3600 { return "心跳 \(s / 60) 分钟前" }
         if s < 86400 { return "心跳 \(s / 3600) 小时前" }

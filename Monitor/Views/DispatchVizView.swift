@@ -15,13 +15,15 @@ private func flexDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) 
 }
 
 private func flexInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
-    flexDouble(c, key).map { Int($0.rounded()) }
+    guard let d = flexDouble(c, key), d.isFinite else { return nil }
+    return Int(exactly: d.rounded())
 }
 
 private func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
     if let s = try? c.decodeIfPresent(String.self, forKey: key) { return s }
-    if let v = try? c.decodeIfPresent(Double.self, forKey: key) {
-        return v == v.rounded() ? String(Int(v)) : String(v)
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key), v.isFinite {
+        if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
+        return String(v)
     }
     return nil
 }
@@ -389,8 +391,8 @@ private enum DispatchFmt {
 
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
     static func duration(_ seconds: Double?) -> String? {
-        guard let seconds, seconds >= 0 else { return nil }
-        let total = Int(seconds.rounded())
+        guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
+        guard let total = Int(exactly: seconds.rounded()) else { return nil }
         if total < 60 { return "\(total)秒" }
         if total < 3600 { return "\(total / 60)分钟" }
         if total < 86400 { return "\(total / 3600)小时\((total % 3600) / 60)分钟" }
@@ -414,8 +416,9 @@ private enum DispatchFmt {
     }
 
     static func points(_ v: Double?) -> String {
-        guard let v else { return "暂无" }
-        return v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+        guard let v, v.isFinite else { return "暂无" }
+        if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
+        return String(format: "%.1f", v)
     }
 }
 
@@ -987,8 +990,9 @@ struct DispatchVizView: View {
                 AxisMarks(values: [0.0, 6.0, 12.0, 18.0, 23.0]) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.35))
                     AxisValueLabel {
-                        if let h = value.as(Double.self) {
-                            Text("\(Int(h))时")
+                        if let h = value.as(Double.self), h.isFinite,
+                           let hi = Int(exactly: h.rounded(.towardZero)) {
+                            Text("\(hi)时")
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }
@@ -999,8 +1003,9 @@ struct DispatchVizView: View {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                     AxisValueLabel {
-                        if let v = value.as(Double.self) {
-                            Text("\(Int(v))")
+                        if let v = value.as(Double.self), v.isFinite,
+                           let vi = Int(exactly: v.rounded(.towardZero)) {
+                            Text("\(vi)")
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }
@@ -1035,8 +1040,9 @@ struct DispatchVizView: View {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                     AxisValueLabel {
-                        if let v = value.as(Double.self) {
-                            Text("\(Int(v))")
+                        if let v = value.as(Double.self), v.isFinite,
+                           let vi = Int(exactly: v.rounded(.towardZero)) {
+                            Text("\(vi)")
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }

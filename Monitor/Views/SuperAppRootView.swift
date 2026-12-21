@@ -1025,19 +1025,23 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 30) async {
-        guard let api = api() else { error = "尚未配置服务器"; return }
+    @discardableResult
+    private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 30) async -> Bool {
+        guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: timeout)
             today = r.data
             error = nil
+            return true
         } catch let e as SuperAppAPIError {
-            error = e.message
             await load()  // 失败后重新校准，避免本地状态与服务器不一致
+            error = e.message
+            return false
         } catch {
-            self.error = "操作失败"
             await load()
+            self.error = "操作失败"
+            return false
         }
     }
 
@@ -1058,8 +1062,8 @@ final class PlanStore: ObservableObject {
     }
 
     func saveDiary(_ text: String) async {
-        await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
-        if error == nil { notice = "日记已保存" }
+        let ok = await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
+        if ok { notice = "日记已保存" }
     }
 
     func loadGoalsAndKB() async {
@@ -1074,19 +1078,23 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    private func postGoals(_ path: String, _ body: [String: Any]) async {
-        guard let api = api() else { error = "尚未配置服务器"; return }
+    @discardableResult
+    private func postGoals(_ path: String, _ body: [String: Any]) async -> Bool {
+        guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.post(path, body: body)
             goals = r.data.goals ?? []
             error = nil
+            return true
         } catch let e as SuperAppAPIError {
+            await loadGoalsAndKB()
             error = e.message
-            await loadGoalsAndKB()
+            return false
         } catch {
-            self.error = "目标操作失败"
             await loadGoalsAndKB()
+            self.error = "目标操作失败"
+            return false
         }
     }
 
@@ -1105,19 +1113,23 @@ final class PlanStore: ObservableObject {
         await postGoals(SuperAppEndpoint.planGoalDelete, ["id": goal.id])
     }
 
-    private func postKB(_ path: String, _ body: [String: Any]) async {
-        guard let api = api() else { error = "尚未配置服务器"; return }
+    @discardableResult
+    private func postKB(_ path: String, _ body: [String: Any]) async -> Bool {
+        guard let api = api() else { error = "尚未配置服务器"; return false }
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: 60)
             kbEntries = r.data.entries ?? []
             error = nil
+            return true
         } catch let e as SuperAppAPIError {
+            await loadGoalsAndKB()
             error = e.message
-            await loadGoalsAndKB()
+            return false
         } catch {
-            self.error = "知识库操作失败"
             await loadGoalsAndKB()
+            self.error = "知识库操作失败"
+            return false
         }
     }
 
@@ -1125,9 +1137,9 @@ final class PlanStore: ObservableObject {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !c.isEmpty else { return }
-        await postKB(SuperAppEndpoint.planKB,
-                     ["title": t, "content": c, "category": category])
-        if error == nil { notice = "已加入个人知识库" }
+        let ok = await postKB(SuperAppEndpoint.planKB,
+                              ["title": t, "content": c, "category": category])
+        if ok { notice = "已加入个人知识库" }
     }
 
     func deleteKB(_ entry: KBEntry) async {
@@ -1138,8 +1150,8 @@ final class PlanStore: ObservableObject {
         guard !isGenerating else { return }
         isGenerating = true
         defer { isGenerating = false }
-        await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
-        if error == nil {
+        let ok = await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
+        if ok {
             let n = today?.generatedCount ?? 0
             notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
         }
