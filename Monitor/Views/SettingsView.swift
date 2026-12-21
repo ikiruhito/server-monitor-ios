@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - 设置
 
@@ -58,8 +59,8 @@ struct ConnectionSection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "服务器", trailing: store.isConfigured ? "已连接" : "未配置",
-                              trailingColor: store.isConfigured ? Palette.green : Palette.amber,
+                SectionHeader(title: "服务器", trailing: store.isConfigured ? "已配置" : "未配置",
+                              trailingColor: store.isConfigured ? Palette.cyan : Palette.amber,
                               symbol: "network")
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -180,6 +181,12 @@ struct ConnectionSection: View {
             didLoad = true
             urlText = store.config.baseURLString
             tokenText = store.config.token
+        }
+        .onChange(of: store.config.token) { _, newValue in
+            if newValue.isEmpty { tokenText = "" }
+        }
+        .onChange(of: store.config.baseURLString) { _, newValue in
+            if !newValue.isEmpty, newValue != urlText { urlText = newValue }
         }
     }
 
@@ -318,6 +325,7 @@ struct TokenSection: View {
 
 struct NotificationsSection: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         GlassPanel {
@@ -342,6 +350,18 @@ struct NotificationsSection: View {
                         title: "通知权限已拒绝",
                         detail: "状态与日志仍正常刷新。到 系统设置 → 通知 → AllTime 打开即可。"
                     )
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    } label: {
+                        Label("打开系统设置", systemImage: "gearshape.fill")
+                            .font(Typo.ui(12, .medium))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Palette.amber.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .foregroundStyle(Palette.amber)
+                    }
+                    .buttonStyle(.plain)
                 case .notDetermined, .unknown:
                     Button {
                         Task { await store.notifications.requestAuthorization() }
@@ -387,7 +407,7 @@ struct QuietHoursSection: View {
                               valueColor: q.inQuiet == true ? Palette.purple : Palette.green)
                     MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : "不在窗口内")
                 } else {
-                    MetricRow(label: "静默时段", value: "23:00 – 06:00")
+                    MetricRow(label: "静默时段", value: "后端未提供（旧版本）", valueColor: Palette.dim)
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
@@ -731,7 +751,6 @@ struct AboutSection: View {
         if isChecking { return }
         isChecking = true
         defer { isChecking = false }
-        if force { await store.loadVersion() }
         await store.loadVersion()
 
         guard let v = store.version.value else {

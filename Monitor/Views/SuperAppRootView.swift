@@ -671,9 +671,15 @@ struct SettingsModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "预算口径", symbol: "creditcard.fill")
-                        MetricRow(label: "今日已用", value: b.todayUsed.map { String(format: "%.2f / %d 分", $0, b.teamBudget ?? 300) } ?? "暂无")
+                        MetricRow(label: "今日已用", value: b.todayUsed.map { used in
+                            if let total = b.teamBudget { return String(format: "%.2f / %d 分", used, total) }
+                            return String(format: "%.2f 分（团队预算未知）", used)
+                        } ?? "暂无")
                         MetricRow(label: "团队预算", value: b.teamBudget.map { "\($0) 分" } ?? "未知")
-                        MetricRow(label: "宝宝额度", value: b.babyUsed.map { String(format: "%.2f / %d 分", $0, b.babyBudget ?? 50) } ?? "未单独记账 / \(b.babyBudget ?? 50)")
+                        MetricRow(label: "宝宝额度", value: b.babyUsed.map { used in
+                            if let total = b.babyBudget { return String(format: "%.2f / %d 分", used, total) }
+                            return String(format: "%.2f 分（宝宝预算未知）", used)
+                        } ?? "未单独记账")
                         MetricRow(label: "wb2api 余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "暂无")
                         if let note = b.note {
                             Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -683,7 +689,25 @@ struct SettingsModuleView: View {
                     }
                 }
             } else {
-                GlassPanel { LoadingRow(text: "读取预算…") }
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
+                        Text("尚未读取到 settings.budget：可能仍在加载，或后端未返回该字段。")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await overview.refresh(force: true) }
+                        } label: {
+                            Label("重新加载", systemImage: "arrow.clockwise")
+                                .font(Typo.ui(12, .medium))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Palette.cyan.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .foregroundStyle(Palette.cyan)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }
@@ -859,15 +883,24 @@ final class ClusterStore: ObservableObject {
     @Published private(set) var workflow: ClusterWorkflow?
     @Published private(set) var concurrency: ClusterConcurrency?
     @Published private(set) var fetchedAt: Date?
+    @Published private(set) var inFlight = false
     @Published var error: String?
 
     func load() async {
+        guard !Task.isCancelled, !inFlight else { return }
+        inFlight = true
+        defer { inFlight = false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"; return
         }
         do {
             let r: (data: ClusterStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamCluster)
+            if Task.isCancelled { return }
+            if r.data.ok == false {
+                error = "集群状态不可用"
+                return
+            }
             agents = r.data.agents ?? []
             verdict = r.data.verdict
             workflow = r.data.workflow
@@ -875,8 +908,11 @@ final class ClusterStore: ObservableObject {
             fetchedAt = Date()
             error = nil
         } catch let e as SuperAppAPIError {
+            if Task.isCancelled { return }
+            if case .cancelled = e { return }
             error = e.message
         } catch {
+            if Task.isCancelled { return }
             self.error = "读取集群状态失败"
         }
     }
@@ -892,6 +928,10 @@ final class ClusterStore: ObservableObject {
 struct ClusterStatusPanel: View {
     @StateObject private var cluster = ClusterStore()
 
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
+    }()
+
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
@@ -904,14 +944,23 @@ struct ClusterStatusPanel: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.cyan)
+                            .opacity(cluster.inFlight ? 0.35 : 1)
+                            .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
+                    .disabled(cluster.inFlight)
                 }
                 if let err = cluster.error, cluster.agents.isEmpty {
                     Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.red)
-                } else if cluster.agents.isEmpty {
+                } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     LoadingRow(text: "读取集群状态…")
+                } else if cluster.agents.isEmpty {
+                    Text("暂无 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
+                    if let err = cluster.error {
+                        Text("刷新失败：\(err)（显示上次数据）")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.red)
+                    }
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
                         VStack(alignment: .leading, spacing: 12) {
                             verdictHeader
@@ -921,7 +970,7 @@ struct ClusterStatusPanel: View {
                         }
                     }
                 }
-                Text("每 10 秒自动刷新 · 过期 = 心跳超时未更新")
+                Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新 · 过期 = 心跳超时未更新" } ?? "尚未刷新 · 每 10 秒自动刷新 · 过期 = 心跳超时未更新")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
@@ -959,9 +1008,10 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var concurrencyRow: some View {
         let c = cluster.concurrency
-        let established = c?.wb2apiEstablished.map { "\($0)" } ?? "读取失败"
-        let calls5 = c?.calls5m.map { "\($0)" } ?? "读取失败"
-        let last = c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? "读取失败"
+        let missing = c?.ok == false ? "读取失败" : "未上报"
+        let established = c?.wb2apiEstablished.map { "\($0)" } ?? missing
+        let calls5 = c?.calls5m.map { "\($0)" } ?? missing
+        let last = c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
             .font(Typo.mono(10.5))
             .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
@@ -1041,6 +1091,7 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private func agentRow(_ agent: ClusterAgent) -> some View {
         let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+        let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
         let stage = normalizedStage(agent)
         VStack(alignment: .leading, spacing: 3) {
@@ -1055,7 +1106,7 @@ struct ClusterStatusPanel: View {
                     .foregroundStyle(stage == "stale" ? Palette.red : agent.statusColor)
             }
             HStack(spacing: 8) {
-                Text("心跳 \(ageText(age))前")
+                Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
                     .font(Typo.mono(10.5))
                     .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.red : Palette.dim)
                 if stage == "working" {

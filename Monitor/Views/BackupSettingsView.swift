@@ -340,6 +340,7 @@ final class LocalBackupManager: ObservableObject {
             let r: (data: LocalBackupStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupStatus)
             status = r.data
+            lastError = nil
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("读取备份状态失败：\(e.message)")
@@ -405,9 +406,9 @@ final class LocalBackupManager: ObservableObject {
                 var notice = "内容与服务器最新版相同，已去重，无需重复保存"
                 if let revision = result.revision?.value { notice += " · revision \(revision)" }
                 if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+                await refreshStatus()
                 lastNotice = notice
                 lastNoticeIsWarning = false
-                await refreshStatus()
                 return
             }
 
@@ -427,9 +428,9 @@ final class LocalBackupManager: ObservableObject {
             var notice = "备份成功：\(entries.count) 项"
             if let revision = result.revision?.value { notice += " · revision \(revision)" }
             if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+            await refreshStatus()
             lastNotice = notice
             lastNoticeIsWarning = false
-            await refreshStatus()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("备份失败：\(e.message)")
@@ -832,6 +833,9 @@ struct BackupSettingsView: View {
                     }
                     if let revision = latest.revision?.value {
                         MetricRow(label: "revision", value: revision)
+                    }
+                    if let entryCount = latest.entryCount {
+                        MetricRow(label: "备份条目数", value: "\(entryCount)")
                     }
                 } else if manager.status != nil {
                     MetricRow(label: "服务器最新版本", value: "暂无备份", valueColor: Palette.amber)

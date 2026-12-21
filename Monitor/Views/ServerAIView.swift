@@ -775,7 +775,8 @@ struct ServerAIModuleView: View {
                         metricText("NewAPI 渠道",
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")
                         metricText("wb2api 余额",
-                                   r.wb2api?.balance.map { String(format: "%.0f %@", $0, r.wb2api?.unit ?? "") } ?? "—")
+                                   r.wb2api?.ok == false ? "不可读" :
+                                   (r.wb2api?.balance.map { String(format: "%.2f %@", $0, r.wb2api?.unit ?? "") } ?? "—"))
                     }
                     if let wb = r.wb2api {
                         let src = wb.source ?? ""
