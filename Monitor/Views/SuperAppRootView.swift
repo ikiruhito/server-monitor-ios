@@ -394,6 +394,19 @@ struct TeamModuleView: View {
                         MetricRow(label: "AI Provider", value: r.providers.map { "\($0.total ?? 0) 个（未知 \($0.unknownCount ?? 0)）" } ?? "未知")
                         MetricRow(label: "New API 渠道", value: r.newApiChannels.map { "\($0.total ?? 0) 个（启用 \($0.enabledCount ?? 0)）" } ?? "未知")
                         MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
+                        if let wb = r.wb2api {
+                            let src = wb.source ?? ""
+                            let updated = wb.updatedAt ?? ""
+                            let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            let parts: [String] = [
+                                hasSource ? "来源：\(src)" : nil,
+                                !updated.isEmpty ? "更新：\(updated)" : nil
+                            ].compactMap { $0 }
+                            if !parts.isEmpty {
+                                Text(parts.joined(separator: " · "))
+                                    .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                            }
+                        }
                     }
                 }
             }

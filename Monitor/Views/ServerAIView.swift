@@ -719,6 +719,23 @@ struct ServerAIModuleView: View {
                         metricText("wb2api 余额",
                                    r.wb2api?.balance.map { String(format: "%.0f %@", $0, r.wb2api?.unit ?? "") } ?? "—")
                     }
+                    if let wb = r.wb2api {
+                        let src = wb.source ?? ""
+                        let updated = wb.updatedAt ?? ""
+                        let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        if hasSource || !updated.isEmpty {
+                            HStack(spacing: 8) {
+                                if hasSource {
+                                    Text("来源：\(src)")
+                                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                                }
+                                if !updated.isEmpty {
+                                    Text("更新：\(updated)")
+                                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        }
+                    }
                     if let unknown = r.providers?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 provider 用量未知（数据源未给，不当 0）")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
