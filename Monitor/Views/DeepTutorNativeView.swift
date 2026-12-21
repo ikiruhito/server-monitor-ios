@@ -504,6 +504,7 @@ final class DeepTutorStore: ObservableObject {
     @Published private(set) var messages: [DTMessage] = []
     @Published private(set) var questions: [DTQuestion] = []
     @Published private(set) var isLoading = false
+    @Published private(set) var activeSessionID: String?
     @Published var error: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
@@ -610,6 +611,7 @@ final class DeepTutorStore: ObservableObject {
     func loadMessages(sessionID: String) async {
         messageRequestID += 1
         let token = messageRequestID
+        activeSessionID = sessionID
         messages = []
         isLoading = true
         defer { if token == messageRequestID { isLoading = false } }
@@ -670,7 +672,9 @@ final class DeepTutorStore: ObservableObject {
         var list = loadLocalMessages(sessionID)
         list.append(local)
         saveLocalMessages(list, sessionID: sessionID)
-        messages.append(local.asDTMessage())
+        if activeSessionID == sessionID {
+            messages.append(local.asDTMessage())
+        }
         return local.id
     }
 
@@ -678,7 +682,9 @@ final class DeepTutorStore: ObservableObject {
         var list = loadLocalMessages(sessionID)
         list.removeAll { $0.id == localID }
         saveLocalMessages(list, sessionID: sessionID)
-        messages.removeAll { $0.id?.value == localID }
+        if activeSessionID == sessionID {
+            messages.removeAll { $0.id?.value == localID }
+        }
     }
 
     func loadQuestions(filter: String) async {
@@ -1344,6 +1350,10 @@ struct DTChatView: View {
         }
         guard let api else {
             sendNotice = "尚未配置服务器"
+            return
+        }
+        guard !store.isLoading else {
+            sendNotice = "消息加载中，请稍候"
             return
         }
 

@@ -121,6 +121,8 @@ struct TrendingPanel: View {
                         if !s.ok {
                             Text("该平台暂不可用\(s.error.map { "：\($0)" } ?? "")")
                                 .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                        } else if s.items.isEmpty {
+                            Text("暂无数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(s.items.prefix(10)) { item in
                                 Button {
@@ -159,7 +161,7 @@ struct TrendingPanel: View {
                             }
                         }
                     }
-                    Text("国内热榜 newsnow · 国际大事 news-radar · X 未接入")
+                    Text("国内热榜 newsnow · 国际大事 news-radar · X 热门 FxTwitter/getdaytrends")
                         .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                 }
             }

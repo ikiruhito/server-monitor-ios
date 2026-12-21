@@ -513,14 +513,17 @@ final class LocalBackupManager: ObservableObject {
         guard isBusy else { return }
         defer { isBusy = false }
 
-        let currentAutoObject = UserDefaults.standard.object(forKey: autoKey)
+        let writableCount = pending.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
+        guard writableCount > 0 else {
+            conflictWarning = nil
+            lastNotice = nil
+            lastNoticeIsWarning = false
+            recordFailure("恢复失败：没有可写入项（\(pending.resolvedEntries.count) 项非白名单或类型不支持），未改动任何业务数据")
+            return
+        }
+
         savePreRestoreSnapshot()
         let (restored, skipped) = applyEntries(pending.resolvedEntries)
-        if let currentAutoObject {
-            UserDefaults.standard.set(currentAutoObject, forKey: autoKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: autoKey)
-        }
 
         if restored == 0 && skipped > 0 {
             conflictWarning = nil
@@ -545,11 +548,16 @@ final class LocalBackupManager: ObservableObject {
             recordFailure("没有可回退的恢复前快照")
             return
         }
-        let entries = snapshot.entries ?? [:]
-        let writable = entries.filter { Self.canApply($0.value, to: $0.key) }
-        guard !writable.isEmpty else {
-            recordFailure("恢复前快照中没有可写入项，未回退")
+        guard let entries = snapshot.entries else {
+            recordFailure("恢复前快照格式不完整，未回退")
             return
+        }
+        if !entries.isEmpty {
+            let writable = entries.filter { Self.canApply($0.value, to: $0.key) }
+            guard !writable.isEmpty else {
+                recordFailure("恢复前快照中没有可写入项，未回退")
+                return
+            }
         }
         let (currentEntries, _) = collectEntries()
         let defaults = UserDefaults.standard

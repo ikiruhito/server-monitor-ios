@@ -474,6 +474,10 @@ struct ServerAIModuleView: View {
                               trailing: store.overview?.status.map { $0.uppercased() },
                               trailingColor: store.overview?.ok == true ? Palette.green : (store.overview?.ok == false ? Palette.amber : Palette.dim),
                               symbol: "waveform.path.ecg")
+                if store.errors["overview"] != nil && store.overview != nil {
+                    Text("服务器概览刷新失败，以下为上次数据")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                }
                 if let ov = store.overview {
                     if let v = ov.vitals {
                         vitalBar("CPU", v.cpuPct)
@@ -546,7 +550,7 @@ struct ServerAIModuleView: View {
     }
 
     private var servicesPanel: some View {
-        let stats = store.overview?.services ?? store.servicesStats
+        let stats = store.servicesStats ?? store.overview?.services
         let visible = showAllServices ? sortedServices
             : Array(sortedServices.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
         return GlassPanel {
@@ -561,6 +565,10 @@ struct ServerAIModuleView: View {
                 },
                 trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.amber : Palette.dim,
                               symbol: "list.bullet.rectangle")
+                if store.errors["services"] != nil && !store.services.isEmpty {
+                    Text("服务列表刷新失败，以下为上次数据")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                }
                 if store.errors["services"] != nil && store.services.isEmpty {
                     Text("服务列表不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
@@ -666,6 +674,12 @@ struct ServerAIModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
+                if store.errors["processes"] != nil,
+                   let oldTop = store.processes?.topMemory, !oldTop.isEmpty,
+                   store.processes?.ok != false {
+                    Text("进程列表刷新失败，以下为上次数据")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                }
                 if store.processes?.ok == false {
                     Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
@@ -704,6 +718,10 @@ struct ServerAIModuleView: View {
                 SectionHeader(title: "调度",
                               trailing: store.dispatch?.routing?.routerDefault,
                               symbol: "arrow.triangle.branch")
+                if store.errors["dispatch"] != nil, let d = store.dispatch, d.ok != false {
+                    Text("调度刷新失败，以下为上次数据")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                }
                 if let d = store.dispatch, d.ok != false {
                     HStack(spacing: 14) {
                         metricText("队列", d.queue?.count.map(String.init) ?? "—")
@@ -769,6 +787,10 @@ struct ServerAIModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
+                if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
+                    Text("AI 资源刷新失败，以下为上次数据")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                }
                 if let r = store.resources, r.ok != false {
                     HStack(spacing: 14) {
                         metricText("Providers", r.providers?.total.map(String.init) ?? "—")
