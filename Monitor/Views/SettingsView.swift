@@ -765,6 +765,10 @@ struct DataAndAskSection: View {
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
                       subtitle: "看备份 · 一键恢复到某一份") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke)
+                entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
+                      subtitle: "手机数据每日同步到服务器 · 不含 Token") { BackupSettingsView() }
+                    .task { await LocalBackupManager.shared.autoBackupIfNeeded() }
+                Divider().overlay(Palette.stroke)
                 entry(symbol: "sparkles", title: "AI 问答",
                       subtitle: "只读分析 · 回答带证据引用") { AIAskView() }
             }

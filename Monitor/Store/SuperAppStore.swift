@@ -73,6 +73,10 @@ enum SuperAppEndpoint {
     static let settingsVersion = base + "/settings/version"
     static let settingsKeys = base + "/settings/keys"
     static let settingsBackups = base + "/settings/backups"
+
+    static let backupStatus = base + "/backup/status"
+    static let backupUpload = base + "/backup/upload"
+    static let backupLatest = base + "/backup/latest"
 }
 
 /// AllTime 五模块（2026-12-21 她定版）：计划总览/学习/健康/服务器和AI资源/设置，设置最右。
