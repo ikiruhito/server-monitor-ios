@@ -87,7 +87,7 @@ struct LocalBackupStatus: Decodable {
         latest = try? c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
         if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
             versions = list
-            versionCount = list?.count
+            versionCount = list.count
         } else if let count = try? c.decodeIfPresent(Int.self, forKey: .versions) {
             versions = nil
             versionCount = count
@@ -231,11 +231,16 @@ final class LocalBackupManager: ObservableObject {
         let parts = s.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3,
               parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-              parts.allSatisfy({ $0.allSatisfy(\.isNumber) }),
-              let month = Int(parts[1]), (1...12).contains(month),
-              let day = Int(parts[2]), (1...31).contains(day)
+              parts.allSatisfy({ $0.allSatisfy(\.isNumber) })
         else { return false }
-        return true
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        f.isLenient = false
+        guard let date = f.date(from: s) else { return false }
+        // 严格回写校验，拒绝 2024-02-31 之类不存在的日历日期
+        return f.string(from: date) == s
     }
 
     // MARK: 收集本地数据
@@ -254,11 +259,16 @@ final class LocalBackupManager: ObservableObject {
         return (entries, skipped)
     }
 
-    /// 有实际数据的键数（开关类键不算，避免本地为空却上传一份只有开关的备份）。
-    private func meaningfulCount(_ entries: [String: [String: Any]]) -> Int {
-        entries.keys.filter {
-            $0 != "alltime.backup.auto" && $0 != "alltime.backup.enabled"
-        }.count
+    /// 是否含业务数据（待办、按天的喝水/饮食/睡眠）。外观/语言等设置键不算业务数据，
+    /// 避免本地无业务数据却上传一份只有设置的备份。
+    private func hasBusinessData(_ entries: [String: [String: Any]]) -> Bool {
+        for key in entries.keys {
+            if key == "lifeos.todos" { return true }
+            for prefix in ["lifeos.water.", "lifeos.diet.", "lifeos.sleep."] where key.hasPrefix(prefix) {
+                return true
+            }
+        }
+        return false
     }
 
     private static func encode(_ raw: Any) -> [String: Any]? {
@@ -313,13 +323,13 @@ final class LocalBackupManager: ObservableObject {
             return
         }
         let (entries, skipped) = collectEntries()
-        // 本地为空：禁止上传空数据覆盖服务器备份，提示先恢复。
-        if meaningfulCount(entries) == 0 {
+        // 无业务数据：禁止上传空数据/仅设置数据覆盖服务器备份，提示先恢复。
+        if !hasBusinessData(entries) {
             await refreshStatus()
             if status?.latest != nil {
-                recordFailure("本机暂无可备份数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
+                recordFailure("本机暂无待办/健康等业务数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
             } else {
-                recordFailure("本机暂无可备份数据，未上传。")
+                recordFailure("本机暂无待办/健康等业务数据，未上传。")
             }
             return
         }
@@ -334,18 +344,18 @@ final class LocalBackupManager: ObservableObject {
             let r: (data: LocalBackupUploadResult, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.backupUpload, body: body, timeout: 60)
             let result = r.data
-            guard result.stored == true else {
-                recordFailure("服务器未确认保存（stored=\(result.stored.map(String.init(describing:)) ?? "缺失")）"
-                    + (result.message.map { "：\($0)" } ?? ""))
-                return
-            }
-            // 冲突不静默：显式提示，且不更新上次成功时间，避免掩盖冲突。
+            // 冲突不静默：先判断冲突，避免被 stored 前置短路，且不更新上次成功时间。
             if result.conflict == true || result.isLatest == false {
                 conflictWarning = "服务器报告冲突：已有更新的备份版本，本次上传不是最新版"
                     + (result.revision?.value.map { "（revision \($0)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
                 recordFailure("备份冲突：服务器已有更新版本，本次不是最新")
                 await refreshStatus()
+                return
+            }
+            guard result.stored == true else {
+                recordFailure("服务器未确认保存（stored=\(result.stored.map(String.init(describing:)) ?? "缺失")）"
+                    + (result.message.map { "：\($0)" } ?? ""))
                 return
             }
             conflictWarning = nil
@@ -375,10 +385,10 @@ final class LocalBackupManager: ObservableObject {
             return
         }
         let (entries, _) = collectEntries()
-        if meaningfulCount(entries) == 0 {
+        if !hasBusinessData(entries) {
             await refreshStatus()
             if status?.latest != nil {
-                lastNotice = "本机暂无数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
+                lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
             }
             return
         }
@@ -416,8 +426,8 @@ final class LocalBackupManager: ObservableObject {
 
     func cancelPendingRestore() { pendingRestore = nil }
 
-    func confirmRestore() async {
-        guard let pending = pendingRestore, !isBusy else { return }
+    func confirmRestore(_ pending: LocalBackupLatest) async {
+        guard !isBusy else { return }
         pendingRestore = nil
         // 恢复前快照当前白名单值，存本地以便回退（不上传）。
         savePreRestoreSnapshot()
@@ -431,13 +441,23 @@ final class LocalBackupManager: ObservableObject {
     }
 
     func rollbackToPreRestore() {
-        guard let snapshot = preRestoreSnapshot, let entries = snapshot.entries, !entries.isEmpty else {
+        guard let snapshot = preRestoreSnapshot else {
             recordFailure("没有可回退的恢复前快照")
             return
+        }
+        // 空快照也允许回退：先删除当前白名单中快照里不存在的键（只删白名单），再写快照值。
+        let entries = snapshot.entries ?? [:]
+        let (currentEntries, _) = collectEntries()
+        let defaults = UserDefaults.standard
+        var removed = 0
+        for key in currentEntries.keys where entries[key] == nil {
+            defaults.removeObject(forKey: key)
+            removed += 1
         }
         let (restored, skipped) = applyEntries(entries)
         lastError = nil
         var notice = "已回退到恢复前快照：写入 \(restored) 项"
+        if removed > 0 { notice += "，移除 \(removed) 项恢复后新增的键" }
         if skipped > 0 { notice += "，跳过 \(skipped) 项" }
         notice += "。待办/健康等数据可能需要重启 App 后生效"
         lastNotice = notice
@@ -566,12 +586,14 @@ struct BackupSettingsView: View {
             "恢复服务器最新备份？",
             isPresented: Binding(
                 get: { manager.pendingRestore != nil },
-                set: { if !$0 { manager.cancelPendingRestore() } }
+                set: { _ in }
             ),
             titleVisibility: .visible
         ) {
             Button("确认恢复", role: .destructive) {
-                Task { await manager.confirmRestore() }
+                guard let pending = manager.pendingRestore else { return }
+                manager.cancelPendingRestore()
+                Task { await manager.confirmRestore(pending) }
             }
             Button("取消", role: .cancel) { manager.cancelPendingRestore() }
         } message: {
@@ -610,7 +632,7 @@ struct BackupSettingsView: View {
                 MetricRow(label: "上次成功备份",
                           value: LocalBackupManager.displayDate(manager.lastBackupDate))
                 if let failure = manager.lastFailure {
-                    MetricRow(label: "上次失败",
+                    MetricRow(label: "上次错误",
                               value: LocalBackupManager.displayDate(failure.date),
                               valueColor: Palette.red)
                     Text(failure.reason)
