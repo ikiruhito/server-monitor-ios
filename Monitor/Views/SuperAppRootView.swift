@@ -37,7 +37,8 @@ struct SuperAppRootView: View {
         }
         .toolbarBackground(Palette.panel, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .task(id: store.selectedTab) {
+        .task(id: "\(store.selectedTab)-\(store.isConfigured)") {
+            guard store.isConfigured else { return }
             await overview.refresh(force: !didInitialLoad)
             didInitialLoad = true
         }
@@ -499,7 +500,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             GlassPanel {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : "不可用", symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil ? "加载中" : "不可用"), symbol: "book.fill")
                     if let r = review, r.ok == true {
                         MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
@@ -527,6 +528,8 @@ struct LearningModuleView: View {
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                         Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    } else if overview.overview == nil {
+                        Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     } else {
                         Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
@@ -548,7 +551,7 @@ struct LearningModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
-                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : "不可用")
+                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil ? "加载中…" : "不可用"))
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
@@ -1411,6 +1414,10 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planToday,
                                   query: [URLQueryItem(name: "day", value: dayKey)])
+            if r.data.ok == false {
+                error = "读取计划失败"
+                return
+            }
             today = r.data
             error = nil
         } catch let e as SuperAppAPIError {
@@ -1429,6 +1436,10 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: timeout)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
             today = r.data
             error = nil
             return true
@@ -1493,9 +1504,14 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planGoals)
-            goals = r.data.goals ?? []
-            goalsLoaded = true
-            goalsError = nil
+            if r.data.ok == false {
+                goalsError = "读取目标失败"
+                goalsLoaded = true
+            } else {
+                goals = r.data.goals ?? []
+                goalsLoaded = true
+                goalsError = nil
+            }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             goalsError = e.message
@@ -1506,9 +1522,14 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planKB)
-            kbEntries = r.data.entries ?? []
-            kbLoaded = true
-            kbError = nil
+            if r.data.ok == false {
+                kbError = "读取知识库失败"
+                kbLoaded = true
+            } else {
+                kbEntries = r.data.entries ?? []
+                kbLoaded = true
+                kbError = nil
+            }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             kbError = e.message
@@ -1525,6 +1546,10 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.post(path, body: body)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
             goals = r.data.goals ?? []
             goalsLoaded = true
             goalsError = nil
@@ -1572,7 +1597,13 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: 60)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
             kbEntries = r.data.entries ?? []
+            kbLoaded = true
+            kbError = nil
             error = nil
             return true
         } catch let e as SuperAppAPIError {

@@ -1411,6 +1411,10 @@ struct DTChatView: View {
             sendNotice = "消息加载中，请稍候"
             return
         }
+        guard loadedSessionID == sessionID else {
+            sendNotice = "消息尚未加载，请先重试"
+            return
+        }
 
         let originalDraft = draft
         let history = buildHistory()
@@ -1951,7 +1955,6 @@ struct DTNewChatView: View {
                         RoundedRectangle(cornerRadius: 12)
                             .fill(Color(.secondarySystemBackground))
                     )
-                    .disabled(isSending)
                 Button {
                     sendTask = Task { await send() }
                 } label: {
@@ -2044,7 +2047,9 @@ struct DTNewChatView: View {
         if let last = messages.last, last.isUser, last.content == text {
             messages.removeLast()
         }
-        draft = text
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            draft = text
+        }
         errorText = error
     }
 }

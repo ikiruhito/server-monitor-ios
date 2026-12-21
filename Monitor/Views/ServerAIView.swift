@@ -494,8 +494,8 @@ struct ServerAIModuleView: View {
                         metricText("活跃告警", ov.alerts?.active.map(String.init) ?? "—")
                         metricText("未确认", ov.alerts?.unacked.map(String.init) ?? "—")
                         if let age = ov.sampleAgeSeconds, age.isFinite {
-                            let seconds = age >= Double(Int.max) ? Int.max
-                                : (age <= Double(Int.min) ? Int.min : Int(age))
+                            let seconds = age <= 0 ? 0
+                                : (age >= Double(Int.max) ? Int.max : Int(age))
                             metricText("采样", "\(seconds)秒前")
                         }
                     }
@@ -671,7 +671,7 @@ struct ServerAIModuleView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(alert.message ?? "告警")
                                     .font(Typo.ui(12.5)).foregroundStyle(Palette.text).lineLimit(2)
-                                Text("\(alert.severity ?? "") · \(alert.state ?? "")")
+                                Text([alert.severity, alert.state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                             }
                             Spacer()

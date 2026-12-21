@@ -148,6 +148,7 @@ final class LifeOSStore: ObservableObject {
     @Published var healthLoading = false
 
     private var loadedDay: String = ""
+    private var healthDay: String = ""
     private let healthStore = HKHealthStore()
     private var todayKey: String {
         let f = DateFormatter()
@@ -252,7 +253,7 @@ final class LifeOSStore: ObservableObject {
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
-        let base = manualSleepMinutes ?? sleepMinutes ?? 0
+        let base = manualSleepMinutes ?? (healthDay == todayKey ? sleepMinutes : nil) ?? 0
         manualSleepMinutes = max(0, base + deltaMinutes)
         saveLocal()
     }
@@ -301,12 +302,14 @@ final class LifeOSStore: ObservableObject {
         let sleepType = HKCategoryType(.sleepAnalysis)
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
+        let day = todayKey
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
         let energyRes = await sumQuantity(energyType, unit: .kilocalorie(), from: start)
         let sleepRes = await sleepDuration(from: cal.date(byAdding: .hour, value: -18, to: start) ?? start)
         steps = stepRes.value
         activeKcal = energyRes.value
         sleepMinutes = sleepRes.value
+        healthDay = day
         var failed: [String] = []
         if let e = stepRes.error { failed.append("步数（\(e)）") }
         if let e = energyRes.error { failed.append("活动消耗（\(e)）") }
@@ -1420,7 +1423,7 @@ struct LifeOSLifeView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                     } else {
-                        LifeOSEmpty(text: store.summary?.anki?.error ?? "暂无本周学习数据")
+                        LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? "暂无本周学习数据")
                     }
                 }
             }

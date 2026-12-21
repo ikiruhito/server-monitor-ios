@@ -114,10 +114,14 @@ struct TasksView: View {
                 if !k.isEmpty { counts[k, default: 0] += 1 }
             }
         }
+        if counts.isEmpty { return [] }
         return order.map { ArchiveCategoryRow(key: $0, label: V3Task.label(forClassification: $0), count: counts[$0] ?? 0) }
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryLine: String {
+        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil {
+            return "失败待处理 — · 历史归档 —"
+        }
         var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedCount)"]
         if let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
@@ -1203,7 +1207,7 @@ struct ResourceView: View {
                         V3Card { DataStateView(kind: .loading, text: "读取资源…") }
                     } else if let e = resError {
                         V3Card { DataStateView(kind: .offline,
-                            text: res == nil ? "资源读取失败：\(e)" : "刷新失败，保留上次资源数据",
+                            text: res == nil ? "资源读取失败：\(e)" : "部分数据刷新失败：\(e)",
                             retry: { Task { await load() } }) }
                     }
 
@@ -1305,7 +1309,7 @@ struct ResourceView: View {
                 resError = "余额接口加载失败：\((error as? APIError)?.message ?? "未知错误")"
             }
         } catch {
-            resError = (error as? APIError)?.message ?? "资源接口加载失败，显示已有数据"
+            resError = (error as? APIError)?.message ?? "资源接口加载失败"
         }
         _ = await (a, b, c)
     }
@@ -1699,7 +1703,7 @@ struct EventDetailView: View {
     }
     private var severityLabel: String {
         ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][event.severity ?? ""]
-            ?? (event.severity ?? "未知")
+            ?? (event.severity.flatMap { $0.isEmpty ? nil : $0 } ?? "未知")
     }
 
     var body: some View {

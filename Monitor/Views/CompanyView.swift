@@ -619,6 +619,13 @@ struct TeamMemberDetailView: View {
                                 .disabled(sending || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                             if let messageError { V22WriteError(text: messageError) }
+                            if conversation.isEmpty, store.teamMessages.isLoading {
+                                LoadingRow(text: "读取对话…")
+                            } else if conversation.isEmpty, store.teamMessages.error != nil {
+                                Text("对话加载失败，请稍后重试")
+                                    .font(Typo.ui(11))
+                                    .foregroundStyle(Palette.amber)
+                            }
                             if !conversation.isEmpty {
                                 Divider().overlay(Palette.stroke)
                                 ForEach(conversation.suffix(5)) { msg in
@@ -664,7 +671,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 .padding(.top, 7)
                             } label: {
-                                Text("更早对话 \(conversation.count - 5) 条")
+                                Text("更早对话 \(conversation.count - 5) 条" + (conversation.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
                                     .font(Typo.mono(10))
                                     .foregroundStyle(Palette.dim)
                             }
@@ -688,7 +695,7 @@ struct TeamMemberDetailView: View {
                                         }
                                         .padding(.top, 7)
                                     } label: {
-                                        Text("更早产出 \(sortedOutputs.count - 3) 个")
+                                        Text("更早产出 \(sortedOutputs.count - 3) 个" + (sortedOutputs.count - 3 > 10 ? "（仅显示最近 10 个）" : ""))
                                             .font(Typo.mono(10))
                                             .foregroundStyle(Palette.dim)
                                     }
@@ -720,7 +727,7 @@ struct TeamMemberDetailView: View {
                                         }
                                         .padding(.top, 7)
                                     } label: {
-                                        Text("更早事件 \(olderEvents.count) 条")
+                                        Text("更早事件 \(olderEvents.count) 条" + (olderEvents.count > 10 ? "（仅显示最近 10 条）" : ""))
                                             .font(Typo.mono(10))
                                             .foregroundStyle(Palette.dim)
                                     }
