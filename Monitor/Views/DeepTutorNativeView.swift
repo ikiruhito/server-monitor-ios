@@ -666,6 +666,8 @@ struct DeepTutorNativeView: View {
                 overviewPanel
                 coursesSection
                 practiceEntry
+                DTChatEntryCard()
+                DTBooksSection()
                 sessionsSection
                 if let err = store.error {
                     Text(err)
@@ -1431,3 +1433,501 @@ struct DTQuestionPracticeView: View {
         }
     }
 }
+
+// MARK: - 端点常量（追加到文件顶部 SuperAppEndpoint extension 内）
+extension SuperAppEndpoint {
+    static let dtChat  = base + "/learning/dt/chat"
+    static let dtBooks = base + "/learning/dt/books"
+}
+
+// MARK: - 对话模型
+
+struct DTChatMessage: Identifiable, Equatable {
+    let id: UUID
+    let role: String
+    let content: String
+
+    init(role: String, content: String) {
+        self.id = UUID()
+        self.role = role
+        self.content = content
+    }
+
+    var isUser: Bool { role == "user" }
+}
+
+struct DTChatResponse: Decodable {
+    let ok: Bool
+    let reply: String?
+    let error: SuperAppErrorPayload?
+}
+
+// MARK: - DTNewChatView
+
+struct DTNewChatView: View {
+    @State private var messages: [DTChatMessage] = []
+    @State private var draft: String = ""
+    @State private var isSending = false
+    @State private var errorText: String?
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    private let bottomID = "dt-chat-bottom"
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    if messages.isEmpty && !isSending {
+                        emptyState
+                    }
+                    ForEach(messages) { m in
+                        messageRow(m)
+                            .id(m.id)
+                    }
+                    if isSending {
+                        typingRow
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id(bottomID)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+            .onChange(of: messages.count) { _, _ in
+                scrollToBottom(proxy)
+            }
+            .onChange(of: isSending) { _, _ in
+                scrollToBottom(proxy)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            composer
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 32))
+                .foregroundStyle(.tertiary)
+            Text("开始和 DeepTutor 对话")
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+            Text("可以问学习计划、题目讲解或资料推荐")
+                .font(Typo.ui(12, .regular))
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    private func messageRow(_ m: DTChatMessage) -> some View {
+        HStack(alignment: .top) {
+            if m.isUser { Spacer(minLength: 40) }
+            Text(m.content)
+                .font(Typo.ui(14, .regular))
+                .foregroundStyle(m.isUser ? Color.white : Color.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(m.isUser
+                              ? Color.accentColor
+                              : Color(.secondarySystemBackground))
+                )
+                .textSelection(.enabled)
+            if !m.isUser { Spacer(minLength: 40) }
+        }
+    }
+
+    private var typingRow: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("正在思考…")
+                .font(Typo.ui(13, .regular))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color(.secondarySystemBackground))
+                )
+            Spacer(minLength: 40)
+        }
+    }
+
+    private var composer: some View {
+        VStack(spacing: 6) {
+            if let errorText, !errorText.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.red)
+                    Text(errorText)
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.red)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("重试") {
+                        Task { await send() }
+                    }
+                    .font(Typo.ui(12, .medium))
+                    .disabled(isSending)
+                }
+                .padding(.horizontal, 16)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("输入消息…", text: $draft, axis: .vertical)
+                    .lineLimit(1...4)
+                    .font(Typo.ui(14, .regular))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(.secondarySystemBackground))
+                    )
+                    .disabled(isSending)
+                Button {
+                    Task { await send() }
+                } label: {
+                    if isSending {
+                        ProgressView()
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundStyle(canSend ? Color.accentColor : Color.gray.opacity(0.4))
+                    }
+                }
+                .disabled(!canSend || isSending)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(.bar)
+    }
+
+    private var canSend: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            proxy.scrollTo(bottomID, anchor: .bottom)
+        }
+    }
+
+    private func send() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        guard let api else {
+            errorText = "尚未配置服务器"
+            return
+        }
+
+        let history: [[String: String]] = messages.map {
+            ["role": $0.role, "content": $0.content]
+        }
+
+        errorText = nil
+        draft = ""
+        isSending = true
+        messages.append(DTChatMessage(role: "user", content: text))
+
+        do {
+            let r: (data: DTChatResponse, meta: SuperAppMeta?) = try await api.post(
+                SuperAppEndpoint.dtChat,
+                body: [
+                    "message": text,
+                    "history": history,
+                ],
+                timeout: 60
+            )
+            if !r.data.ok {
+                rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
+            } else if let reply = r.data.reply, !reply.isEmpty {
+                messages.append(DTChatMessage(role: "assistant", content: reply))
+            } else {
+                rollback(text: text, error: "未收到回复，请重试")
+            }
+        } catch {
+            let msg = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            rollback(text: text, error: msg)
+        }
+        isSending = false
+    }
+
+    private func rollback(text: String, error: String) {
+        if let last = messages.last, last.isUser, last.content == text {
+            messages.removeLast()
+        }
+        draft = text
+        errorText = error
+    }
+}
+
+// MARK: - 资料模型
+
+struct DTBook: Decodable {
+    let name: String?
+    let title: String?
+    let kind: String?
+    let ext: String?
+
+    var displayTitle: String {
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "未命名资料"
+    }
+
+    var subtitle: String? {
+        var parts: [String] = []
+        if let k = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !k.isEmpty {
+            parts.append(k.uppercased())
+        }
+        if let e = ext?.trimmingCharacters(in: .whitespacesAndNewlines), !e.isEmpty {
+            let up = e.uppercased()
+            if parts.isEmpty || parts[0] != up { parts.append(up) }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    var iconName: String {
+        let hint = ((kind ?? "") + " " + (ext ?? "")).lowercased()
+        if hint.contains("pdf") { return "doc.richtext" }
+        if hint.contains("epub") { return "book" }
+        if hint.contains("md") || hint.contains("markdown") { return "doc.text" }
+        if hint.contains("doc") { return "doc" }
+        return "book.closed"
+    }
+}
+
+struct DTBooksResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let books: [DTBook]
+    let reading: [DTBook]
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, books, reading
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        books = (try? c.decode([DTBook].self, forKey: .books)) ?? []
+        reading = (try? c.decode([DTBook].self, forKey: .reading)) ?? []
+    }
+}
+
+// MARK: - DTBooksSection
+
+struct DTBooksSection: View {
+    @State private var books: [DTBook] = []
+    @State private var reading: [DTBook] = []
+    @State private var isLoading = false
+    @State private var errorText: String?
+    @State private var didLoad = false
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            content
+        }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await load()
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "books.vertical.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(Color.accentColor)
+            Text("学习资料")
+                .font(Typo.ui(15, .semibold))
+            Spacer()
+            if isLoading {
+                ProgressView().scaleEffect(0.8)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if isLoading && books.isEmpty && reading.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
+        } else if let errorText, books.isEmpty && reading.isEmpty {
+            VStack(spacing: 8) {
+                Text(errorText)
+                    .font(Typo.ui(13, .regular))
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                Button("重试") {
+                    Task { await load() }
+                }
+                .font(Typo.ui(13, .medium))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+        } else if books.isEmpty && reading.isEmpty {
+            emptyState
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                if !reading.isEmpty {
+                    group(title: "继续阅读", items: reading)
+                }
+                if !books.isEmpty {
+                    group(title: "全部资料", items: books)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "book.closed")
+                .font(.system(size: 28))
+                .foregroundStyle(.tertiary)
+            Text("暂无学习资料")
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+    }
+
+    private func group(title: String, items: [DTBook]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+            ForEach(Array(items.enumerated()), id: \.offset) { _, book in
+                bookRow(book)
+            }
+        }
+    }
+
+    private func bookRow(_ book: DTBook) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: book.iconName)
+                .font(.system(size: 18))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 36, height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.accentColor.opacity(0.12))
+                )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(book.displayTitle)
+                    .font(Typo.ui(14, .medium))
+                    .lineLimit(1)
+                if let sub = book.subtitle {
+                    Text(sub)
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(.secondarySystemBackground))
+        )
+    }
+
+    private func load() async {
+        guard let api else {
+            errorText = "尚未配置服务器"
+            return
+        }
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            let r: (data: DTBooksResponse, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.dtBooks)
+            books = r.data.books
+            reading = r.data.reading
+            if let err = r.data.error?.displayText, !err.isEmpty, books.isEmpty, reading.isEmpty {
+                errorText = err
+            }
+        } catch {
+            errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"
+        }
+    }
+}
+
+// MARK: - 主视图入口（插入点说明）
+
+/// 对话入口卡片，供主视图插入使用。
+struct DTChatEntryCard: View {
+    var body: some View {
+        NavigationLink {
+            DTNewChatView()
+                .navigationTitle("AI 对话")
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.accentColor)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("AI 对话")
+                        .font(Typo.ui(15, .semibold))
+                    Text("向 DeepTutor 提问")
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color(.secondarySystemBackground))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/*
+ 【主视图插入点】
+ 在 DeepTutorNativeView 的 body 中，找到主 ScrollView 内的 VStack/LazyVStack：
+
+   1) 概览区下方、题卡/统计区上方插入：
+          DTChatEntryCard()
+
+   2) 题卡区下方、历史对话区上方插入：
+          DTBooksSection()
+
+ 若主视图改用 TabView，可替换为：
+   TabView {
+       // ...已有 Tab...
+       NavigationStack { DTNewChatView().navigationTitle("AI 对话") }
+           .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right.fill") }
+       NavigationStack { ScrollView { DTBooksSection().padding(.vertical, 12) } }
+           .tabItem { Label("资料", systemImage: "books.vertical.fill") }
+   }
+*/
