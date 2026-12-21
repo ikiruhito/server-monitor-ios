@@ -136,7 +136,7 @@ struct HealthModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     todayPanel
-                    Health3DView(latestKg: weight.list?.latest?.kg,
+                    Health3DView(latestKg: latestWeight?.kg,
                                  targetKg: weight.list?.targetKg ?? 70,
                                  delta: weight.list?.deltaToTarget)
                     trendPanel
@@ -166,6 +166,11 @@ struct HealthModuleView: View {
                 }
             }
         }
+    }
+
+    /// 服务器 latest 缺失时用列表最新一条兜底，避免有记录却显示空态
+    private var latestWeight: WeightEntry? {
+        weight.list?.latest ?? Self.recentWeightItems(weight.list?.items).first
     }
 
     private var todayPanel: some View {
@@ -217,7 +222,7 @@ struct HealthModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", weight.list?.targetKg ?? 70), symbol: "scalemass.fill")
-                if let latest = weight.list?.latest {
+                if let latest = latestWeight {
                     let target = weight.list?.targetKg ?? 70
                     // 服务器 delta_to_target 缺失时用 target - latest 本地兜底，与 3D 面板口径一致
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
@@ -240,13 +245,14 @@ struct HealthModuleView: View {
                         .keyboardType(.decimalPad)
                         .textFieldStyle(.roundedBorder)
                     Button("保存") {
-                        let normalized = kgText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
+                        let submittedText = kgText
+                        let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
                         guard let kg = Double(normalized), (30...300).contains(kg) else {
                             weight.error = "请输入 30–300 之间的体重"
                             return
                         }
                         Task {
-                            if await weight.add(kg: kg) { kgText = "" }
+                            if await weight.add(kg: kg), kgText == submittedText { kgText = "" }
                         }
                     }
                     .buttonStyle(.borderedProminent)

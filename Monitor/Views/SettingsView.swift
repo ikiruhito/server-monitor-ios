@@ -191,6 +191,7 @@ struct ConnectionSection: View {
     }
 
     private func saveAndTest() async {
+        guard !isTesting else { return }
         focus = nil
         isTesting = true
         result = nil

@@ -56,8 +56,8 @@ final class NotificationManager: NSObject, ObservableObject {
             _ = try await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])
         } catch {
-            permission = .denied
-            return .denied
+            await refreshPermission()
+            return permission
         }
         await refreshPermission()
         return permission
@@ -90,9 +90,13 @@ final class NotificationManager: NSObject, ObservableObject {
         content.body = body
         content.sound = .default
         content.interruptionLevel = .timeSensitive
-        lastDeliveredTitle = title
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+        UNUserNotificationCenter.current().add(request) { [weak self] error in
+            guard error == nil else { return }
+            Task { @MainActor in
+                self?.lastDeliveredTitle = title
+            }
+        }
     }
 
     private static func map(_ status: UNAuthorizationStatus) -> PermissionState {

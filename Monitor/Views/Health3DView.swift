@@ -117,6 +117,7 @@ final class Health3DSceneController: ObservableObject {
             root = nil
             inner = nil
             didRequestLoad = false
+            state = .loading
         }
         didAttach = true
         self.arView = arView
@@ -194,7 +195,25 @@ final class Health3DSceneController: ObservableObject {
         pinch.delegate = delegate
         arView.addGestureRecognizer(pinch)
 
-        startUpdates()
+        if state == .ready { startUpdates() }
+    }
+
+    func detach() {
+        guard didAttach else { return }
+        updateToken?.cancel()
+        updateToken = nil
+        loadTask?.cancel()
+        loadTask = nil
+        loadGeneration += 1
+        stageAnchor?.removeFromParent()
+        stageAnchor = nil
+        root = nil
+        inner = nil
+        gestureDelegate = nil
+        didAttach = false
+        didRequestLoad = false
+        arView = nil
+        state = .loading
     }
 
     // MARK: 模型异步加载 + 归一化
@@ -213,10 +232,14 @@ final class Health3DSceneController: ObservableObject {
         guard let url = Bundle.main.url(forResource: Health3DModelInfo.resourceName,
                                         withExtension: Health3DModelInfo.resourceExtension) else {
             state = .failed("模型文件缺失：realistic-male-character.usdz 未打进 Bundle")
+            updateToken?.cancel()
+            updateToken = nil
             return
         }
 
         state = .loading
+        updateToken?.cancel()
+        updateToken = nil
         loadGeneration += 1
         let generation = loadGeneration
         loadTask = Task { [weak self] in
@@ -233,6 +256,8 @@ final class Health3DSceneController: ObservableObject {
             } catch {
                 guard let self, self.loadGeneration == generation else { return }
                 self.state = .failed("模型加载失败：\(error.localizedDescription)")
+                self.updateToken?.cancel()
+                self.updateToken = nil
             }
             guard let self else { return }
             if self.loadGeneration == generation { self.loadTask = nil }
@@ -267,6 +292,7 @@ final class Health3DSceneController: ObservableObject {
         innerEntity.addChild(model)
         innerEntity.scale = SIMD3<Float>(widthScale, 1, 1)
         state = .ready
+        if isActive { startUpdates() }
     }
 
     // MARK: 每帧更新（SceneEvents.Update，跟 ProMotion 120Hz 同步，不用 Timer 跳帧）
@@ -333,7 +359,7 @@ final class Health3DSceneController: ObservableObject {
         isActive = active
         if active {
             root?.isEnabled = true
-            startUpdates()
+            if state == .ready { startUpdates() }
         } else {
             // 离屏 / 切后台：停订阅 + 停内容渲染
             updateToken?.cancel()
@@ -405,7 +431,7 @@ struct Health3DSceneView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: ARView, coordinator: Coordinator) {
-        coordinator.controller?.setActive(false)
+        coordinator.controller?.detach()
     }
 }
 
@@ -443,7 +469,6 @@ struct Health3DView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onAppear { isVisible = true }
         .onDisappear { isVisible = false }
         .onChange(of: controller.state) { _, newState in
             if case .failed(let message) = newState {
@@ -472,10 +497,11 @@ struct Health3DView: View {
         .background(
             GeometryReader { geo in
                 Color.clear
+                    .onAppear {
+                        updateVisibility(geo.frame(in: .global))
+                    }
                     .onChange(of: geo.frame(in: .global)) { _, frame in
-                        // 非懒加载 ScrollView 里 onDisappear 不会因滚出屏幕触发，必须按可见性停渲染
-                        let screen = UIScreen.main.bounds
-                        isVisible = frame.maxY > screen.minY && frame.minY < screen.maxY
+                        updateVisibility(frame)
                     }
             }
         )
@@ -485,6 +511,12 @@ struct Health3DView: View {
                 .strokeBorder(Palette.stroke.opacity(0.55), lineWidth: 1)
         )
         .overlay(alignment: .center) { statusOverlay }
+    }
+
+    private func updateVisibility(_ frame: CGRect) {
+        // 非懒加载 ScrollView 里 onDisappear 不会因滚出屏幕触发，必须按可见性停渲染
+        let screen = UIScreen.main.bounds
+        isVisible = frame.maxY > screen.minY && frame.minY < screen.maxY
     }
 
     private var controls: some View {
@@ -579,9 +611,9 @@ struct Health3DView: View {
     }
 
     private var deltaText: String {
-        guard let kg = latestKg, kg.isFinite else { return "—" }
+        guard let kg = latestKg, kg.isFinite, kg > 0 else { return "—" }
         // 服务器 delta_to_target 缺失时用 target - latest 本地兜底，与体重面板口径一致
-        let fallback: Double? = targetKg.isFinite ? targetKg - kg : nil
+        let fallback: Double? = targetKg.isFinite && targetKg > 0 ? targetKg - kg : nil
         guard let d = delta ?? fallback, d.isFinite else { return "—" }
         return d <= 0 ? "已达体重目标" : String(format: "%.1f kg", d)
     }
@@ -605,13 +637,23 @@ struct Health3DView: View {
     private var accessibilityText: String {
         var parts: [String] = ["3D 人物示意"]
         if let kg = latestKg {
-            parts.append(String(format: "最近体重 %.1f 公斤", kg))
+            if kg.isFinite && kg > 0 {
+                parts.append(String(format: "最近体重 %.1f 公斤", kg))
+            } else {
+                parts.append("最近体重数据异常")
+            }
         } else {
             parts.append("暂无体重记录")
         }
-        parts.append(String(format: "目标 %.0f 公斤", targetKg))
-        let resolvedDelta: Double? = delta ?? latestKg.flatMap { kg -> Double? in
-            targetKg.isFinite ? targetKg - kg : nil
+        if targetKg.isFinite && targetKg > 0 {
+            parts.append(String(format: "目标 %.0f 公斤", targetKg))
+        } else {
+            parts.append("目标未设置")
+        }
+        let resolvedDelta: Double? = latestKg.flatMap { kg -> Double? in
+            guard kg.isFinite, kg > 0 else { return nil }
+            if let d = delta { return d }
+            return targetKg.isFinite && targetKg > 0 ? targetKg - kg : nil
         }
         if let d = resolvedDelta, d.isFinite {
             parts.append(d <= 0 ? "已达标" : String(format: "还差 %.1f 公斤", d))

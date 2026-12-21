@@ -135,6 +135,13 @@ struct MetricChartCard: View {
                 } else {
                     Chart {
                         ForEach(Array(segments.enumerated()), id: \.offset) { idx, segment in
+                            if segment.count == 1, let p = segment.first, let v = p.value {
+                                PointMark(
+                                    x: .value("时间", p.date),
+                                    y: .value("值", v)
+                                )
+                                .foregroundStyle(color)
+                            }
                             ForEach(segment) { p in
                                 if let v = p.value {
                                     LineMark(

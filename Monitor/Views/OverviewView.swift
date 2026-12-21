@@ -80,7 +80,7 @@ struct ServicesSummaryCard: View {
 
     private var response: ServicesResponse? { store.services.value }
     private var items: [ServiceItem] { response?.items ?? [] }
-    private var down: [ServiceItem] { items.filter { ($0.status ?? "").lowercased() == "down" } }
+    private var down: [ServiceItem] { items.filter { !$0.isOK } }
 
     var body: some View {
         NavigationLink {
@@ -122,7 +122,7 @@ struct ServicesSummaryCard: View {
         if items.isEmpty {
             return store.services.isLoading ? "读取中" : "未知"
         }
-        let ok = items.filter { ($0.status ?? "").lowercased() == "ok" }.count
+        let ok = items.filter { $0.isOK }.count
         return "\(ok)/\(items.count) 正常"
     }
 }

@@ -198,8 +198,9 @@ final class LifeOSStore: ObservableObject {
         }
     }
     private func saveLocal() {
-        let day = todayKey
-        guard loadedDay == day else {
+        // 以内存状态所属的 loadedDay 落盘，避免跨日瞬间丢弃刚完成的勾选/记录
+        let day = loadedDay
+        guard !day.isEmpty else {
             loadLocal()
             return
         }
@@ -219,11 +220,16 @@ final class LifeOSStore: ObservableObject {
         guard !t.isEmpty else { return }
         todos.append(LifeOSTodo(title: t, day: todayKey)); saveLocal()
     }
-    func toggleTodo(_ todo: LifeOSTodo) {
+    @discardableResult
+    func toggleTodo(_ todo: LifeOSTodo) -> Bool {
         refreshDayIfNeeded()
         if let i = todos.firstIndex(where: { $0.id == todo.id }) {
-            todos[i].done.toggle(); saveLocal()
+            let newDone = !todos[i].done
+            todos[i].done = newDone
+            saveLocal()
+            return newDone
         }
+        return false
     }
     func deleteTodo(_ todo: LifeOSTodo) {
         refreshDayIfNeeded()
@@ -952,7 +958,7 @@ struct LifeOSHomeView: View {
 /// 待办行：勾选从未完成 -> 已完成时触发一次性粒子爆发（约 0.8 秒后自动清理）。
 private struct LifeOSTodoRow: View {
     var todo: LifeOSTodo
-    var onToggle: () -> Void
+    var onToggle: () -> Bool
     var onDelete: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var burst = false
@@ -961,9 +967,7 @@ private struct LifeOSTodoRow: View {
     var body: some View {
         HStack {
             Button {
-                let willComplete = !todo.done
-                onToggle()
-                if willComplete && !reduceMotion { fireBurst() }
+                if onToggle() && !reduceMotion { fireBurst() }
             } label: {
                 Image(systemName: todo.done ? "checkmark.square.fill" : "square")
                     .foregroundStyle(todo.done ? .green : Palette.text)
@@ -1366,9 +1370,11 @@ struct LifeOSLifeView: View {
                         if minsList.isEmpty && reviewsList.isEmpty {
                             LifeOSEmpty(text: "本周学习数据字段缺失（暂无）")
                         } else {
-                            // 缺字段显示「—」，不把缺失当成 0
-                            let minsText = minsList.isEmpty ? "—" : String(format: "%.0f", minsList.reduce(0, +))
-                            let reviewsText = reviewsList.isEmpty ? "—" : "\(reviewsList.reduce(0, +))"
+                            // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
+                            let minsComplete = week.allSatisfy { $0.minutes != nil }
+                            let reviewsComplete = week.allSatisfy { $0.reviews != nil }
+                            let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
+                            let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
                                 .foregroundStyle(Palette.dim)
                         }

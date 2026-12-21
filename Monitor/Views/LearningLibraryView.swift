@@ -67,22 +67,42 @@ final class LearningLibraryStore: ObservableObject {
     @Published private(set) var coursesError: String?
     @Published private(set) var kbError: String?
 
+    private var loadTask: Task<Void, Never>?
+
     func load() async {
+        if let task = loadTask {
+            await task.value
+            return
+        }
+        let task = Task { @MainActor in
+            await self.performLoad()
+        }
+        loadTask = task
+        await task.value
+        loadTask = nil
+    }
+
+    private func performLoad() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
             coursesError = "尚未配置服务器"
             kbError = "尚未配置服务器"
             return
         }
-        guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
         error = nil
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
-            courses = c.data
-            coursesError = nil
+            if c.data.ok == false || c.data.error != nil {
+                let msg = c.data.error?.displayText ?? "读取课程失败"
+                error = msg
+                coursesError = msg
+            } else {
+                courses = c.data
+                coursesError = nil
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
             coursesError = e.message
@@ -93,8 +113,14 @@ final class LearningLibraryStore: ObservableObject {
         do {
             let k: (data: LearningKBFiles, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBFiles)
-            kbFiles = k.data
-            kbError = nil
+            if k.data.ok == false || k.data.error != nil {
+                let msg = k.data.error?.displayText ?? "读取知识库文件失败"
+                error = msg
+                kbError = msg
+            } else {
+                kbFiles = k.data
+                kbError = nil
+            }
         } catch let e as SuperAppAPIError {
             error = e.message
             kbError = e.message
@@ -199,7 +225,7 @@ struct LearningHomeView: View {
                             Text(course.title)
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text("\(course.status ?? "—") · 已互动 \(course.interactions ?? 0) 次")
+                            Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数未知"))
                                 .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                         }
                         .padding(.vertical, 2)
@@ -232,7 +258,8 @@ struct LearningHomeView: View {
                     Link("打开 DeepTutor 继续学习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text(learning?.links?.deeptutor == nil ? "DeepTutor 入口未配置" : "DeepTutor 入口链接无效")
+                    Text(learning == nil ? "DeepTutor 入口状态未知：概览未加载"
+                         : (learning?.links?.deeptutor == nil ? "DeepTutor 入口未配置" : "DeepTutor 入口链接无效"))
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
             }
@@ -253,7 +280,9 @@ struct LearningHomeView: View {
                                 HStack(spacing: 8) {
                                     Text(lib.name)
                                         .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                                    Text("\(lib.fileCount ?? lib.files?.count ?? 0) 个文件")
+                                    Text(lib.fileCount.map { "\($0) 个文件" }
+                                         ?? lib.files.map { "\($0.count) 个文件" }
+                                         ?? "文件数未知")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
@@ -263,7 +292,7 @@ struct LearningHomeView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            if lib.ok != true {
+                            if lib.ok == false || lib.error != nil {
                                 Text(lib.error?.displayText ?? "知识库不可用")
                                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                             }
@@ -282,12 +311,20 @@ struct LearningHomeView: View {
                                         }
                                     }
                                 }
+                                if lib.files == nil {
+                                    Text("文件列表未知")
+                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                }
                                 if let updated = lib.lastUpdated {
                                     Text("更新于 \(updated)")
                                         .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                                 }
                             }
                         }
+                    }
+                    if let err = library.kbError {
+                        Text("刷新失败，以上为旧数据：\(err)")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
                 } else if library.isLoading {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -316,7 +353,8 @@ struct LearningHomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 let review = learning?.anki?.review
                 SectionHeader(title: "Anki 复习",
-                              trailing: review?.ok == true ? "ok" : "不可用",
+                              trailing: learning == nil ? "状态未知"
+                                  : (review?.ok == true ? "ok" : "不可用"),
                               symbol: "book.fill")
                 if let r = review, r.ok == true {
                     MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
@@ -346,7 +384,8 @@ struct LearningHomeView: View {
                     Link("打开 Anki 复习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text(learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效")
+                    Text(learning == nil ? "Anki 入口状态未知：概览未加载"
+                         : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
             }

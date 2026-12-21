@@ -90,7 +90,7 @@ struct TimelineList: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0) {
             ForEach(Array(sorted.enumerated()), id: \.element.id) { entry in
                 TimelineEntry(item: entry.element, isLast: entry.offset == sorted.count - 1)
             }
@@ -188,8 +188,8 @@ struct TimelineEntry: View {
             .foregroundStyle(Palette.dim)
 
             if !item.outputs.isEmpty {
-                ForEach(item.outputs, id: \.self) { line in
-                    Text("· \(line)")
+                ForEach(Array(item.outputs.enumerated()), id: \.offset) { entry in
+                    Text("· \(entry.element)")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -197,8 +197,8 @@ struct TimelineEntry: View {
             }
 
             if !item.evidence.isEmpty {
-                ForEach(item.evidence, id: \.self) { line in
-                    Text("· \(line)")
+                ForEach(Array(item.evidence.enumerated()), id: \.offset) { entry in
+                    Text("· \(entry.element)")
                         .font(Typo.mono(9))
                         .foregroundStyle(Palette.dim.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
