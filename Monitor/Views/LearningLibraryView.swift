@@ -110,6 +110,7 @@ struct LearningHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
+                    DeepTutorEntryCard()
                     studyPlanPanel
                     coursesPanel
                     kbPanel
