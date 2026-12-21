@@ -329,7 +329,8 @@ struct V3Analysis: Decodable {
         switch mode {
         case "read_only_model": return cached == true ? "AI 回答（缓存）" : "AI 回答"
         case "read_only_evidence_fallback": return "AI 暂不可用 · 已回退证据汇总"
-        default: return "证据汇总"
+        case "read_only_evidence": return "证据汇总"
+        default: return mode ?? "证据汇总"
         }
     }
     var fallbackLabel: String? {
@@ -819,7 +820,8 @@ struct V3CooperationResponse: Decodable {
         let separate = ((watchEdges ?? []) + (triggerEdges ?? [])).filter(\.isValid)
         if !separate.isEmpty { return separate }
         let inline = validEdges.filter(\.isWatch)
-        return inline.isEmpty ? nil : inline
+        if !inline.isEmpty { return inline }
+        return (watchEdges != nil || triggerEdges != nil) ? [] : nil
     }
 }
 

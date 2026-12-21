@@ -104,7 +104,7 @@ struct OverviewStatusBanner: View {
     var body: some View {
         if !store.isConfigured {
             NotConfiguredView()
-        } else if let err = overview.error, overview.overview == nil {
+        } else if let err = overview.error {
             GlassPanel {
                 ErrorStateView(error: APIError.offline(err.message)) {
                     Task { await overview.refresh(force: true) }
@@ -1740,6 +1740,10 @@ struct PlanOverviewModuleView: View {
         }
     }
 
+    @State private var pendingDeleteItem: PlanItem?
+    @State private var pendingDeleteGoal: PlanGoal?
+    @State private var pendingDeleteKB: PlanKB?
+
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         diaryLoadedDay = day
@@ -1874,7 +1878,7 @@ struct PlanOverviewModuleView: View {
                             }
                             Spacer()
                             Button {
-                                Task { await plan.delete(item) }
+                                pendingDeleteItem = item
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12))
@@ -1885,6 +1889,17 @@ struct PlanOverviewModuleView: View {
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
                             .accessibilityLabel("删除计划条目")
+                            .confirmationDialog("删除这条计划？", isPresented: Binding(
+                                get: { pendingDeleteItem?.id == item.id },
+                                set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
+                                titleVisibility: .visible) {
+                                Button("删除", role: .destructive) {
+                                    let target = item
+                                    pendingDeleteItem = nil
+                                    Task { await plan.delete(target) }
+                                }
+                                Button("取消", role: .cancel) { pendingDeleteItem = nil }
+                            }
                         }
                         .padding(.vertical, 3)
                     }
@@ -1997,7 +2012,7 @@ struct PlanOverviewModuleView: View {
                                     }
                                     Spacer()
                                     Button {
-                                        Task { await plan.deleteGoal(goal) }
+                                        pendingDeleteGoal = goal
                                     } label: {
                                         Image(systemName: "trash")
                                             .font(.system(size: 12))
@@ -2008,6 +2023,17 @@ struct PlanOverviewModuleView: View {
                                     .buttonStyle(.plain)
                                     .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     .accessibilityLabel("删除目标")
+                                    .confirmationDialog("删除这个目标？", isPresented: Binding(
+                                        get: { pendingDeleteGoal?.id == goal.id },
+                                        set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
+                                        titleVisibility: .visible) {
+                                        Button("删除", role: .destructive) {
+                                            let target = goal
+                                            pendingDeleteGoal = nil
+                                            Task { await plan.deleteGoal(target) }
+                                        }
+                                        Button("取消", role: .cancel) { pendingDeleteGoal = nil }
+                                    }
                                 }
                                 .padding(.vertical, 2)
                             }
@@ -2082,7 +2108,7 @@ struct PlanOverviewModuleView: View {
                             }
                             Spacer()
                             Button {
-                                Task { await plan.deleteKB(entry) }
+                                pendingDeleteKB = entry
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12))
@@ -2093,6 +2119,17 @@ struct PlanOverviewModuleView: View {
                             .buttonStyle(.plain)
                             .disabled(plan.pendingKBIDs.contains(entry.id))
                             .accessibilityLabel("删除知识库条目")
+                            .confirmationDialog("删除这条知识库条目？", isPresented: Binding(
+                                get: { pendingDeleteKB?.id == entry.id },
+                                set: { shown in if !shown && pendingDeleteKB?.id == entry.id { pendingDeleteKB = nil } }),
+                                titleVisibility: .visible) {
+                                Button("删除", role: .destructive) {
+                                    let target = entry
+                                    pendingDeleteKB = nil
+                                    Task { await plan.deleteKB(target) }
+                                }
+                                Button("取消", role: .cancel) { pendingDeleteKB = nil }
+                            }
                         }
                         .padding(.vertical, 2)
                     }

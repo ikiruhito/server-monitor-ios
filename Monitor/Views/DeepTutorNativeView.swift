@@ -553,6 +553,8 @@ final class DeepTutorStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.learningCourses)
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
+            } else if r.data.ok == false {
+                error = "读取课程失败"
             } else {
                 courses = r.data.list
             }
@@ -813,7 +815,7 @@ struct DeepTutorEntryCard: View {
                         DTStatCell(value: store.overview?.mistakeCount,
                                    label: "错题", color: Palette.red)
                     }
-                    if store.overview == nil {
+                    if store.overview == nil || store.error != nil {
                         Text(store.error ?? "概览加载中…")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -939,7 +941,7 @@ struct DeepTutorNativeView: View {
                         .lineLimit(1)
                 }
             }
-            .frame(width: 216, height: 118, alignment: .topLeading)
+            .frame(minWidth: 216, maxWidth: 216, minHeight: 118, alignment: .topLeading)
         }
     }
 
@@ -1431,9 +1433,14 @@ struct DTChatView: View {
                 timeout: 180
             )
             if !r.data.ok {
-                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
-                draft = originalDraft
-                sendNotice = r.data.error?.displayText ?? "对话失败，请重试"
+                if let reply = r.data.reply, !reply.isEmpty {
+                    store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
+                    sendNotice = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                } else {
+                    store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                    draft = originalDraft
+                    sendNotice = r.data.error?.displayText ?? "对话失败，请重试"
+                }
             } else if let reply = r.data.reply, !reply.isEmpty {
                 store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
             } else {
@@ -2009,7 +2016,12 @@ struct DTNewChatView: View {
                 return
             }
             if !r.data.ok {
-                rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
+                if let reply = r.data.reply, !reply.isEmpty {
+                    messages.append(DTChatMessage(role: "assistant", content: reply))
+                    errorText = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                } else {
+                    rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
+                }
             } else if let reply = r.data.reply, !reply.isEmpty {
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {

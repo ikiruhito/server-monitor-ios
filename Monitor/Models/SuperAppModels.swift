@@ -23,9 +23,16 @@ struct SuperAppEnvelope<T: Decodable>: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         apiVersion = try? c.decodeIfPresent(String.self, forKey: .apiVersion)
         ok = try? c.decodeIfPresent(Bool.self, forKey: .ok)
-        data = (try? c.decodeIfPresent(T.self, forKey: .data)) ?? nil
+        let decodedMeta = (try? c.decodeIfPresent(SuperAppMeta.self, forKey: .meta)) ?? nil
+        meta = decodedMeta
+        let decodedData = (try? c.decodeIfPresent(T.self, forKey: .data)) ?? nil
+        if var list = decodedData as? SuperAppListPaginationProviding {
+            if let pagination = decodedMeta?.pagination { list.pagination = pagination }
+            data = list as? T
+        } else {
+            data = decodedData
+        }
         error = (try? c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)) ?? nil
-        meta = (try? c.decodeIfPresent(SuperAppMeta.self, forKey: .meta)) ?? nil
     }
 }
 
@@ -180,9 +187,13 @@ enum SuperAppTime {
 
 // MARK: 列表结果（data.items + meta.pagination）
 
-struct SuperAppList<T: Decodable>: Decodable {
+protocol SuperAppListPaginationProviding {
+    var pagination: SuperAppPagination? { get set }
+}
+
+struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
     let items: [T]
-    let pagination: SuperAppPagination?
+    var pagination: SuperAppPagination?
 
     enum CodingKeys: String, CodingKey { case items, pagination }
 

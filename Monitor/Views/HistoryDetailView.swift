@@ -47,7 +47,7 @@ struct HistoryDetailView: View {
                                 .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                         }
-                        if coverage.partial == true || data?.interpolated == false {
+                        if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
                             Text("存在缺口：曲线按连续段绘制，缺口处断开。coverage 与后端原值一致，不做补齐。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.amber)
@@ -68,21 +68,18 @@ struct HistoryDetailView: View {
                 GlassPanel { LoadingRow(text: "读取 24h 曲线…") }
             }
 
-            ForEach(metrics, id: \.0) { key, title, unit, color in
-                MetricChartCard(
-                    key: key,
-                    title: title,
-                    unit: unit,
-                    color: color,
-                    points: data?.series[key] ?? [],
-                    meta: data?.seriesMeta[key]
-                )
-            }
-
-            if let data {
-                let allEmpty = metrics.allSatisfy { (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }
-                if allEmpty {
-                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: "后端明确返回空桶；不补 0。")
+            if let data, metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
+                V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: "后端明确返回空桶；不补 0。")
+            } else {
+                ForEach(metrics, id: \.0) { key, title, unit, color in
+                    MetricChartCard(
+                        key: key,
+                        title: title,
+                        unit: unit,
+                        color: color,
+                        points: data?.series[key] ?? [],
+                        meta: data?.seriesMeta[key]
+                    )
                 }
             }
         }

@@ -208,10 +208,14 @@ struct EmptyStateView: View {
                     .multilineTextAlignment(.center)
             }
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.bordered)
-                    .tint(Palette.blue)
-                    .font(Typo.ui(12, .medium))
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(Typo.ui(12, .medium))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.bordered)
+                .tint(Palette.blue)
             }
         }
         .frame(maxWidth: .infinity)

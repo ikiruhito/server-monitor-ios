@@ -234,7 +234,7 @@ struct ServiceDetailView: View {
 
     var body: some View {
         V22Page(title: item.label ?? "服务详情", subtitle: item.purpose) {
-            if item.isDangerous {
+            if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
                 GlassPanel(tint: Palette.red) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.red)
@@ -358,9 +358,14 @@ struct ServiceActionSheet: View {
     }
 
     private var expectedConfirmText: String? {
-        if request.action == "stop" || request.action == "restart" { return request.item.label }
-        if request.action == "start", extraDanger { return request.item.label }
+        if request.action == "stop" || request.action == "restart" { return confirmName }
+        if request.action == "start", extraDanger { return confirmName }
         return nil
+    }
+
+    private var confirmName: String {
+        let candidates = [request.item.label, request.item.serviceId, request.item.unit]
+        return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? "服务"
     }
 
     private var confirmTextSatisfied: Bool {

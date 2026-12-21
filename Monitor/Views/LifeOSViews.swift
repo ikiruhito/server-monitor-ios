@@ -391,7 +391,7 @@ final class LifeOSStore: ObservableObject {
     }
     private func sleepDuration(from: Date) async -> (value: Int?, error: String?) {
         let type = HKCategoryType(.sleepAnalysis)
-        let pred = HKQuery.predicateForSamples(withStart: from, end: Date())
+        let pred = HKQuery.predicateForSamples(withStart: from, end: Date(), options: .strictStartDate)
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
         return await withCheckedContinuation { cont in
             let q = HKSampleQuery(sampleType: type, predicate: pred, limit: 200,

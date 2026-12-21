@@ -857,7 +857,8 @@ struct LLMProvider: Decodable, Identifiable {
     var models: [String]
     var note: String?
 
-    var id: String { provider ?? label ?? UUID().uuidString }
+    private let fallbackId = UUID().uuidString
+    var id: String { provider ?? label ?? fallbackId }
 
     enum CodingKeys: String, CodingKey {
         case provider, label, status, models, note
@@ -938,7 +939,8 @@ struct ApiProvider: Decodable, Identifiable {
     var errorRate: Flex
     var note: String?
 
-    var id: String { idKey ?? label ?? UUID().uuidString }
+    private let fallbackId = UUID().uuidString
+    var id: String { idKey ?? label ?? fallbackId }
 
     enum CodingKeys: String, CodingKey {
         case label, kind, status, balance, note
@@ -1144,7 +1146,8 @@ struct Employee: Decodable, Identifiable {
     var idea: EmployeeIdea?
     var events: [CompanyEvent]
 
-    var id: String { name ?? UUID().uuidString }
+    private let fallbackId = UUID().uuidString
+    var id: String { name ?? fallbackId }
 
     enum CodingKeys: String, CodingKey {
         case name, role, status, state, task, outputs, idea, events, also, runtime, resting
@@ -1205,7 +1208,7 @@ struct Employee: Decodable, Identifiable {
         let candidates = [stateCanonical, state, status]
         for raw in candidates {
             if let raw, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return raw.lowercased()
+                return raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             }
         }
         return "unknown"
@@ -1381,7 +1384,7 @@ struct CompanyEvent: Decodable, Identifiable {
     var backfilled: Bool?
     var reviewer: String?
 
-    var id: String { eventId ?? "\(ts ?? 0)-\(type ?? "")" }
+    var id: String { eventId ?? "\(ts ?? 0)-\(type ?? "")-\(taskId ?? "")-\(actor ?? "")-\(title ?? "")-\(status ?? "")-\(summary ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case ts, actor, role, type, title, status, summary, outputs, evidence, reviewer
@@ -1423,7 +1426,8 @@ struct EmployeeOutput: Decodable, Identifiable {
     var eventId: String?
     var path: String?
 
-    var id: String { name ?? UUID().uuidString }
+    private let fallbackId = UUID().uuidString
+    var id: String { name ?? fallbackId }
 
     enum CodingKeys: String, CodingKey {
         case name, kind, summary, path

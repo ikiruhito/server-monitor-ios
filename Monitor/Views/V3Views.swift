@@ -143,7 +143,7 @@ struct TasksView: View {
                             Text(failed.isEmpty ? "正在做什么" : "需处理 \(failed.count) 个失败")
                                 .font(.headline)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
-                            Text("执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成 \(done.count)")
+                            Text("执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成/已取消 \(done.count)")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
@@ -195,7 +195,7 @@ struct TasksView: View {
                     archivedSection
                     if !done.isEmpty {
                         HStack {
-                            Text("已完成 \(done.count)").font(.subheadline.bold()).foregroundStyle(Palette.dim)
+                            Text("已完成/已取消 \(done.count)").font(.subheadline.bold()).foregroundStyle(Palette.dim)
                             Spacer()
                             if done.count > 5 {
                                 Button(showAllDone ? "收起" : "全部") { showAllDone.toggle() }
@@ -332,7 +332,7 @@ struct TasksView: View {
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
-                            Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs?.count ?? 0) 次")
+                            Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
@@ -374,8 +374,8 @@ struct TasksView: View {
         guard let id = store.focusTaskId else { return }
         if let t = v3.tasks.first(where: { $0.taskId == id }) ?? v3.archivedFailures.first(where: { $0.taskId == id }) {
             focusedTask = t
+            store.focusTaskId = nil
         }
-        store.focusTaskId = nil
     }
     func transition(_ t: V3Task, _ s: String) {
         Task {
@@ -690,10 +690,10 @@ struct ProviderQuotaCard: View {
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
-        if let i = p.tokensInToday?.value, let o = p.tokensOutToday?.value {
-            return "入 \(QuotaFmt.num(Double(i))) / 出 \(QuotaFmt.num(Double(o)))"
-        }
-        return "入/出 后端未提供"
+        var parts: [String] = []
+        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") }
+        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") }
+        return parts.isEmpty ? "入/出 后端未提供" : parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
         var s: [String] = []
@@ -859,7 +859,6 @@ struct ProviderQuotaCard: View {
 struct ChannelQuotaCard: View {
     let c: V3Channel
     @State private var showDetail = false
-    let balance: V3WB2APIBalance?
 
     private var unverified: Bool {
         c.enabled == true && c.verification != "tested"
@@ -1218,7 +1217,7 @@ struct ResourceView: View {
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
-                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
                     SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
@@ -1300,7 +1299,11 @@ struct ResourceView: View {
         do {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil
-            wbBalance = try? await store.client.v3WB2APIBalance(config: store.config)
+            do {
+                wbBalance = try await store.client.v3WB2APIBalance(config: store.config)
+            } catch {
+                resError = "余额接口加载失败：\((error as? APIError)?.message ?? "未知错误")"
+            }
         } catch {
             resError = (error as? APIError)?.message ?? "资源接口加载失败，显示已有数据"
         }
@@ -1527,7 +1530,7 @@ struct PendingOverviewCard: View {
 struct TaskDetailView: View {
     let task: V3Task
     let allTasks: [V3Task]
-    var onTransition: (String) -> Void = { _ in }
+    var onTransition: ((String) -> Void)? = nil
 
     private var deps: [V3Task] {
         (task.dependsOn ?? []).compactMap { id in allTasks.first(where: { $0.taskId == id }) }
@@ -1660,17 +1663,19 @@ struct TaskDetailView: View {
 
     @ViewBuilder
     private var actionRow: some View {
-        HStack(spacing: 12) {
-            if task.state == "assigned" || task.state == "queued" {
-                Button("开始") { onTransition("running") }
+        if let onTransition = onTransition {
+            HStack(spacing: 12) {
+                if task.state == "assigned" || task.state == "queued" {
+                    Button("开始") { onTransition("running") }
+                }
+                if task.state == "awaiting_acceptance" {
+                    Button("通过") { onTransition("completed") }.foregroundStyle(Palette.green)
+                    Button("打回") { onTransition("running") }.foregroundStyle(Palette.red)
+                }
+                if task.state == "failed" { Button("重试") { onTransition("queued") } }
             }
-            if task.state == "awaiting_acceptance" {
-                Button("通过") { onTransition("completed") }.foregroundStyle(Palette.green)
-                Button("打回") { onTransition("running") }.foregroundStyle(Palette.red)
-            }
-            if task.state == "failed" { Button("重试") { onTransition("queued") } }
+            .font(.caption.bold())
         }
-        .font(.caption.bold())
     }
 
     private func runDuration(_ run: V3Task.Run) -> String {
@@ -1759,7 +1764,7 @@ struct EventDetailView: View {
                             relatedRow(icon: "server.rack", label: "服务 / 来源",
                                        value: event.serviceId ?? event.sourceLabel ?? event.source ?? "未知")
                         }.buttonStyle(.plain)
-                        if relatedTask == nil && event.taskId == nil && event.agentId == nil {
+                        if relatedTask == nil && event.taskId == nil && (event.agentId ?? "").isEmpty {
                             Text("无关联任务或成员").font(.caption).foregroundStyle(Palette.dim)
                         }
                     }

@@ -599,7 +599,7 @@ struct ServerAIModuleView: View {
                         }
                     }
                     if sortedServices.count > visible.count || showAllServices {
-                        Button(showAllServices ? "收起" : "显示全部 \(sortedServices.count) 个服务") {
+                        Button(showAllServices ? "收起" : "显示全部已加载的 \(sortedServices.count) 个服务") {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
@@ -636,7 +636,7 @@ struct ServerAIModuleView: View {
         return GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "告警",
-                              trailing: store.alerts.map { "共 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
+                              trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.red : Palette.dim,
                               symbol: "bell.badge")
                 if store.errors["alerts"] != nil {
@@ -658,6 +658,10 @@ struct ServerAIModuleView: View {
                         Text("共 \(total) 条告警记录（历史）").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
+                    if let total = store.alerts?.active, active.count < total {
+                        Text("仅显示 \(active.count)/\(total) 条活跃告警")
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                    }
                     ForEach(active) { alert in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
@@ -764,10 +768,16 @@ struct ServerAIModuleView: View {
                             }
                             .frame(height: 8)
                         }
+                    } else if let used = d.points?.todayUsed {
+                        metricText("今日积分", String(format: "%.2f / —", used))
                     }
                     HStack(spacing: 14) {
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
+                    }
+                    if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
+                        Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
+                            .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in
                         HStack(spacing: 8) {

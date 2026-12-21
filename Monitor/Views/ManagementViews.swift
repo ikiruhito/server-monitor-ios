@@ -245,6 +245,8 @@ struct KeyManagementView: View {
         V22Page(title: "Key 管理", subtitle: "仅管理 AllTime 客户端 Token；外部服务 Key 只读。列表只显示掩码尾号。") {
             if let err = store.keys.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
+            } else if let err = store.keys.error {
+                V22WriteError(text: err)
             }
 
             GlassPanel(tint: Palette.amber) {
@@ -414,7 +416,7 @@ struct KeyManagementView: View {
         working = true; errorText = nil
         defer { working = false }
         do {
-            let result = try await store.createKey(name: newName, scope: newScope)
+            let result = try await store.createKey(name: newName.trimmingCharacters(in: .whitespacesAndNewlines), scope: newScope)
             newKeyOnce = result.keyOnce
             newName = ""
             newScope = "write"

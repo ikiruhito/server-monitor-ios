@@ -90,12 +90,13 @@ final class NotificationManager: NSObject, ObservableObject {
         }
 
         let fresh = critical.filter { !previous.contains($0.alertKey ?? $0.id) }
-        guard let first = fresh.first else { return }
+        guard !fresh.isEmpty else { return }
 
-        let title = first.title ?? "监控告警"
-        let body = first.message ?? "检测到新的严重告警"
-        let extra = fresh.count > 1 ? "（另有 \(fresh.count - 1) 条）" : ""
-        deliver(identifier: first.alertKey ?? first.id, title: title, body: body + extra)
+        for alert in fresh {
+            let title = alert.title ?? "监控告警"
+            let body = alert.message ?? "检测到新的严重告警"
+            deliver(identifier: alert.alertKey ?? alert.id, title: title, body: body)
+        }
     }
 
     private func deliver(identifier: String, title: String, body: String) {

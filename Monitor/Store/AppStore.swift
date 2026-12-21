@@ -88,6 +88,7 @@ final class AppStore: ObservableObject {
     let notifications = NotificationManager.shared
 
     private var refreshTask: Task<Void, Never>?
+    private var refreshSeq = 0
     private var timerTask: Task<Void, Never>?
     private var interfacesLoadGen = 0
     private var timersLoadGen = 0
@@ -129,8 +130,10 @@ final class AppStore: ObservableObject {
 
     func clearToken() {
         Keychain.delete(.token)
+        Keychain.delete(.lastReadTs)
         config = ServerConfig(baseURLString: config.baseURLString, token: "")
         isConfigured = false
+        lastReadLogTs = 0
         resetSections()
     }
 
@@ -177,10 +180,12 @@ final class AppStore: ObservableObject {
         if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
             return
         }
+        refreshSeq += 1
+        let seq = refreshSeq
         refreshTask?.cancel()
         let task = Task { [weak self] in
             guard let self else { return }
-            await self.performRefresh()
+            await self.performRefresh(seq: seq)
         }
         refreshTask = task
         await withTaskCancellationHandler {
@@ -190,13 +195,15 @@ final class AppStore: ObservableObject {
         }
     }
 
-    private func performRefresh() async {
+    private func performRefresh(seq: Int) async {
         guard isConfigured else { return }
         isRefreshing = true
         defer {
-            if !Task.isCancelled {
+            if seq == refreshSeq {
                 isRefreshing = false
-                lastRefreshAt = Date()
+                if !Task.isCancelled {
+                    lastRefreshAt = Date()
+                }
             }
         }
         guard !Task.isCancelled else { return }
