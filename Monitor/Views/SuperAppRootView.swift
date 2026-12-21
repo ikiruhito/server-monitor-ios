@@ -1352,7 +1352,7 @@ struct PlanOverviewModuleView: View {
                             let formatter = DateFormatter()
                             formatter.dateFormat = "HH:mm"
                             formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-                            return formatter.date(from: plan.today?.config?.autoTime ?? "21:30") ?? Date()
+                            return formatter.date(from: plan.today?.config?.autoTime ?? "23:30") ?? Date()
                         },
                         set: { date in
                             let formatter = DateFormatter()
@@ -1364,7 +1364,7 @@ struct PlanOverviewModuleView: View {
                         .labelsHidden()
                         .font(Typo.ui(12.5, .regular))
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
-                    Text(plan.today?.config?.autoTime ?? "21:30")
+                    Text(plan.today?.config?.autoTime ?? "23:30")
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
