@@ -83,12 +83,12 @@ enum Typo {
 
     /// 系统字体，等宽数字。数据面板统一走这里。
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .monospaced, relativeTo: textStyle(for: size))
+        .system(size: size, weight: weight, design: .monospaced)
     }
 
     /// 系统字体，正文/标题。
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .default, relativeTo: textStyle(for: size))
+        .system(size: size, weight: weight, design: .default)
     }
 }
 

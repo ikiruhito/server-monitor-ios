@@ -20,6 +20,11 @@ struct OverviewView: View {
                 StatusHeroCard()
                 PriorityEntryButton { showPriority = true }
                 if let active = store.priority.value?.activeTask {
+                    if store.priority.error != nil {
+                        Text("优先级数据刷新失败，以下为上次数据")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.amber)
+                    }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
                 }
                 DeepTutorCard()
@@ -90,14 +95,14 @@ struct ServicesSummaryCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
                         Image(systemName: "server.rack")
-                            .foregroundStyle(down.isEmpty ? Palette.green : Palette.red)
+                            .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
                         Text("服务")
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(summaryText)
                             .font(Typo.mono(10, .medium))
-                            .foregroundStyle(down.isEmpty ? Palette.green : Palette.red)
+                            .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(Palette.dim)
@@ -138,7 +143,7 @@ struct ServicesSummaryCard: View {
 struct StatusHeroCard: View {
     @EnvironmentObject private var store: AppStore
 
-    private var status: String { store.overallStatus }
+    private var status: String { store.summary.error != nil ? "unknown" : store.overallStatus }
 
     private var headline: String {
         switch status {
@@ -335,7 +340,7 @@ struct VitalsCard: View {
     }
 
     private func fraction(_ flex: Flex?) -> Double? {
-        guard let value = flex?.double else { return nil }
+        guard let value = flex?.double, value.isFinite else { return nil }
         return min(max(value / 100, 0), 1)
     }
 
@@ -474,7 +479,8 @@ struct ChartCard: View {
 
     @ViewBuilder
     private var chartBody: some View {
-        if let series = store.history.value, !series.points.isEmpty {
+        if let series = store.history.value,
+           series.points.contains(where: { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }) {
             VStack(spacing: 6) {
                 if store.history.error != nil {
                     Text("曲线刷新失败，以下为上次数据")

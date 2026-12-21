@@ -306,6 +306,10 @@ struct SuperAppAPI {
             throw SuperAppAPIError.http(code: 0)
         }
 
+        if raw.count > 10 * 1024 * 1024 {
+            throw SuperAppAPIError.decoding("响应体超过 10MB 上限")
+        }
+
         if !(200...299).contains(http.statusCode) {
             if let env = try? JSONDecoder().decode(ErrorOnlyEnvelope.self, from: raw),
                let err = env.error {

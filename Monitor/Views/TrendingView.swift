@@ -59,6 +59,7 @@ struct TrendingPayload: Decodable {
 final class TrendingStore: ObservableObject {
     @Published private(set) var payload: TrendingPayload?
     @Published private(set) var isLoading = false
+    @Published private(set) var hasLoadedOnce = false
     @Published var error: String?
 
     func load() async {
@@ -68,7 +69,10 @@ final class TrendingStore: ObservableObject {
             return
         }
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            hasLoadedOnce = true
+        }
         do {
             let r: (data: TrendingPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.lifeosTrending,
@@ -99,7 +103,7 @@ struct TrendingPanel: View {
                 SectionHeader(title: "Trending 热榜",
                               trailing: current?.stale == true ? "数据较旧" : nil,
                               symbol: "flame")
-                if store.isLoading && sections.isEmpty {
+                if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
                     LoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
                     Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.amber)

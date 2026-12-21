@@ -182,7 +182,12 @@ struct LearningHomeView: View {
                               trailing: studyItems.isEmpty ? nil
                                   : "\(studyItems.filter { $0.done }.count)/\(studyItems.count) 已做",
                               symbol: "checklist")
-                if studyItems.isEmpty {
+                if plan.today == nil {
+                    if plan.error == nil {
+                        Text("学习计划加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                } else if studyItems.isEmpty {
                     Text("今日还没有学习类计划条目，去计划总览添加或 AI 生成。")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
@@ -217,7 +222,8 @@ struct LearningHomeView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "DeepTutor 课程",
-                              trailing: learning?.deeptutor?.ok == true ? "在线" : "状态未知",
+                              trailing: learning == nil ? "状态未知"
+                                  : (learning?.deeptutor?.ok == true ? "在线" : "不可用"),
                               symbol: "graduationcap.fill")
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
@@ -234,7 +240,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading {
+                } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError ?? "暂无课程数据")
@@ -331,7 +337,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading {
+                } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError ?? "暂无知识库文件")

@@ -282,8 +282,14 @@ struct LifeOSModuleView: View {
                         } else {
                             Text("今日暂无新闻推送").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                         }
+                    } else if let err = section?.news?.error {
+                        Text(err.displayText)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if overview.overview != nil {
+                        Text("今日暂无新闻数据")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else {
-                        Text(section?.news?.error?.displayText ?? "新闻数据加载中…")
+                        Text("新闻数据加载中…")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                 }
@@ -339,17 +345,19 @@ struct TeamModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
                                       trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
-                        MetricRow(label: "核心服务", value: m.coreOk.map { "\($0)/\(m.coreTotal ?? 0) 正常" } ?? "未知")
+                        MetricRow(label: "核心服务", value: m.coreOk.map { ok in m.coreTotal.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知")
                         MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知"))
                         MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
                         MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
-                        MetricRow(label: "服务", value: m.services.map { "\($0.okCount ?? 0)/\($0.total ?? 0) 正常" } ?? "未知")
+                        MetricRow(label: "服务", value: m.services.map { s in s.okCount.map { ok in s.total.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知" } ?? "未知")
                         ForEach(m.reasons ?? [], id: \.self) { r in
                             Text("· \(r)").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                         }
                     }
                 }
+            } else if overview.overview != nil {
+                GlassPanel { Text("暂无 monitor 数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else {
                 GlassPanel { LoadingRow(text: "读取 monitor 总览…") }
             }
@@ -362,7 +370,7 @@ struct TeamModuleView: View {
             if let c = team?.company {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "团队状态", trailing: "\(c.online ?? 0)/\(c.total ?? 0) 在线", symbol: "person.3.fill")
+                        SectionHeader(title: "团队状态", trailing: c.online.map { online in c.total.map { total in "\(online)/\(total) 在线" } ?? "\(online) 在线（总数未知）" } ?? "在线数未知", symbol: "person.3.fill")
                         ForEach(c.members ?? []) { m in
                             HStack(spacing: 8) {
                                 Circle().fill(StatusPalette.teamColor(for: m.state)).frame(width: 8, height: 8)
@@ -382,7 +390,7 @@ struct TeamModuleView: View {
             if let t = team?.tasks {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "任务中心", trailing: "共 \(t.count ?? 0)", symbol: "checklist")
+                        SectionHeader(title: "任务中心", trailing: t.count.map { "共 \($0)" } ?? "总数未知", symbol: "checklist")
                         ForEach((t.byState ?? [:]).keys.sorted(), id: \.self) { k in
                             MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "0")
                         }

@@ -182,7 +182,7 @@ struct RollingNumber: View {
 
     var body: some View {
         Group {
-            if let value {
+            if let value, value.isFinite {
                 Text(formatted(shown))
                     .font(font)
                     .foregroundStyle(color)

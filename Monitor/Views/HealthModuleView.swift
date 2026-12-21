@@ -136,9 +136,11 @@ struct HealthModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     todayPanel
-                    Health3DView(latestKg: latestWeight?.kg,
-                                 targetKg: weight.list?.targetKg ?? 70,
-                                 delta: weight.list?.deltaToTarget)
+                    if let targetKg = weight.list?.targetKg {
+                        Health3DView(latestKg: latestWeight?.kg,
+                                     targetKg: targetKg,
+                                     delta: weight.list?.deltaToTarget)
+                    }
                     trendPanel
                     weightPanel
                 }
@@ -221,15 +223,16 @@ struct HealthModuleView: View {
     private var weightPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", weight.list?.targetKg ?? 70), symbol: "scalemass.fill")
+                SectionHeader(title: "体重 · 增肌", trailing: weight.list?.targetKg.map { String(format: "目标 %.0f kg", $0) } ?? "目标未设置", symbol: "scalemass.fill")
                 if let latest = latestWeight {
-                    let target = weight.list?.targetKg ?? 70
-                    // 服务器 delta_to_target 缺失时用 target - latest 本地兜底，与 3D 面板口径一致
-                    let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))
-                    MetricRow(label: String(format: "距 %.0fkg 目标", target),
-                              value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
+                    if let target = weight.list?.targetKg {
+                        // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
+                        let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
+                        MetricRow(label: String(format: "距 %.0fkg 目标", target),
+                                  value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
+                    }
                 } else if weight.list == nil && weight.error == nil {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)

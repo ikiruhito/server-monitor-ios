@@ -732,9 +732,9 @@ struct AboutSection: View {
             )
         } else {
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.seal.fill")
+                Image(systemName: (latest != nil && store.version.error == nil) ? "checkmark.seal.fill" : "info.circle.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle(Palette.green)
+                    .foregroundStyle((latest != nil && store.version.error == nil) ? Palette.green : Palette.amber)
                 Text(checkText)
                     .font(Typo.mono(10))
                     .foregroundStyle(Palette.dim)
@@ -752,7 +752,8 @@ struct AboutSection: View {
         if let checkResult { return checkResult }
         if let err = store.version.error { return "版本检查失败：\(err.message)" }
         if version != nil {
-            return "已是最新版本 \(latest?.latestVersion ?? AppVersion.display)"
+            guard let latestVersion = latest?.latestVersion else { return "后端未返回版本信息" }
+            return "已是最新版本 \(latestVersion)"
         }
         return "版本检查中…"
     }
@@ -784,7 +785,7 @@ struct AboutSection: View {
             checkResult = nil
         } else {
             downloadURL = nil
-            checkResult = "已是最新版本 \(v.latest?.latestVersion ?? AppVersion.display)"
+            checkResult = (v.latest?.latestVersion).map { "已是最新版本 \($0)" } ?? "后端未返回版本信息"
         }
     }
 }

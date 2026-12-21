@@ -517,7 +517,7 @@ struct ServerAIModuleView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.stroke.opacity(0.5))
-                    if let pct {
+                    if let pct, pct.isFinite {
                         Capsule()
                             .fill(pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan))
                             .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
@@ -525,7 +525,7 @@ struct ServerAIModuleView: View {
                 }
             }
             .frame(height: 8)
-            Text(pct.map { String(format: "%.1f%%", $0) } ?? "—")
+            Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
                 .font(Typo.mono(11)).foregroundStyle(Palette.text)
                 .frame(width: 58, alignment: .trailing)
         }

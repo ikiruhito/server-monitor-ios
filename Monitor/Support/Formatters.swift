@@ -6,28 +6,29 @@ import Foundation
 
 enum Fmt {
     static func pct(_ flex: Flex) -> String {
-        guard let v = flex.double else { return "—" }
+        guard let v = flex.double, v.isFinite else { return "—" }
         return String(format: "%.1f%%", v)
     }
 
     static func pct(_ value: Double?) -> String {
-        guard let value else { return "—" }
+        guard let value, value.isFinite else { return "—" }
         return String(format: "%.1f%%", value)
     }
 
     static func number(_ flex: Flex, decimals: Int = 0) -> String {
         guard let v = flex.double else { return flex.display }
+        guard v.isFinite else { return "—" }
         return String(format: "%.\(decimals)f", v)
     }
 
     static func mb(_ flex: Flex) -> String {
-        guard let v = flex.double else { return "—" }
+        guard let v = flex.double, v.isFinite else { return "—" }
         if v >= 1024 { return String(format: "%.1f GB", v / 1024) }
         return String(format: "%.0f MB", v)
     }
 
     static func gb(_ flex: Flex) -> String {
-        guard let v = flex.double else { return "—" }
+        guard let v = flex.double, v.isFinite else { return "—" }
         return String(format: "%.1f GB", v)
     }
 
@@ -37,6 +38,7 @@ enum Fmt {
     }
 
     static func rate(_ bps: Double) -> String {
+        guard bps.isFinite else { return "—" }
         if bps >= 1024 * 1024 { return String(format: "%.2f MB/s", bps / (1024 * 1024)) }
         if bps >= 1024 { return String(format: "%.1f KB/s", bps / 1024) }
         return String(format: "%.0f B/s", bps)
@@ -44,6 +46,7 @@ enum Fmt {
 
     static func tokens(_ flex: Flex) -> String {
         guard let v = flex.double else { return flex.display }
+        guard v.isFinite else { return "—" }
         if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
         if v >= 1_000 { return String(format: "%.1fK", v / 1_000) }
         return String(format: "%.0f", v)

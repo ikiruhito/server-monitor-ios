@@ -165,7 +165,7 @@ struct DTKnowledgePoint: Decodable {
     var displayName: String { name ?? title ?? "知识点" }
     /// 掌握度归一到 0...1（后端可能是 0-1 或 0-100）。
     var masteryFraction: Double? {
-        guard let m = mastery?.value else { return nil }
+        guard let m = mastery?.value, m.isFinite else { return nil }
         let f = m > 1 ? m / 100 : m
         return min(max(f, 0), 1)
     }
@@ -688,6 +688,7 @@ final class DeepTutorStore: ObservableObject {
         saveLocalMessages(list, sessionID: sessionID)
         if activeSessionID == sessionID {
             messages.append(local.asDTMessage())
+            if messages.count > 300 { messages = Array(messages.suffix(300)) }
         }
         return local.id
     }
@@ -1141,9 +1142,11 @@ struct DTCourseDetailView: View {
                     .font(Typo.mono(11, .medium))
                     .foregroundStyle(masteryColor(point.masteryFraction))
             }
-            MeterBar(fraction: point.masteryFraction ?? 0,
-                     color: masteryColor(point.masteryFraction),
-                     height: 5, showTicks: false)
+            if let fraction = point.masteryFraction {
+                MeterBar(fraction: fraction,
+                         color: masteryColor(fraction),
+                         height: 5, showTicks: false)
+            }
         }
         .padding(.vertical, 2)
     }
@@ -1404,7 +1407,7 @@ struct DTChatView: View {
                     "course_title": courseTitle,
                     "session_id": sessionID,
                 ],
-                timeout: 60
+                timeout: 180
             )
             if !r.data.ok {
                 store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
@@ -1974,7 +1977,7 @@ struct DTNewChatView: View {
                     "message": text,
                     "history": history,
                 ],
-                timeout: 60
+                timeout: 180
             )
             if !r.data.ok {
                 rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")

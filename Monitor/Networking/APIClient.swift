@@ -483,9 +483,11 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse("非 HTTP 响应")
         }
-
         switch http.statusCode {
         case 200...299:
+            guard data.count <= 10 * 1024 * 1024 else {
+                throw APIError.badResponse("响应过大")
+            }
             do {
                 return try JSONDecoder().decode(T.self, from: data)
             } catch {
@@ -549,10 +551,12 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse("非 HTTP 响应")
         }
-
         let mappedElsewhere: Set<Int> = [401, 403, 409, 410, 428, 429]
         if (200...299).contains(http.statusCode) ||
             (acceptClientErrors && (400...499).contains(http.statusCode) && !mappedElsewhere.contains(http.statusCode)) {
+            guard data.count <= 10 * 1024 * 1024 else {
+                throw APIError.badResponse("响应过大")
+            }
             do {
                 return try JSONDecoder().decode(T.self, from: data)
             } catch {
