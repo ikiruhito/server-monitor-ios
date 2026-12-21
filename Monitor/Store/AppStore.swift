@@ -66,15 +66,24 @@ final class AppStore: ObservableObject {
     @Published var focusTaskId: String?
     @Published var focusAgentName: String?
     @Published var logSource: LogSource = .all {
-        didSet { Task { await loadLogs() } }
+        didSet {
+            logs = .idle
+            Task { await loadLogs() }
+        }
     }
 
     // 曲线选择
     @Published var historyMetric: HistoryMetric = .cpu {
-        didSet { Task { await loadHistory() } }
+        didSet {
+            history = .idle
+            Task { await loadHistory() }
+        }
     }
     @Published var historyRange: HistoryRange = .h1 {
-        didSet { Task { await loadHistory() } }
+        didSet {
+            history = .idle
+            Task { await loadHistory() }
+        }
     }
 
     // 未读日志
@@ -96,6 +105,13 @@ final class AppStore: ObservableObject {
     private var teamMessagesLoadGen = 0
     private var historyBatchLoadGen = 0
     private var priorityLoadGen = 0
+    private var servicesLoadGen = 0
+    private var historyLoadGen = 0
+    private var logsLoadGen = 0
+    private var llmLoadGen = 0
+    private var providersLoadGen = 0
+    private var companyLoadGen = 0
+    private var versionLoadGen = 0
 
     // MARK: 初始化
 
@@ -117,13 +133,17 @@ final class AppStore: ObservableObject {
             throw APIError.invalidServerURL(baseURLString)
         }
         let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previousToken = Keychain.string(for: .token) ?? ""
+        let identityChanged = trimmedToken != previousToken || url.absoluteString != config.baseURLString
         try Keychain.set(url.absoluteString, for: .baseURL)
         if trimmedToken.isEmpty {
             Keychain.delete(.token)
-            Keychain.delete(.lastReadTs)
-            lastReadLogTs = 0
         } else {
             try Keychain.set(trimmedToken, for: .token)
+        }
+        if trimmedToken.isEmpty || identityChanged {
+            Keychain.delete(.lastReadTs)
+            lastReadLogTs = 0
         }
         config = ServerConfig(baseURLString: url.absoluteString, token: trimmedToken)
         isConfigured = config.isReady
@@ -148,6 +168,7 @@ final class AppStore: ObservableObject {
     }
 
     private func resetSections() {
+        refreshSeq += 1
         refreshTask?.cancel()
         refreshTask = nil
         isRefreshing = false
@@ -159,6 +180,13 @@ final class AppStore: ObservableObject {
         teamMessagesLoadGen += 1
         historyBatchLoadGen += 1
         priorityLoadGen += 1
+        servicesLoadGen += 1
+        historyLoadGen += 1
+        logsLoadGen += 1
+        llmLoadGen += 1
+        providersLoadGen += 1
+        companyLoadGen += 1
+        versionLoadGen += 1
         summary = .idle
         services = .idle
         history = .idle
@@ -353,40 +381,46 @@ final class AppStore: ObservableObject {
 
     private func loadServicesIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        servicesLoadGen += 1
+        let gen = servicesLoadGen
         if services.value == nil { services = .loading }
         do {
             let v = try await client.services(config: cfg)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == servicesLoadGen else { return }
             services = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == servicesLoadGen else { return }
             services = .failed(Self.apiError(error), services.value)
         }
     }
 
     private func loadHistoryIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        historyLoadGen += 1
+        let gen = historyLoadGen
         let metric = historyMetric
         let range = historyRange
         if history.value == nil { history = .loading }
         do {
             let series = try await client.history(config: cfg, metric: metric, range: range)
             // 防止用户在请求期间又切了参数
-            guard !Task.isCancelled, metric == historyMetric, range == historyRange else { return }
+            guard !Task.isCancelled, gen == historyLoadGen, metric == historyMetric, range == historyRange else { return }
             history = .loaded(series)
         } catch {
-            guard !Task.isCancelled, metric == historyMetric, range == historyRange else { return }
+            guard !Task.isCancelled, gen == historyLoadGen, metric == historyMetric, range == historyRange else { return }
             history = .failed(Self.apiError(error), history.value)
         }
     }
 
     private func loadLogsIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        logsLoadGen += 1
+        let gen = logsLoadGen
         if logs.value == nil { logs = .loading }
         let source = logSource
         do {
             let response = try await client.logs(config: cfg, source: source)
-            guard !Task.isCancelled, source == logSource else { return }
+            guard !Task.isCancelled, gen == logsLoadGen, source == logSource else { return }
             logs = .loaded(response)
             // 首次装好 app 时把基线定在最新一条，红点只统计「之后新到的」，
             // 而不是一上来就顶着 80 条未读。
@@ -396,59 +430,67 @@ final class AppStore: ObservableObject {
                 try? Keychain.set(String(newest), for: .lastReadTs)
             }
         } catch {
-            guard !Task.isCancelled, source == logSource else { return }
+            guard !Task.isCancelled, gen == logsLoadGen, source == logSource else { return }
             logs = .failed(Self.apiError(error), logs.value)
         }
     }
 
     private func loadLLMIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        llmLoadGen += 1
+        let gen = llmLoadGen
         if llm.value == nil { llm = .loading }
         do {
             let v = try await client.llm(config: cfg)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == llmLoadGen else { return }
             llm = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == llmLoadGen else { return }
             llm = .failed(Self.apiError(error), llm.value)
         }
     }
 
     private func loadProvidersIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        providersLoadGen += 1
+        let gen = providersLoadGen
         if providers.value == nil { providers = .loading }
         do {
             let v = try await client.providers(config: cfg)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == providersLoadGen else { return }
             providers = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == providersLoadGen else { return }
             providers = .failed(Self.apiError(error), providers.value)
         }
     }
 
     private func loadCompanyIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        companyLoadGen += 1
+        let gen = companyLoadGen
         if company.value == nil { company = .loading }
         do {
             let v = try await client.company(config: cfg)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == companyLoadGen else { return }
             company = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == companyLoadGen else { return }
             company = .failed(Self.apiError(error), company.value)
         }
     }
 
     private func loadVersionIntoState(cfg: ServerConfig, client: APIClient) async {
         guard !Task.isCancelled else { return }
+        versionLoadGen += 1
+        let gen = versionLoadGen
         if version.value == nil { version = .loading }
         do {
             let v = try await client.version(config: cfg, current: AppVersion.marketing)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == versionLoadGen else { return }
             version = .loaded(v)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, gen == versionLoadGen else { return }
             version = .failed(Self.apiError(error), version.value)
         }
     }

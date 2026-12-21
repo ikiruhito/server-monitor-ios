@@ -1079,7 +1079,7 @@ struct CompanyResponse: Decodable {
 
     /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
     var ageSeconds: Int? {
-        if let v = dataAgeS.int { return v }
+        if let v = dataAgeS.int { return max(0, v) }
         guard let g = generatedTs else { return nil }
         let now = Date().timeIntervalSince1970
         guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return nil }
@@ -1427,7 +1427,10 @@ struct EmployeeOutput: Decodable, Identifiable {
     var path: String?
 
     private let fallbackId = UUID().uuidString
-    var id: String { name ?? fallbackId }
+    var id: String {
+        let key = [taskId, eventId, path, name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "|")
+        return key.isEmpty ? fallbackId : key
+    }
 
     enum CodingKeys: String, CodingKey {
         case name, kind, summary, path

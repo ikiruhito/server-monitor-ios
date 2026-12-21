@@ -67,7 +67,7 @@ final class NotificationManager: NSObject, ObservableObject {
     func requestAuthorization() async -> PermissionState {
         do {
             _ = try await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound, .badge])
+                .requestAuthorization(options: [.alert, .sound])
         } catch {
             await refreshPermission()
             return permission

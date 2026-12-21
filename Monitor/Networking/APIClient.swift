@@ -504,6 +504,8 @@ final class APIClient {
             throw APIError.notFound(path)
         case 429:
             throw APIError.rateLimited
+        case 408:
+            throw APIError.timeout
         case 400...499:
             let detail = Self.errorDetail(from: data) ?? ""
             throw APIError.badResponse(detail.isEmpty ? "HTTP \(http.statusCode)" : detail)
@@ -557,7 +559,7 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse("非 HTTP 响应")
         }
-        let mappedElsewhere: Set<Int> = [401, 403, 408, 409, 410, 428, 429]
+        let mappedElsewhere: Set<Int> = [401, 403, 404, 408, 409, 410, 428, 429]
         if (200...299).contains(http.statusCode) ||
             (acceptClientErrors && (400...499).contains(http.statusCode) && !mappedElsewhere.contains(http.statusCode)) {
             guard data.count <= 10 * 1024 * 1024 else {
@@ -591,6 +593,7 @@ final class APIClient {
     }
 
     private static func errorDetail(from data: Data) -> String? {
+        guard data.count <= 10 * 1024 * 1024 else { return nil }
         struct Envelope: Decodable { var error: String?; var detail: String? }
         guard let env = try? JSONDecoder().decode(Envelope.self, from: data) else { return nil }
         let parts = [env.error, env.detail].compactMap { $0 }.filter { !$0.isEmpty }

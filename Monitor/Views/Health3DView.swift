@@ -210,6 +210,7 @@ final class Health3DSceneController: ObservableObject {
         root = nil
         inner = nil
         gestureDelegate = nil
+        isDragging = false
         didAttach = false
         didRequestLoad = false
         arView = nil
@@ -472,7 +473,7 @@ struct Health3DView: View {
         .onDisappear { isVisible = false }
         .onChange(of: controller.state) { _, newState in
             if case .failed(let message) = newState {
-                AccessibilityNotification.Announcement("3D 模型加载失败：\(message)").post()
+                AccessibilityNotification.Announcement(message).post()
             }
         }
     }

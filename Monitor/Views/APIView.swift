@@ -64,7 +64,7 @@ struct APIView: View {
                                        detail: "后端未返回渠道数据。")
                     }
                 } else {
-                    ForEach(channels) { c in ChannelQuotaCard(c: c, balance: wbBalance) }
+                    ForEach(channels) { c in ChannelQuotaCard(c: c) }
                 }
                 SourcesNote()
             }

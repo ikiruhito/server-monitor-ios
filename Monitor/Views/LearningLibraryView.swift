@@ -474,8 +474,6 @@ struct LearningKBFileViewer: View {
                     if isLoading && content == nil {
                         Text("加载中…")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    } else if let loaded = content {
-                        contentBody(loaded)
                     } else if let message = errorMessage {
                         Text(message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.amber)
@@ -488,6 +486,8 @@ struct LearningKBFileViewer: View {
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
+                    } else if let loaded = content {
+                        contentBody(loaded)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

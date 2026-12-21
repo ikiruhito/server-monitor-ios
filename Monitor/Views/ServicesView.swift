@@ -115,6 +115,7 @@ struct ServiceCard: View {
         switch (item.status ?? item.activeState ?? "unknown").lowercased() {
         case "ok", "active", "running": return "正常"
         case "down", "failed", "inactive": return "异常"
+        case "disabled": return "已停用"
         case "unknown": return "未知"
         default: return item.status ?? item.activeState ?? "未知"
         }
@@ -124,6 +125,7 @@ struct ServiceCard: View {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.green
         case "down", "failed", "inactive": return Palette.red
+        case "disabled": return Palette.dim
         default: return Palette.amber
         }
     }

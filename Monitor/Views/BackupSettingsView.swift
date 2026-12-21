@@ -69,7 +69,7 @@ struct LocalBackupVersionInfo: Decodable {
         case id, revision
         case deviceName = "device_name"
         case createdAt = "created_at"
-        case entryCount = "entry_count"
+        case entryCount = "key_count"
     }
 }
 
