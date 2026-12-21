@@ -156,7 +156,7 @@ struct ConnectionSection: View {
                         .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
-                    .disabled(isTesting || urlText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     Button {
                         urlText = ServerConfig.defaultBaseURL

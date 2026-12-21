@@ -9,7 +9,6 @@ struct APIView: View {
     @State private var res: V3Resources?
     @State private var resError: String?
     @State private var loading = false
-    @State private var wbBalance: V3WB2APIBalance?
 
     private var providers: [V3Provider] { res?.providers ?? [] }
     private var channels: [V3Channel] { res?.channels ?? [] }
@@ -77,7 +76,6 @@ struct APIView: View {
         do {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil
-            wbBalance = try? await store.client.v3WB2APIBalance(config: store.config)
         } catch {
             resError = (error as? APIError)?.message ?? "资源接口加载失败"
         }

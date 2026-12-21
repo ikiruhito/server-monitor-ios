@@ -667,13 +667,40 @@ final class DeepTutorStore: ObservableObject {
               let data = UserDefaults.standard.data(forKey: key) else {
             return []
         }
-        return (try? JSONDecoder().decode([DTLocalChatMessage].self, from: data)) ?? []
+        do {
+            return try JSONDecoder().decode([DTLocalChatMessage].self, from: data)
+        } catch {
+            UserDefaults.standard.removeObject(forKey: key)
+            return []
+        }
     }
 
     private func saveLocalMessages(_ list: [DTLocalChatMessage], sessionID: String) {
-        guard let key = localMessagesKey(sessionID),
-              let data = try? JSONEncoder().encode(list) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        guard let key = localMessagesKey(sessionID) else { return }
+        let defaults = UserDefaults.standard
+        let indexKey = "dt.chat.localIndex"
+        var order = defaults.stringArray(forKey: indexKey) ?? []
+        if order.isEmpty {
+            order = defaults.dictionaryRepresentation().keys
+                .filter { $0.hasPrefix("dt.chat.local.") }
+                .map { String($0.dropFirst("dt.chat.local.".count)) }
+        }
+        order.removeAll { $0 == sessionID }
+        if list.isEmpty {
+            defaults.removeObject(forKey: key)
+        } else {
+            guard let data = try? JSONEncoder().encode(list) else { return }
+            defaults.set(data, forKey: key)
+            order.append(sessionID)
+        }
+        let maxSessions = 50
+        while order.count > maxSessions {
+            let old = order.removeFirst()
+            if let oldKey = localMessagesKey(old) {
+                defaults.removeObject(forKey: oldKey)
+            }
+        }
+        defaults.set(order, forKey: indexKey)
     }
 
     @discardableResult
@@ -1453,6 +1480,12 @@ struct DTChatView: View {
                 sendNotice = "未收到回复，请重试"
             }
         } catch {
+            if Task.isCancelled {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                isSending = false
+                return
+            }
             store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
             draft = originalDraft
             sendNotice = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
@@ -1821,6 +1854,7 @@ struct DTChatResponse: Decodable {
     let ok: Bool
     let reply: String?
     let error: SuperAppErrorPayload?
+    let session_id: String?
 }
 
 // MARK: - DTNewChatView
@@ -1831,6 +1865,7 @@ struct DTNewChatView: View {
     @State private var isSending = false
     @State private var errorText: String?
     @State private var sendTask: Task<Void, Never>?
+    @State private var sessionId: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -2008,17 +2043,24 @@ struct DTNewChatView: View {
         messages.append(DTChatMessage(role: "user", content: text))
 
         do {
+            var payload: [String: Any] = [
+                "message": text,
+                "history": history,
+            ]
+            if let sessionId, !sessionId.isEmpty {
+                payload["session_id"] = sessionId
+            }
             let r: (data: DTChatResponse, meta: SuperAppMeta?) = try await api.post(
                 SuperAppEndpoint.dtChat,
-                body: [
-                    "message": text,
-                    "history": history,
-                ],
+                body: payload,
                 timeout: 180
             )
             if Task.isCancelled {
                 isSending = false
                 return
+            }
+            if let sid = r.data.session_id, !sid.isEmpty {
+                sessionId = sid
             }
             if !r.data.ok {
                 if let reply = r.data.reply, !reply.isEmpty {
@@ -2034,6 +2076,7 @@ struct DTNewChatView: View {
             }
         } catch {
             if Task.isCancelled {
+                rollback(text: text, error: errorText)
                 isSending = false
                 return
             }
@@ -2044,10 +2087,10 @@ struct DTNewChatView: View {
     }
 
     private func rollback(text: String, error: String) {
-        if let last = messages.last, last.isUser, last.content == text {
-            messages.removeLast()
-        }
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if let last = messages.last, last.isUser, last.content == text {
+                messages.removeLast()
+            }
             draft = text
         }
         errorText = error
@@ -2179,7 +2222,7 @@ struct DTBooksSection: View {
 
     @ViewBuilder
     private var content: some View {
-        if isLoading && books.isEmpty && reading.isEmpty {
+        if (!didLoad || isLoading) && books.isEmpty && reading.isEmpty {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)

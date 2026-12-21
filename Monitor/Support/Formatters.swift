@@ -7,29 +7,37 @@ import Foundation
 enum Fmt {
     static func pct(_ flex: Flex) -> String {
         guard let v = flex.double, v.isFinite else { return "—" }
-        return String(format: "%.1f%%", v)
+        let s = String(format: "%.1f", v)
+        return (s == "-0.0" ? "0.0" : s) + "%"
     }
 
     static func pct(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
-        return String(format: "%.1f%%", value)
+        let s = String(format: "%.1f", value)
+        return (s == "-0.0" ? "0.0" : s) + "%"
     }
 
     static func number(_ flex: Flex, decimals: Int = 0) -> String {
         guard let v = flex.double else { return flex.display }
         guard v.isFinite else { return "—" }
-        return String(format: "%.\(decimals)f", v)
+        let s = String(format: "%.\(decimals)f", v)
+        if s.hasPrefix("-"), s.dropFirst().allSatisfy({ $0 == "0" || $0 == "." }) {
+            return String(s.dropFirst())
+        }
+        return s
     }
 
     static func mb(_ flex: Flex) -> String {
         guard let v = flex.double, v.isFinite else { return "—" }
         if v >= 1023.5 { return String(format: "%.1f GB", v / 1024) }
-        return String(format: "%.0f MB", v)
+        let s = String(format: "%.0f", v)
+        return (s == "-0" ? "0" : s) + " MB"
     }
 
     static func gb(_ flex: Flex) -> String {
         guard let v = flex.double, v.isFinite else { return "—" }
-        return String(format: "%.1f GB", v)
+        let s = String(format: "%.1f", v)
+        return (s == "-0.0" ? "0.0" : s) + " GB"
     }
 
     static func rate(_ flex: Flex) -> String {
@@ -41,15 +49,17 @@ enum Fmt {
         guard bps.isFinite else { return "—" }
         if bps >= 1023.95 * 1024 { return String(format: "%.2f MB/s", bps / (1024 * 1024)) }
         if bps >= 1023.5 { return String(format: "%.1f KB/s", bps / 1024) }
-        return String(format: "%.0f B/s", bps)
+        let s = String(format: "%.0f", bps)
+        return (s == "-0" ? "0" : s) + " B/s"
     }
 
     static func tokens(_ flex: Flex) -> String {
         guard let v = flex.double else { return flex.display }
         guard v.isFinite else { return "—" }
-        if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
-        if v >= 1_000 { return String(format: "%.1fK", v / 1_000) }
-        return String(format: "%.0f", v)
+        if v >= 999_950 { return String(format: "%.2fM", v / 1_000_000) }
+        if v >= 999.5 { return String(format: "%.1fK", v / 1_000) }
+        let s = String(format: "%.0f", v)
+        return s == "-0" ? "0" : s
     }
 
     static func uptime(_ seconds: Flex) -> String {

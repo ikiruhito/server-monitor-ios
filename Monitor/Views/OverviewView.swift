@@ -534,52 +534,82 @@ struct HistoryChart: View {
     var body: some View {
         Chart {
             if isNet {
-                ForEach(series.points) { p in
-                    if let rx = p.rx {
-                        LineMark(
-                            x: .value("时间", p.date),
-                            y: .value("接收", rx),
-                            series: .value("方向", "rx")
-                        )
-                        .foregroundStyle(Palette.cyan)
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 1.6))
+                ForEach(segments { $0.rx != nil }) { seg in
+                    ForEach(seg.points) { p in
+                        if let rx = p.rx {
+                            LineMark(
+                                x: .value("时间", p.date),
+                                y: .value("接收", rx),
+                                series: .value("方向", "rx-\(seg.id)")
+                            )
+                            .foregroundStyle(Palette.cyan)
+                            .interpolationMethod(.monotone)
+                            .lineStyle(StrokeStyle(lineWidth: 1.6))
+                        }
                     }
                 }
-                ForEach(series.points) { p in
-                    if let tx = p.tx {
-                        LineMark(
-                            x: .value("时间", p.date),
-                            y: .value("发送", tx),
-                            series: .value("方向", "tx")
-                        )
-                        .foregroundStyle(Palette.purple)
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 1.6, dash: [4, 3]))
+                ForEach(segments { $0.tx != nil }) { seg in
+                    ForEach(seg.points) { p in
+                        if let tx = p.tx {
+                            LineMark(
+                                x: .value("时间", p.date),
+                                y: .value("发送", tx),
+                                series: .value("方向", "tx-\(seg.id)")
+                            )
+                            .foregroundStyle(Palette.purple)
+                            .interpolationMethod(.monotone)
+                            .lineStyle(StrokeStyle(lineWidth: 1.6, dash: [4, 3]))
+                        }
                     }
                 }
             } else {
-                ForEach(series.points) { p in
-                    if let value = p.value {
-                        AreaMark(
-                            x: .value("时间", p.date),
-                            y: .value(metric.title, value)
-                        )
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [lineColor.opacity(0.34), lineColor.opacity(0.02)],
-                                startPoint: .top,
-                                endPoint: .bottom
+                ForEach(segments { $0.value != nil }) { seg in
+                    ForEach(seg.points) { p in
+                        if let value = p.value {
+                            AreaMark(
+                                x: .value("时间", p.date),
+                                y: .value(metric.title, value),
+                                series: .value("段", seg.id)
                             )
-                        )
-                        LineMark(
-                            x: .value("时间", p.date),
-                            y: .value(metric.title, value)
-                        )
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(lineColor)
-                        .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round))
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [lineColor.opacity(0.34), lineColor.opacity(0.02)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            LineMark(
+                                x: .value("时间", p.date),
+                                y: .value(metric.title, value),
+                                series: .value("段", seg.id)
+                            )
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(lineColor)
+                            .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round))
+                        }
+                    }
+                }
+            }
+
+            if isNet {
+                ForEach(segments { $0.rx != nil }) { seg in
+                    if seg.points.count == 1, let p = seg.points.first, let rx = p.rx {
+                        PointMark(x: .value("时间", p.date), y: .value("接收", rx))
+                            .foregroundStyle(Palette.cyan)
+                    }
+                }
+                ForEach(segments { $0.tx != nil }) { seg in
+                    if seg.points.count == 1, let p = seg.points.first, let tx = p.tx {
+                        PointMark(x: .value("时间", p.date), y: .value("发送", tx))
+                            .foregroundStyle(Palette.purple)
+                    }
+                }
+            } else {
+                ForEach(segments { $0.value != nil }) { seg in
+                    if seg.points.count == 1, let p = seg.points.first, let value = p.value {
+                        PointMark(x: .value("时间", p.date), y: .value(metric.title, value))
+                            .foregroundStyle(lineColor)
                     }
                 }
             }
@@ -632,6 +662,32 @@ struct HistoryChart: View {
         case .disk: return Palette.amber
         case .net: return Palette.cyan
         }
+    }
+
+    private struct Segment: Identifiable {
+        let id: Int
+        let points: [HistoryPoint]
+    }
+
+    private var drawableCount: Int {
+        if isNet { return series.points.filter { $0.rx != nil || $0.tx != nil }.count }
+        return series.points.filter { $0.value != nil }.count
+    }
+
+    // 按缺失点切段，避免折线/面积跨过缺口直连
+    private func segments(_ present: (HistoryPoint) -> Bool) -> [Segment] {
+        var out: [Segment] = []
+        var cur: [HistoryPoint] = []
+        for p in series.points {
+            if present(p) {
+                cur.append(p)
+            } else if !cur.isEmpty {
+                out.append(Segment(id: out.count, points: cur))
+                cur = []
+            }
+        }
+        if !cur.isEmpty { out.append(Segment(id: out.count, points: cur)) }
+        return out
     }
 
     private func axisLabel(_ d: Date) -> String {

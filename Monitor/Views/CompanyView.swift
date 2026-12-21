@@ -162,7 +162,7 @@ struct CompanyView: View {
             }
         }
         .sheet(item: $selected) { employee in
-            TeamMemberDetailView(employee: employee)
+            TeamMemberDetailView(employee: employees.first(where: { $0.name == employee.name }) ?? employee)
                 .environmentObject(store)
         }
         .sheet(isPresented: $showPriority) {
