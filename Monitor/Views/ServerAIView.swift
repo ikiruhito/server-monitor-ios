@@ -77,7 +77,7 @@ struct MonitorServiceItem: Decodable, Identifiable {
     var rowId: String {
         if let id, !id.isEmpty { return id }
         if let label, !label.isEmpty { return "svc:\(label)" }
-        return "svc:\(status ?? "unknown"):\(Int(memoryMb ?? 0)):\(restarts ?? 0)"
+        return "svc:\(status ?? "unknown"):\(memoryMb.map { String($0) } ?? "-"):\(restarts ?? 0)"
     }
     enum CodingKeys: String, CodingKey {
         case id, label, status, core, restarts
@@ -598,7 +598,9 @@ struct ServerAIModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
-                if let top = store.processes?.topMemory, !top.isEmpty {
+                if store.processes?.ok == false {
+                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(top.prefix(5)) { proc in
                         HStack(spacing: 8) {
                             Text(proc.name ?? "未知进程")
@@ -636,7 +638,7 @@ struct ServerAIModuleView: View {
                 SectionHeader(title: "调度",
                               trailing: store.dispatch?.routing?.routerDefault,
                               symbol: "arrow.triangle.branch")
-                if let d = store.dispatch {
+                if let d = store.dispatch, d.ok != false {
                     if d.ok == false {
                         Text("调度数据不可用（后端返回 ok=false）").font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
@@ -689,6 +691,8 @@ struct ServerAIModuleView: View {
                             }
                         }
                     }
+                } else if store.dispatch?.ok == false {
+                    Text("调度数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.errors["dispatch"] != nil {
                     Text("调度不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else {
@@ -702,7 +706,7 @@ struct ServerAIModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
-                if let r = store.resources {
+                if let r = store.resources, r.ok != false {
                     if r.ok == false {
                         Text("AI 资源不可用（后端返回 ok=false）").font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
@@ -720,6 +724,8 @@ struct ServerAIModuleView: View {
                     if let wb = r.wb2api, wb.ok == false {
                         Text("wb2api 余额不可读").font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
+                } else if store.resources?.ok == false {
+                    Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.errors["resources"] != nil {
                     Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else {
