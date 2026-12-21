@@ -242,7 +242,7 @@ struct KeyManagementView: View {
     private var externalRows: [NewAPIKeyRow] { data?.externalRows ?? [] }
 
     var body: some View {
-        V22Page(title: "Key 管理", subtitle: "仅管理 NekoMoni 客户端 Token；外部服务 Key 只读。列表只显示掩码尾号。") {
+        V22Page(title: "Key 管理", subtitle: "仅管理 AllTime 客户端 Token；外部服务 Key 只读。列表只显示掩码尾号。") {
             if let err = store.keys.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             }
@@ -309,7 +309,7 @@ struct KeyManagementView: View {
                 }
             }
 
-            SectionHeader(title: "NekoMoni 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
+            SectionHeader(title: "AllTime 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
                     GlassPanel {
@@ -347,7 +347,7 @@ struct KeyManagementView: View {
             } else if store.keys.isLoading {
                 GlassPanel { LoadingRow(text: "读取 Key 列表…") }
             } else {
-                V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "后端未返回 NekoMoni 客户端 Token。")
+                V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "后端未返回 AllTime 客户端 Token。")
             }
 
             SectionHeader(title: "外部服务 Key（只读）", trailing: "\(externalRows.count) 个", symbol: "key.horizontal.fill")

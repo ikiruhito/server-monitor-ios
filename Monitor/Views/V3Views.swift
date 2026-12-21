@@ -1,6 +1,6 @@
 import SwiftUI
 
-// NekoMoni 3.0: 任务 / 事件 / 资源(复用 API+服务) / 审批 / 全局搜索
+// AllTime 3.0: 任务 / 事件 / 资源(复用 API+服务) / 审批 / 全局搜索
 // 信息减法: 首屏一结论; 未知显示 —, 不补 0。
 
 struct V3Card<Content: View>: View {

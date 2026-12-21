@@ -4,7 +4,7 @@ import SwiftUI
 
 @main
 @MainActor
-struct NekoMoniApp: App {
+struct AllTimeApp: App {
     @StateObject private var store = AppStore.shared
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
     @Environment(\.scenePhase) private var scenePhase

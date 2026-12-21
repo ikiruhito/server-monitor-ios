@@ -263,7 +263,7 @@ struct SuperAppAPI {
         req.httpMethod = "GET"
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         req.setValue(AppVersion.marketing, forHTTPHeaderField: "X-Client-Version")
         req.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
         return try await send(req)
@@ -276,7 +276,7 @@ struct SuperAppAPI {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         req.setValue(AppVersion.marketing, forHTTPHeaderField: "X-Client-Version")
         req.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
         req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])

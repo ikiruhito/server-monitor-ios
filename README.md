@@ -1,12 +1,12 @@
-# NekoMoni · iOS 原生监控客户端（v2.2）
+# AllTime · iOS 原生监控客户端（v2.2）
 
 配合 `~/server-monitor`（Python 后端）的 iOS 客户端。**Swift + SwiftUI 原生实现**，
 没有 WebView、没有 Flutter/RN、没有网页套壳。
 
 - Bundle ID：`fun.purefeed.monitor`
-- 显示名：`NekoMoni`
+- 显示名：`AllTime`
 - 最低系统：**iOS 17.0**
-- 版本：**5.0（build 1）**，`MARKETING_VERSION=5.0`、`CURRENT_PROJECT_VERSION=1`（NekoMoni 版本线；v4.4 为 LifeOS 原生动效升级）
+- 版本：**5.0（build 1）**，`MARKETING_VERSION=5.0`、`CURRENT_PROJECT_VERSION=1`（AllTime 版本线；v4.4 为 LifeOS 原生动效升级）
 - 五栏：总览 / 日志 / API / 团队 / 设置
 - 写操作统一走 `POST /api/v1/ops/prepare` → Face ID → `POST /api/v1/ops/execute`（一次性 nonce + 确认词），不降级
 - v2.2 第一批：信息减法、团队两列卡片、连续工作时长、一句话想法、额度估算/未知口径
@@ -16,7 +16,7 @@
 
 - 合作图只画后端任务账本里的真实关系；休息成员灰显且不连线；最高优先级运行时追加模型额度节点。
 - 服务列表完全由 `/api/v1/services` 驱动；核心服务与未登记单元按后端策略只读，危险服务额外警告。
-- Key 管理只管理 NekoMoni 客户端 Token；外部服务 Key 只读。列表只显示后端掩码尾号。
+- Key 管理只管理 AllTime 客户端 Token；外部服务 Key 只读。列表只显示后端掩码尾号。
 - 24h 曲线使用批量 `/history?range=24h&metrics=cpu,mem,disk,swap`，空桶保持缺口，不插值。
 - 所有新增字段可选解码；缺失显示“未知/未下发”，不补 0。写操作仍受后端 token scope 与 Tailscale 网络范围约束。
 

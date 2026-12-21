@@ -340,7 +340,7 @@ struct NotificationsSection: View {
                         symbol: "bell.slash.fill",
                         color: Palette.amber,
                         title: "通知权限已拒绝",
-                        detail: "状态与日志仍正常刷新。到 系统设置 → 通知 → NekoMoni 打开即可。"
+                        detail: "状态与日志仍正常刷新。到 系统设置 → 通知 → AllTime 打开即可。"
                     )
                 case .notDetermined, .unknown:
                     Button {
@@ -588,7 +588,7 @@ struct AboutSection: View {
 
                 // 当前版本：从 Bundle 读，不硬编码
                 HStack(spacing: 8) {
-                    Text("NekoMoni \(AppVersion.full)")
+                    Text("AllTime \(AppVersion.full)")
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Text("v\(AppVersion.display)")

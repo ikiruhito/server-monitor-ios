@@ -463,7 +463,7 @@ final class APIClient {
         req.httpMethod = "GET"
         req.timeoutInterval = 10
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         if let token, !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -526,7 +526,7 @@ final class APIClient {
         req.timeoutInterval = 30
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("NekoMoni-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
+        req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
         do {
             req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])

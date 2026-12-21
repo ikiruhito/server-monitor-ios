@@ -1351,7 +1351,7 @@ struct LifeOSMeView: View {
                     menuButton(.goals, icon: "target", title: "我的目标", sub: "学习 · 健康 · 生活")
                     menuButton(.report, icon: "chart.bar.doc.horizontal", title: "数据报告", sub: "第二期，尚未上线")
                     menuButton(.reminders, icon: "bell.fill", title: "智能提醒", sub: "待妈妈定，尚未排程")
-                    menuButton(.settings, icon: "gearshape.fill", title: "更多设置", sub: "服务器配置在 NekoMoni 设置页")
+                    menuButton(.settings, icon: "gearshape.fill", title: "更多设置", sub: "服务器配置在 AllTime 设置页")
                 }
             }
             Text("更好的你，正在路上 ✨")
@@ -1473,7 +1473,7 @@ private struct LifeOSMeDetailView: View {
                     Section("服务器配置") {
                         let cfg = AppStore.shared.config
                         LabeledContent("服务器", value: cfg.isReady ? "已配置" : "未配置")
-                        Text("修改地址与 token 请到 NekoMoni 设置页。")
+                        Text("修改地址与 token 请到 AllTime 设置页。")
                     }
                 }
             }

@@ -54,7 +54,7 @@ struct ServicesView: View {
                                 Spacer()
                                 V22ReadonlyBadge(text: "未登记 · 只读")
                             }
-                            Text(extra.note ?? "未在注册表登记，NekoMoni 不允许操作。")
+                            Text(extra.note ?? "未在注册表登记，AllTime 不允许操作。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)

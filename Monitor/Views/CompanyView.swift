@@ -885,7 +885,7 @@ enum TeamTextClean {
             if base.lowercased().hasSuffix(ext) { base = String(base.dropLast(ext.count)) }
         }
         let words: [String: String] = [
-            "monitor": "NekoMoni", "nekomoni": "NekoMoni", "acceptance": "验收报告",
+            "monitor": "AllTime", "nekomoni": "AllTime", "acceptance": "验收报告",
             "accept": "验收记录", "plan": "计划", "tasks": "任务清单",
             "task": "任务", "prompt": "任务书", "report": "报告",
             "audit": "审计", "review": "审查", "smoke": "冒烟", "test": "测试",
