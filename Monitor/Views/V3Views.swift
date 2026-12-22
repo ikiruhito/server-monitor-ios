@@ -656,13 +656,14 @@ struct ProviderQuotaCard: View {
     }
 
     private var callsValue: String {
-        p.callsToday?.value.double.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
+        if callsUnknown { return "未知" }
+        return p.callsToday?.value.double.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
-    private var tokensValue: String { QuotaFmt.num(p.tokensToday?.value.double) }
-    private var cacheValue: String { QuotaFmt.cachePct(p.cacheHitRate?.value.double) }
+    private var tokensValue: String { tokensUnknown ? "未知" : QuotaFmt.num(p.tokensToday?.value.double) }
+    private var cacheValue: String { cacheUnknown ? "未知" : QuotaFmt.cachePct(p.cacheHitRate?.value.double) }
     private var latencyValue: String { latencyText(p.lastLatencyMs) }
     private var remainValue: String {
-        guard let v = p.remaining?.value.double else { return "未知" }
+        guard !remainUnknown, let v = p.remaining?.value.double else { return "未知" }
         if p.perModel == true, let limit = p.perModelLimit ?? p.remainingDetail?.perModelLimit {
             return "≤\(QuotaFmt.plain(v))/\(QuotaFmt.plain(limit))"
         }

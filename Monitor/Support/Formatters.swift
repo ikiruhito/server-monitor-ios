@@ -76,7 +76,8 @@ enum Fmt {
     /// 连续工作时长：X小时Y分钟；不足 1 小时只显示 Y分钟。起点缺失显示「—」。
     static func workDuration(since startTs: Int64?, now: Date = Date()) -> String {
         guard let startTs, startTs > 0 else { return "—" }
-        let seconds = max(0, Int(now.timeIntervalSince1970) - Int(startTs))
+        let nowTs = Int64(now.timeIntervalSince1970)
+        let seconds = startTs >= nowTs ? 0 : Int(nowTs - startTs)
         let hours = seconds / 3600
         let minutes = (seconds % 3600) / 60
         if hours > 0 { return "\(hours)小时\(minutes)分钟" }

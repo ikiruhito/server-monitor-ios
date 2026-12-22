@@ -527,7 +527,7 @@ struct TeamMemberDetailView: View {
     @EnvironmentObject private var store: AppStore
 
     private var employee: Employee {
-        guard let name = initialEmployee.name else { return initialEmployee }
+        guard let name = initialEmployee.name, !name.isEmpty else { return initialEmployee }
         return (store.company.value?.employees ?? []).first(where: { $0.name == name }) ?? initialEmployee
     }
     @State private var messageText = ""
@@ -797,8 +797,7 @@ struct TeamMemberDetailView: View {
     }
 
     private var olderEvents: [CompanyEvent] {
-        let recentIds = Set(recentEvents.prefix(3).map(\.id))
-        return sortedEvents.filter { !recentIds.contains($0.id) }
+        Array(sortedEvents.dropFirst(min(3, recentEvents.count)))
     }
 
     private var conversation: [TeamMessage] {

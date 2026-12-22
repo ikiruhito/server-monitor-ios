@@ -88,11 +88,21 @@ final class NotificationManager: NSObject, ObservableObject {
         seenAlertKeys = keys
         primed = true
 
-        guard wasPrimed, permission.isUsable else { return }
+        if !wasPrimed {
+            let currentKeys = keys
+            UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
+                let stale = notifications.map { $0.request.identifier }.filter { !currentKeys.contains($0) }
+                guard !stale.isEmpty else { return }
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: stale)
+            }
+            return
+        }
+
         let removed = previous.subtracting(keys)
         if !removed.isEmpty {
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: Array(removed))
         }
+        guard permission.isUsable else { return }
 
         let fresh = critical.filter { !previous.contains($0.alertKey ?? $0.id) }
         guard !fresh.isEmpty else { return }

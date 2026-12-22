@@ -683,6 +683,18 @@ struct HealthPhotoView: View {
                     form.unitText = HealthPhotoFormat.defaultUnit(for: newType)
                 }
             }
+            .onChange(of: stage) { _, newStage in
+                guard newStage == .done, let idx = currentBatchIndex else { return }
+                if idx < batchItems.count {
+                    batchItems.remove(at: idx)
+                }
+                currentBatchIndex = nil
+                form = PhotoForm()
+                preview = nil
+                if !batchItems.isEmpty {
+                    stage = .editing
+                }
+            }
         }
     }
 
@@ -766,6 +778,7 @@ struct HealthPhotoView: View {
                         }
                         Spacer()
                         Button("确认") {
+                            localError = nil
                             form = item.form
                             preview = item.preview
                             currentBatchIndex = index
@@ -1196,8 +1209,14 @@ struct HealthPhotoView: View {
             if let res {
                 result = res
                 localError = nil
-                stage = .done
                 onConfirmed?()
+                if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+                    batchItems.remove(at: idx)
+                    currentBatchIndex = nil
+                    stage = batchItems.isEmpty ? .done : .editing
+                } else {
+                    stage = .done
+                }
             } else {
                 localError = store.error ?? "保存失败"
                 stage = .editing
