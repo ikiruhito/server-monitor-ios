@@ -702,13 +702,13 @@ struct TeamMemberDetailView: View {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
-                                ForEach(Array(outputs.prefix(3))) { output in
+                                ForEach(Array(outputs.prefix(3).enumerated()), id: \.offset) { _, output in
                                     TeamOutputRow(output: output)
                                 }
                                 if outputs.count > 3 {
                                     DisclosureGroup {
                                         VStack(alignment: .leading, spacing: 7) {
-                                            ForEach(Array(outputs.dropFirst(3).prefix(10))) { output in
+                                            ForEach(Array(outputs.dropFirst(3).prefix(10).enumerated()), id: \.offset) { _, output in
                                                 TeamOutputRow(output: output)
                                             }
                                         }
