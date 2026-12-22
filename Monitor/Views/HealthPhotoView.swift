@@ -380,10 +380,10 @@ enum HealthPhotoImage {
         guard let image = UIImage(data: data) else {
             return PhotoProcessingResult(image: nil, payload: nil)
         }
-        let payload = payload(from: image).map {
+        let compressed = payload(from: image).map {
             PhotoPayload(base64: $0.base64, mime: $0.mime)
         }
-        return PhotoProcessingResult(image: UncheckedSendable(value: image), payload: payload)
+        return PhotoProcessingResult(image: UncheckedSendable(value: image), payload: compressed)
     }
 
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
