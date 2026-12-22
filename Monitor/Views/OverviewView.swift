@@ -856,9 +856,9 @@ struct QuotaSummaryCard: View {
                 if store.summary.error != nil,
                    summaryText != nil || store.summary.value?.llm?.statsDate != nil
                    || store.summary.value?.llm?.stale.bool == true
-                   || store.summary.value?.alerts?.pushed24h?.isUnknown == false
-                   || store.summary.value?.alerts?.silenced24h?.isUnknown == false
-                   || store.summary.value?.alerts?.maintenance24h?.isUnknown == false {
+                   || store.summary.value?.alerts?.pushed24h.isUnknown == false
+                   || store.summary.value?.alerts?.silenced24h.isUnknown == false
+                   || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
                     Text("额度数据刷新失败，以下为上次数据")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber)

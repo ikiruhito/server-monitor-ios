@@ -803,9 +803,13 @@ struct ServerAIModuleView: View {
                         Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.rowId) { pair in
+                        let item = pair.element
+                        let rawTitle: String? = item.title.flatMap { $0.isEmpty ? nil : $0 }
+                        let rawId: String? = item.id.flatMap { $0.isEmpty ? nil : $0 }
+                        let titleText: String = rawTitle ?? rawId ?? "排队任务"
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
-                            Text(pair.element.title.flatMap { $0.isEmpty ? nil : $0 } ?? pair.element.id.flatMap { $0.isEmpty ? nil : $0 } ?? "排队任务")
+                            Text(titleText)
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
                             if let to = pair.element.to, !to.isEmpty {

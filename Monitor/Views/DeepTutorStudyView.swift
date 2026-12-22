@@ -198,8 +198,8 @@ struct DTPendingQuestion: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        let rawQuestionID = (try container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue
-            ?? (try container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue
+        let rawQuestionID = try (container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue
+            ?? (container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue
         questionID = dtClean(rawQuestionID)
 
         courseID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .courseID))?.stringValue)

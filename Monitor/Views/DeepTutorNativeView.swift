@@ -1862,9 +1862,9 @@ struct DTChatView: View {
     /// 底部输入栏：safeAreaInset 随键盘上移避让；续聊发送带历史上下文。
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let sendNotice {
+            if let notice = sendNotice {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(sendNotice)
+                    Text(notice)
                         .font(Typo.ui(12)).foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
