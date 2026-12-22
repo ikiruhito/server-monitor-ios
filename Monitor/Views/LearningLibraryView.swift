@@ -271,7 +271,8 @@ struct LearningHomeView: View {
                 } else if library.isLoading && library.courses == nil {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(library.courses?.error?.displayText ?? library.coursesError ?? "暂无课程数据")
+                    Text(library.courses?.error?.displayText ?? library.coursesError
+                         ?? (library.courses?.items == nil ? "课程列表未知" : "暂无课程数据"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     if library.coursesError != nil || library.courses?.error != nil {
                         Button {
@@ -377,7 +378,8 @@ struct LearningHomeView: View {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError
-                         ?? (library.kbFiles == nil ? "知识库状态未知" : "暂无知识库文件"))
+                         ?? (library.kbFiles == nil ? "知识库状态未知"
+                             : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "暂无知识库文件")))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     if library.kbError != nil || library.kbFiles?.error != nil {
                         Button {
@@ -527,10 +529,10 @@ struct LearningKBFileViewer: View {
             }
         } else {
             if content.truncated == true {
-                Text("文件过大，仅显示前 512KB")
+                Text("文件过大，仅显示部分内容")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
             }
-            if let text = content.content {
+            if let text = content.content, !text.isEmpty {
                 Text(text)
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.text)

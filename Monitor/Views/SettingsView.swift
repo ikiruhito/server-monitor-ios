@@ -779,7 +779,7 @@ struct AboutSection: View {
         defer { isChecking = false }
         await store.loadVersion()
 
-        guard let v = store.version.value else {
+        guard store.version.error == nil, let v = store.version.value else {
             checkResult = "版本检查失败，稍后重试"
             downloadURL = nil
             return

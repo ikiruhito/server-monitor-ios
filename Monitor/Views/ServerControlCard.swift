@@ -90,7 +90,7 @@ struct ServerControlCard: View {
                 await store.refreshAll(force: true)
                 if store.summary.error != nil { sawOffline = true }
                 let freshTs = store.summary.value?.generatedTs ?? 0
-                let gotFreshSummary = store.summary.value != nil &&
+                let gotFreshSummary = store.summary.error == nil && store.summary.value != nil &&
                     (rebootBaselineTs == nil || freshTs > (rebootBaselineTs ?? 0))
                 let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
                 if gotFreshSummary, (sawOffline || elapsed > 60), elapsed > 12 {

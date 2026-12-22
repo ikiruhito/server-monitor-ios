@@ -42,7 +42,7 @@ struct ServicesView: View {
                         .foregroundStyle(Palette.dim)
                 }
                 .padding(.horizontal, 4)
-            } else {
+            } else if response != nil {
                 V22WriteError(text: response?.registry?.policy?.note ?? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。")
             }
 

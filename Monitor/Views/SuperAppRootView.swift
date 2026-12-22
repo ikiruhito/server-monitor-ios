@@ -32,7 +32,7 @@ struct SuperAppRootView: View {
                 .tag(SuperAppTab.cloud.rawValue)
             SettingsModuleView()
                 .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
-                .badge(store.hasAppUpdate ? "新" : nil)
+                .badge(store.hasAppUpdate ? Text("新") : nil)
                 .tag(SuperAppTab.settings.rawValue)
         }
         .toolbarBackground(Palette.panel, for: .tabBar)
@@ -228,9 +228,9 @@ struct LifeOSModuleView: View {
                     MetricRow(label: "学习时长（Anki）",
                               value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
                     MetricRow(label: "步数（HealthKit · 设备端）",
-                              value: life.steps.map { "\($0) 步" } ?? "暂无 / 未授权")
+                              value: life.steps.map { "\($0) 步" } ?? "暂无")
                     MetricRow(label: "活动消耗（HealthKit · 设备端）",
-                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂无 / 未授权")
+                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
                     if let note = life.healthNote {
                         Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
@@ -289,6 +289,9 @@ struct LifeOSModuleView: View {
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else if overview.overview != nil {
                         Text("今日暂无新闻数据")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if let err = overview.error {
+                        Text(err.message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else {
                         Text("新闻数据加载中…")
@@ -360,6 +363,8 @@ struct TeamModuleView: View {
                 }
             } else if overview.overview != nil {
                 GlassPanel { Text("暂无 monitor 数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+            } else if overview.error != nil {
+                GlassPanel { Text("monitor 总览加载失败").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else {
                 GlassPanel { LoadingRow(text: "读取 monitor 总览…") }
             }

@@ -95,7 +95,8 @@ extension SuperAppErrorPayload {
     var displayText: String {
         let m = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !m.isEmpty { return m }
-        return code ?? "未知错误"
+        let c = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return c.isEmpty ? "未知错误" : c
     }
 }
 

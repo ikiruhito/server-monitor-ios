@@ -958,11 +958,7 @@ struct PriorityTask: Decodable, Identifiable {
         quotaSnapshotTs = c.flexOpt(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
         let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
-            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)?.map { (key, value) in
-                var delta = value
-                delta.key = key
-                return delta
-            }
+            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
             ?? [:]
         quotaReport = rawReport.map { key, value in
             QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)

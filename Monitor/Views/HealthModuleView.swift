@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - AllTime 步骤5 健康栏
 //
@@ -189,11 +190,20 @@ struct HealthModuleView: View {
                     Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
-                    Button("授权读取健康数据") {
-                        Task { await life.requestHealthAuthorization() }
+                    HStack(spacing: 8) {
+                        Button("授权读取健康数据") {
+                            Task { await life.requestHealthAuthorization() }
+                        }
+                        .font(Typo.ui(12.5))
+                        .buttonStyle(.bordered)
+                        Button("前往系统设置") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                        .font(Typo.ui(12.5))
+                        .buttonStyle(.bordered)
                     }
-                    .font(Typo.ui(12.5))
-                    .buttonStyle(.bordered)
                 }
                 Text("步数/活动消耗/睡眠仅设备端读取，不上传服务器。")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -230,7 +240,7 @@ struct HealthModuleView: View {
     private var weightPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "体重 · 增肌", trailing: weight.list?.targetKg.map { String(format: "目标 %.0f kg", $0) } ?? "目标未设置", symbol: "scalemass.fill")
+                SectionHeader(title: "体重 · 增肌", trailing: weight.list?.targetKg.map { String(format: "目标 %.0f kg", $0) } ?? (weight.list == nil ? (weight.error == nil ? "目标读取中…" : "目标未知") : "目标未设置"), symbol: "scalemass.fill")
                 if let latest = latestWeight {
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))

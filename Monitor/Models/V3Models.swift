@@ -282,8 +282,10 @@ struct V3ApprovalsResponse: Decodable {
     }
 }
 
-struct V3SearchItem: Decodable, Identifiable { let kind: String; let id: String?; let title: String?; let subtitle: String?; let ts: Int64?
-    var stableId: String { kind + (id ?? title ?? "") }
+struct V3SearchItem: Decodable, Identifiable { let kind: String; let rawId: String?; let title: String?; let subtitle: String?; let ts: Int64?
+    var id: String { stableId }
+    var stableId: String { kind + (rawId ?? title ?? "") }
+    enum CodingKeys: String, CodingKey { case kind, title, subtitle, ts; case rawId = "id" }
     var kindLabel: String {
         ["task":"任务","event":"事件","agent":"成员","service":"服务"][kind] ?? kind
     } }

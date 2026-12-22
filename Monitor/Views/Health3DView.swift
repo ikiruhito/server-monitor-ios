@@ -51,8 +51,9 @@ final class Health3DGestureDelegate: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        // 只让双指缩放与页面滚动并存；单指旋转与外层 ScrollView 的 pan 互斥，
-        // 否则横拖时手指带一点纵向分量，页面就会跟着滚
+        // 只允许同一 ARView 内的双指缩放与旋转并存；外层 ScrollView 的 pan 不得与缩放同时识别，
+        // 否则双指缩放时手指的纵向分量会带动页面滚动
+        guard gestureRecognizer.view === otherGestureRecognizer.view else { return false }
         return gestureRecognizer is UIPinchGestureRecognizer
             || otherGestureRecognizer is UIPinchGestureRecognizer
     }

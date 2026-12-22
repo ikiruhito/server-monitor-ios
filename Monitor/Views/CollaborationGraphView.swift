@@ -475,6 +475,7 @@ struct GraphNodeView: View {
                 .font(Typo.ui(11.5, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             if employee.isWorking {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     Text("工作中 · \(Fmt.workDuration(since: employee.workStartTs, now: ctx.date))")

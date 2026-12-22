@@ -804,7 +804,6 @@ final class DeepTutorStore: ObservableObject {
                 }
             }
             messages.append(local.asDTMessage())
-            if messages.count > 300 { messages = Array(messages.suffix(300)) }
         }
         return local.id
     }
@@ -2068,7 +2067,8 @@ struct DTNewChatView: View {
                     Text(errorText)
                         .font(Typo.ui(12, .regular))
                         .foregroundStyle(.red)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                     Spacer(minLength: 4)
                     if canSend {
                         Button("重试") {
@@ -2398,7 +2398,8 @@ struct DTBooksSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.displayTitle)
                     .font(Typo.ui(14, .medium))
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
                 if let sub = book.subtitle {
                     Text(sub)
                         .font(Typo.ui(12, .regular))

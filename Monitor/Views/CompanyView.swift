@@ -801,7 +801,7 @@ struct TeamMemberDetailView: View {
     }
 
     private func send() async {
-        guard let name = employee.name, !sending else { return }
+        guard let name = employee.name, !name.isEmpty, !sending else { return }
         let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         sending = true
@@ -836,7 +836,7 @@ struct TeamOutputRow: View {
                 .foregroundStyle(Palette.blue.opacity(0.85))
             // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化
             Text(output.kind == "delivery"
-                 ? TeamTextClean.oneLine(output.name ?? "交付", limit: 36)
+                 ? TeamTextClean.oneLine(output.name.flatMap { $0.isEmpty ? nil : $0 } ?? "交付", limit: 36)
                  : TeamTextClean.outputTitle(output.name))
                 .font(Typo.ui(11.5))
                 .foregroundStyle(Palette.text.opacity(0.92))
@@ -921,7 +921,8 @@ enum TeamTextClean {
     }
 
     static func eventTitle(_ title: String?) -> String {
-        oneLine(title ?? "事件", limit: 42)
+        let raw = title ?? ""
+        return oneLine(raw.isEmpty ? "事件" : raw, limit: 42)
     }
 
     static func messageStatus(_ status: String?) -> String {

@@ -117,6 +117,12 @@ struct TrendingPanel: View {
                     }
                     .buttonStyle(.plain)
                 } else {
+                    if let err = store.error {
+                        Text("刷新失败，以上为旧数据：\(err)")
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.amber)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(sections) { s in

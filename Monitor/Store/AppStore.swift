@@ -175,6 +175,8 @@ final class AppStore: ObservableObject {
         isRefreshing = false
         writeInFlight = false
         lastRefreshAt = nil
+        focusTaskId = nil
+        focusAgentName = nil
         if !isConfigured { notifications.resetBaseline() }
         interfacesLoadGen += 1
         timersLoadGen += 1
@@ -229,7 +231,7 @@ final class AppStore: ObservableObject {
     }
 
     private func performRefresh(seq: Int) async {
-        guard isConfigured else { return }
+        guard isConfigured, seq == refreshSeq, !Task.isCancelled else { return }
         isRefreshing = true
         defer {
             if seq == refreshSeq {

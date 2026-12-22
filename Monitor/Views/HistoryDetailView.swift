@@ -70,7 +70,7 @@ struct HistoryDetailView: View {
 
             if let data {
                 if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
-                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: "后端明确返回空桶；不补 0。")
+                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: metrics.allSatisfy { data.series[$0.0] != nil } ? "后端明确返回空桶；不补 0。" : "后端未返回全部指标序列；不补 0。")
                 } else {
                     ForEach(metrics, id: \.0) { key, title, unit, color in
                         MetricChartCard(

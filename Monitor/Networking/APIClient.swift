@@ -36,8 +36,8 @@ enum APIError: LocalizedError, Equatable {
         switch self {
         case .notConfigured:
             return "尚未配置服务器"
-        case .invalidServerURL(let raw):
-            return "服务器地址无效：\(raw)"
+        case .invalidServerURL(_):
+            return "服务器地址无效"
         case .offline:
             return "无法连接服务器"
         case .timeout:
@@ -61,7 +61,7 @@ enum APIError: LocalizedError, Equatable {
         case .server(let code, _):
             return "服务器内部错误（\(code)）"
         case .badResponse(let why):
-            return "服务器返回了无法解析的内容（\(why)）"
+            return "服务器返回异常（\(why)）"
         case .decoding(let why):
             return "数据格式不匹配（\(why)）"
         case .tls(let why):
@@ -106,7 +106,7 @@ enum APIError: LocalizedError, Equatable {
             }
             return "后端处理异常，请稍后重试，或联系管理员查看服务端日志。"
         case .badResponse:
-            return "多半是地址指向了别的服务，检查端口与路径前缀。"
+            return "请检查服务器地址与请求参数，或稍后重试。"
         case .decoding:
             return "字段不兼容，通常是后端版本与 app 不匹配。"
         case .tls:
