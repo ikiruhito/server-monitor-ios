@@ -1694,7 +1694,10 @@ private struct DTKnowledgePointRow: View {
         .buttonStyle(.plain)
         .sheet(item: $selectedItem) { item in
             DTKnowledgePointDetailSheet(
-                item: item,
+                item: Binding(
+                    get: { selectedItem ?? item },
+                    set: { selectedItem = $0 }
+                ),
                 store: store,
                 courseID: courseID,
                 courseTitle: courseTitle
@@ -1727,7 +1730,7 @@ private struct DTKnowledgePointRow: View {
 }
 
 private struct DTKnowledgePointDetailSheet: View {
-    let item: DTKnowledgePointSheetItem
+    @Binding var item: DTKnowledgePointSheetItem
     let store: DeepTutorStore
     let courseID: String
     let courseTitle: String
@@ -2409,6 +2412,7 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func reload() async {
+        practiceContextKey = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
         index = 0
         selectedKey = nil
         draftAnswer = ""
@@ -3036,8 +3040,9 @@ struct DTQuestionPracticeView: View {
 
     private func revealedCorrectKey(question: DTQuestion,
                                     response: DTPracticeReviewResponse) -> String? {
-        let raw = (response.correctAnswer ?? question.correctAnswer)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let raw = [response.correctAnswer, question.correctAnswer]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
         guard !raw.isEmpty else {
             return nil
         }

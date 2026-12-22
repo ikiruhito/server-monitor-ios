@@ -1132,7 +1132,8 @@ struct DTPendingQuestionCard: View {
 
     private func questionView(_ pending: DTPendingQuestion, submitting: Bool) -> some View {
         let trimmedText = textAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let canSubmit = !submitting && !store.isSkipping && (pending.isChoice ? selectedOptionIndex != nil : !trimmedText.isEmpty)
+        let choiceSelected = selectedOptionIndex.map { pending.options.indices.contains($0) } ?? false
+        let canSubmit = !submitting && !store.isSkipping && (pending.isChoice ? choiceSelected : !trimmedText.isEmpty)
         let displayDifficulty = pending.displayDifficulty
         let displayKnowledgePoint = pending.displayKnowledgePoint
 
