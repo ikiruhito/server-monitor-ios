@@ -2378,7 +2378,8 @@ struct DTQuestionPracticeView: View {
     @MainActor
     private func loadInitial() async {
         let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
-        if practiceContextKey != context {
+        let hasPersistedProgress = index > 0 || scoredCount > 0 || correctCount > 0 || unscoredCount > 0 || selectedKey != nil || revealedReference || !draftAnswer.isEmpty || finished
+        if practiceContextKey != context || hasPersistedProgress {
             practiceContextKey = context
             index = 0
             selectedKey = nil
