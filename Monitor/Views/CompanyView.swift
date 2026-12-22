@@ -26,7 +26,7 @@ final class AgentCardStore: ObservableObject {
 
     /// 生效的 Watch 触发边：后端边 > 后端 Card 的 watches 反推 > 静态定义。
     var watchEdges: [V3CooperationEdge] {
-        if let backendWatchEdges, !backendWatchEdges.isEmpty { return backendWatchEdges }
+        if let backendWatchEdges { return backendWatchEdges }
         let derived = TeamAgentCards.watchEdges(fromCards: backendCards)
         if !derived.isEmpty { return derived }
         return TeamAgentCards.watchEdges
@@ -41,13 +41,13 @@ final class AgentCardStore: ObservableObject {
         if let cards = resp.agentCards?.filter(\.isValid), !cards.isEmpty {
             backendCards = cards
         }
-        if let edges = resp.backendWatchEdges, !edges.isEmpty {
+        if let edges = resp.backendWatchEdges {
             let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
             let filtered = edges.filter {
                 members.contains($0.fromName.lowercased())
                     && members.contains($0.toName.lowercased())
             }
-            if !filtered.isEmpty { backendWatchEdges = filtered }
+            backendWatchEdges = filtered
         }
         if !backendCards.isEmpty || backendWatchEdges != nil {
             loadAttempted = true
@@ -65,7 +65,7 @@ final class AgentCardStore: ObservableObject {
                 members.contains($0.fromName.lowercased())
                     && members.contains($0.toName.lowercased())
             }
-            if !edges.isEmpty { backendWatchEdges = edges }
+            backendWatchEdges = edges
         }
         // 404/未上线：静默保持静态定义，来源标注会说清。
     }
