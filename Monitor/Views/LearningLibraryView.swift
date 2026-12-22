@@ -1009,7 +1009,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(library.kbSearchResults) { result in
-                        let libName = result.library ?? library.selectedKB
+                        let libName = result.library
                         Button {
                             if let name = result.name, let libName {
                                 selectedKBFile = LearningKBFileRef(library: libName, name: name)
