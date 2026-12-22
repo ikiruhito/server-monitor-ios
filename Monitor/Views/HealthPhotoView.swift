@@ -323,13 +323,13 @@ enum HealthPhotoFormat {
 // MARK: - 图片压缩
 
 enum HealthPhotoImage {
-    static let maxLongEdge: CGFloat = 4096
+    static let maxLongEdge: CGFloat = 2048
     static let maxBase64Count = ((100 * 1024 * 1024 + 2) / 3) * 4
 
-    /// 压缩到长边 4096 的 JPEG 0.9，超 100MB base64 时逐级降质量；仍不行返回 nil。
+    /// 压缩到长边 2048 的 JPEG 0.8，超 100MB base64 时逐级降质量；仍不行返回 nil。
     static func payload(from image: UIImage) -> (base64: String, mime: String)? {
         let resized = resizedImage(image, maxLongEdge: maxLongEdge)
-        for quality in [CGFloat(0.9), 0.8, 0.65, 0.5, 0.35, 0.25] {
+        for quality in [CGFloat(0.8), 0.7, 0.6, 0.5, 0.35, 0.25] {
             guard let data = resized.jpegData(compressionQuality: quality) else { continue }
             let b64 = data.base64EncodedString()
             if b64.count <= maxBase64Count {
@@ -365,6 +365,16 @@ final class HealthPhotoStore: ObservableObject {
     @Published private(set) var isExtracting = false
     @Published private(set) var isConfirming = false
     @Published var error: String?
+    @Published private(set) var retryTitle: String = "重试"
+
+    private static func retryTitle(for message: String) -> String {
+        if message.contains("模糊") || message.contains("清晰") { return "重新拍照" }
+        if message.contains("过大") || message.contains("压缩") { return "压缩后重试" }
+        if message.contains("超时") { return "稍后重试" }
+        if message.contains("不是健康") || message.contains("非健康") { return "更换图片" }
+        if message.contains("无法识别") || message.contains("未能识别") { return "重新识别" }
+        return "重试"
+    }
 
     /// 只识别不写库
     func extract(imageBase64: String, mime: String) async -> PhotoDraft? {
@@ -380,20 +390,26 @@ final class HealthPhotoStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.healthPhotoExtract,
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
             if r.data.ok == false {
-                error = r.data.error?.message ?? "识别失败"
+                let msg = r.data.error?.message ?? "识别失败，请重试"
+                error = "识别失败：\(msg)"
+                retryTitle = Self.retryTitle(for: msg)
                 return nil
             }
             guard let draft = r.data.draft else {
-                error = r.data.error?.message ?? "识别结果为空"
+                let msg = r.data.error?.message ?? "识别结果为空"
+                error = "识别失败：\(msg)"
+                retryTitle = "重新识别"
                 return nil
             }
             error = nil
             return draft
         } catch let e as SuperAppAPIError {
-            error = e.message
+            error = "识别请求失败：\(e.message)"
+            retryTitle = "重试"
             return nil
         } catch {
-            self.error = "识别失败"
+            self.error = "识别失败：网络异常或服务无响应，请检查网络后重试"
+            retryTitle = "重试"
             return nil
         }
     }
@@ -568,7 +584,18 @@ struct HealthPhotoView: View {
         case pick, extracting, editing, confirming, done, failed
     }
 
+    private struct BatchPhotoItem: Identifiable {
+        let id = UUID()
+        let preview: UIImage?
+        let form: PhotoForm
+        var error: String? = nil
+    }
+
     @State private var stage: Stage = .pick
+    @State private var batchItems: [BatchPhotoItem] = []
+    @State private var batchProgress: Int = 0
+    @State private var batchTotal: Int = 0
+    @State private var currentBatchIndex: Int?
     @State private var form = PhotoForm()
     @State private var preview: UIImage?
     @State private var pendingBase64: String?
@@ -579,6 +606,7 @@ struct HealthPhotoView: View {
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var pickedItem: PhotosPickerItem?
+    @State private var pickedItems: [PhotosPickerItem] = []
     @State private var cameraImage: UIImage?
 
     var body: some View {
@@ -588,7 +616,21 @@ struct HealthPhotoView: View {
                     switch stage {
                     case .pick: pickPanel
                     case .extracting: extractingPanel
-                    case .editing: editingPanel
+                    case .editing:
+                        if currentBatchIndex != nil {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Button("返回批量列表") {
+                                    currentBatchIndex = nil
+                                    form = PhotoForm()
+                                    preview = nil
+                                }
+                                editingPanel
+                            }
+                        } else if batchItems.isEmpty {
+                            editingPanel
+                        } else {
+                            batchPanel
+                        }
                     case .confirming: confirmingPanel
                     case .done: donePanel
                     case .failed: failedPanel
@@ -614,17 +656,19 @@ struct HealthPhotoView: View {
                 }
             }
             .photosPicker(isPresented: $showLibrary,
-                          selection: $pickedItem,
+                          selection: $pickedItems,
+                          maxSelectionCount: 9,
                           matching: .images,
                           preferredItemEncoding: .current)
             .fullScreenCover(isPresented: $showCamera) {
                 CameraPicker(isPresented: $showCamera, image: $cameraImage)
                     .ignoresSafeArea()
             }
-            .onChange(of: pickedItem) { _, item in
-                guard let item else { return }
-                pickedItem = nil
-                Task { @MainActor in await loadPickedItem(item) }
+            .onChange(of: pickedItems) { _, items in
+                guard !items.isEmpty else { return }
+                let selected = items
+                pickedItems = []
+                Task { @MainActor in await loadPickedItems(selected) }
             }
             .onChange(of: cameraImage) { _, image in
                 guard let image else { return }
@@ -671,7 +715,7 @@ struct HealthPhotoView: View {
                     localError = nil
                     showLibrary = true
                 } label: {
-                    Label("从相册选择", systemImage: "photo.on.rectangle")
+                    Label("从相册选择（最多 9 张）", systemImage: "photo.on.rectangle")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -693,6 +737,50 @@ struct HealthPhotoView: View {
         }
     }
 
+    private var batchPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "批量识别结果", trailing: "共 \(batchItems.count) 张", symbol: "photo.stack")
+                Text("逐张确认后写入健康记录；失败项可重新选择。")
+                    .font(Typo.ui(12.5))
+                    .foregroundStyle(Palette.dim)
+                ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
+                    HStack(spacing: 10) {
+                        if let image = item.preview {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 44, height: 44)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        } else {
+                            Image(systemName: "photo")
+                                .frame(width: 44, height: 44)
+                                .foregroundStyle(Palette.dim)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("第 \(index + 1) 张")
+                                .font(Typo.ui(12.5))
+                            Text(item.error ?? "识别完成，待确认")
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(item.error == nil ? Palette.dim : .orange)
+                        }
+                        Spacer()
+                        Button("确认") {
+                            form = item.form
+                            preview = item.preview
+                            currentBatchIndex = index
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(item.error != nil)
+                    }
+                }
+                Button("重新选择") { resetToPick() }
+                    .buttonStyle(.bordered)
+            }
+        }
+    }
+
     private var extractingPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
@@ -700,7 +788,7 @@ struct HealthPhotoView: View {
                 previewThumb
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("AI 正在读取图中数据…")
+                    Text(batchTotal > 1 ? "AI 正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "AI 正在读取图中数据…")
                         .font(Typo.ui(12.5))
                         .foregroundStyle(Palette.dim)
                 }
@@ -985,6 +1073,45 @@ struct HealthPhotoView: View {
     // MARK: - 选图 → 压缩 → extract
 
     @MainActor
+    private func loadPickedItems(_ items: [PhotosPickerItem]) async {
+        batchItems = []
+        batchProgress = 0
+        batchTotal = items.count
+        currentBatchIndex = nil
+        localError = nil
+        stage = .extracting
+        for (index, item) in items.enumerated() {
+            batchProgress = index
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self),
+                      let image = UIImage(data: data) else {
+                    batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "无法读取所选图片"))
+                    continue
+                }
+                guard let payload = HealthPhotoImage.payload(from: image) else {
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: "图片压缩失败或超过 100MB，请换一张更小的图片"))
+                    continue
+                }
+                let draft = await store.extract(imageBase64: payload.base64, mime: payload.mime)
+                if let draft {
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft)))
+                } else {
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "识别失败，请重试"))
+                }
+            } catch {
+                batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
+            }
+        }
+        batchProgress = batchTotal
+        if batchItems.allSatisfy({ $0.error != nil }) {
+            localError = "批量识别失败，请重试"
+            stage = .failed
+        } else {
+            stage = .editing
+        }
+    }
+
+    @MainActor
     private func loadPickedItem(_ item: PhotosPickerItem) async {
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
@@ -1050,6 +1177,11 @@ struct HealthPhotoView: View {
         localError = nil
         result = nil
         pickedItem = nil
+        pickedItems = []
+        batchItems = []
+        batchProgress = 0
+        batchTotal = 0
+        currentBatchIndex = nil
     }
 
     // MARK: - 表单校验 → confirm
