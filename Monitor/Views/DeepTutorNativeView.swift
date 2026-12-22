@@ -839,7 +839,9 @@ final class DeepTutorStore: ObservableObject {
         defer { if token == messageRequestID { isLoading = false } }
         guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else {
-            messages = await loadLocalDTMessages(sessionID)
+            let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID else { return }
+            messages = localMessages
             error = "尚未配置服务器"
             return
         }
@@ -853,6 +855,7 @@ final class DeepTutorStore: ObservableObject {
             )
             guard token == messageRequestID else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 messages = localMessages
                 error = message
@@ -872,7 +875,9 @@ final class DeepTutorStore: ObservableObject {
             return
         } catch {
             guard token == messageRequestID, !Task.isCancelled else { return }
-            messages = await loadLocalDTMessages(sessionID)
+            let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID, !Task.isCancelled else { return }
+            messages = localMessages
             report(error, "读取对话失败")
         }
     }
@@ -1859,7 +1864,7 @@ struct DTChatView: View {
     let session: DTSessionSummary
     @ObservedObject var store: DeepTutorStore
     @SceneStorage("perf3.deepTutor.chat.loadedSessionID") private var loadedSessionID: String?
-    @SceneStorage("perf3.deepTutor.chat.draft") private var draft = ""
+    @State private var draft = ""
     @State private var sendNotice: String?
     @State private var isSending = false
     @FocusState private var inputFocused: Bool
@@ -3580,17 +3585,16 @@ struct DTNewChatView: View {
                 isSending = false
                 return
             }
-            if let sid = r.data.session_id, !sid.isEmpty {
-                sessionId = sid
-            }
             if !r.data.ok {
                 if let reply = r.data.reply, !reply.isEmpty {
+                    if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                     messages.append(DTChatMessage(role: "assistant", content: reply))
                     errorText = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
                 } else {
                     rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
                 }
             } else if let reply = r.data.reply, !reply.isEmpty {
+                if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {
                 rollback(text: text, error: "未收到回复，请重试")

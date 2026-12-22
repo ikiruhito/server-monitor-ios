@@ -1,8 +1,18 @@
 import Foundation
 
 struct V3Cockpit: Decodable {
-    struct Health: Decodable { let state: String?; let activeAlerts: Int?; let unackedAlerts: Int?
-        enum CodingKeys: String, CodingKey { case state; case activeAlerts = "active_alerts"; case unackedAlerts = "unacked_alerts" } }
+    struct Health: Decodable {
+        let state: String?
+        let activeAlerts: Int?
+        let unackedAlerts: Int?
+        enum CodingKeys: String, CodingKey { case state; case activeAlerts = "active_alerts"; case unackedAlerts = "unacked_alerts" }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            state = c.flexOpt(String.self, forKey: .state)
+            activeAlerts = c.flexOpt(Flex.self, forKey: .activeAlerts)?.int
+            unackedAlerts = c.flexOpt(Flex.self, forKey: .unackedAlerts)?.int
+        }
+    }
     struct Pending: Decodable {
         let approvals: Int?; let failedTasks: Int?; let awaitingAcceptance: Int?; let unackedAlerts: Int?
         /// 状态真值口径：失败待处理 / 历史归档 / 历史原始失败总数 / 订单重试归档数。
@@ -12,7 +22,18 @@ struct V3Cockpit: Decodable {
             case failedArchived = "failed_archived"; case rawFailedTotal = "raw_failed_total"; case orderRetryArchived = "order_retry_archived"
         }
     }
-    struct Agents: Decodable { let online: Int?; let running: Int?; let total: Int? }
+    struct Agents: Decodable {
+        let online: Int?
+        let running: Int?
+        let total: Int?
+        enum CodingKeys: String, CodingKey { case online, running, total }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            online = c.flexOpt(Flex.self, forKey: .online)?.int
+            running = c.flexOpt(Flex.self, forKey: .running)?.int
+            total = c.flexOpt(Flex.self, forKey: .total)?.int
+        }
+    }
     /// 3.0.7 后端若下发 needs_you 分道（等拍板/失败待处理），前端优先读它；
     /// 未下发时用 pending 计数 + 任务/审批列表在本地分道，不编造。
     struct NeedsYou: Decodable {
@@ -45,12 +66,13 @@ struct V3Cockpit: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
-        version = try c.decodeIfPresent(String.self, forKey: .version)
-        health = try c.decodeIfPresent(Health.self, forKey: .health)
+        version = c.flexOpt(String.self, forKey: .version)
+        health = c.flexOpt(Health.self, forKey: .health)
         pending = c.flexOpt(Pending.self, forKey: .pending)
-        agents = try c.decodeIfPresent(Agents.self, forKey: .agents)
-        tasksByState = try c.decodeIfPresent([String: Int].self, forKey: .tasksByState)
-        emergencyStop = try c.decodeIfPresent(Bool.self, forKey: .emergencyStop)
+        agents = c.flexOpt(Agents.self, forKey: .agents)
+        let rawTasksByState = c.flexOpt([String: Flex].self, forKey: .tasksByState)
+        tasksByState = rawTasksByState?.compactMapValues { $0.int }
+        emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
         needsYou = (try? c.decodeIfPresent(NeedsYou.self, forKey: .needsYou)) ?? nil
     }
 }

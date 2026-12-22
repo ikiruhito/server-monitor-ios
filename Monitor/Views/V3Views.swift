@@ -467,6 +467,7 @@ struct EventsView: View {
     @StateObject private var v3 = V3Store()
     @SceneStorage("perf3.v3.events.query") private var query = ""
     @SceneStorage("perf3.v3.events.filter") private var filter = "all"
+    @State private var transitioningTaskIds: Set<String> = []
     var filtered: [V3Event] {
         v3.events.filter { filter == "all" || ($0.severity == filter) }
     }
@@ -588,7 +589,10 @@ struct EventsView: View {
         }
         if r.kind == "task", let taskKey = v3Key(r.id), let t = v3.taskIndex[taskKey] {
             NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
+                guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+                transitioningTaskIds.insert(taskId)
                 Task {
+                    defer { transitioningTaskIds.remove(taskId) }
                     do {
                         _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: state)
                         await v3.load(store)

@@ -472,7 +472,6 @@ final class LearningLibraryStore: ObservableObject {
     func searchKB(query: String) async {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
-        guard !isSearchingKB else { return }
         kbSearchToken += 1
         let token = kbSearchToken
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
@@ -877,7 +876,7 @@ struct LearningHomeView: View {
                 Text("请选择知识库")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             }
-            if library.selectedKBFilesLoading && library.selectedKBFiles == nil {
+            if library.selectedKBFilesLoading {
                 Text("文件加载中…")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             } else if let err = library.selectedKBFilesError {

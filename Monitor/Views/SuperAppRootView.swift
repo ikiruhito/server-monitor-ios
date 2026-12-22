@@ -1889,6 +1889,7 @@ struct PlanOverviewModuleView: View {
     @SceneStorage("perf3.plan.newTitle") private var newTitle = ""
     @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
     @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
+    @SceneStorage("perf3.plan.diaryDraftDay") private var diaryDraftDay = ""
     @State private var diaryLoadedDay = ""
     @SceneStorage("perf3.plan.diaryDrafts") private var diaryDraftsData: Data = Data()
     @SceneStorage("perf3.plan.newGoalTitle") private var newGoalTitle = ""
@@ -2000,12 +2001,14 @@ struct PlanOverviewModuleView: View {
         diaryLoadedDay = day
         if let draft = drafts[day] {
             diaryDraft = draft
+            diaryDraftDay = day
             return
         }
-        if isFirstLoad && !diaryDraft.isEmpty {
+        if isFirstLoad && !diaryDraft.isEmpty && diaryDraftDay == day {
             return
         }
         diaryDraft = plan.today?.diary ?? ""
+        diaryDraftDay = day
     }
 
     private var headerPanel: some View {
