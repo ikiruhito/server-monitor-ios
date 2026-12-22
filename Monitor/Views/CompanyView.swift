@@ -162,7 +162,7 @@ struct CompanyView: View {
             }
         }
         .sheet(item: $selected) { employee in
-            TeamMemberDetailView(employee: employees.first(where: { $0.name == employee.name }) ?? employee)
+            TeamMemberDetailView(initialEmployee: employee)
                 .environmentObject(store)
         }
         .sheet(isPresented: $showPriority) {
@@ -285,7 +285,7 @@ struct TeamMemberCard: View {
         guard let age = employee.heartbeatAgeSeconds, age.isFinite else { return nil }
         let s = age >= Double(Int.max) ? Int.max
             : (age <= Double(Int.min) ? Int.min : Int(age))
-        if s < 120 { return "心跳 刚刚" }
+        if s < 60 { return "心跳 刚刚" }
         if s < 3600 { return "心跳 \(s / 60) 分钟前" }
         if s < 86400 { return "心跳 \(s / 3600) 小时前" }
         return "心跳 \(s / 86400) 天前"
@@ -521,9 +521,13 @@ struct TeamStaleBanner: View {
 // MARK: - 详情（产出与事件折叠在这里）
 
 struct TeamMemberDetailView: View {
-    let employee: Employee
+    let initialEmployee: Employee
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: AppStore
+
+    private var employee: Employee {
+        store.company.employees.first(where: { $0.name == initialEmployee.name }) ?? initialEmployee
+    }
     @State private var messageText = ""
     @State private var sending = false
     @State private var showSendConfirm = false

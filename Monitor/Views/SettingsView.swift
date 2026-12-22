@@ -207,11 +207,13 @@ struct ConnectionSection: View {
 
         guard let url = ServerConfig.normalize(urlText) else {
             result = .failure(.invalidServerURL(urlText))
+            focus = .url
             return
         }
-        let token = tokenText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
         guard !token.isEmpty else {
             result = .failure(.notConfigured)
+            focus = .token
             return
         }
 

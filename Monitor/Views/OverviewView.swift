@@ -204,7 +204,7 @@ struct StatusHeroCard: View {
                     }
                 }
 
-                if let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
+                if store.summary.error == nil, let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
                     HStack(spacing: 6) {
                         Image(systemName: q.inMaintenance == true ? "wrench.and.screwdriver.fill" : "moon.zzz.fill")
                             .font(.system(size: 10))

@@ -180,7 +180,7 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
                 MetricRow(label: "步数",
-                          value: life.steps.map { "\($0)" } ?? (life.healthLoading ? "读取中…" : "暂无"))
+                          value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                 MetricRow(label: "活动消耗",
                           value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                 MetricRow(label: "睡眠",

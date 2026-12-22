@@ -35,7 +35,7 @@ struct CollaborationGraphView: View {
 
     private var ordered: [Employee] {
         let fixed = ["Seraphine Veyr", "Isolde Thorne", "Nyx Valerius", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"]
-        return employees.sorted {
+        return employees.filter { $0.name != nil }.sorted {
             let a = fixed.firstIndex(of: $0.name ?? "") ?? 99
             let b = fixed.firstIndex(of: $1.name ?? "") ?? 99
             return a == b ? ($0.name ?? "") < ($1.name ?? "") : a < b
@@ -361,8 +361,10 @@ struct CollaborationGraphView: View {
         let dx = b.x - a.x, dy = b.y - a.y
         let length = max(1, sqrt(dx * dx + dy * dy))
         let ux = dx / length, uy = dy / length
-        return (CGPoint(x: a.x + ux * 40, y: a.y + uy * 25),
-                CGPoint(x: b.x - ux * 40, y: b.y - uy * 25), ux, uy)
+        let sa = nodeScale(for: from, in: size)
+        let sb = nodeScale(for: to, in: size)
+        return (CGPoint(x: a.x + ux * 40 * sa, y: a.y + uy * 25 * sa),
+                CGPoint(x: b.x - ux * 40 * sb, y: b.y - uy * 25 * sb), ux, uy)
     }
 
     /// 真实边用轻微曲线：互为反向的一对自动分到两侧，不再重叠成一条。

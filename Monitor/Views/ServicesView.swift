@@ -112,13 +112,7 @@ struct ServiceCard: View {
     @Binding var request: ServiceActionRequest?
 
     private var statusText: String {
-        switch (item.status ?? item.activeState ?? "unknown").lowercased() {
-        case "ok", "active", "running": return "正常"
-        case "down", "failed", "inactive": return "异常"
-        case "disabled": return "已停用"
-        case "unknown": return "未知"
-        default: return item.status ?? item.activeState ?? "未知"
-        }
+        serviceStatusText(item)
     }
 
     private var statusColor: Color {
@@ -134,7 +128,7 @@ struct ServiceCard: View {
         GlassPanel(tint: item.isDangerous ? Palette.red : nil, padding: 13) {
             VStack(alignment: .leading, spacing: 10) {
                 NavigationLink {
-                    ServiceDetailView(item: item, writeEnabled: writeEnabled, policy: policy)
+                    ServiceDetailView(item: item)
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
@@ -222,6 +216,16 @@ private func serviceActionAllowed(
     return true
 }
 
+private func serviceStatusText(_ item: ServiceItem) -> String {
+    switch (item.status ?? item.activeState ?? "unknown").lowercased() {
+    case "ok", "active", "running": return "正常"
+    case "down", "failed", "inactive": return "异常"
+    case "disabled": return "已停用"
+    case "unknown": return "未知"
+    default: return item.status ?? item.activeState ?? "未知"
+    }
+}
+
 struct ServiceActionDef: Identifiable {
     let id: String
     let title: String
@@ -230,10 +234,11 @@ struct ServiceActionDef: Identifiable {
 
 struct ServiceDetailView: View {
     let item: ServiceItem
-    let writeEnabled: Bool
-    let policy: ServiceRegistryPolicy?
     @EnvironmentObject private var store: AppStore
     @State private var request: ServiceActionRequest?
+
+    private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
+    private var writeEnabled: Bool { policy?.writeGatewayEnabled == true }
 
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
@@ -257,9 +262,9 @@ struct ServiceDetailView: View {
 
             GlassPanel {
                 VStack(alignment: .leading, spacing: 7) {
-                    SectionHeader(title: "状态", trailing: item.status ?? item.activeState, symbol: "waveform.path.ecg")
+                    SectionHeader(title: "状态", trailing: serviceStatusText(item), symbol: "waveform.path.ecg")
                     detailLine("Unit", item.unit ?? "—")
-                    detailLine("状态", item.status ?? item.activeState ?? "未知")
+                    detailLine("状态", serviceStatusText(item))
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
                     detailLine("重启次数", item.restarts.display)
@@ -355,9 +360,17 @@ struct ServiceActionSheet: View {
 
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
 
+    private var currentItem: ServiceItem {
+        store.services.value?.items.first { $0.id == request.item.id } ?? request.item
+    }
+
+    private var actionAllowed: Bool {
+        serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: policy?.writeGatewayEnabled == true, policy: policy)
+    }
+
     private var extraDanger: Bool {
-        if request.item.isDangerous { return true }
-        let sid = request.item.serviceId ?? request.item.unit ?? ""
+        if currentItem.isDangerous { return true }
+        let sid = currentItem.serviceId ?? currentItem.unit ?? ""
         return policy?.dangerExtraWarning.contains(sid) == true
     }
 
@@ -368,7 +381,7 @@ struct ServiceActionSheet: View {
     }
 
     private var confirmName: String {
-        let candidates = [request.item.label, request.item.serviceId, request.item.unit]
+        let candidates = [currentItem.label, currentItem.serviceId, currentItem.unit]
         return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? "服务"
     }
 
@@ -391,10 +404,10 @@ struct ServiceActionSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     GlassPanel(tint: extraDanger ? Palette.red : Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("\(actionTitle) \(request.item.label ?? "服务")")
+                            Text("\(actionTitle) \(currentItem.label ?? "服务")")
                                 .font(Typo.ui(18, .semibold))
                                 .foregroundStyle(Palette.text)
-                            Text(request.item.unit ?? "unit 未下发")
+                            Text(currentItem.unit ?? "unit 未下发")
                                 .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                             if extraDanger {
@@ -405,6 +418,7 @@ struct ServiceActionSheet: View {
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
                                     .font(Typo.ui(12, .medium))
                                     .tint(Palette.red)
+                                    .disabled(working)
                             }
                             if let expected = expectedConfirmText, !expected.isEmpty {
                                 VStack(alignment: .leading, spacing: 5) {
@@ -417,6 +431,7 @@ struct ServiceActionSheet: View {
                                         .autocorrectionDisabled()
                                         .padding(8)
                                         .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        .disabled(working)
                                 }
                             }
                             Text("下一步会弹出 Face ID；确认后后端生成一次性确认码并执行，结果写入审计日志。")
@@ -442,7 +457,7 @@ struct ServiceActionSheet: View {
                         .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
-                    .disabled(working || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
+                    .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
                         .font(Typo.ui(12, .medium))
@@ -472,7 +487,7 @@ struct ServiceActionSheet: View {
         defer { working = false }
         do {
             let response = try await store.operateService(
-                request.item,
+                currentItem,
                 action: request.action,
                 dangerConfirmed: extraDanger ? dangerAcknowledged : true,
                 confirmText: expectedConfirmText

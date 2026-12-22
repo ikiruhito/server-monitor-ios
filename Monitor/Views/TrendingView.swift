@@ -76,7 +76,7 @@ final class TrendingStore: ObservableObject {
         do {
             let r: (data: TrendingPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.lifeosTrending,
-                                  query: [URLQueryItem(name: "limit", value: "15")])
+                                  query: [URLQueryItem(name: "limit", value: "10")])
             payload = r.data
             error = nil
         } catch let e as SuperAppAPIError {

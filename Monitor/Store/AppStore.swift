@@ -144,6 +144,7 @@ final class AppStore: ObservableObject {
         if trimmedToken.isEmpty || identityChanged {
             Keychain.delete(.lastReadTs)
             lastReadLogTs = 0
+            if !trimmedToken.isEmpty { notifications.resetBaseline() }
         }
         config = ServerConfig(baseURLString: url.absoluteString, token: trimmedToken)
         isConfigured = config.isReady
@@ -172,6 +173,7 @@ final class AppStore: ObservableObject {
         refreshTask?.cancel()
         refreshTask = nil
         isRefreshing = false
+        writeInFlight = false
         lastRefreshAt = nil
         if !isConfigured { notifications.resetBaseline() }
         interfacesLoadGen += 1

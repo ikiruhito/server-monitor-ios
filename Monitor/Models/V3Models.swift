@@ -308,7 +308,7 @@ struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let resul
 struct V3Evidence: Decodable, Identifiable {
     let ref: String?; let eventId: String?; let ts: Int64?; let type: String?
     let severity: String?; let source: String?; let title: String?; let count: Int?
-    var id: String { ref ?? eventId ?? title ?? UUID().uuidString }
+    var id: String { ref ?? eventId ?? title ?? "\(ts ?? 0)-\(type ?? "")-\(source ?? "")-\(severity ?? "")-\(count ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case ref, ts, type, severity, source, title, count
         case eventId = "event_id"
@@ -475,7 +475,7 @@ struct V3ModelRow: Decodable, Identifiable {
     let model: String?; let calls: Double?; let failed: Double?
     let tokens: Double?; let limitReq: Double?; let remainReq: Double?
     let estimate: Bool?
-    var id: String { model ?? UUID().uuidString }
+    var id: String { model ?? "\(calls ?? 0)-\(failed ?? 0)-\(tokens ?? 0)-\(limitReq ?? 0)-\(remainReq ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case model, calls, failed, tokens, estimate
         case limitReq = "limit_req"; case remainReq = "remain_req"
@@ -514,7 +514,7 @@ struct V3Provider: Decodable, Identifiable {
     let modelRows: [V3ModelRow]?
     let perModel: Bool?; let perModelLimit: Double?
     let note: String?; let models: [String]?
-    var id: String { providerId ?? name ?? UUID().uuidString }
+    var id: String { providerId ?? name ?? "\(source ?? "")-\(collectedTs ?? 0)-\(updatedTs ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case name, source, remaining, note, models, yesterday
         case providerId = "provider_id"
@@ -545,7 +545,7 @@ struct V3Provider: Decodable, Identifiable {
 struct V3Channel: Decodable, Identifiable {
     struct ModelUsage: Decodable, Identifiable {
         let model: String?; let callsTotal: Double?; let tokensTotal: Double?
-        var id: String { model ?? UUID().uuidString }
+        var id: String { model ?? "\(callsTotal ?? 0)-\(tokensTotal ?? 0)" }
         enum CodingKeys: String, CodingKey {
             case model; case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
         }

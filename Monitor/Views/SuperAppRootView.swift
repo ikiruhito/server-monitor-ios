@@ -523,7 +523,7 @@ struct LearningModuleView: View {
                             }
                         }
                     } else {
-                        Text(review?.error?.displayText ?? "Anki 数据加载中…")
+                        Text(review?.error?.displayText ?? (overview.overview == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
@@ -540,7 +540,7 @@ struct LearningModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 4) {
                         SectionHeader(title: "Anki 统计（stats）", symbol: "chart.bar")
-                        Text(stats?.error?.displayText ?? "统计源不可用").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text(stats?.error?.displayText ?? (overview.overview == nil ? "统计加载中…" : "统计源不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -557,6 +557,8 @@ struct LearningModuleView: View {
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else if overview.overview == nil {
+                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
@@ -574,11 +576,13 @@ struct LearningModuleView: View {
                 if learning?.languageChannel?.available == true {
                     Text("语言频道数据可用（详情待 Phase 3 接入）。").font(Typo.ui(12)).foregroundStyle(Palette.text)
                 } else {
-                    Text("暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                    Text(overview.overview == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else if overview.overview == nil {
+                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }

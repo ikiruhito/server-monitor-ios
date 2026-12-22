@@ -235,7 +235,6 @@ final class LifeOSStore: ObservableObject {
     }
     @discardableResult
     func toggleTodo(_ todo: LifeOSTodo) -> Bool {
-        refreshDayIfNeeded()
         if let i = todos.firstIndex(where: { $0.id == todo.id }) {
             let newDone = !todos[i].done
             todos[i].done = newDone
@@ -245,7 +244,6 @@ final class LifeOSStore: ObservableObject {
         return false
     }
     func deleteTodo(_ todo: LifeOSTodo) {
-        refreshDayIfNeeded()
         todos.removeAll { $0.id == todo.id }; saveLocal()
     }
     func addWater(_ ml: Int) { refreshDayIfNeeded(); waterRecorded = true; waterML = max(0, waterML + ml); saveLocal() }

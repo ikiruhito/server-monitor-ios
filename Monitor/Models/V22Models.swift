@@ -757,7 +757,8 @@ struct KeysResponse: Decodable {
 // MARK: 团队直聊
 
 struct TeamMessage: Decodable, Identifiable {
-    var id: String?
+    private var rawID: String?
+    var id: String { rawID ?? stableID }
     var ts: Int64?
     var from: String?
     var to: String?
@@ -765,7 +766,7 @@ struct TeamMessage: Decodable, Identifiable {
     var status: String?
     var inReplyTo: String?
 
-    var stableID: String { id ?? "\(ts ?? 0)-\(from ?? "")-\(text ?? "")" }
+    var stableID: String { rawID ?? "\(ts ?? 0)-\(from ?? "")-\(text ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case id, ts, from, to, text, status
@@ -774,7 +775,7 @@ struct TeamMessage: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.flexOpt(String.self, forKey: .id)
+        rawID = c.flexOpt(String.self, forKey: .id)
         ts = c.flexOpt(Int64.self, forKey: .ts)
         from = c.flexOpt(String.self, forKey: .from)
         to = c.flexOpt(String.self, forKey: .to)

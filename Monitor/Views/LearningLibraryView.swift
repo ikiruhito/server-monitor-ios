@@ -376,7 +376,8 @@ struct LearningHomeView: View {
                 } else if library.isLoading && library.kbFiles == nil {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(library.kbFiles?.error?.displayText ?? library.kbError ?? "暂无知识库文件")
+                    Text(library.kbFiles?.error?.displayText ?? library.kbError
+                         ?? (library.kbFiles == nil ? "知识库状态未知" : "暂无知识库文件"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     if library.kbError != nil || library.kbFiles?.error != nil {
                         Button {
@@ -424,7 +425,8 @@ struct LearningHomeView: View {
                     MetricRow(label: "保持率",
                               value: stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "不可用")
                 } else if learning != nil {
-                    Text("统计不可用：\(stats?.error?.displayText ?? "anki.stats 降级")")
+                    Text(stats == nil ? "统计状态未知：anki.stats 未返回"
+                         : "统计不可用：\(stats?.error?.displayText ?? "anki.stats 降级")")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
