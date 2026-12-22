@@ -53,9 +53,17 @@ final class V3Store: ObservableObject {
     private(set) var pendingApprovals: [V3Approval] = []
     private(set) var taskIndex: [String: V3Task] = [:]
     private(set) var eventIndex: [String: V3Event] = [:]
+    private var reloadRequested = false
     func load(_ store: AppStore) async {
-        guard !loading else { return }
-        loading = true; defer { loading = false }
+        if loading { reloadRequested = true; return }
+        loading = true
+        defer {
+            loading = false
+            if reloadRequested {
+                reloadRequested = false
+                Task { await self.load(store) }
+            }
+        }
         defer { rebuildDerived() }
         do {
             cockpit = try await store.client.v3Cockpit(config: store.config)

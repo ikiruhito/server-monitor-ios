@@ -581,6 +581,13 @@ struct LearningHomeView: View {
             }
             .refreshable {
                 await library.load()
+                if !selectedKBName.isEmpty,
+                   library.kbLibraries.contains(where: { $0.name == selectedKBName }),
+                   library.selectedKB != selectedKBName {
+                    await library.selectKB(selectedKBName)
+                } else if let selected = library.selectedKB {
+                    selectedKBName = selected
+                }
                 await plan.load()
                 await overview.refresh(force: true)
             }
