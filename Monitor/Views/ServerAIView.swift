@@ -781,6 +781,8 @@ struct ServerAIModuleView: View {
                             }
                             .frame(height: 8)
                         }
+                    } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget == 0 {
+                        metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
                     } else if let used = d.points?.todayUsed {
                         metricText("今日积分", String(format: "%.2f / —", used))
                     }

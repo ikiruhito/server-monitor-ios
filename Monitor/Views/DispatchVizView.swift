@@ -323,7 +323,8 @@ struct DispatchPayload: Decodable {
 
             /// 轴标签：2026-12-20 -> 12-20，其余原样。
             var label: String {
-                guard let date, date.count >= 10 else { return date ?? "—" }
+                guard let date, !date.isEmpty else { return "—" }
+                guard date.count >= 10 else { return date }
                 return date.count == 10 ? String(date.suffix(5)) : date
             }
         }
@@ -350,7 +351,12 @@ final class DispatchStore: ObservableObject {
             let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
             if r.data.ok == false {
-                error = .transport(payload == nil ? "下发数据源不完整（ok=false）" : "下发数据源不完整（ok=false），已保留上次结果")
+                if payload == nil {
+                    payload = r.data
+                    error = nil
+                } else {
+                    error = .transport("下发数据源不完整（ok=false），已保留上次结果")
+                }
                 return
             }
             payload = r.data
@@ -518,6 +524,14 @@ struct DispatchVizView: View {
             statusBand(p).glassEntrance(index: 0)
             if let items = p.queue?.items, !items.isEmpty {
                 queueCard(items).glassEntrance(index: 1)
+            } else if let count = p.queue?.count, count > 0 {
+                GlassPanel {
+                    Text("队列中有 \(count) 项积压，明细未返回。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .glassEntrance(index: 1)
             }
             membersCard(p.members).glassEntrance(index: 2)
             timelineCard(p.orders, stats: p.stats).glassEntrance(index: 3)

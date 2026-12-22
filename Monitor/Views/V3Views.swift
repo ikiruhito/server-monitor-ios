@@ -91,9 +91,8 @@ struct TasksView: View {
     /// 不把 items 里 archived=true 的行重复计入（后端默认视图已排除，仅作兜底）。
     private var archivedCount: Int {
         if !v3.archivedFailures.isEmpty { return v3.archivedFailures.count }
-        let flagged = v3.tasks.filter { $0.archived == true }.count
-        if flagged > 0 { return flagged }
-        return v3.failureSummary?.historicalArchivedCount ?? 0
+        if let n = v3.failureSummary?.historicalArchivedCount { return n }
+        return v3.tasks.filter { $0.archived == true }.count
     }
     private var rawFailedTotal: Int? { v3.failureSummary?.historicalRawFailedTotal }
     private var needsAttentionHistorical: Int? { v3.failureSummary?.needsAttentionCount }
@@ -122,10 +121,12 @@ struct TasksView: View {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil {
             return "失败待处理 — · 历史归档 —"
         }
-        var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedCount)"]
-        if let raw = rawFailedTotal, raw == archivedCount + failed.count {
+        let archivedKnown = !v3.archivedFailures.isEmpty || v3.tasks.contains { $0.archived == true } || v3.failureSummary?.historicalArchivedCount != nil
+        let archivedText = archivedKnown ? "\(archivedCount)" : "—"
+        var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedText)"]
+        if archivedKnown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
-        } else if let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
+        } else if archivedKnown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(na)")
         }
         return parts.joined(separator: " · ")
@@ -511,7 +512,7 @@ struct EventsView: View {
             Spacer()
             Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
         }
-        if r.kind == "task", let t = v3.tasks.first(where: { $0.taskId == r.id }) {
+        if r.kind == "task", let t = (v3.tasks + v3.archivedFailures).first(where: { $0.taskId == r.id }) {
             NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
                 Task {
                     do {
@@ -621,6 +622,7 @@ struct ProviderQuotaCard: View {
         qualities.allSatisfy { $0 == nil || $0!.isUnknownValue }
     }
     private var caliberText: String {
+        if qualities.contains(where: { $0 == nil }) && !allUnknown { return "部分未知" }
         let worst = qualities.compactMap { $0 }.max { $0.severity < $1.severity }
         guard let worst else { return "未知" }
         if worst.severity >= 4 && !allUnknown { return "部分未知" }
@@ -900,7 +902,7 @@ struct ChannelQuotaCard: View {
         c.lastTestTs == nil || c.verification != "tested"
     }
     private var latencyReason: String {
-        if neverTested { return "从未测试，无 response_time 记录" }
+        if neverTested { return "未测试或未通过，无 response_time 记录" }
         return c.lastLatencySource ?? "后端未提供该项数据"
     }
     /// 非结构性未知：缓存无字段属结构性未知，不触发 amber。
@@ -914,7 +916,7 @@ struct ChannelQuotaCard: View {
         return "后端未提供"
     }
     private var latencyShortReason: String {
-        if neverTested { return "未测试" }
+        if neverTested { return "未测试/未通过" }
         return "后端未提供"
     }
     /// 一句短说明：结构性缓存未知写“渠道无缓存字段”，其余给短因；完整原因在详情。
@@ -951,7 +953,7 @@ struct ChannelQuotaCard: View {
         let tokens = tokensUnknown ? "未知" : "本地"
         let balance = (balanceUnknown || c.balanceQuality?.isEmpty != false)
             ? "未知" : QuotaFmt.qualityLabel(c.balanceQuality)
-        let latency = latencyUnknown ? (neverTested ? "未记录(从未测试)" : "未记录") : "测试值"
+        let latency = latencyUnknown ? (neverTested ? "未记录(未测试/未通过)" : "未记录") : "测试值"
         return "调用 \(calls) · Token \(tokens) · 缓存 未知(渠道无缓存字段) · 剩余 \(balance) · 上次响应 \(latency)"
     }
     private var balanceDetail: [String] {
@@ -1175,7 +1177,7 @@ struct ResourceView: View {
     @EnvironmentObject var store: AppStore
     @State private var res: V3Resources?
     @State private var resError: String?
-    @State private var loading = false
+    @State private var loading = true
     @State private var wbBalance: V3WB2APIBalance?
 
     private var providers: [V3Provider] { res?.providers ?? [] }
@@ -1195,7 +1197,7 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
-                            Text("今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(runningCount)/\(services.count) 运行")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(runningCount)/\(services.count) 运行")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(timers.count) 个")
                                 .font(.caption2).foregroundStyle(Palette.dim)
@@ -1211,13 +1213,13 @@ struct ResourceView: View {
                             retry: { Task { await load() } }) }
                     }
 
-                    SectionHeader(title: "AI Provider", trailing: "\(providers.count) 个", symbol: "cpu.fill")
+                    SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无 Provider 数据").foregroundStyle(Palette.dim).font(.caption) }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
-                    SectionHeader(title: "New API 渠道", trailing: "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                    SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
                     }
@@ -1402,7 +1404,7 @@ struct PendingOverviewCard: View {
 
     var body: some View {
         GlassPanel(tint: emergencyStop ? Palette.red
-                   : (total ?? 0) > 0 ? Palette.amber : Palette.green) {
+                   : total == 0 ? Palette.green : Palette.amber) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
                     SectionHeader(title: "需处理", symbol: "tray.full.fill")
@@ -1424,8 +1426,8 @@ struct PendingOverviewCard: View {
                 } else {
                     Text(conclusion)
                         .font(Typo.ui(16, .semibold))
-                        .foregroundStyle((total ?? 0) > 0 || emergencyStop
-                                         ? Palette.amber : Palette.green)
+                        .foregroundStyle(total == 0 && !emergencyStop
+                                         ? Palette.green : Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         laneChip("等你拍板", decisionCount,
@@ -1895,7 +1897,7 @@ struct BackupRestoreView: View {
     }
 
     private var conclusion: String {
-        if backups.isEmpty { return loadedOnce ? "暂无备份" : "备份" }
+        if backups.isEmpty { return error != nil ? "备份列表读取失败" : (loadedOnce ? "暂无备份" : "备份") }
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime))"
     }
 
@@ -2021,6 +2023,7 @@ struct AIAskView: View {
                         }
                         Button("重试") { Task { await ask() } }
                             .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                            .disabled(!canAsk)
                     }
                 }
             }

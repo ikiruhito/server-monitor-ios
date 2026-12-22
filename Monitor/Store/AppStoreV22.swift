@@ -150,7 +150,7 @@ extension AppStore {
         guard !writeInFlight else { throw APIError.conflict("已有写操作进行中") }
         writeInFlight = true
         defer { writeInFlight = false }
-        guard let id = task.id, !id.isEmpty else { throw APIError.badResponse("任务缺少 id") }
+        guard let id = task.taskId, !id.isEmpty else { throw APIError.badResponse("任务缺少 id") }
         try await BiometricAuth.confirm(reason: "取消最高优先级任务")
         let result = try await client.cancelPriority(config: config, id: id)
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }

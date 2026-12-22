@@ -719,6 +719,10 @@ struct ServicesCard: View {
 
     private var badCount: Int { items.filter { !$0.isOK }.count }
 
+    private var usesSummaryFallback: Bool {
+        store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
+    }
+
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
@@ -728,6 +732,11 @@ struct ServicesCard: View {
                     trailingColor: badCount > 0 ? Palette.amber : Palette.green,
                     symbol: "square.stack.3d.up.fill"
                 )
+                if usesSummaryFallback {
+                    Text("服务明细暂不可用，以下为摘要数据")
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.dim)
+                }
 
                 if let err = store.services.error, items.isEmpty {
                     ErrorStateView(error: err) {
@@ -741,7 +750,7 @@ struct ServicesCard: View {
                     }
                 } else {
                     if store.services.error != nil {
-                        Text("服务列表刷新失败，以下为上次数据")
+                        Text(usesSummaryFallback ? "服务明细刷新失败，以下为摘要数据" : "服务列表刷新失败，以下为上次数据")
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.amber)
                     }
@@ -842,7 +851,7 @@ struct QuotaSummaryCard: View {
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("后端暂未读到 fallback 统计文件，额度显示为未知。不做推测。")
+                    Text("额度统计暂不可用（摘要未返回或为未知）。不做推测。")
                         .font(Typo.ui(12))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -855,13 +864,13 @@ struct QuotaSummaryCard: View {
                 }
                 HStack(spacing: 8) {
                     if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
-                        TagChip(text: "24h 推送 \(pushed.display)", color: Palette.blue)
+                        TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.blue)
                     }
                     if let sil = store.summary.value?.alerts?.silenced24h, !sil.isUnknown {
-                        TagChip(text: "静默 \(sil.display)", color: Palette.purple)
+                        TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
                     }
                     if let m = store.summary.value?.alerts?.maintenance24h, !m.isUnknown {
-                        TagChip(text: "维护 \(m.display)", color: Palette.amber)
+                        TagChip(text: "24h 告警维护 \(m.display)", color: Palette.amber)
                     }
                 }
             }
@@ -890,7 +899,7 @@ struct FooterStamp: View {
         HStack(spacing: 6) {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 9))
-            Text("只读 · TLS 1.2+ · token 存 Keychain")
+            Text("概览只读 · TLS 1.2+ · token 存 Keychain")
                 .font(Typo.mono(9.5))
             Spacer()
             Text("app \(AppVersion.display)").font(Typo.mono(9.5))

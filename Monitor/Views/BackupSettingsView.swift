@@ -816,7 +816,7 @@ struct BackupSettingsView: View {
     private var restorePreviewText: String {
         guard let pending = manager.pendingRestore else { return "" }
         let entries = pending.resolvedEntries
-        let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
+        let writable = entries.filter { LocalBackupManager.canApply($0, to: $0.key) }.count
         var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外或类型不支持跳过）"
         text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }

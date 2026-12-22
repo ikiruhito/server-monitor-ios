@@ -306,7 +306,15 @@ struct DTMessagesResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTMessage]?
     let messages: [DTMessage]?
+    let hasMoreBefore: Bool?
+    let nextBefore: Int?
     var list: [DTMessage] { items ?? messages ?? [] }
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, items, messages
+        case hasMoreBefore = "has_more_before"
+        case nextBefore = "next_before"
+    }
 }
 
 struct DTOption {
@@ -620,10 +628,17 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
+    private(set) var messageHasMoreBefore = false
+    private var messageBeforeCursor: Int?
+    private(set) var isLoadingEarlierMessages = false
+
     func loadMessages(sessionID: String) async {
         messageRequestID += 1
         let token = messageRequestID
         activeSessionID = sessionID
+        messageBeforeCursor = nil
+        messageHasMoreBefore = false
+        isLoadingEarlierMessages = false
         messages = []
         isLoading = true
         defer { if token == messageRequestID { isLoading = false } }
@@ -647,13 +662,74 @@ final class DeepTutorStore: ObservableObject {
                 error = "读取对话失败"
             } else {
                 let serverMessages = r.data.list
-                messages = serverMessages + localMessages
+                messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
+                messageHasMoreBefore = r.data.hasMoreBefore ?? false
+                messageBeforeCursor = r.data.nextBefore
                 error = nil
             }
         } catch {
             guard token == messageRequestID, !Task.isCancelled else { return }
             messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
             report(error, "读取对话失败")
+        }
+    }
+
+    private func mergeMessages(existing: [DTMessage], incoming: [DTMessage], prepend: Bool) -> [DTMessage] {
+        var seen = Set(existing.compactMap { $0.id?.value })
+        var unique: [DTMessage] = []
+        for message in incoming {
+            if let id = message.id?.value {
+                if seen.contains(id) { continue }
+                seen.insert(id)
+            }
+            unique.append(message)
+        }
+        return prepend ? unique + existing : existing + unique
+    }
+
+    func loadEarlierMessages(sessionID: String) async {
+        guard activeSessionID == sessionID,
+              messageHasMoreBefore,
+              let before = messageBeforeCursor,
+              !isLoadingEarlierMessages else { return }
+        guard let api else { error = "尚未配置服务器"; return }
+        let token = messageRequestID
+        isLoadingEarlierMessages = true
+        defer {
+            if token == messageRequestID, activeSessionID == sessionID {
+                isLoadingEarlierMessages = false
+            }
+        }
+        do {
+            let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.dtMessages,
+                query: [
+                    URLQueryItem(name: "session", value: sessionID),
+                    URLQueryItem(name: "limit", value: "100"),
+                    URLQueryItem(name: "before", value: String(before)),
+                ]
+            )
+            guard token == messageRequestID, activeSessionID == sessionID else { return }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+                return
+            }
+            if r.data.ok == false {
+                error = "读取更早对话失败"
+                return
+            }
+            let older = r.data.list
+            messages = mergeMessages(existing: messages, incoming: older, prepend: true)
+            messageHasMoreBefore = r.data.hasMoreBefore ?? false
+            messageBeforeCursor = r.data.nextBefore
+            error = nil
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            guard token == messageRequestID, activeSessionID == sessionID, !Task.isCancelled else { return }
+            report(error, "读取更早对话失败")
         }
     }
 
@@ -713,9 +789,20 @@ final class DeepTutorStore: ObservableObject {
         )
         var list = loadLocalMessages(sessionID)
         list.append(local)
-        if list.count > 200 { list = Array(list.suffix(200)) }
+        var droppedIDs = Set<String>()
+        if list.count > 200 {
+            let overflow = list.count - 200
+            droppedIDs = Set(list.prefix(overflow).map(\.id))
+            list = Array(list.suffix(200))
+        }
         saveLocalMessages(list, sessionID: sessionID)
         if activeSessionID == sessionID {
+            if !droppedIDs.isEmpty {
+                messages.removeAll { message in
+                    guard let id = message.id?.value else { return false }
+                    return droppedIDs.contains(id)
+                }
+            }
             messages.append(local.asDTMessage())
             if messages.count > 300 { messages = Array(messages.suffix(300)) }
         }
@@ -1221,6 +1308,18 @@ struct DTChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
+                    if loadedSessionID == sessionID, store.messageHasMoreBefore {
+                        Button {
+                            Task { await store.loadEarlierMessages(sessionID: sessionID) }
+                        } label: {
+                            Text(store.isLoadingEarlierMessages ? "加载中…" : "加载更早消息")
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(store.isLoadingEarlierMessages ? Palette.dim : Palette.cyan)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 6)
+                        }
+                        .disabled(store.isLoadingEarlierMessages)
+                    }
                     if messages.isEmpty {
                         VStack(spacing: 8) {
                             Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "暂无消息" : "对话加载中…")))
@@ -1399,7 +1498,7 @@ struct DTChatView: View {
         let maxCount = 20
         let maxItem = 4000
         let maxTotal = 16000
-        for message in store.messages.reversed() {
+        for message in messages.reversed() {
             if picked.count >= maxCount { break }
             let role = message.isUser ? "user" : "assistant"
             let content = message.displayContent.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -998,6 +998,7 @@ private struct LifeOSTodoRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var burst = false
     @State private var burstProgress: Double = 0
+    @State private var confirmDelete = false
 
     var body: some View {
         HStack {
@@ -1012,10 +1013,14 @@ private struct LifeOSTodoRow: View {
                 .foregroundStyle(Palette.text)
                 .strikethrough(todo.done, color: Palette.dim)
             Spacer()
-            Button { onDelete() } label: {
+            Button { confirmDelete = true } label: {
                 Image(systemName: "trash").foregroundStyle(Palette.dim)
             }
             .accessibilityLabel("删除待办")
+            .confirmationDialog("删除这条待办？", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("删除", role: .destructive) { onDelete() }
+                Button("取消", role: .cancel) {}
+            }
         }
         .background(alignment: .leading) {
             if burst {
@@ -1237,7 +1242,7 @@ private struct LifeOSStepTrend: View {
         let cell = size.width / CGFloat(max(points.count, 1))
         let n = max(points.count - 1, 1)
         let x = cell / 2 + (size.width - cell) * CGFloat(index) / CGFloat(n)
-        let y = size.height * (1 - CGFloat(value) / CGFloat(maxValue))
+        let y = 3 + (size.height - 3) * (1 - CGFloat(value) / CGFloat(maxValue))
         return CGPoint(x: x, y: y)
     }
 

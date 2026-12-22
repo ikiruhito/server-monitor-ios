@@ -526,7 +526,7 @@ struct TeamMemberDetailView: View {
     @EnvironmentObject private var store: AppStore
 
     private var employee: Employee {
-        store.company.employees.first(where: { $0.name == initialEmployee.name }) ?? initialEmployee
+        (store.company.value?.employees ?? []).first(where: { $0.name == initialEmployee.name }) ?? initialEmployee
     }
     @State private var messageText = ""
     @State private var sending = false

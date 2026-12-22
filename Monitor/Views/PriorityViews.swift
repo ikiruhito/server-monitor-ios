@@ -157,17 +157,17 @@ struct HighestPrioritySheet: View {
                                         } else {
                                             ForEach(runningOptions) { task in
                                                 Button {
-                                                    selectedTaskID = task.id
+                                                    selectedTaskID = task.taskId
                                                 } label: {
                                                     HStack(spacing: 7) {
-                                                        Image(systemName: selectedTaskID == task.id ? "checkmark.circle.fill" : "circle")
-                                                            .foregroundStyle(selectedTaskID == task.id ? Palette.cyan : Palette.dim)
+                                                        Image(systemName: selectedTaskID == task.taskId ? "checkmark.circle.fill" : "circle")
+                                                            .foregroundStyle(selectedTaskID == task.taskId ? Palette.cyan : Palette.dim)
                                                         VStack(alignment: .leading, spacing: 2) {
                                                             Text(task.title.isEmpty ? (task.text.isEmpty ? "未命名任务" : task.text) : task.title)
                                                                 .font(Typo.ui(11.5, .medium))
                                                                 .foregroundStyle(Palette.text)
                                                                 .lineLimit(2)
-                                                            Text(task.id)
+                                                            Text(task.taskId ?? task.id)
                                                                 .font(Typo.mono(8.5))
                                                                 .foregroundStyle(Palette.dim)
                                                         }
@@ -298,7 +298,7 @@ struct PriorityProgressView: View {
                             .font(Typo.ui(14, .semibold))
                             .foregroundStyle(Palette.text)
                         Spacer()
-                        TagChip(text: current.id ?? "无 id", color: Palette.dim)
+                        TagChip(text: current.taskId ?? "无 id", color: Palette.dim)
                     }
                     if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.mono(9)).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {

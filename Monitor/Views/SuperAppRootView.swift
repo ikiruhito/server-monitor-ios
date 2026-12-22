@@ -1748,6 +1748,7 @@ struct PlanOverviewModuleView: View {
             }
             .task {
                 observedDayKey = todayKey()
+                await overview.refresh()
                 await plan.load()
                 await plan.loadGoalsAndKB()
                 guard !Task.isCancelled else { return }

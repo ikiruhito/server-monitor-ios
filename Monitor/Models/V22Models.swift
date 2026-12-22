@@ -848,13 +848,13 @@ struct QuotaDelta: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
-        key = "unknown"
+        key = c.flexOpt(String.self, forKey: .key) ?? "unknown"
         before = Flex.decodeOrNone(c, .before)
         after = Flex.decodeOrNone(c, .after)
         delta = Flex.decodeOrNone(c, .delta)
     }
 
-    private enum Keys: String, CodingKey { case before, after, delta }
+    private enum Keys: String, CodingKey { case key, before, after, delta }
 }
 
 struct PriorityMemberState: Decodable {
@@ -886,8 +886,9 @@ struct PriorityStateItem: Decodable, Identifiable {
     var title: String?
     var note: String?
     var text: String?
+    private let fallbackID = UUID().uuidString
 
-    var id: String { itemId ?? title ?? note ?? text ?? UUID().uuidString }
+    var id: String { itemId ?? title ?? note ?? text ?? fallbackID }
 
     var display: String {
         let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
@@ -912,7 +913,7 @@ struct PriorityStateItem: Decodable, Identifiable {
 }
 
 struct PriorityTask: Decodable, Identifiable {
-    var id: String?
+    var taskId: String?
     var title: String?
     var text: String?
     var existingTaskId: String?
@@ -929,7 +930,8 @@ struct PriorityTask: Decodable, Identifiable {
     var resumed: [PriorityStateItem]
     var result: String?
 
-    var stableID: String { id ?? "\(createdTs ?? 0)-\(title ?? "")" }
+    var stableID: String { taskId ?? "\(createdTs ?? 0)-\(title ?? "")" }
+    var id: String { stableID }
 
     enum CodingKeys: String, CodingKey {
         case id, title, text, status, allocation, progress, members, paused, resumed, result
@@ -943,7 +945,7 @@ struct PriorityTask: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.flexOpt(String.self, forKey: .id)
+        taskId = c.flexOpt(String.self, forKey: .id)
         title = c.flexOpt(String.self, forKey: .title)
         text = c.flexOpt(String.self, forKey: .text)
         existingTaskId = c.flexOpt(String.self, forKey: .existingTaskId)
@@ -956,7 +958,11 @@ struct PriorityTask: Decodable, Identifiable {
         quotaSnapshotTs = c.flexOpt(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
         let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
-            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
+            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)?.map { (key, value) in
+                var delta = value
+                delta.key = key
+                return delta
+            }
             ?? [:]
         quotaReport = rawReport.map { key, value in
             QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
@@ -1038,8 +1044,9 @@ struct PriorityResponse: Decodable {
 struct CooperationNode: Decodable, Identifiable {
     var name: String?
     var role: String?
+    private let fallbackID = UUID().uuidString
 
-    var id: String { name ?? UUID().uuidString }
+    var id: String { name ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case name, role }
 
@@ -1057,7 +1064,7 @@ struct CooperationEdge: Decodable, Identifiable {
     var task: String?
     var ts: Int64?
 
-    var id: String { "\(from ?? "")-\(to ?? "")-\(kind ?? "")-\(ts ?? 0)" }
+    var id: String { "\(from ?? "")-\(to ?? "")-\(kind ?? "")-\(task ?? "")-\(ts ?? 0)" }
 
     enum CodingKeys: String, CodingKey { case from, to, kind, task, ts }
 
