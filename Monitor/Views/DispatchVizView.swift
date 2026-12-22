@@ -465,14 +465,15 @@ private enum DispatchFmt {
 
     /// 心跳年龄：优先后端给的 age，其次用 heartbeat_at 与现在差。
     static func heartbeatAge(ageSeconds: Double?, at raw: String?) -> String? {
-        if let age = ageSeconds, age.isFinite, age < 0 { return "时间异常" }
+        if let age = ageSeconds, age.isFinite {
+            if age < 0 { return "时间异常" }
+            if let text = ago(age) { return text }
+        }
         if let d = SuperAppTime.date(raw) {
             let delta = Date().timeIntervalSince(d)
             if delta >= 0 { return ago(delta) }
-            if let text = ago(ageSeconds) { return text }
             return "时间异常"
         }
-        if let text = ago(ageSeconds) { return text }
         return nil
     }
 

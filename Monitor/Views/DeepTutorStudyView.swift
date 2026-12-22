@@ -627,6 +627,10 @@ final class DTPendingStore: ObservableObject {
             phase = .failed("课程标识缺失，无法提交答案。请检查课程后重试。", .submit)
             return
         }
+        guard masteryCourseID == cid else {
+            phase = .failed("课程已切换，请重新加载当前题目。", .load)
+            return
+        }
 
         guard let question = pending,
               let questionID = dtClean(question.questionID) else {
@@ -702,6 +706,10 @@ final class DTPendingStore: ObservableObject {
             phase = .failed("课程标识缺失，无法出题。请检查课程后重试。", .nextQuestion)
             return
         }
+        guard masteryCourseID == cid else {
+            phase = .failed("课程已切换，请重新加载当前题目。", .load)
+            return
+        }
 
         let seq = nextSequence()
         phase = .generating
@@ -765,6 +773,10 @@ final class DTPendingStore: ObservableObject {
         let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cid.isEmpty else {
             hintError = "课程标识缺失，无法获取提示。请检查课程后重试。"
+            return
+        }
+        guard masteryCourseID == cid else {
+            hintError = "课程已切换，请重新加载当前题目。"
             return
         }
 

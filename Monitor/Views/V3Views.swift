@@ -134,6 +134,8 @@ struct TasksView: View {
     @SceneStorage("perf3.v3.tasks.newTitle") private var newTitle = ""
     @SceneStorage("perf3.v3.tasks.assignee") private var assignee = "Seraphine Veyr"
     @State private var focusedTask: V3Task?
+    @State private var isCreating = false
+    @State private var transitioningTaskIds: Set<String> = []
     @SceneStorage("perf3.v3.tasks.showCreate") private var showCreate = false
     @SceneStorage("perf3.v3.tasks.showAllDone") private var showAllDone = false
     @SceneStorage("perf3.v3.tasks.showArchived") private var showArchived = false
@@ -219,10 +221,15 @@ struct TasksView: View {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
                                     }.labelsHidden()
                                     Button("创建") {
+                                        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        let targetAssignee = assignee
+                                        guard !isCreating, !title.isEmpty else { return }
+                                        isCreating = true
                                         Task {
+                                            defer { isCreating = false }
                                             do {
-                                                _ = try await store.client.v3CreateTask(config: store.config, title: newTitle.trimmingCharacters(in: .whitespacesAndNewlines), assignee: assignee)
-                                                newTitle = ""
+                                                _ = try await store.client.v3CreateTask(config: store.config, title: title, assignee: targetAssignee)
+                                                if newTitle.trimmingCharacters(in: .whitespacesAndNewlines) == title { newTitle = "" }
                                                 await v3.load(store)
                                             } catch {
                                                 v3.error = (error as? APIError)?.message ?? "创建任务失败"
@@ -230,7 +237,7 @@ struct TasksView: View {
                                         }
                                     }
                                     .buttonStyle(LuxuryButtonStyle())
-                                    .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                    .disabled(isCreating || newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 }
                             }.font(.subheadline)
                         }
@@ -441,7 +448,10 @@ struct TasksView: View {
         }
     }
     func transition(_ t: V3Task, _ s: String) {
+        guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+        transitioningTaskIds.insert(taskId)
         Task {
+            defer { transitioningTaskIds.remove(taskId) }
             do {
                 _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: s)
                 await v3.load(store)

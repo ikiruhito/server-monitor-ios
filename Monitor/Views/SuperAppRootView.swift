@@ -1869,8 +1869,12 @@ final class PlanStore: ObservableObject {
         if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
         if let autoTime = autoTime { body["auto_time"] = autoTime }
         do {
-            let _: (data: PlanConfig, meta: SuperAppMeta?) =
+            let r: (data: PlanConfig, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
+            if r.data.ok == false {
+                error = "操作失败"
+                return
+            }
             await load()
         } catch let e as SuperAppAPIError {
             error = e.message

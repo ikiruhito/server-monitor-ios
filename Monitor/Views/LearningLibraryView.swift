@@ -147,7 +147,7 @@ struct LearningKBFilesByKB: Decodable {
         error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
         libraries = try? c.decode([LearningKBLibrary].self, forKey: .libraries)
         files = try? c.decode([LearningKBFile].self, forKey: .files)
-        if libraries == nil && files == nil {
+        if (libraries?.isEmpty ?? true) && files == nil {
             singleLibrary = try? LearningKBLibrary(from: decoder)
         } else {
             singleLibrary = nil
@@ -431,7 +431,7 @@ final class LearningLibraryStore: ObservableObject {
             }
             let files: [LearningKBFile]?
             var libraryError: String? = nil
-            if let libraries = r.data.libraries {
+            if let libraries = r.data.libraries, !libraries.isEmpty {
                 if let lib = libraries.first(where: { $0.name == kb }) ?? (libraries.count == 1 ? libraries.first : nil) {
                     if lib.ok == false || lib.error != nil {
                         libraryError = lib.error?.displayText ?? "读取知识库文件失败"

@@ -72,7 +72,11 @@ struct APIView: View {
     }
 
     private func load() async {
-        guard store.isConfigured else { return }
+        guard store.isConfigured else {
+            res = nil
+            resError = nil
+            return
+        }
         guard !loading else { return }
         loading = true; defer { loading = false }
         resError = nil
