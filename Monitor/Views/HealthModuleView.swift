@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Charts
 
 // MARK: - AllTime 步骤5 健康栏
 //
@@ -11,6 +12,8 @@ import UIKit
 extension SuperAppEndpoint {
     static let healthWeight = base + "/health/weight"
     static let healthWeightDelete = base + "/health/weight/delete"
+    static let healthGlucose = base + "/health/glucose"
+    static let healthGlucoseDelete = base + "/health/glucose/delete"
     static let healthPhotoExtract = base + "/health/photo/extract"
     static let healthPhotoConfirm = base + "/health/photo/confirm"
     static let healthRecords = base + "/health/records"
@@ -128,11 +131,122 @@ final class HealthWeightStore: ObservableObject {
     }
 }
 
+struct GlucoseEntry: Decodable, Identifiable {
+    let id: String
+    let measuredAt: String
+    let valueMmol: Double
+    let context: String
+    let note: String?
+    let createdAt: String?
+    enum CodingKeys: String, CodingKey {
+        case id, context, note
+        case measuredAt = "measured_at"
+        case valueMmol = "value_mmol"
+        case createdAt = "created_at"
+    }
+}
+
+struct GlucoseList: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [GlucoseEntry]?
+    let latest: GlucoseEntry?
+}
+
+@MainActor
+final class HealthGlucoseStore: ObservableObject {
+    @Published private(set) var list: GlucoseList?
+    @Published private(set) var isLoading = false
+    @Published private(set) var isSaving = false
+    @Published private(set) var isDeleting = false
+    @Published var error: String?
+
+    func load() async {
+        guard !isLoading, !isSaving, !isDeleting else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = "尚未配置服务器"
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let r: (data: GlucoseList, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.healthGlucose)
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "血糖数据不可用"
+            } else {
+                list = r.data
+                error = nil
+            }
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "读取血糖失败"
+        }
+    }
+
+    func add(value: Double, context: String) async -> Bool {
+        guard !isSaving, !isDeleting, !isLoading else { return false }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = "尚未配置服务器"
+            return false
+        }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let r: (data: GlucoseList, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.healthGlucose,
+                                   body: ["value_mmol": value, "context": context])
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "保存失败"
+                return false
+            } else {
+                list = r.data
+                error = nil
+                return true
+            }
+        } catch let e as SuperAppAPIError {
+            error = e.message
+            return false
+        } catch {
+            self.error = "保存血糖失败"
+            return false
+        }
+    }
+
+    func delete(id: String) async {
+        guard !isDeleting, !isSaving, !isLoading else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = "尚未配置服务器"
+            return
+        }
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            let r: (data: GlucoseList, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.healthGlucoseDelete, body: ["id": id])
+            if r.data.ok == false {
+                error = r.data.error?.message ?? "删除失败"
+            } else {
+                list = r.data
+                error = nil
+            }
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "删除失败"
+        }
+    }
+}
+
 struct HealthModuleView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var life = LifeOSStore()
     @StateObject private var weight = HealthWeightStore()
+    @StateObject private var glucose = HealthGlucoseStore()
     @State private var kgText = ""
+    @State private var glucoseText = ""
+    @State private var glucoseContext = "fasting"
 
     var body: some View {
         NavigationStack {
@@ -143,6 +257,7 @@ struct HealthModuleView: View {
                     todayPanel
                     trendPanel
                     weightPanel
+                    glucosePanel
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
@@ -154,17 +269,28 @@ struct HealthModuleView: View {
             .refreshable {
                 await life.refreshHealth()
                 await weight.load()
+                await glucose.load()
             }
             .task {
                 await life.refreshHealth()
                 await weight.load()
+                await glucose.load()
             }
             .onChange(of: scenePhase) { _, phase in
-                // 跨天 / 切后台回来：刷新 HealthKit 与体重（两者均有进行中防重）
+                // 跨天 / 切后台回来：刷新 HealthKit、体重与血糖（均有进行中防重）
                 guard phase == .active else { return }
                 Task {
                     await life.refreshHealth()
                     await weight.load()
+                    await glucose.load()
+                }
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("完成") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
                 }
             }
         }
@@ -173,13 +299,6 @@ struct HealthModuleView: View {
     /// 服务器 latest 缺失时用列表最新一条兜底，避免有记录却显示空态
     private var latestWeight: WeightEntry? {
         weight.list?.latest ?? Self.recentWeightItems(weight.list?.items).first
-    }
-
-    /// 目标体重统一来源：服务器未返回时回退 70kg
-    private static let defaultTargetKg: Double = 70
-
-    private var targetKg: Double {
-        weight.list?.targetKg ?? Self.defaultTargetKg
     }
 
     /// 目标体重统一来源：服务器未返回时回退 70kg
@@ -297,15 +416,7 @@ struct HealthModuleView: View {
                 }
                 HStack(spacing: 10) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("完成") {
-                                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                                }
-                            }
-                        }
-                    Button("保存") {
+                    Button("记录体重") {
                         let submittedText = kgText
                         let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
                         guard let kg = Double(normalized), (30...300).contains(kg) else {
@@ -327,6 +438,7 @@ struct HealthModuleView: View {
                         .foregroundStyle(.orange)
                         .appearAnimation(delay: 0.18)
                 }
+                weightChart
                 let recentItems = Self.recentWeightItems(weight.list?.items)
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
                     let change = newest.kg - oldest.kg
@@ -359,10 +471,10 @@ struct HealthModuleView: View {
         }
     }
 
-    /// 体重列表按 date（yyyy-MM-dd）降序取最近 7 条，不依赖服务器返回顺序
+    /// 体重列表按 date（yyyy-MM-dd）降序取最近 10 条，不依赖服务器返回顺序
     private static func recentWeightItems(_ items: [WeightEntry]?) -> [WeightEntry] {
         guard let items else { return [] }
-        return Array(items.sorted { $0.date > $1.date }.prefix(7))
+        return Array(items.sorted { $0.date > $1.date }.prefix(10))
     }
 
     private static func dayLabel(_ date: Date) -> String {
@@ -370,5 +482,263 @@ struct HealthModuleView: View {
         f.dateFormat = "MM-dd EEE"
         f.locale = Locale(identifier: "zh_CN")
         return f.string(from: date)
+    }
+
+    // MARK: - 日期解析 / 展示
+
+    private static let shanghaiTimeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone.current
+
+    private static var shanghaiCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = shanghaiTimeZone
+        return cal
+    }
+
+    /// 体重 date 为 yyyy-MM-dd，按上海时区解析为当天 0 点
+    private static func parseDay(_ s: String) -> Date? {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = shanghaiTimeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        return f.date(from: s)
+    }
+
+    /// measured_at 为带时区 ISO8601（如 +08:00），兼容带/不带小数秒
+    private static func parseISO8601(_ s: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = withFraction.date(from: s) { return d }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        return plain.date(from: s)
+    }
+
+    private static func glucoseContextLabel(_ context: String) -> String {
+        switch context {
+        case "fasting": return "空腹"
+        case "postprandial": return "餐后"
+        case "random": return "随机"
+        default: return context
+        }
+    }
+
+    /// measured_at 显示为 MM-dd HH:mm（Asia/Shanghai），解析失败如实回显原串
+    private static func glucoseTimeLabel(_ measuredAt: String) -> String {
+        guard let d = parseISO8601(measuredAt) else { return measuredAt }
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm"
+        f.timeZone = shanghaiTimeZone
+        f.locale = Locale(identifier: "zh_CN")
+        return f.string(from: d)
+    }
+
+    /// 血糖列表按 measured_at 降序取最近 10 条，不依赖服务器返回顺序
+    private static func recentGlucoseItems(_ items: [GlucoseEntry]?) -> [GlucoseEntry] {
+        guard let items else { return [] }
+        let sorted = items.sorted { lhs, rhs in
+            let ld = parseISO8601(lhs.measuredAt) ?? .distantPast
+            let rd = parseISO8601(rhs.measuredAt) ?? .distantPast
+            if ld == rd { return lhs.id > rhs.id }
+            return ld > rd
+        }
+        return Array(sorted.prefix(10))
+    }
+
+    // MARK: - 体重折线图（近 30 天）
+
+    private struct WeightChartPoint: Identifiable {
+        let id: String
+        let date: Date
+        let kg: Double
+    }
+
+    private var weightChartPoints: [WeightChartPoint] {
+        let items = weight.list?.items ?? []
+        let cal = Self.shanghaiCalendar
+        let today = cal.startOfDay(for: Date())
+        guard let cutoff = cal.date(byAdding: .day, value: -29, to: today) else { return [] }
+        let pts: [WeightChartPoint] = items.compactMap { item in
+            guard let d = Self.parseDay(item.date), d >= cutoff else { return nil }
+            return WeightChartPoint(id: item.id, date: d, kg: item.kg)
+        }
+        return pts.sorted { $0.date < $1.date }
+    }
+
+    @ViewBuilder
+    private var weightChart: some View {
+        let points = weightChartPoints
+        if points.count < 2 {
+            Text("近 30 天暂无足够数据（至少 2 条体重记录）")
+                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+        } else {
+            Chart(points) { p in
+                LineMark(
+                    x: .value("日期", p.date),
+                    y: .value("体重", p.kg)
+                )
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(Color.blue)
+                PointMark(
+                    x: .value("日期", p.date),
+                    y: .value("体重", p.kg)
+                )
+                .foregroundStyle(Color.blue)
+                .symbolSize(24)
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.month().day())
+                }
+            }
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine()
+                    AxisValueLabel()
+                }
+            }
+            .frame(height: 160)
+        }
+    }
+
+    // MARK: - 血糖面板
+
+    private struct GlucoseChartPoint: Identifiable {
+        let id: String
+        let date: Date
+        let value: Double
+        let contextLabel: String
+    }
+
+    private var glucoseChartPoints: [GlucoseChartPoint] {
+        let items = glucose.list?.items ?? []
+        let cal = Self.shanghaiCalendar
+        let cutoff = cal.date(byAdding: .day, value: -30, to: Date()) ?? Date()
+        let pts: [GlucoseChartPoint] = items.compactMap { item in
+            guard let d = Self.parseISO8601(item.measuredAt), d >= cutoff else { return nil }
+            return GlucoseChartPoint(id: item.id,
+                                     date: d,
+                                     value: item.valueMmol,
+                                     contextLabel: Self.glucoseContextLabel(item.context))
+        }
+        return pts.sorted { $0.date < $1.date }
+    }
+
+    @ViewBuilder
+    private var glucoseChart: some View {
+        let points = glucoseChartPoints
+        if points.count < 2 {
+            Text("近 30 天暂无足够数据（至少 2 条血糖记录）")
+                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+        } else {
+            Chart(points) { p in
+                LineMark(
+                    x: .value("时间", p.date),
+                    y: .value("血糖", p.value)
+                )
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(by: .value("类型", p.contextLabel))
+                .symbol(by: .value("类型", p.contextLabel))
+                PointMark(
+                    x: .value("时间", p.date),
+                    y: .value("血糖", p.value)
+                )
+                .foregroundStyle(by: .value("类型", p.contextLabel))
+                .symbol(by: .value("类型", p.contextLabel))
+                .symbolSize(28)
+            }
+            .chartForegroundStyleScale(["空腹": Color.blue, "餐后": Color.orange, "随机": Color.purple])
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.month().day())
+                }
+            }
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine()
+                    AxisValueLabel()
+                }
+            }
+            .chartLegend(position: .bottom, alignment: .leading)
+            .frame(height: 170)
+        }
+    }
+
+    private var glucosePanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
+                if let latest = glucose.list?.latest ?? Self.recentGlucoseItems(glucose.list?.items).first {
+                    MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
+                              value: String(format: "%.1f mmol/L", latest.valueMmol))
+                } else if glucose.list == nil && glucose.error == nil {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("血糖数据读取中…")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
+                } else if glucose.list != nil && glucose.error == nil {
+                    Text("还没有血糖记录，录入第一条开始追踪。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("测量场景", selection: $glucoseContext) {
+                        Text("空腹").tag("fasting")
+                        Text("餐后").tag("postprandial")
+                        Text("随机").tag("random")
+                    }
+                    .pickerStyle(.segmented)
+                    HStack(spacing: 10) {
+                        LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
+                        Button("记录血糖") {
+                            let submittedText = glucoseText
+                            let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
+                            guard let value = Double(normalized), (1.0...33.3).contains(value) else {
+                                glucose.error = "请输入 1.0–33.3 之间的血糖值"
+                                return
+                            }
+                            Task {
+                                if await glucose.add(value: value, context: glucoseContext), glucoseText == submittedText {
+                                    glucoseText = ""
+                                }
+                            }
+                        }
+                        .buttonStyle(LuxuryButtonStyle())
+                        .disabled(glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
+                    }
+                }
+                .luxuryCard()
+                if let error = glucose.error {
+                    Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
+                }
+                glucoseChart
+                let recent = Self.recentGlucoseItems(glucose.list?.items)
+                if !recent.isEmpty {
+                    Divider()
+                    ForEach(recent) { item in
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(String(format: "%.1f mmol/L", item.valueMmol))
+                                    .font(Typo.mono(12)).foregroundStyle(Palette.text)
+                                Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
+                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                Task { await glucose.delete(id: item.id) }
+                            } label: {
+                                Image(systemName: "trash").font(.caption)
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                            .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
+                            .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
