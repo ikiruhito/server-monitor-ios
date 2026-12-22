@@ -614,6 +614,43 @@ struct SuperAppVersion: Decodable {
     }
 }
 
+// MARK: - 部分失败保留旧数据
+
+private extension SuperAppLifeOSSection {
+    func preservingData(from old: SuperAppLifeOSSection?) -> SuperAppLifeOSSection {
+        guard ok == false, let old else { return self }
+        return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki, deeptutor: old.deeptutor, health: old.health)
+    }
+}
+
+private extension SuperAppTeamSection {
+    func preservingData(from old: SuperAppTeamSection?) -> SuperAppTeamSection {
+        guard ok == false, let old else { return self }
+        return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor, company: old.company, tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
+    }
+}
+
+private extension SuperAppLearningSection {
+    func preservingData(from old: SuperAppLearningSection?) -> SuperAppLearningSection {
+        guard ok == false, let old else { return self }
+        return SuperAppLearningSection(ok: ok, error: error, anki: old.anki, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
+    }
+}
+
+private extension SuperAppCloudSection {
+    func preservingData(from old: SuperAppCloudSection?) -> SuperAppCloudSection {
+        guard ok == false, let old else { return self }
+        return SuperAppCloudSection(ok: ok, error: error, quota: old.quota, sources: old.sources, pcError: old.pcError)
+    }
+}
+
+private extension SuperAppSettingsSection {
+    func preservingData(from old: SuperAppSettingsSection?) -> SuperAppSettingsSection {
+        guard ok == false, let old else { return self }
+        return SuperAppSettingsSection(ok: ok, error: error, version: old.version, budget: old.budget, notifications: old.notifications)
+    }
+}
+
 // MARK: - 首屏 Store
 
 @MainActor
@@ -657,7 +694,17 @@ final class SuperAppStore: ObservableObject {
             do {
                 let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
-                overview = r.data
+                if let old = overview {
+                    overview = SuperAppOverview(
+                        lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,
+                        team: r.data.team?.preservingData(from: old.team) ?? old.team,
+                        learning: r.data.learning?.preservingData(from: old.learning) ?? old.learning,
+                        cloud: r.data.cloud?.preservingData(from: old.cloud) ?? old.cloud,
+                        settings: r.data.settings?.preservingData(from: old.settings) ?? old.settings
+                    )
+                } else {
+                    overview = r.data
+                }
                 meta = r.meta
                 error = nil
                 lastLoadedAt = Date()

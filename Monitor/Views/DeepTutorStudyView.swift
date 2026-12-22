@@ -780,11 +780,10 @@ final class DTPendingStore: ObservableObject {
                 return
             }
 
-            if let used = response.hintsUsed {
-                hintsUsed = used
-            }
-
             if let hint = dtClean(response.hint) {
+                if let used = response.hintsUsed {
+                    hintsUsed = used
+                }
                 displayedHints.append(hint)
                 hintQuestionID = questionID
             } else {

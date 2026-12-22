@@ -199,7 +199,10 @@ struct ConnectionSection: View {
             tokenText = store.config.token
         }
         .onChange(of: store.config.token) { _, newValue in
-            if newValue != tokenText { tokenText = newValue }
+            if newValue != tokenText {
+                tokenText = newValue
+                if result != nil { result = nil }
+            }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }
@@ -332,13 +335,13 @@ struct TokenSection: View {
             }
         }
         .confirmationDialog("清除已保存的 token？", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("清除", role: .destructive) { store.clearToken() }
+            Button("清除", role: .destructive) { store.clearToken(); LocalBackupManager.shared.resetForLogout() }
             Button("取消", role: .cancel) {}
         } message: {
             Text("服务器地址会保留，下次需要重新粘贴 token。")
         }
         .confirmationDialog("重置服务器地址与 token？", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("重置全部", role: .destructive) { store.resetAll() }
+            Button("重置全部", role: .destructive) { store.resetAll(); LocalBackupManager.shared.resetForLogout() }
             Button("取消", role: .cancel) {}
         } message: {
             Text("会清空 Keychain 中的地址、token 与已读位置，恢复到默认地址。")

@@ -455,7 +455,7 @@ struct V3Quality: Decodable {
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
     var severity: Int {
         if isUnknownValue { return 4 }
-        switch quality {
+        switch (quality ?? "").lowercased() {
         case "unknown": return 4
         case "stale", "expired": return 3
         case "estimate", "estimated": return 2
@@ -703,7 +703,7 @@ struct QuotaBarSpec: Equatable {
             total = p.remainingDetail?.sizeCredits
         }
         let reason = nonEmpty(p.remaining?.reason) ?? nonEmpty(p.remainNote) ?? nonEmpty(p.remainingDetail?.note)
-        let estimate = ["estimate", "estimated"].contains(p.remaining?.quality ?? "")
+        let estimate = ["estimate", "estimated"].contains(quality)
         let upper = p.perModel == true || p.remainingDetail?.remainIsUpperBound == true
         // 积分总量（size_credits）是 wb2api 账号快照的官方额度总量，非实时；
         // 标「快照」前缀，避免被误读成实时硬上限。

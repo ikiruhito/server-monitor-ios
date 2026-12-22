@@ -193,6 +193,21 @@ final class LocalBackupManager: ObservableObject {
         return try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data)
     }
 
+    /// 清除 Token / 重置全部时调用：清理旧服务器的内存态与本地备份元数据，避免残留。
+    func resetForLogout() {
+        status = nil
+        lastError = nil
+        lastNotice = nil
+        lastNoticeIsWarning = false
+        conflictWarning = nil
+        pendingRestore = nil
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: lastAtKey)
+        defaults.removeObject(forKey: lastErrorKey)
+        defaults.removeObject(forKey: lastErrorAtKey)
+        defaults.removeObject(forKey: preRestoreKey)
+    }
+
     var isConfigured: Bool { SuperAppAPI(config: AppStore.shared.config) != nil }
 
     // MARK: 白名单（与后端定版逐字对齐）
@@ -420,7 +435,9 @@ final class LocalBackupManager: ObservableObject {
                 lastNotice = nil
                 lastNoticeIsWarning = false
                 let storedText = result.stored == false ? "false" : "缺失"
-                recordFailure("服务器未确认保存（stored=\(storedText)）")
+                let serverMessage = result.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let detail = serverMessage.isEmpty ? "" : "：\(serverMessage)"
+                recordFailure("服务器未确认保存（stored=\(storedText)）\(detail)")
                 return
             }
 
@@ -599,9 +616,7 @@ final class LocalBackupManager: ObservableObject {
         let (entries, _) = collectEntries()
         var encodedEntries: [String: Any] = [:]
         for (key, entry) in entries {
-            guard let entryData = try? JSONEncoder().encode(entry),
-                  let entryObject = try? JSONSerialization.jsonObject(with: entryData) else { return false }
-            encodedEntries[key] = entryObject
+            encodedEntries[key] = entry
         }
         let snapshot: [String: Any] = [
             "created_at": ISO8601DateFormatter().string(from: Date()),

@@ -929,6 +929,7 @@ struct LearningHomeView: View {
                             .stroke(Palette.dim.opacity(0.25), lineWidth: 1)
                     )
                     .submitLabel(.search)
+                    .disabled(library.isSearchingKB)
                     .onSubmit {
                         Task { await library.searchKB(query: kbSearchText) }
                     }

@@ -559,7 +559,7 @@ struct TeamMemberDetailView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: StatusPalette.teamSymbol(for: status))
                                         .font(.system(size: 10, weight: .semibold))
-                                    Text(StatusPalette.teamLabel(for: status))
+                                    Text("\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                                         .font(Typo.mono(11, .medium))
                                 }
                                 .foregroundStyle(StatusPalette.teamColor(for: status))
@@ -756,7 +756,14 @@ struct TeamMemberDetailView: View {
                 }
             }
         }
-        .task { await store.loadTeamMessages() }
+        .task {
+            await store.loadTeamMessages()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if Task.isCancelled { break }
+                await store.loadTeamMessages()
+            }
+        }
         .alert("发送给 \(employee.name ?? "成员")？", isPresented: $showSendConfirm) {
             Button("取消", role: .cancel) {}
             Button("Face ID 确认") { Task { await send() } }

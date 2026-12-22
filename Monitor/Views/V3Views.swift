@@ -1590,6 +1590,9 @@ struct TaskDetailView: View {
                         if (task.dependsOn ?? []).isEmpty {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
                         }
+                        if unresolvedDepCount > 0 {
+                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到").font(.caption).foregroundStyle(Palette.amber)
+                        }
                         ForEach(deps) { dep in
                             NavigationLink {
                                 TaskDetailView(task: dep, allTasks: allTasks, onTransition: onTransition)

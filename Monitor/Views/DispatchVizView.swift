@@ -419,7 +419,7 @@ private enum DispatchFmt {
     }
 
     static func ago(_ seconds: Double?) -> String? {
-        guard let seconds else { return nil }
+        guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
         if seconds < 5 { return "刚刚" }
         guard let d = duration(seconds) else { return nil }
         return "\(d)前"
@@ -429,7 +429,9 @@ private enum DispatchFmt {
     static func heartbeatAge(ageSeconds: Double?, at raw: String?) -> String? {
         if let text = ago(ageSeconds) { return text }
         if let d = SuperAppTime.date(raw) {
-            return ago(max(0, Date().timeIntervalSince(d)))
+            let delta = Date().timeIntervalSince(d)
+            if delta < 0 { return "时间异常" }
+            return ago(delta)
         }
         return nil
     }
@@ -663,9 +665,10 @@ struct DispatchVizView: View {
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { pair in
                     let item = pair.element
-                    let overdue = (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
+                    let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
+                    let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: 8) {
-                        PulseDot(color: overdue ? Palette.red : Palette.amber, size: 8)
+                        PulseDot(color: overdue ? Palette.red : (overdueKnown ? Palette.amber : Palette.dim), size: 8)
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title ?? item.id ?? "未命名任务")
@@ -680,7 +683,7 @@ struct DispatchVizView: View {
                         if let age = DispatchFmt.duration(item.ageSeconds) {
                             Text("已等 \(age)")
                                 .font(Typo.mono(10.5))
-                                .foregroundStyle(overdue ? Palette.red : Palette.amber)
+                                .foregroundStyle(overdue ? Palette.red : (overdueKnown ? Palette.amber : Palette.dim))
                         }
                     }
                 }

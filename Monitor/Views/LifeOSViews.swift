@@ -641,7 +641,7 @@ private struct LifeOSCardPressModifier: ViewModifier {
 
 /// 一次性粒子爆发：待办完成时触发，Canvas 绘制 20 粒、约 0.8 秒自动清理。
 /// 不使用 Timer：由 Animatable 进度驱动，结束后视图被移除。
-private struct LifeOSBurst: View {
+private struct LifeOSBurst: View, Animatable {
     var progress: Double
     var animatableData: Double {
         get { progress }

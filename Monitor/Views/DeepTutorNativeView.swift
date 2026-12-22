@@ -528,7 +528,11 @@ struct DTQuestionsResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTQuestion]?
     let questions: [DTQuestion]?
-    var list: [DTQuestion] { items ?? questions ?? [] }
+    var list: [DTQuestion] {
+        if let items, !items.isEmpty { return items }
+        if let questions, !questions.isEmpty { return questions }
+        return items ?? questions ?? []
+    }
 }
 
 /// 概览：courses/sessions 兼容「计数」或「数组」两种形态，数组时顺带留作列表。

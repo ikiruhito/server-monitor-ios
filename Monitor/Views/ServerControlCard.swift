@@ -43,10 +43,12 @@ struct ServerControlCard: View {
                     if isRebooting {
                         HStack(spacing: 7) {
                             ProgressView().controlSize(.small).tint(Palette.amber)
-                            Text(reconnectText)
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.amber)
-                                .fixedSize(horizontal: false, vertical: true)
+                            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                                Text(reconnectText)
+                                    .font(Typo.mono(9.5))
+                                    .foregroundStyle(Palette.amber)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     } else {
                         Text("整台服务器重启：5 秒后执行。app 会显示重启中并自动重连；未确认成功前不会显示已恢复。")

@@ -541,7 +541,7 @@ struct LearningModuleView: View {
                         Text(review?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
-                    if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
+                    if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                         Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                     } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -570,7 +570,7 @@ struct LearningModuleView: View {
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
-                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
+                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -594,7 +594,7 @@ struct LearningModuleView: View {
                     Text(overview.overview == nil && overview.error == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
-                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
+                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
