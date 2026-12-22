@@ -90,6 +90,20 @@ struct DispatchPayload: Decodable {
             let ageSeconds: Double?
             let timeoutS: Double?
 
+            var rowId: String {
+                if let id = id, !id.isEmpty { return id }
+                let titlePart = title ?? ""
+                let toPart = to ?? ""
+                if !titlePart.isEmpty || !toPart.isEmpty { return titlePart + toPart }
+                return toPart + String(ageSeconds ?? 0)
+            }
+
+            var titleText: String {
+                if let title = title, !title.isEmpty { return title }
+                if let id = id, !id.isEmpty { return id }
+                return "排队任务"
+            }
+
             enum CodingKeys: String, CodingKey {
                 case id, to, title
                 case queuedAt = "queued_at"
