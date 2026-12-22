@@ -59,8 +59,8 @@ struct APIView: View {
                     }
                 } else if channels.isEmpty {
                     GlassPanel {
-                        EmptyStateView(symbol: "link.badge.plus", title: "渠道不可读",
-                                       detail: "后端未返回渠道数据。")
+                        EmptyStateView(symbol: "link.badge.plus", title: "暂无渠道数据",
+                                       detail: "后端未返回渠道数据（可能未配置或不可读）。")
                     }
                 } else {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }

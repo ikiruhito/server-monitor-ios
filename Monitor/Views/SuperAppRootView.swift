@@ -1111,7 +1111,7 @@ struct ClusterStatusPanel: View {
                         Spacer()
                         Text(item.to ?? "未指定")
                             .font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
-                        Text("等待 \(ageText(item.ageSeconds ?? 0))")
+                        Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
                             .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                     }
                 }
@@ -1508,6 +1508,8 @@ final class PlanStore: ObservableObject {
         guard let api = api() else {
             goalsError = "尚未配置服务器"
             kbError = "尚未配置服务器"
+            goalsLoaded = true
+            kbLoaded = true
             return
         }
         do {
@@ -1869,7 +1871,7 @@ struct PlanOverviewModuleView: View {
                             let formatter = DateFormatter()
                             formatter.dateFormat = "HH:mm"
                             formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-                            return formatter.date(from: planConfig?.autoTime ?? "23:30") ?? Date()
+                            return formatter.date(from: planConfig?.autoTime ?? "23:30") ?? formatter.date(from: "23:30") ?? Date()
                         },
                         set: { date in
                             let formatter = DateFormatter()

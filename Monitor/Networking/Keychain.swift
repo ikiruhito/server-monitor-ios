@@ -84,9 +84,12 @@ struct Keychain {
         return status == errSecSuccess || status == errSecItemNotFound
     }
 
-    static func deleteAll() {
+    @discardableResult
+    static func deleteAll() -> Bool {
+        var allDeleted = true
         for key in [Key.token, .baseURL, .lastReadTs] {
-            delete(key)
+            allDeleted = delete(key) && allDeleted
         }
+        return allDeleted
     }
 }

@@ -108,9 +108,9 @@ struct HighestPrioritySheet: View {
             guard ["in_progress", "working", "running", "started"].contains(status) else { continue }
             guard let id = event.taskId, !id.isEmpty, !seen.contains(id) else { continue }
             seen.insert(id)
-            out.append(RunningTaskOption(id: id, title: event.title ?? "进行中任务", text: event.summary ?? ""))
+            out.append(RunningTaskOption(id: id, title: event.title ?? "", text: event.summary ?? ""))
         }
-        return out
+        return out.sorted { $0.id < $1.id }
     }
 
     var body: some View {

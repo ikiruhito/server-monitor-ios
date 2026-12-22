@@ -11,7 +11,7 @@ final class AgentCardStore: ObservableObject {
     private var loadAttempted = false
 
     var isBackend: Bool { !backendCards.isEmpty || backendWatchEdges != nil }
-    var sourceLabel: String { isBackend ? "后端 Agent Card" : "静态定义（后端未下发）" }
+    var sourceLabel: String { !backendCards.isEmpty ? "后端 Agent Card" : "静态定义（后端未下发）" }
 
     func card(for name: String?) -> V3AgentCard? {
         guard let name else { return nil }
@@ -508,7 +508,7 @@ struct TeamStaleBanner: View {
         HStack(spacing: 6) {
             Image(systemName: "clock.badge.exclamationmark")
                 .font(.system(size: 10, weight: .semibold))
-            Text(company.staleReason ?? "团队数据已过期，状态可能不是最新")
+            Text((company.staleReason?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? "团队数据已过期，状态可能不是最新")
                 .font(Typo.mono(9.5))
                 .lineLimit(1)
             Spacer(minLength: 0)
@@ -620,7 +620,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(Palette.cyan)
-                                .disabled(sending || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                             if let messageError { V22WriteError(text: messageError) }
                             if conversation.isEmpty, store.teamMessages.isLoading {
@@ -731,7 +731,7 @@ struct TeamMemberDetailView: View {
                                         }
                                         .padding(.top, 7)
                                     } label: {
-                                        Text("更早事件 \(olderEvents.count) 条" + (olderEvents.count > 10 ? "（仅显示最近 10 条）" : ""))
+                                        Text("其余事件 \(olderEvents.count) 条" + (olderEvents.count > 10 ? "（仅显示最近 10 条）" : ""))
                                             .font(Typo.mono(10))
                                             .foregroundStyle(Palette.dim)
                                     }
@@ -792,7 +792,7 @@ struct TeamMemberDetailView: View {
     }
 
     private var conversation: [TeamMessage] {
-        let name = employee.name ?? ""
+        guard let name = employee.name, !name.isEmpty else { return [] }
         let all = store.teamMessages.value?.messages ?? []
         return all.filter { msg in
             (msg.from == name && msg.to == "Liliana") ||
@@ -921,7 +921,7 @@ enum TeamTextClean {
     }
 
     static func eventTitle(_ title: String?) -> String {
-        let raw = title ?? ""
+        let raw = (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return oneLine(raw.isEmpty ? "事件" : raw, limit: 42)
     }
 

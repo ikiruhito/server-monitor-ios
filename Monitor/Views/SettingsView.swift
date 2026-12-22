@@ -211,6 +211,7 @@ struct ConnectionSection: View {
             return
         }
         let token = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
+        if tokenText != token { tokenText = token }
         guard !token.isEmpty else {
             result = .failure(.notConfigured)
             focus = .token
@@ -579,7 +580,7 @@ struct AlertPolicySection: View {
 
     private var dedupeText: String {
         if let m = policy?.dedupeMinutes.int { return "同一告警 \(m) 分钟内只推一次" }
-        return "同一告警 30 分钟内只推一次"
+        return "同一告警 30 分钟内只推一次（静态默认）"
     }
 
     struct Rule {
@@ -780,7 +781,7 @@ struct AboutSection: View {
         await store.loadVersion()
 
         guard store.version.error == nil, let v = store.version.value else {
-            checkResult = "版本检查失败，稍后重试"
+            checkResult = "版本检查失败：\(store.version.error?.message ?? "稍后重试")"
             downloadURL = nil
             return
         }

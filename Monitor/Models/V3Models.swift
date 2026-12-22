@@ -77,7 +77,7 @@ struct V3Task: Decodable, Identifiable {
     let reason: String?
     struct Artifact: Decodable { let name: String?; let path: String?; let ts: Int64?
         var display: String { name ?? path ?? "产物" } }
-    var id: String { taskId }
+    var id: String { taskId.isEmpty ? "\(title)-\(createdTs ?? 0)-\(updatedTs ?? 0)-\(goal ?? "")" : taskId }
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee
         case dependsOn = "depends_on"; case createdTs = "created_ts"; case updatedTs = "updated_ts"
         case acceptance, artifacts, runs; case stopCondition = "stop_condition"
@@ -648,6 +648,11 @@ struct QuotaBarSpec: Equatable {
 
     var isKnownRatio: Bool { fraction != nil }
 
+    private static func nonEmpty(_ s: String?) -> String? {
+        guard let s, !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return s
+    }
+
     static func provider(_ p: V3Provider) -> QuotaBarSpec {
         let unknown = p.remaining?.isUnknownValue ?? true
         let value = unknown ? nil : p.remaining?.value.double
@@ -657,7 +662,7 @@ struct QuotaBarSpec: Equatable {
         } else {
             total = p.remainingDetail?.sizeCredits
         }
-        let reason = p.remaining?.reason ?? p.remainNote ?? p.remainingDetail?.note
+        let reason = nonEmpty(p.remaining?.reason) ?? nonEmpty(p.remainNote) ?? nonEmpty(p.remainingDetail?.note)
         let estimate = ["estimate", "estimated"].contains(p.remaining?.quality ?? "")
         let upper = p.perModel == true || p.remainingDetail?.remainIsUpperBound == true
         // 积分总量（size_credits）是 wb2api 账号快照的官方额度总量，非实时；
@@ -668,7 +673,7 @@ struct QuotaBarSpec: Equatable {
     }
 
     static func channel(_ c: V3Channel) -> QuotaBarSpec {
-        let reason = c.balanceNote ?? c.note
+        let reason = nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
             ?? (c.balanceUpdatedTs == nil ? "未刷新" : "后端未提供")
         return make(remaining: c.balance, unknownReason: reason, total: nil)
     }
@@ -776,13 +781,13 @@ struct V3CooperationEdge: Decodable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? nil
         to = (try? c.decodeIfPresent(String.self, forKey: .to)) ?? nil
-        weight = (try? c.decodeIfPresent(Int.self, forKey: .weight)) ?? nil
+        weight = (try? c.decodeIfPresent(Int.self, forKey: .weight)) ?? (try? c.decodeIfPresent(String.self, forKey: .weight)).flatMap { Int($0) }
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? nil
         task = (try? c.decodeIfPresent(String.self, forKey: .task)) ?? nil
-        ts = (try? c.decodeIfPresent(Int64.self, forKey: .ts)) ?? nil
+        ts = (try? c.decodeIfPresent(Int64.self, forKey: .ts)) ?? (try? c.decodeIfPresent(String.self, forKey: .ts)).flatMap { Int64($0) }
         label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? nil
-        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        lastTs = (try? c.decodeIfPresent(Int64.self, forKey: .lastTs)) ?? nil
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? (try? c.decodeIfPresent(String.self, forKey: .count)).flatMap { Int($0) }
+        lastTs = (try? c.decodeIfPresent(Int64.self, forKey: .lastTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .lastTs)).flatMap { Int64($0) }
         active = (try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil
         on = (try? c.decodeIfPresent(String.self, forKey: .on)) ?? nil
         action = (try? c.decodeIfPresent(String.self, forKey: .action)) ?? nil

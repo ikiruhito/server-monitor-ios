@@ -231,7 +231,10 @@ final class AppStore: ObservableObject {
     }
 
     private func performRefresh(seq: Int) async {
-        guard isConfigured, seq == refreshSeq, !Task.isCancelled else { return }
+        guard isConfigured, seq == refreshSeq, !Task.isCancelled else {
+            if seq == refreshSeq { isRefreshing = false }
+            return
+        }
         isRefreshing = true
         defer {
             if seq == refreshSeq {

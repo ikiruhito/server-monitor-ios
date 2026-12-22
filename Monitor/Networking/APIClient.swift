@@ -560,11 +560,23 @@ final class APIClient {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: req)
+            let (bytes, resp) = try await session.bytes(for: req)
+            response = resp
+            var buffer = Data()
+            let limit = 10 * 1024 * 1024
+            for try await byte in bytes {
+                guard buffer.count < limit else {
+                    throw APIError.badResponse("响应过大")
+                }
+                buffer.append(byte)
+            }
+            data = buffer
         } catch let err as URLError {
             throw Self.mapURLError(err)
         } catch is CancellationError {
             throw APIError.cancelled
+        } catch let err as APIError {
+            throw err
         } catch {
             throw APIError.unknown((error as NSError).localizedDescription)
         }

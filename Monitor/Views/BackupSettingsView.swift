@@ -807,6 +807,7 @@ struct BackupSettingsView: View {
         }
         .confirmationDialog("回退到恢复前快照？", isPresented: $confirmRollback, titleVisibility: .visible) {
             Button("确认回退", role: .destructive) { manager.rollbackToPreRestore() }
+                .disabled(manager.preRestoreSnapshot?.entries == nil)
             Button("取消", role: .cancel) {}
         } message: {
             Text(rollbackPreviewText)

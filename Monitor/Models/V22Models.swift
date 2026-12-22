@@ -228,7 +228,7 @@ struct UnregisteredService: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var stableID: String { id ?? unit ?? fallbackID }
+    var stableID: String { id.flatMap { $0.isEmpty ? nil : $0 } ?? unit.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case id, unit, restarts, ops, note, registered
@@ -304,7 +304,7 @@ struct BarkCaller: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var id: String { caller ?? label ?? endpoint ?? fallbackID }
+    var id: String { caller.flatMap { $0.isEmpty ? nil : $0 } ?? label.flatMap { $0.isEmpty ? nil : $0 } ?? endpoint.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case caller, label, via, endpoint, note }
 

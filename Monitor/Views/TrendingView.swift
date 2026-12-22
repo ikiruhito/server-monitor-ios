@@ -176,7 +176,7 @@ struct TrendingPanel: View {
                             }
                         }
                         if s.ok, s.stale == true {
-                            Text("上游暂时不可用，显示缓存数据")
+                            Text("数据较旧，显示缓存数据")
                                 .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }
                     }

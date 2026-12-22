@@ -86,6 +86,7 @@ enum Fmt {
     static func ago(_ ts: Int64?) -> String {
         guard let ts, ts > 0 else { return "—" }
         let delta = Date().timeIntervalSince1970 - Double(ts)
+        if delta < 0 { return "—" }
         if delta < 5 { return "刚刚" }
         if delta < 60 { return "\(Int(delta)) 秒前" }
         if delta < 3600 { return "\(Int(delta / 60)) 分钟前" }
