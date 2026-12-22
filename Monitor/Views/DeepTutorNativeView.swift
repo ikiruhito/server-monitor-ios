@@ -2203,6 +2203,7 @@ struct DTQuestionPracticeView: View {
     private let knowledgePointName: String?
 
     @SceneStorage("perf3.deeptutor.practice.filter") private var filterRaw: String = DTQuestionFilter.due.rawValue
+    @SceneStorage("perf3.deeptutor.practice.context") private var practiceContextKey = ""
     @SceneStorage("perf3.deeptutor.practice.index") private var index = 0
     @SceneStorage("perf3.deeptutor.practice.selectedKey") private var selectedKey: String?
     @SceneStorage("perf3.deeptutor.practice.draftAnswer") private var draftAnswer = ""
@@ -2368,6 +2369,23 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func loadInitial() async {
+        let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        if practiceContextKey != context {
+            practiceContextKey = context
+            index = 0
+            selectedKey = nil
+            draftAnswer = ""
+            revealedReference = false
+            submitState = .answering
+            pendingRequestID = nil
+            pendingAnswer = nil
+            pendingRating = nil
+            scoredCount = 0
+            correctCount = 0
+            unscoredCount = 0
+            finished = false
+            totalQuestionCount = 0
+        }
         await store.loadQuestions(
             filter: filter.rawValue,
             type: nil,

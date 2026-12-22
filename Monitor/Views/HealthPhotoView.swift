@@ -502,7 +502,7 @@ private struct PhotoForm {
     var systolicText: String = ""
     var diastolicText: String = ""
     var pulseText: String = ""
-    var context: String = "fasting"
+    var context: String = ""
     var foodName: String = ""
     var foodCalories: String = ""
     var foodProtein: String = ""
@@ -570,7 +570,7 @@ private extension PhotoForm {
                 let u = HealthPhotoFormat.clean(unitText)
                 parts.append(u.isEmpty ? v : "\(v) \(u)")
             }
-            if type == "glucose" { parts.append(HealthPhotoFormat.contextLabel(context)) }
+            if type == "glucose", !context.isEmpty { parts.append(HealthPhotoFormat.contextLabel(context)) }
         }
         var when = HealthPhotoFormat.dayString(date)
         if includeTime { when += " " + HealthPhotoFormat.timeString(time) }
@@ -1265,6 +1265,10 @@ struct HealthPhotoView: View {
 
     private func startConfirm() {
         guard case .editing = stage, !store.isConfirming, !store.isExtracting else { return }
+        if !batchItems.isEmpty && currentBatchIndex == nil {
+            localError = "请先在批量结果中选择要确认的图片"
+            return
+        }
         localError = nil
         guard let body = buildDraftBody() else { return }
         stage = .confirming
@@ -1277,7 +1281,13 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
-                    stage = batchItems.isEmpty ? .done : .editing
+                    if batchItems.isEmpty {
+                        stage = .done
+                    } else {
+                        form = PhotoForm()
+                        preview = nil
+                        stage = .editing
+                    }
                 } else {
                     stage = .done
                 }

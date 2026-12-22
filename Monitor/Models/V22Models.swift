@@ -1179,7 +1179,7 @@ struct HistoryBatchResponse: Decodable {
         seriesMeta = c.flexOpt([String: HistorySeriesMeta].self, forKey: .seriesMeta) ?? [:]
         coverage = c.flexOpt(HistoryCoverage.self, forKey: .coverage)
         interpolated = c.flexOpt(Bool.self, forKey: .interpolated)
-        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .generatedTs)).flatMap { Int64($0) }
     }
 }
 

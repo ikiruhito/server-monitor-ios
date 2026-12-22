@@ -16,8 +16,11 @@ extension AppStore {
         writeInFlight = true
         defer { writeInFlight = false }
 
+        let cfg = config
+        let rev = configRevision
         try await BiometricAuth.confirm(reason: reason)
-        let prepared = try await client.opsPrepare(config: config, action: action, params: params)
+        guard rev == configRevision, isConfigured else { throw APIError.cancelled }
+        let prepared = try await client.opsPrepare(config: cfg, action: action, params: params)
         guard prepared.ok == true,
               let confirmId = prepared.confirmId ?? prepared.confirmCode,
               !confirmId.isEmpty,
@@ -25,8 +28,9 @@ extension AppStore {
               !nonce.isEmpty else {
             throw APIError.badResponse(prepared.humanError)
         }
+        guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         let result = try await client.opsExecute(
-            config: config,
+            config: cfg,
             confirmId: confirmId,
             nonce: nonce,
             confirmText: confirmText ?? prepared.confirmTextExpected

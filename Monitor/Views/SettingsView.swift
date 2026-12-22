@@ -57,7 +57,7 @@ struct ConnectionSection: View {
 
     @SceneStorage("perf3.settings.urlText") private var urlText: String = ""
     @State private var tokenText: String = ""
-    @SceneStorage("perf3.settings.revealToken") private var revealToken = false
+    @State private var revealToken = false
     @State private var isTesting = false
     @State private var result: Result<String, APIError>? = nil
     @State private var didLoad = false
@@ -104,10 +104,17 @@ struct ConnectionSection: View {
                         .foregroundStyle(revealToken ? Palette.cyan : Palette.dim)
                     }
                     HStack(spacing: 6) {
-                        LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: revealToken ? "eye" : "eye.slash")
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .focused($focus, equals: .token)
+                        if revealToken {
+                            LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: "eye")
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .focused($focus, equals: .token)
+                        } else {
+                            SecureField("粘贴 ios 客户端 token", text: $tokenText)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .focused($focus, equals: .token)
+                        }
 
                         if !tokenText.isEmpty {
                             Button {
@@ -666,6 +673,15 @@ struct AboutSection: View {
             }
         }
         .task { await checkUpdate(force: false) }
+        .onChange(of: store.isConfigured) { _, configured in
+            if configured {
+                checkResult = nil
+                Task { await checkUpdate(force: true) }
+            } else {
+                checkResult = "未配置服务器，无法检查更新"
+                downloadURL = nil
+            }
+        }
     }
 
     @ViewBuilder

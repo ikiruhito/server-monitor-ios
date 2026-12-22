@@ -107,7 +107,7 @@ struct MonitorAlertItem: Decodable, Identifiable {
     let lastAt: String?
     var id: String {
         if let alertId, !alertId.isEmpty { return alertId }
-        if let message, !message.isEmpty { return "alert:\(message):\(lastAt ?? "")" }
+        if let message, !message.isEmpty { return "alert:\(message):\(lastAt ?? ""):\(severity ?? ""):\(state ?? "")" }
         return "alert:\(severity ?? ""):\(state ?? ""):\(lastAt ?? "")"
     }
     enum CodingKeys: String, CodingKey {
@@ -351,10 +351,9 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
+            next.dispatch = r.data
             if r.data.ok == false {
                 newErrors["dispatch"] = "调度探测未通过"
-            } else {
-                next.dispatch = r.data
             }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }

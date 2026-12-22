@@ -1516,7 +1516,7 @@ struct PendingOverviewCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         laneChip("等你拍板", decisionCount,
-                                 detail: decisionDetail, color: Palette.amber, tab: 4)
+                                 detail: decisionDetail, color: Palette.amber, tab: decisionTab)
                         laneChip("失败待处理", failedCount,
                                  detail: nil, color: Palette.red, tab: SuperAppTab.serverAI.rawValue)
                         laneChip("未确认告警", unackedCount,
@@ -1559,6 +1559,11 @@ struct PendingOverviewCard: View {
     private var decisionDetail: String? {
         guard let a = approvalsCount, let b = awaitingCount, a + b > 0 else { return nil }
         return "审批 \(a) · 待验收 \(b)"
+    }
+    private var decisionTab: Int {
+        if (approvalsCount ?? 0) > 0 { return SuperAppTab.settings.rawValue }
+        if (awaitingCount ?? 0) > 0 { return SuperAppTab.serverAI.rawValue }
+        return SuperAppTab.settings.rawValue
     }
     private var conclusion: String {
         guard let total else { return "需处理数量未知（后端未下发完整计数）" }

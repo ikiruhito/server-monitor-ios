@@ -229,6 +229,12 @@ struct HighestPrioritySheet: View {
         }
         
         .task { await store.loadCompany() }
+        .onDisappear {
+            modeRaw = Mode.newTask.rawValue
+            title = ""
+            text = ""
+            selectedTaskID = ""
+        }
         .alert("启动全系统最高优先级？", isPresented: $showConfirm) {
             Button("取消", role: .cancel) {}
             Button("继续") { Task { await submit() } }
