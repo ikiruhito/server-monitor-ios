@@ -226,7 +226,7 @@ struct HealthModuleView: View {
                 } else {
                     ForEach(life.weekSteps) { day in
                         MetricRow(label: Self.dayLabel(day.date),
-                                  value: day.value.map { "\($0)" } ?? "—")
+                                  value: day.value.map { "\($0) 步" } ?? "—")
                     }
                     Text("— 表示当天无数据（未补 0）")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)

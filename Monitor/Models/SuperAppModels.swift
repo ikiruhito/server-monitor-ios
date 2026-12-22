@@ -114,6 +114,14 @@ struct SuperAppPagination: Decodable, Equatable {
         case hasMore = "has_more"
         case total
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        limit = try? c.decodeIfPresent(Int.self, forKey: .limit)
+        nextCursor = try? c.decodeIfPresent(String.self, forKey: .nextCursor)
+        hasMore = try? c.decodeIfPresent(Bool.self, forKey: .hasMore)
+        total = try? c.decodeIfPresent(Int.self, forKey: .total)
+    }
 }
 
 struct SuperAppMeta: Decodable, Equatable {

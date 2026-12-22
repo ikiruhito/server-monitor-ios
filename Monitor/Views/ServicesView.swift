@@ -506,6 +506,10 @@ struct ServiceActionSheet: View {
                 return
             }
             await store.loadServices()
+            if let err = store.services.error {
+                errorText = "操作已提交，但状态回读失败：\(err)"
+                return
+            }
             dismiss()
         } catch {
             errorText = AppStore.apiError(error).message

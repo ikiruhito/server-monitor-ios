@@ -72,6 +72,7 @@ struct APIView: View {
     }
 
     private func load() async {
+        guard !loading else { return }
         loading = true; defer { loading = false }
         do {
             res = try await store.client.v3Resources(config: store.config)

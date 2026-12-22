@@ -3618,7 +3618,9 @@ struct DTBooksSection: View {
                 await load()
             }
         }
-        .sheet(item: $readerBook) { book in
+        .sheet(item: $readerBook, onDismiss: {
+            Task { await load() }
+        }) { book in
             DTBookReaderView(book: book)
         }
         .alert("无法打开资料", isPresented: $showMissingNameAlert) {

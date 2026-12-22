@@ -367,8 +367,11 @@ struct CollaborationGraphView: View {
         let ux = dx / length, uy = dy / length
         let sa = nodeScale(for: from, in: size)
         let sb = nodeScale(for: to, in: size)
-        return (CGPoint(x: a.x + ux * 40 * sa, y: a.y + uy * 25 * sa),
-                CGPoint(x: b.x - ux * 40 * sb, y: b.y - uy * 25 * sb), ux, uy)
+        let rate = max(abs(ux) / 42, abs(uy) / 33)
+        let ta = rate > 0 ? sa / rate : 0
+        let tb = rate > 0 ? sb / rate : 0
+        return (CGPoint(x: a.x + ux * ta, y: a.y + uy * ta),
+                CGPoint(x: b.x - ux * tb, y: b.y - uy * tb), ux, uy)
     }
 
     /// 真实边用轻微曲线：互为反向的一对自动分到两侧，不再重叠成一条。

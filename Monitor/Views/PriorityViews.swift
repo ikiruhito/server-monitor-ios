@@ -232,7 +232,7 @@ struct HighestPrioritySheet: View {
             Button("取消", role: .cancel) {}
             Button("继续") { Task { await submit() } }
         } message: {
-            Text("将暂停非必要任务、调动六人与全部可用模型额度，并要求 Face ID 确认。")
+            Text(confirmMessage)
         }
     }
 
@@ -242,6 +242,14 @@ struct HighestPrioritySheet: View {
         }
         guard let id = selectedTaskID else { return false }
         return runningOptions.contains { $0.id == id }
+    }
+
+    private var confirmMessage: String {
+        let base = "将暂停非必要任务、调动六人与全部可用模型额度，并要求 Face ID 确认。"
+        guard mode == .existing, let id = selectedTaskID,
+              let option = runningOptions.first(where: { $0.id == id }) else { return base }
+        let name = option.title.isEmpty ? (option.text.isEmpty ? "未命名任务" : option.text) : option.title
+        return base + "\n目标：\(name)（\(id)）"
     }
 
     private func submit() async {

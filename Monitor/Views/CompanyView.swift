@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Agent Card 数据源（3.0.7）
 // 优先后端：合作接口 agent_cards / watch_edges，或 GET /api/v1/v3/agent-cards。
@@ -218,7 +219,8 @@ struct TeamAvatarView: View {
         if name == "Aurelia Noctis" { return "avatar-atlas" }
         if name == "Vesper Kade" { return "avatar-nova" }
         if name == "Nyx Valerius" { return "avatar-vega" }
-        return "avatar-\(name.lowercased())"
+        let dynamic = "avatar-\(name.lowercased())"
+        return UIImage(named: dynamic) != nil ? dynamic : nil
     }
 
     var body: some View {
@@ -233,7 +235,7 @@ struct TeamAvatarView: View {
             } else {
                 ZStack {
                     Circle().fill(ring.opacity(0.14)).frame(width: size, height: size)
-                    Text(String((name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "?").prefix(1)))
+                    Text(name?.trimmingCharacters(in: .whitespacesAndNewlines).first.map { String($0) } ?? "?")
                         .font(Typo.mono(size * 0.42, .semibold))
                         .foregroundStyle(resting ? Palette.dim : ring)
                 }
@@ -643,7 +645,7 @@ struct TeamMemberDetailView: View {
                                                 .font(Typo.mono(8))
                                                 .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.amber : Palette.dim)
                                             Spacer()
-                                            Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }
                                         Text(TeamTextClean.messageText(msg.text, multiline: true))
                                             .font(Typo.ui(11))
@@ -670,7 +672,7 @@ struct TeamMemberDetailView: View {
                                                 .foregroundStyle(Palette.dim)
                                                 .lineLimit(1)
                                             Spacer()
-                                            Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }
                                     }
                                 }
@@ -810,7 +812,7 @@ struct TeamMemberDetailView: View {
         defer { sending = false }
         do {
             _ = try await store.sendTeamMessage(to: name, text: text)
-            messageText = ""
+            if messageText.trimmingCharacters(in: .whitespacesAndNewlines) == text { messageText = "" }
         } catch {
             messageError = AppStore.apiError(error).message
         }

@@ -733,7 +733,7 @@ struct SettingsModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "预算口径", symbol: "creditcard.fill")
-                        Text("尚未读取到 settings.budget：可能仍在加载，或后端未返回该字段。")
+                        Text(!store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "尚未读取到 settings.budget：可能仍在加载，或后端未返回该字段。"))
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1159,7 +1159,7 @@ struct ClusterStatusPanel: View {
         let stage = normalizedStage(agent)
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
-                Circle().fill(agent.statusColor).frame(width: 9, height: 9)
+                Circle().fill(stage == "stale" ? Palette.red : agent.statusColor).frame(width: 9, height: 9)
                 Text(agent.name)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -1711,6 +1711,10 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
                                    body: ["target": "tomorrow"], timeout: 120)
+            if r.data.ok == false {
+                error = "操作失败"
+                return
+            }
             let n = r.data.generatedCount ?? 0
             await load()
             if error == nil {

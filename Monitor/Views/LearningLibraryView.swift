@@ -313,6 +313,7 @@ final class LearningLibraryStore: ObservableObject {
         error = nil
         coursesError = nil
         kbError = nil
+        clearKBSearch()
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)

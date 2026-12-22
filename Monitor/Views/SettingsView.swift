@@ -5,6 +5,7 @@ import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScreenScaffold(title: "设置") {
@@ -20,6 +21,10 @@ struct SettingsView: View {
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await store.notifications.refreshPermission() }
+        }
     }
 }
 
@@ -626,7 +631,7 @@ struct AboutSection: View {
     private var latest: AppVersionInfo? { version?.latest }
     private var ipa: IPADownload? { latest?.ipa }
 
-    private var updateAvailable: Bool { store.hasAppUpdate }
+    private var updateAvailable: Bool { store.hasAppUpdate && store.version.error == nil }
 
     var body: some View {
         GlassPanel(tint: updateAvailable ? Palette.red : nil) {

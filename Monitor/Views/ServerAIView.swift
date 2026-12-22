@@ -349,7 +349,7 @@ final class ServerAIStore: ObservableObject {
         }
         if Task.isCancelled { return }
         errors = newErrors
-        fetchedAt = Date()
+        if newErrors.count < 6 { fetchedAt = Date() }
     }
 
     func poll() async {

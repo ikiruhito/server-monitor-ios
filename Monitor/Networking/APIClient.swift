@@ -470,8 +470,11 @@ final class APIClient {
         req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
-        if let token, !token.isEmpty {
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let token {
+            let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedToken.isEmpty {
+                req.setValue("Bearer \(trimmedToken)", forHTTPHeaderField: "Authorization")
+            }
         }
 
         let data: Data
@@ -550,8 +553,9 @@ final class APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
-        if !config.token.isEmpty {
-            req.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
+        let trimmedToken = config.token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedToken.isEmpty {
+            req.setValue("Bearer \(trimmedToken)", forHTTPHeaderField: "Authorization")
         }
         do {
             req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])

@@ -59,6 +59,15 @@ struct V3Task: Decodable, Identifiable {
     struct Run: Decodable, Identifiable { let runId: String; let state: String?; let startedTs: Int64?; let endedTs: Int64?; let summary: String?; let agentId: String?
         var id: String { runId.isEmpty ? "\(state ?? "")-\(startedTs ?? 0)-\(endedTs ?? 0)-\(summary ?? "")-\(agentId ?? "")" : runId }
         enum CodingKeys: String, CodingKey { case runId = "run_id"; case state; case startedTs = "started_ts"; case endedTs = "ended_ts"; case summary; case agentId = "agent_id" }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            runId = c.flexOpt(String.self, forKey: .runId) ?? ""
+            state = c.flexOpt(String.self, forKey: .state)
+            startedTs = c.flexOpt(Flex.self, forKey: .startedTs)?.int.map { Int64($0) }
+            endedTs = c.flexOpt(Flex.self, forKey: .endedTs)?.int.map { Int64($0) }
+            summary = c.flexOpt(String.self, forKey: .summary)
+            agentId = c.flexOpt(String.self, forKey: .agentId)
+        }
         var stateLabel: String {
             ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
              "queued":"排队中","awaiting_acceptance":"待验收","unknown":"未知"][state ?? ""] ?? ((state ?? "").isEmpty ? "未知" : (state ?? "未知"))
@@ -772,12 +781,14 @@ struct V3CooperationEdge: Decodable, Identifiable {
     }
     var displayWeight: Int { max(1, weight ?? count ?? 1) }
     var kindLabel: String {
-        switch (kind ?? "").lowercased() {
+        let raw = (kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch raw.lowercased() {
         case "reviews": return "审查"
         case "assigns": return "分配"
         case "depends_on": return "依赖"
         case "watch", "trigger", "triggers", "watch_trigger": return "触发"
-        default: return "协作"
+        case "collaborates", "": return "协作"
+        default: return raw
         }
     }
     enum CodingKeys: String, CodingKey {
