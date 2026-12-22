@@ -349,6 +349,26 @@ final class CloudDriveStore: ObservableObject {
         return nil
     }
 
+    var museSource: SuperAppCloudSource? {
+        if let s = sources.first(where: { $0.id == "muse" }) { return s }
+        if let list = section?.sources, let s = list.first(where: { $0.id == "muse" }) { return s }
+        return nil
+    }
+
+    var currentSource: SuperAppCloudSource? {
+        if let s = sources.first(where: { $0.id == source }) { return s }
+        if let list = section?.sources, let s = list.first(where: { $0.id == source }) { return s }
+        return nil
+    }
+
+    var sourceOffline: Bool {
+        guard source == "personal_pc" || source == "muse" else { return false }
+        guard let s = currentSource else { return false }
+        if s.isReachable == false { return true }
+        if s.capabilities?.browse == false { return true }
+        return false
+    }
+
     var pcOffline: Bool {
         guard source == "personal_pc" else { return false }
         if pcSource?.isReachable == false { return true }
@@ -358,17 +378,25 @@ final class CloudDriveStore: ObservableObject {
 
     var canUpload: Bool {
         if source == "server" { return true }
-        if pcOffline { return false }
-        return pcSource?.capabilities?.upload == true
+        if sourceOffline { return false }
+        guard source == "muse" || source == "personal_pc" else { return false }
+        return currentSource?.capabilities?.upload == true
     }
 
     var canModify: Bool {
         if source == "server" { return true }
-        return pcSource?.capabilities?.delete == true
+        if sourceOffline { return false }
+        guard source == "muse" || source == "personal_pc" else { return false }
+        return currentSource?.capabilities?.delete == true
     }
 
     var pcLastSeenText: String {
         guard let s = pcSource, let v = s.lastSeenAt, !v.isEmpty else { return "未知" }
+        return v
+    }
+
+    var currentLastSeenText: String {
+        guard let s = currentSource, let v = s.lastSeenAt, !v.isEmpty else { return "未知" }
         return v
     }
 
@@ -387,7 +415,7 @@ final class CloudDriveStore: ObservableObject {
         errorText = nil
         await loadOverview()
         await loadSources()
-        if source == "personal_pc" && pcOffline {
+        if sourceOffline {
             items = []
             breadcrumb = []
         } else {
@@ -503,7 +531,7 @@ final class CloudDriveStore: ObservableObject {
         actionInfo = nil
         // 让在途的旧来源请求失效，避免其回写覆盖新来源
         loadGeneration += 1
-        if id == "personal_pc" && pcOffline {
+        if sourceOffline {
             loading = false
             return
         }
@@ -595,8 +623,8 @@ final class CloudDriveStore: ObservableObject {
         defer { busyText = nil }
         do {
             let plan = try await planAction(
-                operation: "cloud.rename",
-                target: ["source": source, "item_id": item.itemId, "path": item.path ?? path, "name": trimmed],
+                operation: "cloud.file.rename",
+                target: ["source": source, "item_id": item.itemId, "path": item.path ?? path, "new_name": trimmed],
                 params: [:]
             )
             _ = try await executeAction(plan, typedText: nil)
@@ -825,10 +853,10 @@ struct CloudDriveModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     sourcePicker
-                    if store.source == "personal_pc" && store.pcOffline {
+                    if store.sourceOffline {
                         offlinePanel
                     } else {
-                        if store.source == "server" { quotaPanel }
+                        if store.source == "server" || store.source == "muse" { quotaPanel }
                         browserPanel
                     }
                     sharesPanel
@@ -892,12 +920,14 @@ struct CloudDriveModuleView: View {
 
     private var sourcePicker: some View {
         let serverLabel = store.sourceLabel(for: "server", fallback: "服务器")
+        let museLabel = store.sourceLabel(for: "muse", fallback: "Muse 云盘")
         let pcLabel = store.sourceLabel(for: "personal_pc", fallback: "个人电脑")
         return Picker("来源", selection: Binding(
             get: { store.source },
             set: { newValue in store.selectSource(newValue) }
         )) {
             Text(serverLabel).tag("server")
+            Text(museLabel).tag("muse")
             Text(pcLabel).tag("personal_pc")
         }
         .pickerStyle(.segmented)
@@ -909,23 +939,29 @@ struct CloudDriveModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
-                    title: store.sourceLabel(for: "personal_pc", fallback: "个人电脑"),
+                    title: store.sourceLabel(
+                        for: store.source,
+                        fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"
+                    ),
                     trailing: "离线",
                     trailingColor: Palette.red,
-                    symbol: "desktopcomputer"
+                    symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
-                Text("个人电脑当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认电脑端已上线后重试。")
+                Text(store.source == "muse"
+                     ? "Muse 云盘当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认云电脑文件服务已上线后重试。"
+                     : "个人电脑当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认电脑端已上线后重试。")
                     .font(Typo.ui(13))
                     .foregroundColor(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
-                MetricRow(label: "最近在线", value: store.pcLastSeenText)
-                if let err = store.pcSource?.error, !err.displayText.isEmpty {
+                MetricRow(label: "最近在线", value: store.currentLastSeenText)
+                if let err = store.currentSource?.error, !err.displayText.isEmpty {
                     Text(err.displayText)
                         .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let err = store.section?.pcError, !err.displayText.isEmpty {
+                if store.source == "personal_pc",
+                   let err = store.section?.pcError, !err.displayText.isEmpty {
                     Text(err.displayText)
                         .font(Typo.mono(11))
                         .foregroundColor(Palette.red)
@@ -948,20 +984,33 @@ struct CloudDriveModuleView: View {
     private var quotaPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(
-                    title: "容量",
-                    trailing: "服务器",
-                    trailingColor: Palette.cyan,
-                    symbol: "internaldrive"
-                )
-                if let q = store.section?.quota {
+                if store.source == "muse", let q = store.museSource?.quota {
+                    SectionHeader(
+                        title: "容量",
+                        trailing: "Muse 云盘",
+                        trailingColor: Palette.cyan,
+                        symbol: "cloud"
+                    )
                     MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
                     MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
                     if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
-                    if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
-                    if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
+                    if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                 } else {
-                    Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    SectionHeader(
+                        title: "容量",
+                        trailing: "服务器",
+                        trailingColor: Palette.cyan,
+                        symbol: "internaldrive"
+                    )
+                    if let q = store.section?.quota {
+                        MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
+                        MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
+                        if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
+                        if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
+                        if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
+                    } else {
+                        Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    }
                 }
             }
         }
