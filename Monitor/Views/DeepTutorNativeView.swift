@@ -2405,6 +2405,11 @@ struct DTQuestionPracticeView: View {
         totalQuestionCount = store.questions.count
         if index >= store.questions.count {
             index = 0
+            scoredCount = 0
+            correctCount = 0
+            unscoredCount = 0
+            finished = false
+            didRefreshSummary = false
             resetQuestionState()
         }
         questionShownAt = Date()

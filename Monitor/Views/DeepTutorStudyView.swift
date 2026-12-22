@@ -951,6 +951,7 @@ struct DTPendingQuestionCard: View {
     @StateObject private var store = DTPendingStore()
     @SceneStorage("perf3.dtStudy.selectedOptionIndex") private var selectedOptionIndex: Int?
     @SceneStorage("perf3.dtStudy.textAnswer") private var textAnswer: String = ""
+    @SceneStorage("perf3.dtStudy.draftQuestionID") private var draftQuestionID: String = ""
     @State private var showSkipConfirmation = false
 
     init(courseID: String, courseTitle: String? = nil) {
@@ -994,6 +995,14 @@ struct DTPendingQuestionCard: View {
         .onChange(of: store.attemptToken) { _, _ in
             selectedOptionIndex = nil
             textAnswer = ""
+        }
+        .onChange(of: dtClean(store.pending?.questionID)) { _, newID in
+            guard let newID else { return }
+            if draftQuestionID != newID {
+                selectedOptionIndex = nil
+                textAnswer = ""
+            }
+            draftQuestionID = newID
         }
     }
 

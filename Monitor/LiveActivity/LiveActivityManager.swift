@@ -164,9 +164,8 @@ final class LiveActivityManager: ObservableObject {
 
     private func currentActivity() -> Activity<AllTimeActivityAttributes>? {
         let activities = Activity<AllTimeActivityAttributes>.activities
-        if let id = currentActivityID,
-           let matched = activities.first(where: { $0.id == id }) {
-            return matched
+        if let id = currentActivityID {
+            return activities.first(where: { $0.id == id })
         }
         return activities.first
     }

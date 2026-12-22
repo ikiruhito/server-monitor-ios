@@ -21,6 +21,16 @@ struct V3Cockpit: Decodable {
             case approvals; case failedTasks = "failed_tasks"; case awaitingAcceptance = "awaiting_acceptance"; case unackedAlerts = "unacked_alerts"
             case failedArchived = "failed_archived"; case rawFailedTotal = "raw_failed_total"; case orderRetryArchived = "order_retry_archived"
         }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            approvals = c.flexOpt(Flex.self, forKey: .approvals)?.int
+            failedTasks = c.flexOpt(Flex.self, forKey: .failedTasks)?.int
+            awaitingAcceptance = c.flexOpt(Flex.self, forKey: .awaitingAcceptance)?.int
+            unackedAlerts = c.flexOpt(Flex.self, forKey: .unackedAlerts)?.int
+            failedArchived = c.flexOpt(Flex.self, forKey: .failedArchived)?.int
+            rawFailedTotal = c.flexOpt(Flex.self, forKey: .rawFailedTotal)?.int
+            orderRetryArchived = c.flexOpt(Flex.self, forKey: .orderRetryArchived)?.int
+        }
     }
     struct Agents: Decodable {
         let online: Int?
