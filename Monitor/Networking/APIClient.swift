@@ -339,6 +339,15 @@ final class APIClient {
         )
     }
 
+    func createDeepTutorCourse(config: ServerConfig, title: String, description: String) async throws -> DTCourseResponse {
+        try await post(
+            config: config,
+            path: SuperAppEndpoint.dtCreateCourse,
+            body: ["title": title, "description": description],
+            acceptClientErrors: true
+        )
+    }
+
     /// 把后端返回的相对 IPA 路径拼成完整下载 URL（走同一条 Tailscale 入口）。
     func downloadURL(config: ServerConfig, path: String) -> URL? {
         guard let base = config.baseURL else { return nil }

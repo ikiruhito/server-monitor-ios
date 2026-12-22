@@ -11,6 +11,7 @@ import SwiftUI
 extension SuperAppEndpoint {
     static let dtOverview = base + "/learning/dt/overview"
     static let dtCourse = base + "/learning/dt/course"
+    static let dtCreateCourse = base + "/learning/dt/course/create"
     static let dtSessions = base + "/learning/dt/sessions"
     static let dtMessages = base + "/learning/dt/messages"
     static let dtQuestions = base + "/learning/dt/questions"
@@ -592,6 +593,48 @@ private struct DTLocalChatMessage: Codable {
     }
 }
 
+struct DTCreateCourseSheet: View {
+    @ObservedObject var store: DeepTutorStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var description = ""
+    @State private var submitting = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("课程信息") {
+                    TextField("课程名称", text: $title)
+                    TextField("课程描述（可选）", text: $description, axis: .vertical)
+                }
+                if let message = store.createCourseError, !message.isEmpty {
+                    Section {
+                        Text(message).foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle("新建课程")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("创建") {
+                        submitting = true
+                        Task {
+                            let ok = await store.createCourse(title: title, description: description)
+                            submitting = false
+                            if ok { dismiss() }
+                        }
+                    }
+                    .disabled(submitting || store.isCreatingCourse || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .onAppear { store.createCourseError = nil }
+    }
+}
+
 @MainActor
 final class DeepTutorStore: ObservableObject {
     @Published private(set) var overview: DTOverview?
@@ -601,8 +644,10 @@ final class DeepTutorStore: ObservableObject {
     @Published private(set) var messages: [DTMessage] = []
     @Published private(set) var questions: [DTQuestion] = []
     @Published private(set) var isLoading = false
+    @Published private(set) var isCreatingCourse = false
     @Published private(set) var activeSessionID: String?
     @Published var error: String?
+    @Published var createCourseError: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
     private var courseRequestID = 0
@@ -686,6 +731,50 @@ final class DeepTutorStore: ObservableObject {
         } catch {
             if Task.isCancelled { return }
             report(error, "读取对话列表失败")
+        }
+    }
+
+    func createCourse(title: String, description: String) async -> Bool {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else {
+            createCourseError = "请输入课程名称"
+            return false
+        }
+        guard !isCreatingCourse else { return false }
+        isCreatingCourse = true
+        createCourseError = nil
+        defer { isCreatingCourse = false }
+        do {
+            let client = APIClient()
+            let r = try await client.createDeepTutorCourse(
+                config: AppStore.shared.config,
+                title: trimmedTitle,
+                description: trimmedDescription
+            )
+            if let message = r.error?.displayText, !message.isEmpty {
+                createCourseError = message
+                return false
+            }
+            if r.ok == false {
+                createCourseError = "新建课程失败"
+                return false
+            }
+            await loadCourses()
+            await loadOverview()
+            return true
+        } catch is CancellationError {
+            return false
+        } catch let e as URLError where e.code == .cancelled {
+            return false
+        } catch {
+            if Task.isCancelled { return false }
+            if let apiError = error as? APIError {
+                createCourseError = apiError.message
+            } else {
+                createCourseError = "新建课程失败"
+            }
+            return false
         }
     }
 

@@ -427,6 +427,7 @@ private enum DispatchFmt {
 
     /// 心跳年龄：优先后端给的 age，其次用 heartbeat_at 与现在差。
     static func heartbeatAge(ageSeconds: Double?, at raw: String?) -> String? {
+        if let age = ageSeconds, age.isFinite, age < 0 { return "时间异常" }
         if let text = ago(ageSeconds) { return text }
         if let d = SuperAppTime.date(raw) {
             let delta = Date().timeIntervalSince(d)
@@ -549,7 +550,7 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .glassEntrance(index: 1)
-            } else if let count = p.queue?.count, count == 0 {
+            } else if p.queue?.count == 0 || (p.queue?.count == nil && p.queue?.items != nil) {
                 GlassPanel {
                     Text("当前队列为空。")
                         .font(Typo.mono(9.5))

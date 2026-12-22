@@ -449,7 +449,7 @@ struct V3Quality: Decodable {
     }
     var label: String {
         ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
-         "unknown":"未知","stale":"过期","expired":"过期"][quality ?? ""] ?? ((quality ?? "").isEmpty ? "未知" : (quality ?? "未知"))
+         "unknown":"未知","stale":"过期","expired":"过期"][(quality ?? "").lowercased()] ?? ((quality ?? "").isEmpty ? "未知" : (quality ?? "未知"))
     }
     var isUnknownValue: Bool { value.isUnknown }
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
@@ -786,7 +786,7 @@ struct V3CooperationEdge: Decodable, Identifiable {
     let on: String?; let action: String?
     var displayLabel: String? {
         if let label, !label.isEmpty { return label }
-        switch on {
+        switch (on ?? "").lowercased() {
         case "task.awaiting_acceptance": return "待验收"
         case "task.failed": return "失败"
         case "task.submitted": return "新任务"

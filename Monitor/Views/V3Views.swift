@@ -1547,6 +1547,9 @@ struct TaskDetailView: View {
             return allTasks.first(where: { $0.taskId == id })
         }
     }
+    private var unresolvedDepIds: [String] {
+        Set(task.dependsOn ?? []).filter { id in !allTasks.contains(where: { $0.taskId == id }) }.sorted()
+    }
     private var unresolvedDepCount: Int {
         max(0, Set(task.dependsOn ?? []).count - deps.count)
     }
@@ -1591,7 +1594,7 @@ struct TaskDetailView: View {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
                         }
                         if unresolvedDepCount > 0 {
-                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到").font(.caption).foregroundStyle(Palette.amber)
+                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.amber)
                         }
                         ForEach(deps) { dep in
                             NavigationLink {

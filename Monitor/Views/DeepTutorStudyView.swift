@@ -585,6 +585,7 @@ final class DTPendingStore: ObservableObject {
     }
 
     func submit(courseID: String, answer: String) async {
+        if isSkipping { return }
         if case .submitting = phase { return }
         if case .generating = phase { return }
 
@@ -658,6 +659,7 @@ final class DTPendingStore: ObservableObject {
     }
 
     func nextQuestion(courseID: String) async {
+        if isSkipping { return }
         if case .generating = phase { return }
         if case .submitting = phase { return }
 

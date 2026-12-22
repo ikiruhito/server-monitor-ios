@@ -96,7 +96,6 @@ struct CompanyView: View {
 
     var body: some View {
         ScreenScaffold(title: "团队") {
-            await store.loadCompany()
             await store.refreshAll()
         } content: {
             if !store.isConfigured {

@@ -202,6 +202,8 @@ struct ConnectionSection: View {
             if newValue != tokenText {
                 tokenText = newValue
                 if result != nil { result = nil }
+            } else if newValue.isEmpty, result != nil {
+                result = nil
             }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
