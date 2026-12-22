@@ -4,7 +4,7 @@ import PhotosUI
 
 // MARK: - AllTime 拍照自动读取
 //
-// 流程：拍照 / 相册选图 → 压缩为长边 1600 的 JPEG（base64 ≤ 4MB）→ POST health/photo/extract
+// 流程：拍照 / 相册选图 → 压缩为长边 4096 的 JPEG（base64 ≤ 100MB）→ POST health/photo/extract
 // 只识别不写库，返回 draft；弹出可编辑表单（类型 / 数值 / 单位 / 日期时间 / 备注 / 食物营养都可改）；
 // 只有点「确认入库」才 POST health/photo/confirm 写入（健康记录 + 个人知识库）。
 // 取消、关闭页面、识别失败都不会入库。提取不到的字段保持空，不编造。
@@ -323,13 +323,13 @@ enum HealthPhotoFormat {
 // MARK: - 图片压缩
 
 enum HealthPhotoImage {
-    static let maxLongEdge: CGFloat = 1600
-    static let maxBase64Count = 4 * 1024 * 1024
+    static let maxLongEdge: CGFloat = 4096
+    static let maxBase64Count = ((100 * 1024 * 1024 + 2) / 3) * 4
 
-    /// 压缩到长边 1600 的 JPEG 0.8，超 4MB base64 时逐级降质量；仍不行返回 nil。
+    /// 压缩到长边 4096 的 JPEG 0.9，超 100MB base64 时逐级降质量；仍不行返回 nil。
     static func payload(from image: UIImage) -> (base64: String, mime: String)? {
         let resized = resizedImage(image, maxLongEdge: maxLongEdge)
-        for quality in [CGFloat(0.8), 0.65, 0.5, 0.35, 0.25] {
+        for quality in [CGFloat(0.9), 0.8, 0.65, 0.5, 0.35, 0.25] {
             guard let data = resized.jpegData(compressionQuality: quality) else { continue }
             let b64 = data.base64EncodedString()
             if b64.count <= maxBase64Count {
@@ -682,7 +682,7 @@ struct HealthPhotoView: View {
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                 }
-                Text("图片压缩到长边 1600px 的 JPEG 后上传（base64 ≤ 4MB），仅用于本次识别。")
+                Text("图片压缩到长边 4096px 的 JPEG 后上传（base64 ≤ 100MB），仅用于本次识别。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim)
 
@@ -1011,7 +1011,7 @@ struct HealthPhotoView: View {
         guard let payload = HealthPhotoImage.payload(from: image) else {
             pendingBase64 = nil
             stage = .failed
-            localError = "图片压缩失败或超过 4MB，请换一张更小的图片"
+            localError = "图片压缩失败或超过 100MB，请换一张更小的图片"
             return
         }
         pendingBase64 = payload.base64
