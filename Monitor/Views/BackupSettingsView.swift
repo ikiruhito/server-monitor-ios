@@ -298,11 +298,25 @@ final class LocalBackupManager: ObservableObject {
         switch type {
         case "string":
             guard let s = encoded["value"] as? String else { return false }
-            return !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return false }
+            if let data = trimmed.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) {
+                if let arr = obj as? [Any] { return !arr.isEmpty }
+                if let dict = obj as? [String: Any] { return !dict.isEmpty }
+                if let str = obj as? String { return !str.isEmpty }
+            }
+            return true
         case "data":
             guard let b64 = encoded["data_base64"] as? String,
                   let data = Data(base64Encoded: b64) else { return false }
-            return !data.isEmpty
+            guard !data.isEmpty else { return false }
+            if let obj = try? JSONSerialization.jsonObject(with: data) {
+                if let arr = obj as? [Any] { return !arr.isEmpty }
+                if let dict = obj as? [String: Any] { return !dict.isEmpty }
+                if let str = obj as? String { return !str.isEmpty }
+            }
+            return true
         case "json":
             guard let b64 = encoded["data_base64"] as? String,
                   let data = Data(base64Encoded: b64),

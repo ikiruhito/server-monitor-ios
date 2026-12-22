@@ -251,7 +251,12 @@ struct HealthModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
-                    HealthPhotoEntryButton { Task { await weight.load() } }
+                    HealthPhotoEntryButton {
+                        Task {
+                            await weight.load()
+                            await glucose.load()
+                        }
+                    }
                     todayPanel
                     trendPanel
                     weightPanel

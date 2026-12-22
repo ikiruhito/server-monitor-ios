@@ -813,7 +813,11 @@ struct AboutSection: View {
             checkResult = nil
         } else {
             downloadURL = nil
-            checkResult = (v.latest?.latestVersion).map { "已是最新版本 \($0)" } ?? "后端未返回版本信息"
+            if v.updateAvailable == false {
+                checkResult = (v.latest?.latestVersion).map { "已是最新版本 \($0)" } ?? "后端未返回版本信息"
+            } else {
+                checkResult = "后端未返回是否可更新"
+            }
         }
     }
 }

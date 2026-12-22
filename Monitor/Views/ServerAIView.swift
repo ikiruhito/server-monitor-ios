@@ -321,7 +321,11 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
-            dispatch = r.data
+            if r.data.ok == false {
+                newErrors["dispatch"] = "调度探测未通过"
+            } else {
+                dispatch = r.data
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["dispatch"] = Self.message(error, "读取调度状态失败")

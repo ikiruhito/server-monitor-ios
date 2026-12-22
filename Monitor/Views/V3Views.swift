@@ -1612,7 +1612,7 @@ struct TaskDetailView: View {
                         }
                         ForEach(deps) { dep in
                             NavigationLink {
-                                TaskDetailView(task: dep, allTasks: allTasks, onTransition: onTransition)
+                                TaskDetailView(task: dep, allTasks: allTasks)
                             } label: {
                                 HStack {
                                     Text(dep.title).font(.caption)

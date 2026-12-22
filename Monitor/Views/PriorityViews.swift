@@ -222,7 +222,7 @@ struct HighestPrioritySheet: View {
             }
         }
         
-        .task { await store.loadPriority() }
+        .task { await store.loadCompany() }
         .alert("启动全系统最高优先级？", isPresented: $showConfirm) {
             Button("取消", role: .cancel) {}
             Button("继续") { Task { await submit() } }
@@ -510,6 +510,10 @@ struct PriorityProgressView: View {
         do {
             _ = try await store.cancelPriority(current)
             await store.loadPriority()
+            if let err = store.priority.error {
+                errorText = "取消已提交，但状态回读失败：\(err)"
+                return
+            }
             if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) { current = updated }
         } catch { errorText = AppStore.apiError(error).message }
     }

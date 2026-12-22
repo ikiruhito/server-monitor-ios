@@ -281,7 +281,12 @@ struct InterfaceItem: Decodable, Identifiable {
     var activeState: String?
     var status: String?
 
-    var stableID: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? "\(serviceId ?? "")-\(publicEntry ?? "")" }
+    private let fallbackID = UUID().uuidString
+    var stableID: String {
+        if let raw = rawID, !raw.isEmpty { return raw }
+        let parts = [serviceId, publicEntry, kind, upstream, auth, note].compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? fallbackID : parts.joined(separator: "-")
+    }
 
     enum CodingKeys: String, CodingKey {
         case service, owner, core, danger, id, kind, upstream, auth, note, status
