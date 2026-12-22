@@ -788,8 +788,8 @@ struct ProviderQuotaCard: View {
     }
     private var tokenSub: String {
         var parts: [String] = []
-        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") }
-        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") }
+        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(i.double))") }
+        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(o.double))") }
         return parts.isEmpty ? "入/出 后端未提供" : parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
@@ -1483,7 +1483,7 @@ struct PendingOverviewCard: View {
                     title: it.title ?? "待处理事项",
                     color: isFail ? Palette.red : Palette.amber,
                     taskId: it.taskId,
-                    tab: (it.taskId != nil || isAlert) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
+                    tab: (it.taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
             }
             return items
         }

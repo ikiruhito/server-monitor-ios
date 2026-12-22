@@ -647,7 +647,7 @@ struct TeamMemberDetailView: View {
                             }
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
-                                ForEach(conv.suffix(5)) { msg in
+                                ForEach(Array(conv.suffix(5).enumerated()), id: \.offset) { _, msg in
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
@@ -674,7 +674,7 @@ struct TeamMemberDetailView: View {
                         GlassPanel {
                             DisclosureGroup {
                                 VStack(alignment: .leading, spacing: 7) {
-                                    ForEach(conv.dropLast(5).suffix(10)) { msg in
+                                    ForEach(Array(conv.dropLast(5).suffix(10).enumerated()), id: \.offset) { _, msg in
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(9, .semibold))

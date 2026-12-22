@@ -351,11 +351,7 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
-            if r.data.ok == false {
-                newErrors["dispatch"] = "调度探测未通过"
-            } else {
-                next.dispatch = r.data
-            }
+            next.dispatch = r.data
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["dispatch"] = Self.message(error, "读取调度状态失败")
@@ -790,7 +786,7 @@ struct ServerAIModuleView: View {
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
                     LazyVStack(alignment: .leading, spacing: 10) {
-                    ForEach(active) { alert in
+                    ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
                                 .fill(alert.severity == "critical" ? Palette.red : Palette.amber)
