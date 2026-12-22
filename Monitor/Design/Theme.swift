@@ -49,6 +49,7 @@ enum Palette {
     static let amber = dyn(light: 0x946012, dark: 0xF5B84C)
     static let red = dyn(light: 0xD92D20, dark: 0xFF5D5D)
     static let cyan = dyn(light: 0x0E7C86, dark: 0x4FD1C5)
+    static let teal = dyn(light: 0x0F766E, dark: 0x2DD4BF)
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
 

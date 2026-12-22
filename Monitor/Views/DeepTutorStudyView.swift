@@ -738,7 +738,7 @@ final class DTPendingStore: ObservableObject {
                 phase = .ready
             } else {
                 pending = nil
-                masteryBefore = response.masteryFraction ?? masteryBefore
+                masteryBefore = response.masteryFraction ?? lastKnownMastery ?? masteryBefore
                 lastKnownMastery = masteryBefore ?? lastKnownMastery
                 emptyHint = "暂时没有新题"
                 phase = .empty

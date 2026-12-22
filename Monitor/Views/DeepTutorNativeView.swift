@@ -3485,7 +3485,7 @@ struct DTNewChatView: View {
             }
             if let courseID = selectedCourseID, !courseID.isEmpty {
                 payload["course_id"] = courseID
-                if let title = selectedCourseKnownTitle, !title.isEmpty {
+                if let title = selectedCourseTitle, !title.isEmpty {
                     payload["course_title"] = title
                 }
             }

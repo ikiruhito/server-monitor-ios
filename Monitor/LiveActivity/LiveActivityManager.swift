@@ -12,6 +12,7 @@ final class LiveActivityManager: ObservableObject {
     /// 当前活动的状态快照：update 时保留 title/kind/startDate/endDate，只改 statusText 与可选 subtitle。
     private var currentState: AllTimeActivityAttributes.ContentState?
     private var currentActivityID: String?
+    private var requestGeneration = 0
 
     private init() {
         // 冷启动时与系统里仍然存在的活动对齐，避免界面状态失真。
@@ -91,11 +92,14 @@ final class LiveActivityManager: ObservableObject {
         let staleDate = newState.endDate ?? newState.startDate.addingTimeInterval(8 * 3600)
         let content = ActivityContent(state: newState, staleDate: staleDate)
 
+        let generation = requestGeneration
         do {
             await activity.update(content)
+            guard generation == requestGeneration else { return }
             isActive = true
             lastError = nil
         } catch {
+            guard generation == requestGeneration else { return }
             lastError = "更新灵动岛失败：\(error.localizedDescription)"
         }
     }
@@ -103,13 +107,20 @@ final class LiveActivityManager: ObservableObject {
     // MARK: - 结束
 
     func endAll() async {
+        requestGeneration += 1
+        let generation = requestGeneration
+        await endAllActivities()
+        guard generation == requestGeneration else { return }
+        currentState = nil
+        currentActivityID = nil
+        isActive = false
+    }
+
+    private func endAllActivities() async {
         let activities = Activity<AllTimeActivityAttributes>.activities
         for activity in activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
-        currentState = nil
-        currentActivityID = nil
-        isActive = false
     }
 
     // MARK: - 内部实现
@@ -117,8 +128,11 @@ final class LiveActivityManager: ObservableObject {
     /// 同时只保留一个活动：先清掉旧的，再请求新的。
     private func request(state: AllTimeActivityAttributes.ContentState) async {
         lastError = nil
+        requestGeneration += 1
+        let generation = requestGeneration
 
-        await endAll()
+        await endAllActivities()
+        guard generation == requestGeneration else { return }
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             currentState = nil

@@ -524,8 +524,10 @@ private struct CameraPicker: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
-        picker.sourceType = .camera
-        picker.cameraCaptureMode = .photo
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            picker.sourceType = .camera
+            picker.cameraCaptureMode = .photo
+        }
         picker.allowsEditing = false
         picker.delegate = context.coordinator
         return picker
@@ -1053,7 +1055,7 @@ struct HealthPhotoView: View {
     // MARK: - 表单校验 → confirm
 
     private func startConfirm() {
-        guard !store.isConfirming, !store.isExtracting else { return }
+        guard case .editing = stage, !store.isConfirming, !store.isExtracting else { return }
         localError = nil
         guard let body = buildDraftBody() else { return }
         stage = .confirming
@@ -1100,7 +1102,11 @@ struct HealthPhotoView: View {
                 body["pulse"] = p
             }
             let unit = HealthPhotoFormat.clean(form.unitText)
-            body["unit"] = unit.isEmpty ? "mmHg" : unit
+            if !unit.isEmpty, unit.lowercased() != "mmHg" {
+                localError = "血压单位请使用 mmHg"
+                return nil
+            }
+            body["unit"] = "mmHg"
 
         case "food":
             let name = HealthPhotoFormat.clean(form.foodName)
@@ -1126,7 +1132,15 @@ struct HealthPhotoView: View {
                 return nil
             }
             let unit = HealthPhotoFormat.clean(form.unitText)
-            if !unit.isEmpty { body["unit"] = unit }
+            if !unit.isEmpty {
+                let canonical = HealthPhotoFormat.defaultUnit(for: form.type)
+                if form.type != "other", !canonical.isEmpty,
+                   unit.lowercased() != canonical.lowercased() {
+                    localError = "\(HealthPhotoFormat.typeLabel(form.type))单位请使用 \(canonical)"
+                    return nil
+                }
+                body["unit"] = unit
+            }
             if form.type == "glucose" {
                 body["context"] = form.context
             }

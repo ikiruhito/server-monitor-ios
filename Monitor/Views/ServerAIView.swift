@@ -262,7 +262,7 @@ final class ServerAIStore: ObservableObject {
     @Published private(set) var servicesStats: MonitorServicesStats?
     @Published private(set) var alerts: MonitorAlertsData?
     @Published private(set) var resources: MonitorResourcesData?
-    @Published private(set) var dispatch: DispatchPayload?
+    @Published private(set) var dispatch: TeamDispatchData?
     @Published private(set) var processes: MonitorProcessesData?
     @Published private(set) var errors: [String: String] = [:]
     @Published private(set) var fetchedAt: Date?
@@ -319,7 +319,7 @@ final class ServerAIStore: ObservableObject {
         }
         if Task.isCancelled { return }
         do {
-            let r: (data: DispatchPayload, meta: SuperAppMeta?) =
+            let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
             dispatch = r.data
         } catch {
@@ -470,8 +470,8 @@ struct ServerAIModuleView: View {
                                       trailing: "\(rows.count) 项",
                                       trailingColor: Palette.red,
                                       symbol: "exclamationmark.triangle.fill")
-                        ForEach(Array(rows.enumerated()),
-                                id: \.offset) { _, item in
+                        ForEach(rows.indices, id: \.self) { i in
+                            let item = rows[i]
                             HStack(alignment: .top, spacing: 8) {
                                 Text(item.label).font(Typo.mono(10.5)).foregroundStyle(Palette.amber)
                                     .frame(width: 68, alignment: .leading)

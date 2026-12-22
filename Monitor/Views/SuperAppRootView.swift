@@ -1768,9 +1768,11 @@ final class PlanStore: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
+            goalsLoaded = true
             goalsError = e.message
         } catch {
             if Task.isCancelled { return }
+            goalsLoaded = true
             goalsError = "读取目标失败"
         }
         do {
@@ -1786,9 +1788,11 @@ final class PlanStore: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
+            kbLoaded = true
             kbError = e.message
         } catch {
             if Task.isCancelled { return }
+            kbLoaded = true
             kbError = "读取知识库失败"
         }
     }

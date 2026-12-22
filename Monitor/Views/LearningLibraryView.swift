@@ -12,6 +12,7 @@ extension SuperAppEndpoint {
     static let learningKBFiles = base + "/learning/kb-files"
     static let learningKBList = base + "/learning/kb-list"
     static let learningKBSearch = base + "/learning/kb-search"
+    static let learningKBFile = base + "/learning/kb-file"
 }
 
 struct LearningCourse: Decodable, Identifiable {
