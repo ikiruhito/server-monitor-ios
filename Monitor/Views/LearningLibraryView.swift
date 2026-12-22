@@ -915,19 +915,9 @@ struct LearningHomeView: View {
     }
 
     private var kbSearchSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                TextField("搜索知识库内容", text: $kbSearchText)
-                    .font(Typo.ui(12))
-                    .foregroundStyle(Palette.text)
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Palette.dim.opacity(0.25), lineWidth: 1)
-                    )
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                LuxuryTextField("搜索知识库内容", text: $kbSearchText, icon: "magnifyingglass")
                     .submitLabel(.search)
                     .disabled(library.isSearchingKB)
                     .onSubmit {
@@ -941,9 +931,11 @@ struct LearningHomeView: View {
                         .foregroundStyle(Palette.cyan)
                         .frame(minWidth: 44, minHeight: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LuxuryButtonStyle())
                 .disabled(library.isSearchingKB)
             }
+            .luxuryCard()
+            .appearAnimation(delay: 0.05)
             if library.kbSearchQuery != nil || library.kbSearchError != nil || !library.kbSearchResults.isEmpty {
                 Button {
                     kbSearchText = ""

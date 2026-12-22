@@ -17,21 +17,31 @@ struct OverviewView: View {
                 OverviewSkeleton()
             } else {
                 PendingOverviewCard()
+                    .appearAnimation(delay: 0.0)
                 StatusHeroCard()
+                    .appearAnimation(delay: 0.04)
                 PriorityEntryButton { showPriority = true }
+                    .buttonStyle(OverviewPressButtonStyle())
+                    .appearAnimation(delay: 0.08)
                 if let active = store.priority.value?.activeTask {
                     if store.priority.error != nil {
                         Text("优先级数据刷新失败，以下为上次数据")
-                            .font(Typo.mono(9.5))
+                            .font(Typo.mono(9.5, .medium))
                             .foregroundStyle(Palette.amber)
                     }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
+                        .appearAnimation(delay: 0.12)
                 }
                 DeepTutorCard()
+                    .appearAnimation(delay: 0.16)
                 VitalsCard()
+                    .appearAnimation(delay: 0.20)
                 HistoryTrendEntryCard()
+                    .appearAnimation(delay: 0.24)
                 ServicesSummaryCard()
+                    .appearAnimation(delay: 0.28)
                 ServerControlCard()
+                    .appearAnimation(delay: 0.30)
             }
         }
         .task {
@@ -51,32 +61,41 @@ struct OverviewView: View {
 
 // MARK: 二级入口
 
+private struct OverviewPressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
 struct HistoryTrendEntryCard: View {
     var body: some View {
         NavigationLink {
             HistoryDetailView()
         } label: {
-            GlassPanel {
-                HStack(spacing: 10) {
-                    Image(systemName: "chart.xyaxis.line")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Palette.cyan)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("24h 趋势")
-                            .font(Typo.ui(13, .semibold))
-                            .foregroundStyle(Palette.text)
-                        Text("CPU / 内存 / 磁盘 / Swap · 缺口断开")
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+            HStack(spacing: 12) {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Palette.cyan)
+                    .shadow(color: Palette.cyan.opacity(0.35), radius: 8, x: 0, y: 0)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("24h 趋势")
+                        .font(Typo.ui(16, .bold))
+                        .foregroundStyle(Palette.text)
+                    Text("CPU / 内存 / 磁盘 / Swap · 缺口断开")
+                        .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                 }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.dim.opacity(0.8))
             }
+            .luxuryCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OverviewPressButtonStyle())
     }
 }
 
@@ -93,45 +112,48 @@ struct ServicesSummaryCard: View {
         NavigationLink {
             ServicesView()
         } label: {
-            GlassPanel(tint: down.isEmpty ? nil : Palette.red) {
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "server.rack")
-                            .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
-                        Text("服务")
-                            .font(Typo.ui(13, .semibold))
-                            .foregroundStyle(Palette.text)
-                        Spacer()
-                        Text(summaryText)
-                            .font(Typo.mono(10, .medium))
-                            .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {
-                        Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.amber)
-                    } else if usesSummaryFallback {
-                        Text("服务明细暂不可用，以下为摘要数据")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    if !down.isEmpty {
-                        Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.red)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else if !items.isEmpty {
-                        Text("注册表动态驱动；点开看每项状态与启停")
-                            .font(Typo.mono(9))
-                            .foregroundStyle(Palette.dim)
-                    }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 9) {
+                    Image(systemName: "server.rack")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
+                    Text("服务")
+                        .font(Typo.ui(16, .bold))
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Text(summaryText)
+                        .font(Typo.mono(10.5, .semibold))
+                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: summaryText)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Palette.dim.opacity(0.8))
+                }
+                if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {
+                    Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
+                        .font(Typo.mono(9.5, .medium))
+                        .foregroundStyle(Palette.amber)
+                } else if usesSummaryFallback {
+                    Text("服务明细暂不可用，以下为摘要数据")
+                        .font(Typo.mono(9.5, .medium))
+                        .foregroundStyle(Palette.dim)
+                }
+                if !down.isEmpty {
+                    Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
+                        .font(Typo.mono(9.5, .medium))
+                        .foregroundStyle(Palette.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if !items.isEmpty {
+                    Text("注册表动态驱动；点开看每项状态与启停")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
                 }
             }
+            .luxuryCard()
+            .shadow(color: down.isEmpty ? Color.clear : Palette.red.opacity(0.16), radius: 14, x: 0, y: 6)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OverviewPressButtonStyle())
     }
 
     private var summaryText: String {
@@ -163,67 +185,68 @@ struct StatusHeroCard: View {
     private var tint: Color { StatusPalette.color(for: status) }
 
     var body: some View {
-        GlassPanel(tint: tint, padding: 16) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(tint.opacity(0.12))
-                            .frame(width: 46, height: 46)
-                        Circle()
-                            .strokeBorder(tint.opacity(0.35), lineWidth: 1)
-                            .frame(width: 46, height: 46)
-                        Circle()
-                            .fill(tint)
-                            .frame(width: 14, height: 14)
-                            .shadow(color: tint, radius: 8)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(headline)
-                            .font(Typo.ui(19, .semibold))
-                            .foregroundStyle(Palette.text)
-                        Text("后端结论")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    Spacer()
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(tint.opacity(0.14))
+                        .frame(width: 50, height: 50)
+                    Circle()
+                        .strokeBorder(tint.opacity(0.40), lineWidth: 1)
+                        .frame(width: 50, height: 50)
+                    Circle()
+                        .fill(tint)
+                        .frame(width: 15, height: 15)
+                        .shadow(color: tint.opacity(0.8), radius: 10)
                 }
-
-                if case .failed(let err, _) = store.summary {
-                    Divider().overlay(Palette.stroke)
-                    ErrorStateView(error: err) {
-                        Task { await store.refreshAll(force: true) }
-                    }
-                } else {
-                    if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
-                        HStack(alignment: .top, spacing: 7) {
-                            Rectangle()
-                                .fill(tint.opacity(0.8))
-                                .frame(width: 2, height: 12)
-                                .padding(.top, 3)
-                            Text(first)
-                                .font(Typo.ui(12.5))
-                                .foregroundStyle(Palette.text.opacity(0.92))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.leading, 1)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(headline)
+                        .font(Typo.ui(22, .bold))
+                        .foregroundStyle(Palette.text)
+                    Text("后端结论")
+                        .font(Typo.mono(10, .medium))
+                        .foregroundStyle(Palette.dim)
                 }
+                Spacer()
+            }
 
-                if store.summary.error == nil, let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
-                    HStack(spacing: 6) {
-                        Image(systemName: q.inMaintenance == true ? "wrench.and.screwdriver.fill" : "moon.zzz.fill")
-                            .font(.system(size: 10))
-                        Text(q.inMaintenance == true ? "维护窗口内：推送抑制，仍落库" : "夜间静默中：要命类告警照推")
-                            .font(Typo.mono(10.5))
+            if case .failed(let err, _) = store.summary {
+                Divider().overlay(Palette.stroke)
+                ErrorStateView(error: err) {
+                    Task { await store.refreshAll(force: true) }
+                }
+            } else {
+                if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
+                    HStack(alignment: .top, spacing: 8) {
+                        Rectangle()
+                            .fill(tint.opacity(0.85))
+                            .frame(width: 2, height: 14)
+                            .padding(.top, 3)
+                        Text(first)
+                            .font(Typo.ui(13))
+                            .foregroundStyle(Palette.text.opacity(0.94))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .foregroundStyle(Palette.purple)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Palette.purple.opacity(0.10), in: Capsule())
+                    .padding(.leading, 1)
                 }
             }
+
+            if store.summary.error == nil, let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
+                HStack(spacing: 6) {
+                    Image(systemName: q.inMaintenance == true ? "wrench.and.screwdriver.fill" : "moon.zzz.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(q.inMaintenance == true ? "维护窗口内：推送抑制，仍落库" : "夜间静默中：要命类告警照推")
+                        .font(Typo.mono(10.5, .medium))
+                }
+                .foregroundStyle(Palette.purple)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Palette.purple.opacity(0.12), in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.purple.opacity(0.25), lineWidth: 0.7))
+            }
         }
+        .luxuryCard()
+        .shadow(color: tint.opacity(0.18), radius: 18, x: 0, y: 8)
     }
 }
 
@@ -235,25 +258,25 @@ struct DeepTutorCard: View {
     private var dt: DeepTutorStatus? { store.summary.value?.deeptutor }
 
     var body: some View {
-        GlassPanel(tint: Palette.cyan) {
-            VStack(alignment: .leading, spacing: 11) {
-                SectionHeader(
-                    title: "DEEPTUTOR 健康",
-                    trailing: StatusPalette.label(for: dt?.overall),
-                    trailingColor: StatusPalette.color(for: dt?.overall),
-                    symbol: "graduationcap.fill"
-                )
-                if store.summary.error != nil, dt != nil {
-                    Text("DeepTutor 数据刷新失败，以下为上次数据")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
-                }
-                HStack(spacing: 10) {
-                    ProbeTile(title: "前端", probe: dt?.frontend)
-                    ProbeTile(title: "后端", probe: dt?.backend)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(
+                title: "DEEPTUTOR 健康",
+                trailing: StatusPalette.label(for: dt?.overall),
+                trailingColor: StatusPalette.color(for: dt?.overall),
+                symbol: "graduationcap.fill"
+            )
+            if store.summary.error != nil, dt != nil {
+                Text("DeepTutor 数据刷新失败，以下为上次数据")
+                    .font(Typo.mono(9.5, .medium))
+                    .foregroundStyle(Palette.amber)
+            }
+            HStack(spacing: 12) {
+                ProbeTile(title: "前端", probe: dt?.frontend)
+                ProbeTile(title: "后端", probe: dt?.backend)
             }
         }
+        .luxuryCard()
+        .shadow(color: Palette.cyan.opacity(0.14), radius: 16, x: 0, y: 7)
     }
 }
 
@@ -297,62 +320,69 @@ struct VitalsCard: View {
     private var v: Vitals? { store.summary.value?.vitals }
 
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    SectionHeader(title: "体征", symbol: "waveform.path.ecg")
-                    UpdatedStamp(ts: store.summary.value?.generatedTs)
-                }
-                if store.summary.error != nil, v != nil {
-                    Text("体征数据刷新失败，以下为上次数据")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                SectionHeader(title: "体征", symbol: "waveform.path.ecg")
+                UpdatedStamp(ts: store.summary.value?.generatedTs)
+            }
+            if store.summary.error != nil, v != nil {
+                Text("体征数据刷新失败，以下为上次数据")
+                    .font(Typo.mono(9.5, .medium))
+                    .foregroundStyle(Palette.amber)
+            }
 
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: 14, alignment: .top),
-                        GridItem(.flexible(), spacing: 14, alignment: .top)
-                    ],
-                    spacing: 14
-                ) {
-                    BigStat(
-                        title: "CPU",
-                        value: v?.cpuPct.display ?? "—",
-                        unit: "%",
-                        color: cpuColor,
-                        fraction: fraction(v?.cpuPct),
-                        meterColor: cpuColor
-                    )
-                    BigStat(
-                        title: "内存",
-                        value: v?.memPct.display ?? "—",
-                        unit: "%",
-                        caption: memCaption,
-                        color: memColor,
-                        fraction: fraction(v?.memPct),
-                        meterColor: memColor
-                    )
-                    BigStat(
-                        title: "磁盘",
-                        value: diskDisplayValue,
-                        unit: "%",
-                        caption: diskCaption,
-                        color: diskColor,
-                        fraction: fraction(v?.diskPct),
-                        meterColor: diskColor
-                    )
-                    BigStat(
-                        title: "Swap",
-                        value: v?.swapPct.display ?? "—",
-                        unit: "%",
-                        color: swapColor,
-                        fraction: fraction(v?.swapPct),
-                        meterColor: swapColor
-                    )
-                }
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 14, alignment: .top),
+                    GridItem(.flexible(), spacing: 14, alignment: .top)
+                ],
+                spacing: 14
+            ) {
+                BigStat(
+                    title: "CPU",
+                    value: v?.cpuPct.display ?? "—",
+                    unit: "%",
+                    color: cpuColor,
+                    fraction: fraction(v?.cpuPct),
+                    meterColor: cpuColor
+                )
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.cpuPct.display ?? "—")
+                BigStat(
+                    title: "内存",
+                    value: v?.memPct.display ?? "—",
+                    unit: "%",
+                    caption: memCaption,
+                    color: memColor,
+                    fraction: fraction(v?.memPct),
+                    meterColor: memColor
+                )
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.memPct.display ?? "—")
+                BigStat(
+                    title: "磁盘",
+                    value: diskDisplayValue,
+                    unit: "%",
+                    caption: diskCaption,
+                    color: diskColor,
+                    fraction: fraction(v?.diskPct),
+                    meterColor: diskColor
+                )
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: diskDisplayValue)
+                BigStat(
+                    title: "Swap",
+                    value: v?.swapPct.display ?? "—",
+                    unit: "%",
+                    color: swapColor,
+                    fraction: fraction(v?.swapPct),
+                    meterColor: swapColor
+                )
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.swapPct.display ?? "—")
             }
         }
+        .luxuryCard()
     }
 
     private func fraction(_ flex: Flex?) -> Double? {
@@ -422,10 +452,12 @@ struct MiniFact: View {
                 .font(Typo.mono(9.5))
                 .foregroundStyle(Palette.dim)
             Text(value)
-                .font(Typo.mono(11.5, .medium))
+                .font(Typo.mono(11.5, .semibold))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -437,60 +469,61 @@ struct ChartCard: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 11) {
-                SectionHeader(
-                    title: "曲线",
-                    trailing: store.history.value.map { "\($0.points.count) 点" },
-                    symbol: "chart.xyaxis.line"
-                )
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(
+                title: "曲线",
+                trailing: store.history.value.map { "\($0.points.count) 点" },
+                symbol: "chart.xyaxis.line"
+            )
 
-                Picker("指标", selection: $store.historyMetric) {
-                    ForEach(HistoryMetric.allCases) { m in
-                        Text(m.title).tag(m)
-                    }
+            Picker("指标", selection: $store.historyMetric) {
+                ForEach(HistoryMetric.allCases) { m in
+                    Text(m.title).tag(m)
                 }
-                .pickerStyle(.segmented)
-
-                HStack(spacing: 6) {
-                    ForEach(HistoryRange.allCases) { r in
-                        Button {
-                            store.historyRange = r
-                        } label: {
-                            Text(r.title)
-                                .font(Typo.mono(10.5, .medium))
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 5)
-                                .background(
-                                    store.historyRange == r
-                                        ? Palette.cyan.opacity(0.16)
-                                        : Color.clear,
-                                    in: Capsule()
-                                )
-                                .overlay(
-                                    Capsule().strokeBorder(
-                                        store.historyRange == r
-                                            ? Palette.cyan.opacity(0.5)
-                                            : Palette.stroke,
-                                        lineWidth: 0.8
-                                    )
-                                )
-                                .foregroundStyle(
-                                    store.historyRange == r ? Palette.cyan : Palette.dim
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Spacer()
-                    if store.history.isLoading {
-                        ProgressView().controlSize(.small).tint(Palette.dim)
-                    }
-                }
-
-                chartBody
-                    .frame(height: 168)
             }
+            .pickerStyle(.segmented)
+
+            HStack(spacing: 7) {
+                ForEach(HistoryRange.allCases) { r in
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            store.historyRange = r
+                        }
+                    } label: {
+                        Text(r.title)
+                            .font(Typo.mono(10.5, .semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                store.historyRange == r
+                                    ? Palette.cyan.opacity(0.18)
+                                    : Color.clear,
+                                in: Capsule()
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(
+                                    store.historyRange == r
+                                        ? Palette.cyan.opacity(0.55)
+                                        : Palette.stroke.opacity(0.9),
+                                    lineWidth: 0.8
+                                )
+                            )
+                            .foregroundStyle(
+                                store.historyRange == r ? Palette.cyan : Palette.dim
+                            )
+                    }
+                    .buttonStyle(OverviewPressButtonStyle())
+                }
+                Spacer()
+                if store.history.isLoading {
+                    ProgressView().controlSize(.small).tint(Palette.dim)
+                }
+            }
+
+            chartBody
+                .frame(height: 168)
         }
+        .luxuryCard()
     }
 
     @ViewBuilder
@@ -656,7 +689,13 @@ struct HistoryChart: View {
             }
         }
         .chartPlotStyle { plot in
-            plot.background(Palette.bgRaised.opacity(0.35))
+            plot
+                .background(Palette.bgRaised.opacity(0.32), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Palette.stroke.opacity(0.45), lineWidth: 0.6)
+                )
         }
     }
 
@@ -730,58 +769,60 @@ struct ServicesCard: View {
     }
 
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(
-                    title: "服务",
-                    trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) active",
-                    trailingColor: badCount > 0 ? Palette.amber : Palette.green,
-                    symbol: "square.stack.3d.up.fill"
-                )
-                if usesSummaryFallback && store.services.error == nil {
-                    Text(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据")
-                        .font(Typo.mono(10))
-                        .foregroundStyle(store.summary.error != nil ? Palette.amber : Palette.dim)
+        VStack(alignment: .leading, spacing: 11) {
+            SectionHeader(
+                title: "服务",
+                trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) active",
+                trailingColor: badCount > 0 ? Palette.amber : Palette.green,
+                symbol: "square.stack.3d.up.fill"
+            )
+            if usesSummaryFallback && store.services.error == nil {
+                Text(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据")
+                    .font(Typo.mono(10, .medium))
+                    .foregroundStyle(store.summary.error != nil ? Palette.amber : Palette.dim)
+            }
+
+            if let err = store.services.error, items.isEmpty {
+                ErrorStateView(error: err) {
+                    Task { await store.loadServices() }
+                }
+            } else if items.isEmpty {
+                if store.services.isLoading || !store.services.hasLoadedOnce {
+                    LoadingRow()
+                } else {
+                    EmptyStateView(symbol: "tray", title: "没有服务数据")
+                }
+            } else {
+                if store.services.error != nil {
+                    Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据")
+                        .font(Typo.mono(10, .medium))
+                        .foregroundStyle(Palette.amber)
+                }
+                VStack(spacing: 0) {
+                    ForEach(visible) { item in
+                        ServiceRowView(item: item)
+                        if item.id != visible.last?.id {
+                            Divider().overlay(Palette.stroke.opacity(0.55))
+                        }
+                    }
                 }
 
-                if let err = store.services.error, items.isEmpty {
-                    ErrorStateView(error: err) {
-                        Task { await store.loadServices() }
+                if items.count > 6 {
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { showAll.toggle() }
+                    } label: {
+                        Text(showAll ? "收起" : "展开全部 \(items.count) 项")
+                            .font(Typo.mono(10.5, .semibold))
+                            .foregroundStyle(Palette.blue)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Palette.blue.opacity(0.10), in: Capsule())
                     }
-                } else if items.isEmpty {
-                    if store.services.isLoading || !store.services.hasLoadedOnce {
-                        LoadingRow()
-                    } else {
-                        EmptyStateView(symbol: "tray", title: "没有服务数据")
-                    }
-                } else {
-                    if store.services.error != nil {
-                        Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据")
-                            .font(Typo.mono(10))
-                            .foregroundStyle(Palette.amber)
-                    }
-                    VStack(spacing: 0) {
-                        ForEach(visible) { item in
-                            ServiceRowView(item: item)
-                            if item.id != visible.last?.id {
-                                Divider().overlay(Palette.stroke.opacity(0.55))
-                            }
-                        }
-                    }
-
-                    if items.count > 6 {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) { showAll.toggle() }
-                        } label: {
-                            Text(showAll ? "收起" : "展开全部 \(items.count) 项")
-                                .font(Typo.mono(10.5, .medium))
-                                .foregroundStyle(Palette.blue)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    .buttonStyle(OverviewPressButtonStyle())
                 }
             }
         }
+        .luxuryCard()
     }
 }
 
@@ -826,8 +867,10 @@ struct ServiceRowView: View {
                         Text(Fmt.uptime(item.uptimeS))
                     }
                 }
-                .font(Typo.mono(9.5))
+                .font(Typo.mono(9.5, .medium))
                 .foregroundStyle(Palette.dim)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: item.uptimeS.double ?? 0)
             }
         }
         .padding(.vertical, 6)
@@ -846,53 +889,52 @@ struct QuotaSummaryCard: View {
     }
 
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 9) {
-                SectionHeader(
-                    title: "额度",
-                    trailing: store.summary.value?.llm?.statsDate,
-                    symbol: "gauge.with.dots.needle.33percent"
-                )
-                if store.summary.error != nil,
-                   summaryText != nil || store.summary.value?.llm?.statsDate != nil
-                   || store.summary.value?.llm?.stale.bool == true
-                   || store.summary.value?.alerts?.pushed24h.isUnknown == false
-                   || store.summary.value?.alerts?.silenced24h.isUnknown == false
-                   || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
-                    Text("额度数据刷新失败，以下为上次数据")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(
+                title: "额度",
+                trailing: store.summary.value?.llm?.statsDate,
+                symbol: "gauge.with.dots.needle.33percent"
+            )
+            if store.summary.error != nil,
+               summaryText != nil || store.summary.value?.llm?.statsDate != nil
+               || store.summary.value?.llm?.stale.bool == true
+               || store.summary.value?.alerts?.pushed24h.isUnknown == false
+               || store.summary.value?.alerts?.silenced24h.isUnknown == false
+               || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
+                Text("额度数据刷新失败，以下为上次数据")
+                    .font(Typo.mono(9.5, .medium))
+                    .foregroundStyle(Palette.amber)
+            }
+            if let summaryText {
+                Text(summaryText)
+                    .font(Typo.mono(12.5, .medium))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("额度统计暂不可用（摘要未返回或为未知）。不做推测。")
+                    .font(Typo.ui(12.5))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if store.summary.value?.llm?.stale.bool == true {
+                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")（非今日）：今日调用量未知，不显示 0")
+                    .font(Typo.mono(10, .medium))
+                    .foregroundStyle(Palette.amber)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+                if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
+                    TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.blue)
                 }
-                if let summaryText {
-                    Text(summaryText)
-                        .font(Typo.mono(12))
-                        .foregroundStyle(Palette.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("额度统计暂不可用（摘要未返回或为未知）。不做推测。")
-                        .font(Typo.ui(12))
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let sil = store.summary.value?.alerts?.silenced24h, !sil.isUnknown {
+                    TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
                 }
-                if store.summary.value?.llm?.stale.bool == true {
-                    Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")（非今日）：今日调用量未知，不显示 0")
-                        .font(Typo.mono(10))
-                        .foregroundStyle(Palette.amber)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 8) {
-                    if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
-                        TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.blue)
-                    }
-                    if let sil = store.summary.value?.alerts?.silenced24h, !sil.isUnknown {
-                        TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
-                    }
-                    if let m = store.summary.value?.alerts?.maintenance24h, !m.isUnknown {
-                        TagChip(text: "24h 告警维护 \(m.display)", color: Palette.amber)
-                    }
+                if let m = store.summary.value?.alerts?.maintenance24h, !m.isUnknown {
+                    TagChip(text: "24h 告警维护 \(m.display)", color: Palette.amber)
                 }
             }
         }
+        .luxuryCard()
     }
 }
 
@@ -933,13 +975,12 @@ struct FooterStamp: View {
 
 struct OverviewSkeleton: View {
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
-                LoadingRow(text: "等待配置服务器…")
-                Text("配置完成后这里会显示状态结论、DeepTutor 健康与四项体征。")
-                    .font(Typo.ui(12))
-                    .foregroundStyle(Palette.dim)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            LoadingRow(text: "等待配置服务器…")
+            Text("配置完成后这里会显示状态结论、DeepTutor 健康与四项体征。")
+                .font(Typo.ui(12.5))
+                .foregroundStyle(Palette.dim)
         }
+        .luxuryCard()
     }
 }

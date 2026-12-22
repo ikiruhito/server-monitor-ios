@@ -191,10 +191,19 @@ struct HealthModuleView: View {
                 SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
                 MetricRow(label: "步数",
                           value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
+                    .font(Typo.mono(13))
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.steps)
                 MetricRow(label: "活动消耗",
                           value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
+                    .font(Typo.mono(13))
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.activeKcal)
                 MetricRow(label: "睡眠",
                           value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
+                    .font(Typo.mono(13))
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.sleepMinutes)
                 if let note = life.healthNote {
                     Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
                 }
@@ -218,6 +227,7 @@ struct HealthModuleView: View {
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
+        .appearAnimation(delay: 0.0)
     }
 
     private var trendPanel: some View {
@@ -238,26 +248,39 @@ struct HealthModuleView: View {
                     ForEach(life.weekSteps) { day in
                         MetricRow(label: Self.dayLabel(day.date),
                                   value: day.value.map { "\($0) 步" } ?? "—")
+                            .font(Typo.mono(13))
+                            .contentTransition(.numericText())
+                            .animation(.spring(response: 0.45, dampingFraction: 0.82), value: day.value)
                     }
                     Text("— 表示当天无数据（未补 0）")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
             }
         }
+        .appearAnimation(delay: 0.08)
     }
 
     private var weightPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 14) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
+                    .appearAnimation(delay: 0.0)
                 if let latest = latestWeight {
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))
+                        .font(Typo.mono(13))
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: latest.kg)
+                        .appearAnimation(delay: 0.05)
                     let target = targetKg
                     // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
                     MetricRow(label: String(format: "距 %.0fkg 目标", target),
                               value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
+                        .font(Typo.mono(13))
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: delta)
+                        .appearAnimation(delay: 0.10)
                 } else if weight.list == nil && weight.error == nil {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
@@ -268,10 +291,8 @@ struct HealthModuleView: View {
                     Text("还没有体重记录，录入第一条开始追踪增肌进度。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 }
-                HStack(spacing: 8) {
-                    TextField("今日体重 kg，如 68.5", text: $kgText)
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
+                HStack(spacing: 10) {
+                    LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()
@@ -291,11 +312,16 @@ struct HealthModuleView: View {
                             if await weight.add(kg: kg), kgText == submittedText { kgText = "" }
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(LuxuryButtonStyle())
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
+                .luxuryCard()
+                .appearAnimation(delay: 0.15)
                 if let error = weight.error {
-                    Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
+                    Text(error)
+                        .font(Typo.ui(11.5))
+                        .foregroundStyle(.orange)
+                        .appearAnimation(delay: 0.18)
                 }
                 let recentItems = Self.recentWeightItems(weight.list?.items)
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
@@ -311,6 +337,8 @@ struct HealthModuleView: View {
                             Spacer()
                             Text(String(format: "%.1f kg", item.kg))
                                 .font(Typo.mono(12)).foregroundStyle(Palette.text)
+                                .contentTransition(.numericText())
+                                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: item.kg)
                             Button(role: .destructive) {
                                 Task { await weight.delete(id: item.id) }
                             } label: {

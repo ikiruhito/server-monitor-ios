@@ -1340,24 +1340,50 @@ private struct FileDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     metaPanel
+                        .appearAnimation(delay: 0.05)
                     previewPanel
+                        .appearAnimation(delay: 0.1)
                     actionPanel
+                        .appearAnimation(delay: 0.15)
                     if let e = localError, !e.isEmpty {
                         Text(e)
                             .font(Typo.ui(12))
                             .foregroundColor(Palette.red)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Palette.red.opacity(0.12))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(Palette.red.opacity(0.35), lineWidth: 1)
+                            )
+                            .appearAnimation(delay: 0.2)
                     }
                     if let r = shareResult {
                         shareResultPanel(r)
+                            .appearAnimation(delay: 0.25)
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.vertical, 16)
             }
-            .background(Palette.bg.ignoresSafeArea())
+            .background(
+                ZStack {
+                    Palette.bg
+                    LinearGradient(
+                        colors: [Palette.cyan.opacity(0.10), Color.clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    )
+                }
+                .ignoresSafeArea()
+            )
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

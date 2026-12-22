@@ -1300,45 +1300,47 @@ struct DTPendingQuestionCard: View {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? Palette.cyan.opacity(0.14) : Palette.panel.opacity(0.6))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: isSelected
+                                ? [Palette.cyan.opacity(0.22), Palette.panel.opacity(0.85)]
+                                : [Palette.panel.opacity(0.75), Palette.panel.opacity(0.55)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isSelected ? Palette.cyan : Palette.stroke, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: isSelected
+                                ? [Palette.cyan, Palette.cyan.opacity(0.45)]
+                                : [Palette.stroke, Palette.stroke.opacity(0.55)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
             )
+            .shadow(
+                color: isSelected ? Palette.cyan.opacity(0.28) : Color.black.opacity(0.12),
+                radius: isSelected ? 14 : 6,
+                x: 0,
+                y: isSelected ? 6 : 3
+            )
+            .animation(.spring(response: 0.35, dampingFraction: 0.78), value: isSelected)
         }
         .buttonStyle(.plain)
+        .appearAnimation(delay: 0.05)
         .disabled(submitting)
     }
 
     private func answerEditor(submitting: Bool) -> some View {
-        ZStack(alignment: .topLeading) {
-            if textAnswer.isEmpty {
-                Text("写下你的答案…")
-                    .font(Typo.ui(size: 15, weight: .regular))
-                    .foregroundStyle(Palette.dim)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 16)
-                    .allowsHitTesting(false)
-            }
-
-            TextEditor(text: $textAnswer)
-                .font(Typo.ui(size: 15, weight: .regular))
-                .foregroundStyle(Palette.text)
-                .scrollContentBackground(.hidden)
-                .padding(8)
-                .frame(minHeight: 96)
-                .disabled(submitting)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Palette.panel.opacity(0.6))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 1)
-        )
+        LuxuryTextEditor("写下你的答案…", text: $textAnswer, minHeight: 96)
+            .disabled(submitting)
+            .appearAnimation(delay: 0.1)
     }
 
     private func submitAnswer(_ pending: DTPendingQuestion) {

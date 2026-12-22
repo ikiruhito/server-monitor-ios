@@ -13,13 +13,21 @@ struct SectionHeader: View {
         HStack(spacing: 6) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.dim)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Palette.cyan, Palette.teal],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: Palette.cyan.opacity(0.35), radius: 6, x: 0, y: 2)
             }
             Text(title)
-                .font(Typo.mono(11, .semibold))
-                .tracking(1.4)
-                .foregroundStyle(Palette.dim)
+                .font(Typo.ui(15, .bold))
+                .tracking(0.2)
+                .foregroundStyle(Palette.text)
+                .shadow(color: Palette.cyan.opacity(0.18), radius: 8, x: 0, y: 2)
             Spacer(minLength: 8)
             if let trailing {
                 Text(trailing)
@@ -86,8 +94,26 @@ struct StatusPill: View {
         .foregroundStyle(color)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 2 : 3)
-        .background(color.opacity(0.12), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.25), lineWidth: 0.8))
+        .background(
+            LinearGradient(
+                colors: [color.opacity(0.18), color.opacity(0.08)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: Capsule()
+        )
+        .overlay(
+            Capsule()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [color.opacity(0.55), color.opacity(0.18)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.9
+                )
+        )
+        .shadow(color: color.opacity(0.22), radius: 6, x: 0, y: 2)
     }
 }
 
@@ -109,6 +135,8 @@ struct MetricRow: View {
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: value)
         }
     }
 }
@@ -133,6 +161,8 @@ struct MeterBar: View {
                         )
                     )
                     .frame(width: max(2, geo.size.width * min(max(fraction, 0), 1)))
+                    .shadow(color: color.opacity(0.45), radius: 4, x: 0, y: 0)
+                    .animation(.spring(response: 0.55, dampingFraction: 0.85), value: fraction)
                 if showTicks {
                     HStack(spacing: 0) {
                         ForEach(0..<4, id: \.self) { _ in
@@ -169,10 +199,12 @@ struct BigStat: View {
                 .foregroundStyle(Palette.dim)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(Typo.mono(21, .semibold))
+                    .font(Typo.mono(22, .bold))
                     .foregroundStyle(color)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.5, dampingFraction: 0.78), value: value)
                 if let unit {
                     Text(unit)
                         .font(Typo.mono(10.5))
@@ -203,33 +235,64 @@ struct EmptyStateView: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 26, weight: .light))
-                .foregroundStyle(Palette.dim)
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Palette.cyan.opacity(0.18), Palette.teal.opacity(0.08)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 58, height: 58)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [Palette.cyan.opacity(0.55), Palette.teal.opacity(0.15)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1
+                            )
+                    )
+                    .shadow(color: Palette.cyan.opacity(0.28), radius: 14, x: 0, y: 6)
+                Image(systemName: symbol)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Palette.cyan, Palette.teal],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
             Text(title)
-                .font(Typo.ui(14, .medium))
+                .font(Typo.ui(17, .bold))
                 .foregroundStyle(Palette.text)
+                .shadow(color: Palette.cyan.opacity(0.16), radius: 8, x: 0, y: 2)
             if let detail {
                 Text(detail)
-                    .font(Typo.ui(12))
+                    .font(Typo.ui(12.5))
                     .foregroundStyle(Palette.dim)
                     .multilineTextAlignment(.center)
+                    .lineSpacing(2)
             }
             if let actionTitle, let action {
                 Button(action: action) {
                     Text(actionTitle)
-                        .font(Typo.ui(12, .medium))
+                        .font(Typo.ui(13, .semibold))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .tint(Palette.blue)
+                .buttonStyle(LuxuryButtonStyle())
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .padding(.vertical, 28)
         .padding(.horizontal, 16)
+        .appearAnimation(delay: 0.05)
     }
 }
 
@@ -247,36 +310,37 @@ struct ErrorStateView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: error.symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Palette.red)
+                    .shadow(color: Palette.red.opacity(0.35), radius: 6, x: 0, y: 2)
                 Text(error.message)
-                    .font(Typo.ui(13, .semibold))
+                    .font(Typo.ui(14, .bold))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !compact {
                 Text(error.hint)
-                    .font(Typo.ui(12))
+                    .font(Typo.ui(12.5))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
+                    .lineSpacing(2)
             }
             if let retry {
                 Button {
                     retry()
                 } label: {
                     Label("重试", systemImage: "arrow.clockwise")
-                        .font(Typo.ui(12, .medium))
+                        .font(Typo.ui(12.5, .semibold))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .tint(Palette.blue)
-                .controlSize(.small)
+                .buttonStyle(LuxuryButtonStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .appearAnimation(delay: 0.1)
     }
 }
 
@@ -306,25 +370,28 @@ struct LoadingRow: View {
 /// 配置缺失提示（未填服务器/ token）。
 struct NotConfiguredView: View {
     var body: some View {
-        GlassPanel(tint: Palette.amber) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 7) {
-                    Image(systemName: "antenna.radiowaves.left.and.right.slash")
-                        .foregroundStyle(Palette.amber)
-                    Text("尚未连接服务器")
-                        .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Palette.text)
-                }
-                Text("到「设置」填入服务器地址与 Token。")
-                    .font(Typo.ui(12))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(ServerConfig.defaultBaseURL)
-                    .font(Typo.mono(11))
-                    .foregroundStyle(Palette.cyan)
-                    .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "antenna.radiowaves.left.and.right.slash")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.amber)
+                    .shadow(color: Palette.amber.opacity(0.35), radius: 6, x: 0, y: 2)
+                Text("尚未连接服务器")
+                    .font(Typo.ui(16, .bold))
+                    .foregroundStyle(Palette.text)
             }
+            Text("到「设置」填入服务器地址与 Token。")
+                .font(Typo.ui(12.5))
+                .foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(ServerConfig.defaultBaseURL)
+                .font(Typo.mono(11.5, .medium))
+                .foregroundStyle(Palette.cyan)
+                .textSelection(.enabled)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .luxuryCard()
+        .appearAnimation(delay: 0.05)
     }
 }
 
@@ -376,6 +443,7 @@ struct DataStateView: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(LuxuryButtonStyle())
             }
         }
         .padding(.vertical, 4)

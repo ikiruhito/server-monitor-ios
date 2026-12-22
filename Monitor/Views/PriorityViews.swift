@@ -120,32 +120,27 @@ struct HighestPrioritySheet: View {
                     PriorityProgressView(task: created) { dismiss() }
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 16) {
                             Picker("用法", selection: $mode) {
                                 ForEach(Mode.allCases) { m in Text(m.rawValue).tag(m) }
                             }
                             .pickerStyle(.segmented)
+                            .appearAnimation(delay: 0.0)
 
                             if mode == .newTask {
                                 GlassPanel {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "直接发任务", symbol: "square.and.pencil")
-                                        TextField("标题（可选）", text: $title)
-                                            .font(Typo.ui(12.5))
-                                            .padding(8)
-                                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                        TextEditor(text: $text)
-                                            .font(Typo.ui(12.5))
-                                            .frame(minHeight: 110)
-                                            .scrollContentBackground(.hidden)
-                                            .padding(6)
-                                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        LuxuryTextField("标题（可选）", text: $title)
+                                        LuxuryTextEditor("输入任务内容…", text: $text, minHeight: 110)
                                     }
+                                    .appearAnimation(delay: 0.05)
                                 }
                             } else {
                                 GlassPanel {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(runningOptions.count) 个进行中", symbol: "arrow.up.forward.circle")
+                                            .appearAnimation(delay: 0.05)
                                         if runningOptions.isEmpty && store.company.value == nil {
                                             Text("进行中任务加载中或加载失败；可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))

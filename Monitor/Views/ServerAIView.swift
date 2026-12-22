@@ -403,12 +403,20 @@ struct ServerAIModuleView: View {
                     }
                     Text("只读合并页 · 本页每 30 秒刷新，集群每 10 秒 · For All Time. Always.")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        .appearAnimation(delay: 0.30)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
-            .background(Palette.bg.ignoresSafeArea())
+            .background(
+                LinearGradient(
+                    colors: [Palette.bg, Palette.cyan.opacity(0.06), Palette.bg],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+            )
             .navigationTitle("服务器和AI资源")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -420,6 +428,9 @@ struct ServerAIModuleView: View {
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.cyan)
                             .opacity(store.inFlight ? 0.35 : 1)
+                            .scaleEffect(store.inFlight ? 0.86 : 1)
+                            .shadow(color: Palette.cyan.opacity(0.35), radius: 6, x: 0, y: 2)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: store.inFlight)
                     }
                     .disabled(store.inFlight)
                 }
@@ -453,7 +464,7 @@ struct ServerAIModuleView: View {
         VStack(alignment: .leading, spacing: 8) {
             if !store.errors.isEmpty {
                 let rows = errorRows
-                GlassPanel {
+                luxuryPanel(delay: 0.04) {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "数据读取失败",
                                       trailing: "\(rows.count) 项",
@@ -477,21 +488,39 @@ struct ServerAIModuleView: View {
     }
 
     private func segmentTitle(_ title: String, symbol: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Palette.cyan)
+                .frame(width: 32, height: 32)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Palette.cyan.opacity(0.14))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(Palette.cyan.opacity(0.35), lineWidth: 1)
+                        )
+                )
+                .shadow(color: Palette.cyan.opacity(0.25), radius: 8, x: 0, y: 3)
             Text(title)
-                .font(Typo.ui(17, .bold)).foregroundStyle(Palette.text)
+                .font(Typo.ui(20, .heavy))
+                .foregroundStyle(Palette.text)
             Spacer()
         }
-        .padding(.top, 6)
+        .padding(.top, 10)
+        .appearAnimation(delay: 0.02)
+    }
+
+    private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .luxuryCard()
+            .appearAnimation(delay: delay)
     }
 
     // MARK: 服务器监控
 
     private var vitalsPanel: some View {
-        GlassPanel {
+        luxuryPanel(delay: 0.08) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "服务器状态",
                               trailing: store.overview?.status.map { $0.uppercased() },
@@ -542,8 +571,19 @@ struct ServerAIModuleView: View {
                     Capsule().fill(Palette.stroke.opacity(0.5))
                     if let pct, pct.isFinite {
                         Capsule()
-                            .fill(pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan))
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.85),
+                                        (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan))
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
+                            .shadow(color: (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.35), radius: 6, x: 0, y: 2)
+                            .animation(.spring(response: 0.55, dampingFraction: 0.8), value: pct)
                     }
                 }
             }
@@ -551,13 +591,21 @@ struct ServerAIModuleView: View {
             Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
                 .font(Typo.mono(11)).foregroundStyle(Palette.text)
                 .frame(width: 58, alignment: .trailing)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: pct)
         }
     }
 
     private func metricText(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(Typo.mono(10)).foregroundStyle(Palette.dim)
-            Text(value).font(Typo.mono(14, .semibold)).foregroundStyle(Palette.text)
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(Typo.mono(10))
+                .foregroundStyle(Palette.dim.opacity(0.9))
+            Text(value)
+                .font(Typo.mono(14, .semibold))
+                .foregroundStyle(Palette.text)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: value)
         }
     }
 
@@ -579,7 +627,7 @@ struct ServerAIModuleView: View {
         let stats = store.servicesStats ?? store.overview?.services
         let visible = showAllServices ? sortedServices
             : Array(sortedServices.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
-        return GlassPanel {
+        return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "服务",
                               trailing: stats.map { s in
@@ -614,6 +662,8 @@ struct ServerAIModuleView: View {
                             if let mem = svc.memoryMb, mem > 0 {
                                 Text(String(format: "%.0fMB", mem))
                                     .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                    .contentTransition(.numericText())
+                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: mem)
                             }
                             Text(statusLabel(svc.status))
                                 .font(Typo.ui(11.5, .semibold)).foregroundStyle(statusColor(svc.status))
@@ -624,7 +674,7 @@ struct ServerAIModuleView: View {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
-                        .buttonStyle(.plain)
+                        .buttonStyle(LuxuryButtonStyle())
                     }
                 }
             }
@@ -654,7 +704,7 @@ struct ServerAIModuleView: View {
         let active = (store.alerts?.items ?? []).filter {
             $0.state == "active" || $0.state == "degraded" || $0.state == "firing"
         }
-        return GlassPanel {
+        return luxuryPanel(delay: 0.16) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "告警",
                               trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
@@ -704,7 +754,7 @@ struct ServerAIModuleView: View {
     }
 
     private var processesPanel: some View {
-        GlassPanel {
+        luxuryPanel(delay: 0.20) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
                 if store.errors["processes"] != nil,
@@ -727,9 +777,13 @@ struct ServerAIModuleView: View {
                             if let cpu = proc.cpuPct {
                                 Text(String(format: "CPU %.1f%%", cpu))
                                     .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                    .contentTransition(.numericText())
+                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: cpu)
                             }
                             Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.text)
+                                .contentTransition(.numericText())
+                                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: proc.rssMb)
                         }
                     }
                 } else if store.errors["processes"] != nil {
@@ -746,7 +800,7 @@ struct ServerAIModuleView: View {
     // MARK: AI资源与调度
 
     private var dispatchPanel: some View {
-        GlassPanel {
+        luxuryPanel(delay: 0.24) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "调度",
                               trailing: store.dispatch?.routing?.routerDefault,
@@ -765,10 +819,14 @@ struct ServerAIModuleView: View {
                             HStack(spacing: 2) {
                                 Text(d.stats?.todayCompleted.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold)).foregroundStyle(Palette.text)
+                                    .contentTransition(.numericText())
+                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: d.stats?.todayCompleted)
                                 Text("/").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.dim)
                                 Text(d.stats?.todayFailed.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold))
                                     .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.red : Palette.text)
+                                    .contentTransition(.numericText())
+                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: d.stats?.todayFailed)
                             }
                         }
                     }
@@ -830,7 +888,7 @@ struct ServerAIModuleView: View {
     }
 
     private var resourcesPanel: some View {
-        GlassPanel {
+        luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
                 Text("来源：resources 汇总（adapt_resources）；与 API 页 v3/resources 分开刷新")

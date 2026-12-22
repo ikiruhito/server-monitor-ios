@@ -19,30 +19,37 @@ struct SuperAppRootView: View {
             ZStack {
                 PlanOverviewModuleView()
                     .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.plan.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.plan.rawValue)
                 LearningHomeView()
                     .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.learning.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.learning.rawValue)
                 HealthModuleView()
                     .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.health.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.health.rawValue)
                 ServerAIModuleView()
                     .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.serverAI.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.serverAI.rawValue)
                 CloudDriveModuleView()
                     .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.cloud.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.cloud.rawValue)
                 SettingsModuleView()
                     .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
+                    .offset(y: store.selectedTab == SuperAppTab.settings.rawValue ? 0 : 10)
                     .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
                     .accessibilityHidden(store.selectedTab != SuperAppTab.settings.rawValue)
             }
-            .padding(.bottom, SuperAppTabBar.height)
+            .animation(.spring(response: 0.44, dampingFraction: 0.86), value: store.selectedTab)
+            .padding(.bottom, SuperAppTabBar.height + 14)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
@@ -66,7 +73,11 @@ private struct SuperAppTabBar: View {
     @Binding var selection: Int
     let hasUpdate: Bool
 
-    static let height: CGFloat = 56
+    @Namespace private var selectionNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    static let height: CGFloat = 68
 
     var body: some View {
         HStack(spacing: 0) {
@@ -77,94 +88,150 @@ private struct SuperAppTabBar: View {
             item(.cloud, badge: false)
             item(.settings, badge: hasUpdate)
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background(Palette.panel.ignoresSafeArea(edges: .bottom))
+        .background {
+            glassShell
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Palette.cyan.opacity(colorScheme == .dark ? 0.16 : 0.10),
+                            Palette.teal.opacity(colorScheme == .dark ? 0.10 : 0.06),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .allowsHitTesting(false)
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(colorScheme == .dark ? 0.28 : 0.75),
+                            Palette.cyan.opacity(colorScheme == .dark ? 0.55 : 0.38),
+                            Color.white.opacity(colorScheme == .dark ? 0.10 : 0.35)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+        }
+        .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.30 : 0.18), radius: 22, x: 0, y: 10)
+        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.12), radius: 12, x: 0, y: 6)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .animation(.spring(response: 0.46, dampingFraction: 0.80), value: selection)
+    }
+
+    @ViewBuilder
+    private var glassShell: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            Capsule(style: .continuous)
+                .fill(.clear)
+                .glassEffect(.regular, in: Capsule(style: .continuous))
+        } else {
+            fallbackGlassShell
+        }
+        #else
+        fallbackGlassShell
+        #endif
+    }
+
+    private var fallbackGlassShell: some View {
+        Capsule(style: .continuous)
+            .fill(.ultraThinMaterial)
+            .overlay {
+                Capsule(style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Palette.cyan.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                                Palette.teal.opacity(colorScheme == .dark ? 0.08 : 0.04),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
     }
 
     private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
         let selected = selection == tab.rawValue
         return Button {
-            selection = tab.rawValue
+            if reduceMotion {
+                selection = tab.rawValue
+            } else {
+                withAnimation(.spring(response: 0.46, dampingFraction: 0.78)) {
+                    selection = tab.rawValue
+                }
+            }
         } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: tab.symbol)
-                        .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                        .font(.system(size: 18, weight: selected ? .semibold : .medium, design: .rounded))
+                        .symbolRenderingMode(.hierarchical)
+                        .scaleEffect(selected ? 1.08 : 1)
                     if badge {
                         Text("新")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Color.red))
+                            .shadow(color: Color.red.opacity(0.35), radius: 4, x: 0, y: 2)
                             .offset(x: 9, y: -6)
                     }
                 }
                 Text(tab.shortTitle)
-                    .font(.system(size: 10, weight: selected ? .semibold : .regular))
+                    .font(.system(size: 10, weight: selected ? .semibold : .medium, design: .rounded))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.72)
+                    .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .foregroundStyle(selected ? Color.white : Palette.text.opacity(colorScheme == .dark ? 0.72 : 0.62))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+            .frame(height: 52)
+            .background {
+                if selected {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Palette.cyan, Palette.teal],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .matchedGeometryEffect(id: "tabSelection", in: selectionNamespace)
+                        .shadow(color: Palette.cyan.opacity(0.45), radius: 10, x: 0, y: 4)
+                }
+            }
+            .contentShape(Capsule(style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TabPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-// MARK: - 自定义底部六 tab 栏
-
-private struct SuperAppTabBar: View {
-    @Binding var selection: Int
-    let hasUpdate: Bool
-
-    static let height: CGFloat = 56
-
-    var body: some View {
-        HStack(spacing: 0) {
-            item(.plan, badge: false)
-            item(.learning, badge: false)
-            item(.health, badge: false)
-            item(.serverAI, badge: false)
-            item(.cloud, badge: false)
-            item(.settings, badge: hasUpdate)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
-        .background(Palette.panel.ignoresSafeArea(edges: .bottom))
-    }
-
-    private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
-        let selected = selection == tab.rawValue
-        return Button {
-            selection = tab.rawValue
-        } label: {
-            VStack(spacing: 3) {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: tab.symbol)
-                        .font(.system(size: 19, weight: selected ? .semibold : .regular))
-                    if badge {
-                        Text("新")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 3)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.red))
-                            .offset(x: 9, y: -6)
-                    }
-                }
-                Text(tab.shortTitle)
-                    .font(.system(size: 10, weight: selected ? .semibold : .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+private struct TabPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.spring(response: 0.26, dampingFraction: 0.62), value: configuration.isPressed)
     }
 }
 
@@ -2155,7 +2222,8 @@ struct PlanOverviewModuleView: View {
                                 Button("取消", role: .cancel) { pendingDeleteItem = nil }
                             }
                         }
-                        .padding(.vertical, 3)
+                        .padding(.vertical, 6)
+                        .appearAnimation(delay: 0.05)
                     }
                 }
                 HStack(spacing: 8) {
@@ -2167,14 +2235,11 @@ struct PlanOverviewModuleView: View {
                     }
                     .pickerStyle(.menu)
                     .font(Typo.ui(12.5))
-                    TextField("手动加一条计划", text: $newTitle)
-                        .font(Typo.ui(13))
-                        .textFieldStyle(.roundedBorder)
+                    LuxuryTextField("手动加一条计划", text: $newTitle)
                         .submitLabel(.done)
                         .onSubmit { submitNew() }
                     Button("添加") { submitNew() }
-                        .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .buttonStyle(LuxuryButtonStyle())
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
                 if let basis = plan.today?.contextBasis, !basis.isEmpty {
@@ -2186,6 +2251,7 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
+        .luxuryCard()
     }
 
     private func submitNew() {
@@ -2200,18 +2266,11 @@ struct PlanOverviewModuleView: View {
 
     private var diaryPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "今日日记",
                               trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
                               symbol: "book.closed")
-                TextField("写几句…", text: $diaryDraft, axis: .vertical)
-                    .font(Typo.ui(13.5))
-                    .lineLimit(4...8)
-                    .padding(8)
-                    .background(Palette.panel.opacity(0.6),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                LuxuryTextEditor("写几句…", text: $diaryDraft, minHeight: 88)
                 HStack {
                     Text("就今天这些事写几句，保存后重进还在。")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
@@ -2219,8 +2278,7 @@ struct PlanOverviewModuleView: View {
                     Button("保存日记") {
                         Task { await plan.saveDiary(diaryDraft) }
                     }
-                    .font(Typo.ui(13, .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .buttonStyle(LuxuryButtonStyle())
                     .disabled(plan.isSavingDiary || diaryDraft == (plan.today?.diary ?? ""))
                 }
             }
@@ -2229,7 +2287,7 @@ struct PlanOverviewModuleView: View {
 
     private var goalsPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
                               trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
                               symbol: "target")
@@ -2295,7 +2353,8 @@ struct PlanOverviewModuleView: View {
                                         Button("取消", role: .cancel) { pendingDeleteGoal = nil }
                                     }
                                 }
-                                .padding(.vertical, 2)
+                                .padding(.vertical, 6)
+                                .appearAnimation(delay: 0.10)
                             }
                         }
                     }
@@ -2308,18 +2367,16 @@ struct PlanOverviewModuleView: View {
                     }
                     .pickerStyle(.menu)
                     .font(Typo.ui(12.5))
-                    TextField("加一个目标", text: $newGoalTitle)
-                        .font(Typo.ui(13))
-                        .textFieldStyle(.roundedBorder)
+                    LuxuryTextField("加一个目标", text: $newGoalTitle)
                         .submitLabel(.done)
                         .onSubmit { submitGoal() }
                     Button("添加") { submitGoal() }
-                        .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .buttonStyle(LuxuryButtonStyle())
                         .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingGoal)
                 }
             }
         }
+        .luxuryCard()
     }
 
     private func submitGoal() {
@@ -2334,7 +2391,7 @@ struct PlanOverviewModuleView: View {
 
     private var kbPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "个人知识库",
                               trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
                               symbol: "books.vertical")
@@ -2391,20 +2448,12 @@ struct PlanOverviewModuleView: View {
                                 Button("取消", role: .cancel) { pendingDeleteKB = nil }
                             }
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, 6)
+                        .appearAnimation(delay: 0.15)
                     }
                 }
-                TextField("标题", text: $newKBTitle)
-                    .font(Typo.ui(13))
-                    .textFieldStyle(.roundedBorder)
-                TextField("内容：关于你的事、偏好、在学什么…", text: $newKBContent, axis: .vertical)
-                    .font(Typo.ui(13))
-                    .lineLimit(2...4)
-                    .padding(8)
-                    .background(Palette.panel.opacity(0.6),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                LuxuryTextField("标题", text: $newKBTitle)
+                LuxuryTextEditor("内容：关于你的事、偏好、在学什么…", text: $newKBContent, minHeight: 88)
                 HStack(spacing: 8) {
                     Picker("分类", selection: $newKBCategory) {
                         Text("画像").tag("profile")
@@ -2418,13 +2467,13 @@ struct PlanOverviewModuleView: View {
                     .font(Typo.ui(12.5))
                     Spacer()
                     Button("加入知识库") { submitKB() }
-                        .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .buttonStyle(LuxuryButtonStyle())
                         .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
                                   || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty
                                   || plan.isAddingKB)
                 }
             }
+            .luxuryCard()
         }
     }
 

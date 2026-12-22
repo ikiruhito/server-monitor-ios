@@ -586,6 +586,8 @@ struct TeamMemberDetailView: View {
                                 .lineLimit(2)
                         }
                     }
+                    .luxuryCard()
+                    .appearAnimation(delay: 0.05)
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
@@ -596,15 +598,14 @@ struct TeamMemberDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    .luxuryCard()
+                    .appearAnimation(delay: 0.1)
 
                     GlassPanel(tint: Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
-                            TextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, axis: .vertical)
-                                .font(Typo.ui(12))
-                                .lineLimit(2...5)
-                                .padding(8)
-                                .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
+                                .appearAnimation(delay: 0.15)
                             HStack(spacing: 8) {
                                 Text("异步执行；Face ID 确认后发送，回复在下方查看。")
                                     .font(Typo.mono(8.8))
@@ -620,10 +621,10 @@ struct TeamMemberDetailView: View {
                                     }
                                     .font(Typo.ui(11, .semibold))
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Palette.cyan)
+                                .buttonStyle(LuxuryButtonStyle())
                                 .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
+                            .appearAnimation(delay: 0.2)
                             if let messageError { V22WriteError(text: messageError) }
                             if conversation.isEmpty, store.teamMessages.isLoading {
                                 LoadingRow(text: "读取对话…")

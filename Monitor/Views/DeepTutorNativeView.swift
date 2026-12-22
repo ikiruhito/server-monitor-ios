@@ -604,8 +604,10 @@ struct DTCreateCourseSheet: View {
         NavigationStack {
             Form {
                 Section("课程信息") {
-                    TextField("课程名称", text: $title)
-                    TextField("课程描述（可选）", text: $description, axis: .vertical)
+                    LuxuryTextField("课程名称", text: $title, icon: "book.fill")
+                        .appearAnimation(delay: 0.05)
+                    LuxuryTextField("课程描述（可选）", text: $description, icon: "text.alignleft")
+                        .appearAnimation(delay: 0.1)
                 }
                 if let message = store.createCourseError, !message.isEmpty {
                     Section {
@@ -1993,20 +1995,10 @@ struct DTChatView: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("输入消息…", text: $draft, axis: .vertical)
-                    .font(Typo.ui(14))
-                    .foregroundStyle(Palette.text)
+                LuxuryTextField("输入消息…", text: $draft)
                     .lineLimit(1...4)
                     .focused($inputFocused)
                     .disabled(isSending)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(Palette.panel,
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                    )
                 Button {
                     Task { await send() }
                 } label: {
@@ -2020,6 +2012,7 @@ struct DTChatView: View {
                                 draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                                     ? Palette.dim : Palette.cyan
                             )
+                            .shadow(color: Palette.cyan.opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 0.45), radius: 10, x: 0, y: 4)
                     }
                 }
                 .buttonStyle(.plain)
@@ -2611,7 +2604,9 @@ struct DTQuestionPracticeView: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(border, lineWidth: (isCorrectOption || isWrongSelected || isSelected) ? 1.4 : 0.8)
             )
+            .shadow(color: Palette.cyan.opacity(isSelected ? 0.25 : 0.08), radius: isSelected ? 12 : 6, x: 0, y: 4)
             .contentShape(Rectangle())
+            .appearAnimation(delay: 0.05)
         }
         .buttonStyle(.plain)
         .disabled(!interactive)
@@ -2622,18 +2617,7 @@ struct DTQuestionPracticeView: View {
             Text("写下你的答案，再对照参考答案自评。")
                 .font(Typo.ui(12))
                 .foregroundStyle(Palette.dim)
-            TextEditor(text: $draftAnswer)
-                .font(Typo.ui(14))
-                .foregroundStyle(Palette.text)
-                .frame(minHeight: 110)
-                .padding(8)
-                .scrollContentBackground(.hidden)
-                .background(Palette.panel.opacity(0.6),
-                            in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                )
+            LuxuryTextEditor("写下你的答案…", text: $draftAnswer, minHeight: 110)
                 .disabled(isSubmitting || resultResponse != nil)
                 .onChange(of: draftAnswer) { _, _ in
                     if case .failed = submitState {
@@ -2643,6 +2627,7 @@ struct DTQuestionPracticeView: View {
                         submitState = .answering
                     }
                 }
+                .appearAnimation(delay: 0.05)
             if resultResponse == nil {
                 if revealedReference {
                     referencePanel(question)
@@ -3421,16 +3406,9 @@ struct DTNewChatView: View {
                 .padding(.horizontal, 16)
             }
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("输入消息…", text: $draft, axis: .vertical)
+                LuxuryTextField("输入消息…", text: $draft)
                     .lineLimit(1...4)
                     .disabled(isSending)
-                    .font(Typo.ui(14, .regular))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color(.secondarySystemBackground))
-                    )
                 Button {
                     sendTask = Task { await send() }
                 } label: {
@@ -3441,6 +3419,7 @@ struct DTNewChatView: View {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 30))
                             .foregroundStyle(canSend ? Color.accentColor : Color.gray.opacity(0.4))
+                            .shadow(color: Palette.cyan.opacity(canSend ? 0.45 : 0), radius: 10, x: 0, y: 4)
                     }
                 }
                 .disabled(!canSend || isSending)
@@ -3448,6 +3427,7 @@ struct DTNewChatView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+            .luxuryCard()
         }
         .background(.bar)
     }

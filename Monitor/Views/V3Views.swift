@@ -137,17 +137,21 @@ struct TasksView: View {
                 VStack(spacing: 12) {
                     if v3.loading && !v3.loadedOnce {
                         V3Card { DataStateView(kind: .loading, text: "读取任务…") }
+                            .luxuryCard()
                     } else if let e = v3.error {
                         V3Card { DataStateView(kind: .offline,
                             text: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务",
                             retry: { Task { await v3.load(store) } }) }
+                            .luxuryCard()
                     }
                     V3Card {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 12) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
                             Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
-                                .font(.headline)
+                                .font(.title3.weight(.semibold))
+                                .tracking(0.2)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
+                                .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
                             Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 等输入/鉴权 \(otherNeeds.filter{$0.state != "awaiting_acceptance"}.count) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
@@ -156,8 +160,8 @@ struct TasksView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
                             DisclosureGroup("新任务", isExpanded: $showCreate) {
-                                HStack {
-                                    TextField("新任务", text: $newTitle).textFieldStyle(.roundedBorder)
+                                HStack(spacing: 10) {
+                                    LuxuryTextField("新任务", text: $newTitle, icon: "plus.circle")
                                     Picker("", selection: $assignee) {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
                                     }.labelsHidden()
@@ -171,7 +175,9 @@ struct TasksView: View {
                                                 v3.error = (error as? APIError)?.message ?? "创建任务失败"
                                             }
                                         }
-                                    }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                    }
+                                    .buttonStyle(LuxuryButtonStyle())
+                                    .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 }
                             }.font(.subheadline)
                         }
@@ -406,12 +412,17 @@ struct EventsView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     V3Card {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("刚才发生了什么").font(.headline)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("刚才发生了什么")
+                                .font(.title3.weight(.semibold))
+                                .tracking(0.2)
+                                .foregroundStyle(Palette.text)
+                                .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
                             UpdatedStamp(ts: v3.eventsGeneratedTs)
-                            HStack {
-                                TextField("全局搜索: 任务/事件/成员/服务", text: $query).textFieldStyle(.roundedBorder)
+                            HStack(spacing: 10) {
+                                LuxuryTextField("全局搜索: 任务/事件/成员/服务", text: $query, icon: "magnifyingglass")
                                 Button("搜") { Task { await v3.search(store, query) } }
+                                    .buttonStyle(LuxuryButtonStyle())
                             }
                             if let se = v3.searchError {
                                 DataStateView(kind: .offline, text: "搜索失败：\(se)",
@@ -419,8 +430,9 @@ struct EventsView: View {
                             } else if v3.searched && v3.searchResults.isEmpty {
                                 DataStateView(kind: .empty, text: "没有找到相关任务、事件、成员或服务")
                             }
-                            ForEach(v3.searchResults, id: \.stableId) { r in
-                                searchRow(r)
+                            ForEach(v3.searchResults.indices, id: \.self) { idx in
+                                searchRow(v3.searchResults[idx])
+                                    .appearAnimation(delay: min(0.3, 0.05 + Double(idx) * 0.03))
                             }
                             Button("AI 运维分析（只读）") {
                                 Task {
@@ -433,6 +445,7 @@ struct EventsView: View {
                                     }
                                 }
                             }
+                            .buttonStyle(LuxuryButtonStyle())
                             if let a = v3.analysis { Text(a).font(.caption).foregroundStyle(Palette.dim) }
                             if let ae = v3.analysisError {
                                 DataStateView(kind: .unknown, text: ae)
@@ -1988,16 +2001,15 @@ struct AIAskView: View {
     var body: some View {
         ScreenScaffold(title: "AI 问答", onRefresh: nil) {
             V3Card {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("只看不做").font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("只看不做")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Palette.text)
+                        .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
                     Text("AI 只读最近的事件、任务和告警来回答，不会执行任何操作。回答会标出依据的证据。")
                         .font(Typo.ui(11)).foregroundStyle(Palette.dim)
-                    HStack(spacing: 8) {
-                        TextField("问点什么…", text: $question)
-                            .font(Typo.ui(13)).foregroundStyle(Palette.text)
-                            .padding(9)
-                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 9))
-                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.stroke, lineWidth: 0.8))
+                    HStack(spacing: 10) {
+                        LuxuryTextField("问点什么…", text: $question, icon: "questionmark.circle")
                             .submitLabel(.send)
                             .onSubmit { Task { await ask() } }
                         Button {
@@ -2006,6 +2018,7 @@ struct AIAskView: View {
                             if asking { ProgressView().controlSize(.small) }
                             else { Text("问").font(Typo.ui(13, .semibold)) }
                         }
+                        .buttonStyle(LuxuryButtonStyle())
                         .foregroundStyle(canAsk ? Palette.cyan : Palette.dim)
                         .disabled(!canAsk)
                     }

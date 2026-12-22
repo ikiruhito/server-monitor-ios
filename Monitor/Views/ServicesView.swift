@@ -416,58 +416,69 @@ struct ServiceActionSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 18) {
                     GlassPanel(tint: extraDanger ? Palette.red : Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(actionTitle) \(currentItem.label ?? "服务")")
-                                .font(Typo.ui(18, .semibold))
+                                .font(Typo.ui(22, .bold))
                                 .foregroundStyle(Palette.text)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
+                                .shadow(color: Palette.cyan.opacity(0.22), radius: 8, x: 0, y: 2)
                             Text(currentItem.unit ?? "unit 未下发")
-                                .font(Typo.mono(10))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
+                                .padding(.bottom, 2)
                             if extraDanger {
                                 Text("危险服务：可能影响监控自身、公网入口或依赖服务。")
-                                    .font(Typo.ui(12))
+                                    .font(Typo.ui(13))
                                     .foregroundStyle(Palette.red)
                                     .fixedSize(horizontal: false, vertical: true)
+                                    .padding(10)
+                                    .background(Palette.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.red.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
-                                    .font(Typo.ui(12, .medium))
+                                    .font(Typo.ui(12.5, .medium))
                                     .tint(Palette.red)
                                     .disabled(working)
+                                    .padding(.top, 2)
                             }
                             if let expected = expectedConfirmText, !expected.isEmpty {
-                                VStack(alignment: .leading, spacing: 5) {
+                                VStack(alignment: .leading, spacing: 8) {
                                     Text("输入服务名确认：\(expected)")
-                                        .font(Typo.mono(9.5))
+                                        .font(Typo.mono(10.5))
                                         .foregroundStyle(Palette.amber)
-                                    TextField(expected, text: $confirmText)
-                                        .font(Typo.mono(11))
+                                    LuxuryTextField(expected, text: $confirmText)
                                         .textInputAutocapitalization(.never)
                                         .autocorrectionDisabled()
-                                        .padding(8)
-                                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                                         .disabled(working)
                                 }
                             }
                             Text("下一步会弹出 Face ID；确认后后端生成一次性确认码并执行，结果写入审计日志。")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 2)
                         }
                     }
+                    .appearAnimation(delay: 0.05)
+                    .shadow(color: Palette.cyan.opacity(0.16), radius: 18, x: 0, y: 8)
 
-                    if let errorText { V22WriteError(text: errorText) }
+                    if let errorText { V22WriteError(text: errorText).appearAnimation(delay: 0.08) }
 
                     Button {
                         Task { await execute() }
                     } label: {
-                        HStack(spacing: 7) {
+                        HStack(spacing: 8) {
                             if working { ProgressView().controlSize(.small).tint(Palette.bg) }
                             else { Image(systemName: "faceid") }
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")
-                                .font(Typo.ui(13, .semibold))
+                                .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity)
+                        .shadow(color: Palette.cyan.opacity(working ? 0.25 : 0.5), radius: 14, x: 0, y: 0)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.78), value: working)
+                        .appearAnimation(delay: 0.12)
                         .padding(.vertical, 11)
                         .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)

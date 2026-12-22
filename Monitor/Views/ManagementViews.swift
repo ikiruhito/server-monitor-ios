@@ -275,6 +275,7 @@ struct KeyManagementView: View {
                             .foregroundStyle(Palette.cyan)
                     }
                 }
+                .appearAnimation(delay: 0.08)
             }
 
             if let errorText { V22WriteError(text: errorText) }
@@ -282,12 +283,9 @@ struct KeyManagementView: View {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
-                    TextField("名称，例如 nekomoni-ios", text: $newName)
-                        .font(Typo.mono(11))
+                    LuxuryTextField("名称，例如 nekomoni-ios", text: $newName)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .padding(8)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Picker("Scope", selection: $newScope) {
                         Text("write").tag("write")
                         Text("read").tag("read")
@@ -305,11 +303,11 @@ struct KeyManagementView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Palette.cyan)
+                    .buttonStyle(LuxuryButtonStyle())
                     .disabled(working || newKeyOnce != nil || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .appearAnimation(delay: 0.16)
 
             SectionHeader(title: "AllTime 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
             if !tokens.isEmpty {

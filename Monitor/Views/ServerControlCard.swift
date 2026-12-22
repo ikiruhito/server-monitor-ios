@@ -152,29 +152,28 @@ private struct RebootConfirmationSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
                 GlassPanel(tint: Palette.red) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("重启整台服务器？")
-                            .font(Typo.ui(18, .semibold))
+                            .font(Typo.ui(22, .bold))
                             .foregroundStyle(Palette.text)
                         Text("所有服务会短暂中断，5 秒后执行。该动作会写入审计。")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
-                        VStack(alignment: .leading, spacing: 5) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Text("手动输入“重启”确认")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.mono(10.5))
                                 .foregroundStyle(Palette.amber)
-                            TextField(rebootConfirmPhrase, text: $confirmText)
-                                .font(Typo.mono(11))
+                            LuxuryTextField(rebootConfirmPhrase, text: $confirmText, icon: "exclamationmark.triangle")
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .padding(8)
-                                .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                     }
                 }
+                .shadow(color: Palette.red.opacity(0.18), radius: 18, x: 0, y: 10)
+                .appearAnimation(delay: 0.05)
 
                 Spacer(minLength: 0)
 
@@ -183,16 +182,19 @@ private struct RebootConfirmationSheet: View {
                 } label: {
                     HStack(spacing: 7) {
                         Text("确认并重启")
-                            .font(Typo.ui(13, .semibold))
+                            .font(Typo.ui(14, .semibold))
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(Palette.red, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .foregroundStyle(Palette.bg)
+                    .padding(.vertical, 12)
                 }
+                .buttonStyle(LuxuryButtonStyle())
+                .tint(Palette.red)
+                .shadow(color: Palette.red.opacity(confirmed ? 0.55 : 0.0), radius: 14, x: 0, y: 6)
                 .disabled(!confirmed)
+                .appearAnimation(delay: 0.12)
 
                 Button("取消") { onCancel() }
+                    .appearAnimation(delay: 0.18)
                     .font(Typo.ui(12, .medium))
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)

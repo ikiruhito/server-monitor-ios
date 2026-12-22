@@ -71,23 +71,18 @@ struct ConnectionSection: View {
                 SectionHeader(title: "服务器", trailing: store.isConfigured ? "已配置" : "未配置",
                               trailingColor: store.isConfigured ? Palette.cyan : Palette.amber,
                               symbol: "network")
+                    .appearAnimation(delay: 0.05)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("地址")
                         .font(Typo.mono(10))
                         .foregroundStyle(Palette.dim)
-                    TextField("https://…", text: $urlText)
-                        .font(Typo.mono(12))
+                    LuxuryTextField("https://…", text: $urlText, icon: "link", keyboard: .URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .keyboardType(.URL)
                         .focused($focus, equals: .url)
-                        .padding(9)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                        )
+                        .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
+                        .appearAnimation(delay: 0.1)
                     Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim.opacity(0.85))
@@ -108,26 +103,16 @@ struct ConnectionSection: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(Palette.dim)
+                        .foregroundStyle(revealToken ? Palette.cyan : Palette.dim)
+                        .shadow(color: Palette.cyan.opacity(revealToken ? 0.35 : 0), radius: 6)
                     }
                     HStack(spacing: 6) {
-                        Group {
-                            if revealToken {
-                                TextField("粘贴 ios 客户端 token", text: $tokenText)
-                            } else {
-                                SecureField("粘贴 ios 客户端 token", text: $tokenText)
-                            }
-                        }
-                        .font(Typo.mono(12))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .token)
-                        .padding(9)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                        )
+                        LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: revealToken ? "eye" : "eye.slash")
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focus, equals: .token)
+                            .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
+                            .appearAnimation(delay: 0.15)
 
                         if !tokenText.isEmpty {
                             Button {
@@ -135,9 +120,10 @@ struct ConnectionSection: View {
                                 focus = .token
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(Palette.dim)
+                                    .foregroundStyle(Palette.cyan.opacity(0.9))
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
+                                    .shadow(color: Palette.cyan.opacity(0.25), radius: 4)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("清除 Token 输入")

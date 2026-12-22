@@ -51,6 +51,33 @@ enum Palette {
     static let cyan = dyn(light: 0x0E7C86, dark: 0x4FD1C5)
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
+
+    // MARK: 华丽层（Liquid Glass / 深邃青蓝）
+    /// 主渐变工厂：cyan → blue → purple。
+    static func primaryGradient(opacity: Double = 1.0, start: UnitPoint = .topLeading, end: UnitPoint = .bottomTrailing) -> LinearGradient {
+        LinearGradient(
+            colors: [cyan.opacity(opacity), blue.opacity(opacity), purple.opacity(opacity)],
+            startPoint: start,
+            endPoint: end
+        )
+    }
+
+    /// 辉光色（使用时叠加低透明度与 blur）。
+    static let glowCyan = dyn(light: 0x2CB8C7, dark: 0x7FF3E8)
+    static let glowBlue = dyn(light: 0x4C8DF6, dark: 0x8CC4FF)
+    static let glowPurple = dyn(light: 0x9B6CF0, dark: 0xD0B0FF)
+
+    /// 玻璃高光/描边色。
+    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xE6F4FF)
+    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9FC4E8)
+    static let glassFill = dyn(light: 0xFFFFFF, dark: 0x101822)
+    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2A3A4A)
+
+    /// 输入框背景/边框/聚焦边框（深浅双模式）。
+    static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x0A0F15)
+    static let fieldBorder = dyn(light: 0xC9D4E0, dark: 0x22303D)
+    static let fieldFocusBorder = dyn(light: 0x0E7C86, dark: 0x5AE6DA)
+    static let fieldFocusGlow = dyn(light: 0x2CB8C7, dark: 0x7FF3E8)
 }
 
 extension Color {
@@ -60,6 +87,28 @@ extension Color {
         let b = Double(hex & 0xFF) / 255.0
         self.init(.sRGB, red: r, green: g, blue: b, opacity: alpha)
     }
+}
+
+// MARK: - 间距与圆角 Token
+
+enum Space {
+    static let xxs: CGFloat = 2
+    static let xs: CGFloat = 4
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 12
+    static let lg: CGFloat = 16
+    static let xl: CGFloat = 20
+    static let xxl: CGFloat = 24
+    static let xxxl: CGFloat = 32
+}
+
+enum Radius {
+    static let xs: CGFloat = 6
+    static let sm: CGFloat = 10
+    static let md: CGFloat = 14
+    static let lg: CGFloat = 18
+    static let xl: CGFloat = 24
+    static let pill: CGFloat = 999
 }
 
 // MARK: - 字体
@@ -89,6 +138,16 @@ enum Typo {
     /// 系统字体，正文/标题。
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .system(textStyle(for: size), design: .default, weight: weight)
+    }
+
+    /// 展示级标题（Hero 数字/大标题）。
+    static func display(_ size: CGFloat = 34, _ weight: Font.Weight = .bold) -> Font {
+        .system(textStyle(for: size), design: .default, weight: weight)
+    }
+
+    /// 展示级等宽数字。
+    static func displayMono(_ size: CGFloat = 34, _ weight: Font.Weight = .bold) -> Font {
+        .system(textStyle(for: size), design: .monospaced, weight: weight)
     }
 }
 

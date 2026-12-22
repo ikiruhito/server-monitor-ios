@@ -942,31 +942,32 @@ struct LifeOSHomeView: View {
                         }
                     }
                     LifeOSCard(interactive: false) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("今日待办 · \(store.todos.count)").font(.headline).foregroundStyle(Palette.text)
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("今日待办 · \(store.todos.count)").font(.title3.weight(.bold)).foregroundStyle(Palette.text)
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
-                            ForEach(store.todos) { todo in
+                            ForEach(Array(store.todos.enumerated()), id: \.element.id) { index, todo in
                                 LifeOSTodoRow(todo: todo,
                                               onToggle: { store.toggleTodo(todo) },
                                               onDelete: { store.deleteTodo(todo) })
+                                    .appearAnimation(delay: min(Double(index) * 0.05, 0.3))
                             }
-                            HStack {
-                                TextField("新待办", text: $newTodo)
-                                    .textFieldStyle(.roundedBorder)
+                            HStack(spacing: 12) {
+                                LuxuryTextField("新待办", text: $newTodo)
                                 Button("添加") { store.addTodo(newTodo); newTodo = "" }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(LuxuryButtonStyle())
                             }
                         }
                     }
                     if let news = store.summary?.news {
                         if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
                             LifeOSCard {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    Text("今日大事").font(.headline).foregroundStyle(Palette.text)
-                                    ForEach(pushes) { p in
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("今日大事").font(.title3.weight(.bold)).foregroundStyle(Palette.text)
+                                    ForEach(Array(pushes.enumerated()), id: \.element.id) { index, p in
                                         Text("• \(p.title)").font(.subheadline).foregroundStyle(Palette.dim)
+                                            .appearAnimation(delay: min(Double(index) * 0.05, 0.3))
                                     }
                                 }
                             }
