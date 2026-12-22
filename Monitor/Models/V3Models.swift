@@ -235,8 +235,8 @@ struct V3TasksResponse: Decodable {
     private static func lossyTasks(_ c: KeyedDecodingContainer<CodingKeys>,
                                    _ key: CodingKeys) -> [V3Task]? {
         guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return nil }
-        guard let raw = try? c.decode([LossyTask].self, forKey: key) else { return nil }
-        return raw.compactMap { $0.value }
+        guard let raw = try? c.decode([LossyTask?].self, forKey: key) else { return nil }
+        return raw.compactMap { $0?.value }
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)

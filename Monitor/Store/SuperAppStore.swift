@@ -233,8 +233,13 @@ enum SuperAppAPIError: LocalizedError, Equatable {
         case .transport: return .offline(self.message)
         case .http(let c): return .server(code: c, detail: self.message)
         case .envelope(let e):
-            let suffix = e.code.map { "（\($0)）" } ?? ""
-            return .badResponse("\(self.message)\(suffix)")
+            switch e.knownCode {
+            case .authMissing, .authInvalid:
+                return .unauthorized
+            default:
+                let suffix = e.code.map { "（\($0)）" } ?? ""
+                return .badResponse("\(self.message)\(suffix)")
+            }
         case .decoding(let why): return .decoding(why)
         case .cancelled: return .cancelled
         }

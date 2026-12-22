@@ -3262,7 +3262,7 @@ struct DTNewChatView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                if conversationStarted {
+                if conversationStarted || knowledgePointID != nil || isSending {
                     Text("上下文已固定")
                         .font(Typo.mono(10, .medium))
                         .foregroundStyle(Palette.amber)

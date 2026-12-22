@@ -534,6 +534,7 @@ final class DTPendingStore: ObservableObject {
     private var activeSubmissionKey: String?
     private var activeRequestID: String?
     private var lastKnownMastery: Double?
+    private var masteryCourseID: String?
 
     private func nextSequence() -> Int {
         requestSeq += 1
@@ -554,6 +555,11 @@ final class DTPendingStore: ObservableObject {
         guard !cid.isEmpty else {
             phase = .failed("课程标识缺失，无法加载当前题目。请检查课程后重试。", .load)
             return
+        }
+
+        if masteryCourseID != cid {
+            masteryCourseID = cid
+            lastKnownMastery = nil
         }
 
         let seq = nextSequence()
