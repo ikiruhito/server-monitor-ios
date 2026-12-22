@@ -1201,6 +1201,7 @@ struct DeepTutorEntryCard: View {
 
 struct DeepTutorNativeView: View {
     @StateObject private var store = DeepTutorStore()
+    @State private var showCreateCourse = false
 
     var body: some View {
         ScrollView {
@@ -1225,8 +1226,22 @@ struct DeepTutorNativeView: View {
         .background(Palette.bg.ignoresSafeArea())
         .navigationTitle("DeepTutor")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showCreateCourse = true
+                } label: {
+                    Label("新建课程", systemImage: "plus")
+                }
+            }
+        }
         .task { await store.loadHome() }
         .refreshable { await store.loadHome() }
+        .sheet(isPresented: $showCreateCourse, onDismiss: {
+            Task { await store.loadCourses() }
+        }) {
+            DTCreateCourseSheet(store: store)
+        }
     }
 
     private var overviewPanel: some View {
@@ -2299,6 +2314,12 @@ struct DTQuestionPracticeView: View {
             Task { await reload() }
         }
         .onChange(of: courseID) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: knowledgePointID) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: knowledgePointName) { _, _ in
             Task { await reload() }
         }
         .onChange(of: finished) { _, newValue in

@@ -721,7 +721,16 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "成员",
-                    trailing: members.flatMap { $0.isEmpty ? nil : "\($0.filter(\.isWorking).count)/\($0.count) 工作中" },
+                    trailing: members.flatMap { list -> String? in
+                        guard !list.isEmpty else { return nil }
+                        let known = list.filter { !($0.status ?? "").isEmpty }
+                        guard !known.isEmpty else { return "状态未知" }
+                        let working = known.filter(\.isWorking).count
+                        let unknown = list.count - known.count
+                        return unknown > 0
+                            ? "\(working)/\(known.count) 工作中 · \(unknown) 未知"
+                            : "\(working)/\(list.count) 工作中"
+                    },
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
