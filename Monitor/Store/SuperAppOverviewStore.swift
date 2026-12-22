@@ -442,7 +442,7 @@ struct SuperAppLinks: Decodable {
     let languageChannel: String?
     let ankiStats: String?
     let ankiSync: String?
-    let errors: [String: String]?
+    let errors: [String: SuperAppFlexJSON]?
 
     enum CodingKeys: String, CodingKey {
         case ok, error, anki, deeptutor, errors

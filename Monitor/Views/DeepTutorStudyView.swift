@@ -168,6 +168,7 @@ struct DTPendingQuestion: Decodable {
     let questionID: String?
     let courseID: String?
     let knowledgePointID: String?
+    let knowledgePointName: String?
     let moduleID: String?
     let prompt: String?
     let questionType: String?
@@ -181,6 +182,7 @@ struct DTPendingQuestion: Decodable {
         case id
         case courseID = "course_id"
         case knowledgePointID = "knowledge_point_id"
+        case knowledgePointName = "knowledge_point_name"
         case knowledgePoint = "knowledge_point"
         case moduleID = "module_id"
         case prompt
@@ -221,6 +223,8 @@ struct DTPendingQuestion: Decodable {
             knowledgePointID = nil
         }
 
+        knowledgePointName = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePointName))?.stringValue)
+
         moduleID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .moduleID))?.stringValue)
 
         let promptValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .prompt)
@@ -254,6 +258,26 @@ struct DTPendingQuestion: Decodable {
 
     var displayPrompt: String {
         dtClean(prompt) ?? "题目内容缺失，请尝试下一题"
+    }
+
+    var displayKnowledgePoint: String? {
+        if let name = dtClean(knowledgePointName) {
+            return name
+        }
+        guard let id = dtClean(knowledgePointID), !id.hasPrefix("topic_") else {
+            return nil
+        }
+        return id
+    }
+
+    var displayDifficulty: String? {
+        guard let rawDifficulty = dtClean(difficulty) else { return nil }
+        switch rawDifficulty.lowercased() {
+        case "easy": return "简单"
+        case "medium": return "中等"
+        case "hard": return "困难"
+        default: return rawDifficulty
+        }
     }
 }
 
@@ -1085,12 +1109,12 @@ struct DTPendingQuestionCard: View {
 
             hintSection(submitting: submitting)
 
-            if dtClean(pending.difficulty) != nil || dtClean(pending.knowledgePointID) != nil {
+            if pending.displayDifficulty != nil || pending.displayKnowledgePoint != nil {
                 HStack(spacing: 8) {
-                    if let difficulty = dtClean(pending.difficulty) {
+                    if let difficulty = pending.displayDifficulty {
                         DTStudyPill(text: "难度 \(difficulty)", color: Palette.amber)
                     }
-                    if let knowledgePoint = dtClean(pending.knowledgePointID) {
+                    if let knowledgePoint = pending.displayKnowledgePoint {
                         DTStudyPill(text: "知识点 \(knowledgePoint)", color: Palette.cyan)
                     }
                 }

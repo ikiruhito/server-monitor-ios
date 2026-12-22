@@ -1263,12 +1263,6 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if let e = store.errorText, !e.isEmpty {
-            Text(e)
-                .font(Typo.ui(12))
-                .foregroundColor(Palette.red)
-                .fixedSize(horizontal: false, vertical: true)
-        }
         if let e = store.actionError, !e.isEmpty {
             Text(e)
                 .font(Typo.ui(12))

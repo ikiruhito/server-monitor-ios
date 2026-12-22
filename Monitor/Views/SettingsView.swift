@@ -298,7 +298,7 @@ struct TokenSection: View {
                 MetricRow(label: "存储位置", value: "Keychain · GenericPassword")
                 MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly")
                 MetricRow(label: "客户端", value: "ios（与 web 分离）")
-                MetricRow(label: "读写权限", value: "只读（一期无写接口）", valueColor: Palette.dim)
+                MetricRow(label: "读写权限", value: "可读可写（写操作走统一接口）", valueColor: Palette.dim)
 
                 Text("轮换：在服务器更新 tokens.json 的 ios 条目后，回到这里重新保存即可，无需重装。")
                     .font(Typo.mono(9.5))

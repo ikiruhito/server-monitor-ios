@@ -197,6 +197,7 @@ struct TrendingPanel: View {
                 }
             }
         }
+        .padding(.bottom, 80)
         .task { if store.payload == nil { await store.load() } }
     }
 }

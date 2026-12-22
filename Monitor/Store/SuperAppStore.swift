@@ -273,12 +273,19 @@ struct SuperAppAPI {
             throw SuperAppAPIError.notConfigured
         }
         let prefix = comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path
-        comps.path = prefix + path
+        let resolvedPath: String
+        if path.hasPrefix("/") {
+            resolvedPath = path
+        } else {
+            let endpointBase = SuperAppEndpoint.base.hasSuffix("/") ? String(SuperAppEndpoint.base.dropLast()) : SuperAppEndpoint.base
+            resolvedPath = endpointBase + "/" + path
+        }
+        comps.path = prefix + resolvedPath
         comps.queryItems = query.isEmpty ? nil : query
         if let encoded = comps.percentEncodedQuery, encoded.contains("+") {
             comps.percentEncodedQuery = encoded.replacingOccurrences(of: "+", with: "%2B")
         }
-        guard let url = comps.url else { throw SuperAppAPIError.notConfigured }
+        guard let url = comps.url else { throw SuperAppAPIError.transport("无法构建请求 URL") }
         return url
     }
 

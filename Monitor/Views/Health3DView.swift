@@ -29,9 +29,9 @@ enum Health3DModelInfo {
     /// 归一化后的目标身高（米）
     static let normalizedHeight: Float = 1.55
     /// 舞台（人物脚底）在世界空间的位置。
-    /// nonAR 相机在原点朝 -Z：z = -2.2m（约 60° 竖向视场下可视高度约 2.5m），
-    /// y = -0.775 让人物中点落在视轴上，头脚都不会被裁。
-    static let stagePosition = SIMD3<Float>(0, -0.775, -2.2)
+    /// nonAR 相机在原点朝 -Z：z = -1.68m（约 60° 竖向视场下可视高度约 1.94m），
+    /// 1.55m 人物约占卡片高度 80%；y = -0.775 让人物中点落在视轴上，头脚都不会被裁。
+    static let stagePosition = SIMD3<Float>(0, -0.775, -1.68)
     /// 自动慢转角速度（弧度 / 秒）
     static let autoSpinSpeed: Float = 0.55
 }
@@ -143,12 +143,6 @@ final class Health3DSceneController: ObservableObject {
         disc.position = SIMD3<Float>(0, 0.004, 0)
         rootEntity.addChild(disc)
 
-        let floor = ModelEntity(
-            mesh: MeshResource.generatePlane(width: 1.8, height: 1.8),
-            materials: [UnlitMaterial(color: UIColor(white: 0.5, alpha: 0.10))]
-        )
-        floor.position = SIMD3<Float>(0, -0.004, 0)
-        rootEntity.addChild(floor)
 
         // 光：主光 + 补光 + 顶部轮廓光（原生 DirectionalLightComponent）
         let key = Entity()
@@ -341,10 +335,9 @@ final class Health3DSceneController: ObservableObject {
     @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
         guard recognizer.state == .changed else { return }
         let next = zoom * Float(recognizer.scale)
-        // 缩放以脚底（stage 原点）为锚点：1.5 倍时头顶到 y≈1.55m，超出 60° 视场（可见半高≈1.25m）被裁。
-        // 上限收到 1.2：头顶 y = 1.55 × (zoom / 1.5)，需 zoom ≤ 1.25 × 1.5 / 1.55 ≈ 1.21 才不出画，取 1.2 留余量；若要保留 1.5 倍，改为以人物中点为锚点：
-        // root?.position = SIMD3<Float>(0, Health3DModelInfo.normalizedHeight * 0.5 * (1 - zoom), 0)（applyTransforms / resetView 中同样要归零）
-        zoom = min(max(next, 0.7), 1.2)
+        // 缩放以脚底（stage 原点）为锚点：新距离下可见半高≈0.97m，头顶 y = -0.775 + 1.55 × zoom。
+        // 需 -0.775 + 1.55 × zoom ≤ 0.97，即 zoom ≤ 1.126，上限取 1.12 留余量。
+        zoom = min(max(next, 0.7), 1.12)
         recognizer.scale = 1
         root?.scale = SIMD3<Float>(repeating: zoom)
     }

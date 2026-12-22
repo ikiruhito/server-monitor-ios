@@ -721,7 +721,7 @@ struct ServerAIModuleView: View {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
                             if let pid = proc.pid {
-                                Text("\(pid)").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                Text(String(pid)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
                             }
                             Spacer()
                             if let cpu = proc.cpuPct {

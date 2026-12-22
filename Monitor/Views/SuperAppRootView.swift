@@ -15,29 +15,37 @@ struct SuperAppRootView: View {
     @State private var loadedConfigRevision = -1
 
     var body: some View {
-        TabView(selection: $store.selectedTab) {
-            PlanOverviewModuleView()
-                .tabItem { Label(SuperAppTab.plan.title, systemImage: SuperAppTab.plan.symbol) }
-                .tag(SuperAppTab.plan.rawValue)
-            LearningHomeView()
-                .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
-                .tag(SuperAppTab.learning.rawValue)
-            HealthModuleView()
-                .tabItem { Label(SuperAppTab.health.title, systemImage: SuperAppTab.health.symbol) }
-                .tag(SuperAppTab.health.rawValue)
-            ServerAIModuleView()
-                .tabItem { Label(SuperAppTab.serverAI.shortTitle, systemImage: SuperAppTab.serverAI.symbol) }
-                .tag(SuperAppTab.serverAI.rawValue)
-            CloudDriveModuleView()
-                .tabItem { Label(SuperAppTab.cloud.title, systemImage: SuperAppTab.cloud.symbol) }
-                .tag(SuperAppTab.cloud.rawValue)
-            SettingsModuleView()
-                .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
-                .badge(store.hasAppUpdate ? Text("新") : nil)
-                .tag(SuperAppTab.settings.rawValue)
+        ZStack(alignment: .bottom) {
+            ZStack {
+                PlanOverviewModuleView()
+                    .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.plan.rawValue)
+                LearningHomeView()
+                    .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.learning.rawValue)
+                HealthModuleView()
+                    .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.health.rawValue)
+                ServerAIModuleView()
+                    .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.serverAI.rawValue)
+                CloudDriveModuleView()
+                    .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.cloud.rawValue)
+                SettingsModuleView()
+                    .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
+                    .accessibilityHidden(store.selectedTab != SuperAppTab.settings.rawValue)
+            }
+            .padding(.bottom, SuperAppTabBar.height)
+
+            SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
-        .toolbarBackground(Palette.panel, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
         .task(id: "\(store.selectedTab)-\(store.isConfigured)-\(store.configRevision)") {
             guard store.isConfigured else {
                 didInitialLoad = false
@@ -49,6 +57,114 @@ struct SuperAppRootView: View {
             didInitialLoad = true
             loadedConfigRevision = store.configRevision
         }
+    }
+}
+
+// MARK: - 自定义底部六 tab 栏
+
+private struct SuperAppTabBar: View {
+    @Binding var selection: Int
+    let hasUpdate: Bool
+
+    static let height: CGFloat = 56
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.plan, badge: false)
+            item(.learning, badge: false)
+            item(.health, badge: false)
+            item(.serverAI, badge: false)
+            item(.cloud, badge: false)
+            item(.settings, badge: hasUpdate)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
+        .background(Palette.panel.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
+        let selected = selection == tab.rawValue
+        return Button {
+            selection = tab.rawValue
+        } label: {
+            VStack(spacing: 3) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: tab.symbol)
+                        .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                    if badge {
+                        Text("新")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 3)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Color.red))
+                            .offset(x: 9, y: -6)
+                    }
+                }
+                Text(tab.shortTitle)
+                    .font(.system(size: 10, weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 自定义底部六 tab 栏
+
+private struct SuperAppTabBar: View {
+    @Binding var selection: Int
+    let hasUpdate: Bool
+
+    static let height: CGFloat = 56
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.plan, badge: false)
+            item(.learning, badge: false)
+            item(.health, badge: false)
+            item(.serverAI, badge: false)
+            item(.cloud, badge: false)
+            item(.settings, badge: hasUpdate)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
+        .background(Palette.panel.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
+        let selected = selection == tab.rawValue
+        return Button {
+            selection = tab.rawValue
+        } label: {
+            VStack(spacing: 3) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: tab.symbol)
+                        .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                    if badge {
+                        Text("新")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 3)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Color.red))
+                            .offset(x: 9, y: -6)
+                    }
+                }
+                Text(tab.shortTitle)
+                    .font(.system(size: 10, weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -1034,8 +1150,18 @@ struct ClusterStatusPanel: View {
         let stale = v?.stale ?? localCount("stale")
         let error = v?.error ?? localCount("error")
         let waiting = v?.waitingHuman ?? localCount("waiting_human")
+        let c = cluster.concurrency
+        let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
+        let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
+        let headline: String
+        if working == 0 && (liveConn > 0 || liveCalls > 0) {
+            let detail = liveConn > 0 ? "连接 \(liveConn)" : "近5分钟调用 \(liveCalls)"
+            headline = "集群待命 · wb2api 正在干活（\(detail)）"
+        } else {
+            headline = v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting)
+        }
         VStack(alignment: .leading, spacing: 6) {
-            Text(v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting))
+            Text(headline)
                 .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
             HStack(spacing: 6) {
                 statusChip("干活", working, Palette.green)
@@ -1114,12 +1240,20 @@ struct ClusterStatusPanel: View {
                             Text("\(count)人")
                                 .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                         }
-                        ForEach(members) { agent in
-                            agentRow(agent)
-                        }
-                        if members.isEmpty, let names = stage.names, !names.isEmpty {
-                            Text(names.joined(separator: "、"))
-                                .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                        if stage.key == "stale" {
+                            let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+                            let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
+                            let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
+                            Text("\(count) 人已过期\(agePart)")
+                                .font(Typo.ui(11.5)).foregroundStyle(Palette.red)
+                        } else {
+                            ForEach(members) { agent in
+                                agentRow(agent)
+                            }
+                            if members.isEmpty, let names = stage.names, !names.isEmpty {
+                                Text(names.joined(separator: "、"))
+                                    .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                            }
                         }
                     }
                     .opacity(stage.key == "idle" ? 0.65 : 1)
@@ -1880,7 +2014,9 @@ struct PlanOverviewModuleView: View {
                 let anki = overview.overview?.lifeos?.anki
                 let news = overview.overview?.lifeos?.news
                 HStack(spacing: 14) {
-                    Text("Anki 待复习 \(anki?.dueReview.map(String.init) ?? "—")")
+                    if let due = anki?.dueReview {
+                        Text("Anki 待复习 \(due)")
+                    }
                     Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
                 }
                 .font(Typo.mono(11.5))
@@ -2121,11 +2257,17 @@ struct PlanOverviewModuleView: View {
                                         .font(Typo.ui(13.5))
                                         .foregroundStyle(Palette.text)
                                     if goal.confirmed != true {
-                                        Button("待确认") {
+                                        Button {
                                             Task { await plan.confirmGoal(goal) }
+                                        } label: {
+                                            Text("确认")
+                                                .font(Typo.mono(10, .semibold))
+                                                .foregroundStyle(Palette.amber)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 4)
+                                                .background(Capsule().stroke(Palette.amber.opacity(0.7), lineWidth: 1))
                                         }
-                                        .font(Typo.mono(10))
-                                        .foregroundStyle(Palette.amber)
+                                        .buttonStyle(.plain)
                                         .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     }
                                     Spacer()
