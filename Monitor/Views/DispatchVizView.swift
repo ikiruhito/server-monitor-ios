@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import Combine
 
 // MARK: - 调度跟踪一屏（GET /api/v1/superapp/team/dispatch）
 //
@@ -376,19 +377,50 @@ final class DispatchStore: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var lastLoadedAt: Date?
 
+    private var loadGeneration = 0
+    private var seenConfigRevision: Int
+    private var configRevisionCancellable: AnyCancellable?
+
+    init() {
+        seenConfigRevision = AppStore.shared.configRevision
+        configRevisionCancellable = AppStore.shared.$configRevision
+            .dropFirst()
+            .sink { [weak self] revision in
+                Task { @MainActor in
+                    guard let self, revision != self.seenConfigRevision else { return }
+                    self.seenConfigRevision = revision
+                    self.resetForAccountChange()
+                    await self.refresh()
+                }
+            }
+    }
+
+    private func resetForAccountChange() {
+        loadGeneration += 1
+        payload = nil
+        error = nil
+        lastLoadedAt = nil
+        loading = false
+    }
+
     func refresh() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            loadGeneration += 1
             payload = nil
             lastLoadedAt = nil
             error = .notConfigured
+            loading = false
             return
         }
         guard !loading else { return }
+        loadGeneration += 1
+        let generation = loadGeneration
         loading = true
-        defer { loading = false }
+        defer { if generation == loadGeneration { loading = false } }
         do {
             let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
+            guard generation == loadGeneration else { return }
             if r.data.ok == false {
                 if payload == nil {
                     payload = r.data
@@ -402,9 +434,11 @@ final class DispatchStore: ObservableObject {
             error = nil
             lastLoadedAt = Date()
         } catch let e as SuperAppAPIError {
+            guard generation == loadGeneration else { return }
             if case .cancelled = e { return }
             error = e  // 保留旧 payload，界面明说刷新失败
         } catch {
+            guard generation == loadGeneration else { return }
             if error is CancellationError { return }
             if let urlError = error as? URLError, urlError.code == .cancelled { return }
             self.error = .transport((error as NSError).localizedDescription)

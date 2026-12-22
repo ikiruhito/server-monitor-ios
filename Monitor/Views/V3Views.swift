@@ -1477,7 +1477,7 @@ struct PendingOverviewCard: View {
         for a in approvals.filter({ $0.state == "pending" }) {
             items.append(LaneItem(id: "ap-\(a.approvalId)", lane: "审批",
                                   title: a.title ?? "等待审批",
-                                  color: Palette.amber, taskId: nil, tab: 4))
+                                  color: Palette.amber, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
         for t in tasks.filter({ $0.state == "failed" }) {
             items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
@@ -1524,7 +1524,7 @@ struct PendingOverviewCard: View {
                         laneChip("失败待处理", failedCount,
                                  detail: nil, color: Palette.red, tab: SuperAppTab.serverAI.rawValue)
                         laneChip("未确认告警", unackedCount,
-                                 detail: nil, color: Palette.amber, tab: 4)
+                                 detail: nil, color: Palette.amber, tab: SuperAppTab.serverAI.rawValue)
                     }
                     ForEach(topItems) { item in
                         Button {

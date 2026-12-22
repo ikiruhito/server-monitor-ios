@@ -344,7 +344,7 @@ struct BarkLedgerEntry: Decodable, Identifiable {
     var skipped: Bool?
     var detail: String?
 
-    var id: String { "\(ts ?? 0)-\(source ?? "")-\(detail ?? "")" }
+    var id: String { "\(ts ?? 0)-\(source ?? "")-\(result ?? "")-\(ok.map { $0 ? "1" : "0" } ?? "")-\(skipped.map { $0 ? "1" : "0" } ?? "")-\(detail ?? "")" }
 
     enum CodingKeys: String, CodingKey { case ts, source, result, ok, skipped, detail }
 

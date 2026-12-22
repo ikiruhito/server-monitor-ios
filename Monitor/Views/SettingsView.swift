@@ -624,6 +624,11 @@ struct AboutSection: View {
     private var latest: AppVersionInfo? { version?.latest }
     private var ipa: IPADownload? { latest?.ipa }
 
+    private var currentDownloadURL: URL? {
+        guard updateAvailable, ipa?.available == true, let path = ipa?.url else { return nil }
+        return store.client.downloadURL(config: store.config, path: path)
+    }
+
     private var updateAvailable: Bool { store.hasAppUpdate && store.version.error == nil }
 
     var body: some View {
@@ -714,7 +719,7 @@ struct AboutSection: View {
                     }
                 }
 
-                if let url = downloadURL {
+                if let url = currentDownloadURL {
                     Link(destination: url) {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.down.circle.fill")

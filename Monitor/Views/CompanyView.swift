@@ -733,15 +733,15 @@ struct TeamMemberDetailView: View {
                                         .font(Typo.ui(11.5))
                                         .foregroundStyle(Palette.dim)
                                 } else {
-                                    ForEach(Array(recent.prefix(3))) { event in
-                                        TeamEventRow(event: event)
+                                    ForEach(Array(recent.prefix(3).enumerated()), id: \.offset) { item in
+                                        TeamEventRow(event: item.element)
                                     }
                                 }
                                 if !older.isEmpty {
                                     DisclosureGroup {
                                         VStack(alignment: .leading, spacing: 7) {
-                                            ForEach(Array(older.prefix(10))) { event in
-                                                TeamEventRow(event: event)
+                                            ForEach(Array(older.prefix(10).enumerated()), id: \.offset) { item in
+                                                TeamEventRow(event: item.element)
                                             }
                                         }
                                         .padding(.top, 7)

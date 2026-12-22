@@ -387,8 +387,15 @@ enum HealthPhotoImage {
     }
 
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
-        let w = image.size.width
-        let h = image.size.height
+        let swapsAxes: Bool
+        switch image.imageOrientation {
+        case .left, .leftMirrored, .right, .rightMirrored:
+            swapsAxes = true
+        default:
+            swapsAxes = false
+        }
+        let w = swapsAxes ? image.size.height : image.size.width
+        let h = swapsAxes ? image.size.width : image.size.height
         guard w > 0, h > 0 else { return image }
         let longest = max(w, h)
         guard longest > maxLongEdge else { return image }

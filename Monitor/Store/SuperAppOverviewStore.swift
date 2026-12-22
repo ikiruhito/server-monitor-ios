@@ -637,22 +637,31 @@ struct SuperAppVersion: Decodable {
 
 private extension SuperAppLifeOSSection {
     func preservingData(from old: SuperAppLifeOSSection?) -> SuperAppLifeOSSection {
-        guard ok == false, let old else { return self }
-        return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki, deeptutor: old.deeptutor, health: old.health)
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki, deeptutor: old.deeptutor, health: old.health)
+        }
+        return SuperAppLifeOSSection(ok: ok, error: error, todayDate: todayDate, rings: rings, points: points.map { $0.preservingData(from: old.points) }, news: news.map { $0.preservingData(from: old.news) }, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, health: health)
     }
 }
 
 private extension SuperAppTeamSection {
     func preservingData(from old: SuperAppTeamSection?) -> SuperAppTeamSection {
-        guard ok == false, let old else { return self }
-        return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor, company: old.company, tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor, company: old.company, tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
+        }
+        return SuperAppTeamSection(ok: ok, error: error, monitor: monitor.map { $0.preservingData(from: old.monitor) }, company: company.map { $0.preservingData(from: old.company) }, tasks: tasks.map { $0.preservingData(from: old.tasks) }, resources: resources.map { $0.preservingData(from: old.resources) }, events: events.map { $0.preservingData(from: old.events) }, links: links.map { $0.preservingData(from: old.links) })
     }
 }
 
 private extension SuperAppLearningSection {
     func preservingData(from old: SuperAppLearningSection?) -> SuperAppLearningSection {
-        guard ok == false, let old else { return self }
-        return SuperAppLearningSection(ok: ok, error: error, anki: old.anki, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppLearningSection(ok: ok, error: error, anki: old.anki, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
+        }
+        return SuperAppLearningSection(ok: ok, error: error, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, languageChannel: languageChannel, links: links.map { $0.preservingData(from: old.links) })
     }
 }
 
@@ -665,8 +674,169 @@ private extension SuperAppCloudSection {
 
 private extension SuperAppSettingsSection {
     func preservingData(from old: SuperAppSettingsSection?) -> SuperAppSettingsSection {
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppSettingsSection(ok: ok, error: error, version: old.version, budget: old.budget, notifications: old.notifications)
+        }
+        return SuperAppSettingsSection(ok: ok, error: error, version: version.map { $0.preservingData(from: old.version) }, budget: budget.map { $0.preservingData(from: old.budget) }, notifications: notifications.map { $0.preservingData(from: old.notifications) })
+    }
+}
+
+// MARK: - 子段保留旧数据
+
+private extension SuperAppPoints {
+    func preservingData(from old: SuperAppPoints?) -> SuperAppPoints {
         guard ok == false, let old else { return self }
-        return SuperAppSettingsSection(ok: ok, error: error, version: old.version, budget: old.budget, notifications: old.notifications)
+        return SuperAppPoints(ok: ok, error: error, todayUsed: old.todayUsed, teamBudget: old.teamBudget, babyBudget: old.babyBudget, babyUsed: old.babyUsed, balance: old.balance, balanceQuality: old.balanceQuality, updatedAt: old.updatedAt, source: old.source, note: old.note)
+    }
+}
+
+private extension SuperAppNews {
+    func preservingData(from old: SuperAppNews?) -> SuperAppNews {
+        guard ok == false, let old else { return self }
+        return SuperAppNews(ok: ok, error: error, todayDate: old.todayDate, todayCount: old.todayCount, items: old.items)
+    }
+}
+
+private extension SuperAppAnkiReview {
+    func preservingData(from old: SuperAppAnkiReview?) -> SuperAppAnkiReview {
+        guard ok == false, let old else { return self }
+        return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: old.stale, ageSeconds: old.ageSeconds, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
+    }
+}
+
+private extension SuperAppDeepTutor {
+    func preservingData(from old: SuperAppDeepTutor?) -> SuperAppDeepTutor {
+        guard ok == false, let old else { return self }
+        return SuperAppDeepTutor(ok: ok, error: error, status: old.status, source: old.source)
+    }
+}
+
+private extension SuperAppMonitorSummary {
+    func preservingData(from old: SuperAppMonitorSummary?) -> SuperAppMonitorSummary {
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: old.stale, sampleAgeSeconds: old.sampleAgeSeconds, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
+        }
+        return SuperAppMonitorSummary(ok: ok, error: error, status: status, version: version, coreOk: coreOk, coreTotal: coreTotal, reasons: reasons, stale: stale, sampleAgeSeconds: sampleAgeSeconds, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, vitals: vitals, services: services.map { $0.preservingData(from: old.services) }, alerts: alerts.map { $0.preservingData(from: old.alerts) })
+    }
+}
+
+private extension SuperAppMonitorSummary.DeepTutor {
+    func preservingData(from old: SuperAppMonitorSummary.DeepTutor?) -> SuperAppMonitorSummary.DeepTutor {
+        guard ok == false, let old else { return self }
+        return SuperAppMonitorSummary.DeepTutor(ok: ok, overall: old.overall, error: error)
+    }
+}
+
+private extension SuperAppMonitorSummary.Alerts {
+    func preservingData(from old: SuperAppMonitorSummary.Alerts?) -> SuperAppMonitorSummary.Alerts {
+        guard ok == false, let old else { return self }
+        return SuperAppMonitorSummary.Alerts(ok: ok, active: old.active, unacked: old.unacked)
+    }
+}
+
+private extension SuperAppServicesCounts {
+    func preservingData(from old: SuperAppServicesCounts?) -> SuperAppServicesCounts {
+        guard ok == false, let old else { return self }
+        return SuperAppServicesCounts(ok: ok, error: error, total: old.total, okCount: old.okCount, downCount: old.downCount, unknownCount: old.unknownCount, disabledCount: old.disabledCount, downLabels: old.downLabels)
+    }
+}
+
+private extension SuperAppCompanySummary {
+    func preservingData(from old: SuperAppCompanySummary?) -> SuperAppCompanySummary {
+        guard ok == false, let old else { return self }
+        return SuperAppCompanySummary(ok: ok, error: error, online: old.online, working: old.working, total: old.total, stale: old.stale, unknownCount: old.unknownCount, generatedAt: old.generatedAt, members: old.members)
+    }
+}
+
+private extension SuperAppTasksSummary {
+    func preservingData(from old: SuperAppTasksSummary?) -> SuperAppTasksSummary {
+        guard ok == false, let old else { return self }
+        return SuperAppTasksSummary(ok: ok, error: error, count: old.count, byState: old.byState, failureSummary: old.failureSummary, archivedFailures: old.archivedFailures, archivedRetryAttempts: old.archivedRetryAttempts)
+    }
+}
+
+private extension SuperAppResourcesSummary {
+    func preservingData(from old: SuperAppResourcesSummary?) -> SuperAppResourcesSummary {
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppResourcesSummary(ok: ok, error: error, quotaGeneratedAt: old.quotaGeneratedAt, services: old.services, providers: old.providers, newApiChannels: old.newApiChannels, wb2api: old.wb2api)
+        }
+        return SuperAppResourcesSummary(ok: ok, error: error, quotaGeneratedAt: quotaGeneratedAt, services: services.map { $0.preservingData(from: old.services) }, providers: providers.map { $0.preservingData(from: old.providers) }, newApiChannels: newApiChannels.map { $0.preservingData(from: old.newApiChannels) }, wb2api: wb2api.map { $0.preservingData(from: old.wb2api) })
+    }
+}
+
+private extension SuperAppResourcesSummary.CountBlock {
+    func preservingData(from old: SuperAppResourcesSummary.CountBlock?) -> SuperAppResourcesSummary.CountBlock {
+        guard ok == false, let old else { return self }
+        return SuperAppResourcesSummary.CountBlock(ok: ok, total: old.total, unknownCount: old.unknownCount, enabledCount: old.enabledCount)
+    }
+}
+
+private extension SuperAppResourcesSummary.Wb2 {
+    func preservingData(from old: SuperAppResourcesSummary.Wb2?) -> SuperAppResourcesSummary.Wb2 {
+        guard ok == false, let old else { return self }
+        return SuperAppResourcesSummary.Wb2(ok: ok, balance: old.balance, unit: old.unit, quality: old.quality, updatedAt: old.updatedAt, source: old.source, error: error)
+    }
+}
+
+private extension SuperAppEventsSummary {
+    func preservingData(from old: SuperAppEventsSummary?) -> SuperAppEventsSummary {
+        guard ok == false, let old else { return self }
+        return SuperAppEventsSummary(ok: ok, error: error, count: old.count, items: old.items, unackedAlerts: old.unackedAlerts)
+    }
+}
+
+private extension SuperAppLinks {
+    func preservingData(from old: SuperAppLinks?) -> SuperAppLinks {
+        guard ok == false, let old else { return self }
+        return SuperAppLinks(ok: ok, error: error, anki: old.anki, deeptutor: old.deeptutor, languageChannel: old.languageChannel, ankiStats: old.ankiStats, ankiSync: old.ankiSync, errors: old.errors)
+    }
+}
+
+private extension SuperAppLearningSection.AnkiBlock {
+    func preservingData(from old: SuperAppLearningSection.AnkiBlock?) -> SuperAppLearningSection.AnkiBlock {
+        guard let old else { return self }
+        return SuperAppLearningSection.AnkiBlock(review: review.map { $0.preservingData(from: old.review) }, stats: stats.map { $0.preservingData(from: old.stats) }, sync: sync.map { $0.preservingData(from: old.sync) }, links: links.map { $0.preservingData(from: old.links) })
+    }
+}
+
+private extension SuperAppLearningSection.AnkiStats {
+    func preservingData(from old: SuperAppLearningSection.AnkiStats?) -> SuperAppLearningSection.AnkiStats {
+        guard ok == false, let old else { return self }
+        return SuperAppLearningSection.AnkiStats(ok: ok, error: error, source: old.source, reviewsToday: old.reviewsToday, reviewsWeek: old.reviewsWeek, retentionPct: old.retentionPct, updatedAt: old.updatedAt)
+    }
+}
+
+private extension SuperAppLearningSection.AnkiSync {
+    func preservingData(from old: SuperAppLearningSection.AnkiSync?) -> SuperAppLearningSection.AnkiSync {
+        guard ok == false, let old else { return self }
+        return SuperAppLearningSection.AnkiSync(ok: ok, error: error, source: old.source, status: old.status, lastSyncAt: old.lastSyncAt, queueDepth: old.queueDepth)
+    }
+}
+
+private extension SuperAppSettingsSection.Notifications {
+    func preservingData(from old: SuperAppSettingsSection.Notifications?) -> SuperAppSettingsSection.Notifications {
+        guard ok == false, let old else { return self }
+        return SuperAppSettingsSection.Notifications(ok: ok, error: error, quietHours: old.quietHours, nonCorePush: old.nonCorePush, localDeclaration: old.localDeclaration)
+    }
+}
+
+private extension SuperAppVersion {
+    func preservingData(from old: SuperAppVersion?) -> SuperAppVersion {
+        guard let old else { return self }
+        if ok == false {
+            return SuperAppVersion(ok: ok, error: error, currentVersion: old.currentVersion, latestVersion: old.latestVersion, build: old.build, updateAvailable: old.updateAvailable, checkedAt: old.checkedAt, ipa: old.ipa)
+        }
+        return SuperAppVersion(ok: ok, error: error, currentVersion: currentVersion, latestVersion: latestVersion, build: build, updateAvailable: updateAvailable, checkedAt: checkedAt, ipa: ipa.map { $0.preservingData(from: old.ipa) })
+    }
+}
+
+private extension SuperAppVersion.SuperAppIPA {
+    func preservingData(from old: SuperAppVersion.SuperAppIPA?) -> SuperAppVersion.SuperAppIPA {
+        guard ok == false, let old else { return self }
+        return SuperAppVersion.SuperAppIPA(ok: ok, available: old.available, sizeBytes: old.sizeBytes, sha256: old.sha256, downloadUrl: old.downloadUrl, expiresAt: old.expiresAt)
     }
 }
 

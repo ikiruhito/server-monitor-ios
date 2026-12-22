@@ -475,6 +475,7 @@ final class LearningLibraryStore: ObservableObject {
         kbSearchToken += 1
         let token = kbSearchToken
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            isSearchingKB = false
             kbSearchQuery = q
             kbSearchResults = []
             kbSearchError = "尚未配置服务器"
