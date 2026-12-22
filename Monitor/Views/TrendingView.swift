@@ -42,6 +42,17 @@ struct TrendingSection: Decodable, Identifiable {
         case platform, label, ok, stale, error, items
         case updatedAt = "updated_at"
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        platform = try c.decode(String.self, forKey: .platform)
+        label = try c.decode(String.self, forKey: .label)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
+        items = try c.decodeIfPresent([TrendingItem].self, forKey: .items) ?? []
+    }
 }
 
 struct TrendingPayload: Decodable {
@@ -69,6 +80,7 @@ final class TrendingStore: ObservableObject {
             return
         }
         isLoading = true
+        error = nil
         defer {
             isLoading = false
             hasLoadedOnce = true
@@ -118,10 +130,21 @@ struct TrendingPanel: View {
                     .buttonStyle(.plain)
                 } else {
                     if let err = store.error {
-                        Text("刷新失败，以下为旧数据：\(err)")
-                            .font(Typo.mono(10))
-                            .foregroundStyle(Palette.amber)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 8) {
+                            Text("刷新失败，以下为旧数据：\(err)")
+                                .font(Typo.mono(10))
+                                .foregroundStyle(Palette.amber)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button {
+                                Task { await store.load() }
+                            } label: {
+                                Text("重试")
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.cyan)
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -198,6 +221,6 @@ struct TrendingPanel: View {
             }
         }
         .padding(.bottom, 80)
-        .task { if store.payload == nil { await store.load() } }
+        .task { await store.load() }
     }
 }

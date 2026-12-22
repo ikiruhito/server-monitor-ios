@@ -167,7 +167,7 @@ struct DispatchQueueItem: Decodable, Identifiable {
     let ageSeconds: Int?
     var rowId: String {
         if let id, !id.isEmpty { return id }
-        if let title, !title.isEmpty { return "q:\(title):\(to ?? "")" }
+        if let title, !title.isEmpty { return "q:\(title):\(to ?? ""):\(ageSeconds ?? 0)" }
         return "q:\(to ?? ""):\(ageSeconds ?? 0)"
     }
     var titleText: String {
@@ -648,7 +648,12 @@ struct ServerAIModuleView: View {
                 } else if store.services.isEmpty && store.fetchedAt == nil {
                     LoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
-                    Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    if let total = stats?.total, total > 0 {
+                        Text("有 \(total) 个服务（列表未返回）")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    } else {
+                        Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
                 } else {
                     ForEach(visible, id: \.rowId) { svc in
                         HStack(spacing: 8) {

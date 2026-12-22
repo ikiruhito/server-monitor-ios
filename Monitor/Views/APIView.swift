@@ -68,12 +68,14 @@ struct APIView: View {
                 SourcesNote()
             }
         }
-        .task { await load() }
+        .task(id: store.isConfigured) { await load() }
     }
 
     private func load() async {
+        guard store.isConfigured else { return }
         guard !loading else { return }
         loading = true; defer { loading = false }
+        resError = nil
         do {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil

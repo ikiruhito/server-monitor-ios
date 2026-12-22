@@ -49,7 +49,7 @@ struct ServicesView: View {
                 .padding(.horizontal, 4)
             } else if response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
-                    ? (policy?.note ?? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。")
+                    ? ((policy?.note?.isEmpty ?? true) ? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。" : policy?.note ?? "")
                     : "写网关状态未知，启停按钮保持禁用；不伪造可操作状态。")
             }
 
@@ -257,7 +257,7 @@ struct ServiceDetailView: View {
 
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
-        V22Page(title: item.label ?? "服务详情", subtitle: item.purpose) {
+        V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
                 GlassPanel(tint: Palette.red) {
                     HStack(alignment: .top, spacing: 8) {
@@ -419,7 +419,7 @@ struct ServiceActionSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     GlassPanel(tint: extraDanger ? Palette.red : Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("\(actionTitle) \(currentItem.label ?? "服务")")
+                            Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
                                 .font(Typo.ui(22, .bold))
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)

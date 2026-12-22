@@ -429,21 +429,34 @@ final class LearningLibraryStore: ObservableObject {
                 return
             }
             let files: [LearningKBFile]?
+            var libraryError: String? = nil
             if let libraries = r.data.libraries {
                 if let lib = libraries.first(where: { $0.name == kb }) ?? (libraries.count == 1 ? libraries.first : nil) {
-                    files = lib.files ?? (lib.fileCount == 0 ? [] : nil)
+                    if lib.ok == false || lib.error != nil {
+                        libraryError = lib.error?.displayText ?? "读取知识库文件失败"
+                        files = nil
+                    } else {
+                        files = lib.files ?? (lib.fileCount == 0 ? [] : nil)
+                    }
                 } else {
+                    libraryError = "响应中未找到知识库「\(kb)」的文件列表"
                     files = nil
                 }
             } else if let directFiles = r.data.files {
                 files = directFiles
             } else if let single = r.data.singleLibrary {
-                files = single.files ?? (single.fileCount == 0 ? [] : nil)
+                if single.ok == false || single.error != nil {
+                    libraryError = single.error?.displayText ?? "读取知识库文件失败"
+                    files = nil
+                } else {
+                    files = single.files ?? (single.fileCount == 0 ? [] : nil)
+                }
             } else {
+                libraryError = "知识库文件响应缺少文件列表"
                 files = nil
             }
             selectedKBFiles = files
-            selectedKBFilesError = nil
+            selectedKBFilesError = libraryError
         } catch let e as SuperAppAPIError {
             guard token == kbFilesToken, selectedKB == kb else { return }
             selectedKBFiles = nil

@@ -44,6 +44,13 @@ private func cdInt64<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> In
     return nil
 }
 
+private struct CDLossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws {
+        value = try? T(from: decoder)
+    }
+}
+
 // MARK: - 模型
 
 struct CDEmpty: Decodable {
@@ -141,7 +148,11 @@ struct CDFileListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        items = (try? c.decode([CDFileItem].self, forKey: .items)) ?? []
+        if let lossy = try c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items) {
+            items = lossy.compactMap(\.value)
+        } else {
+            items = []
+        }
         path = cdStr(c, .path)
         breadcrumb = try? c.decode([CDCrumb].self, forKey: .breadcrumb)
         quota = try? c.decode(SuperAppCloudQuota.self, forKey: .quota)
@@ -158,7 +169,7 @@ struct CDSourcesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sources = try? c.decode([SuperAppCloudSource].self, forKey: .sources)
+        sources = try c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)?.compactMap(\.value)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
     }
@@ -212,7 +223,11 @@ struct CDShareListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        items = (try? c.decode([CDShareItem].self, forKey: .items)) ?? []
+        if let lossy = try c.decodeIfPresent([CDLossy<CDShareItem>].self, forKey: .items) {
+            items = lossy.compactMap(\.value)
+        } else {
+            items = []
+        }
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
     }
@@ -326,6 +341,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var items: [CDFileItem] = []
     @Published var breadcrumb: [CDCrumb] = []
     @Published var shares: [CDShareItem] = []
+    @Published var fileListQuota: SuperAppCloudQuota?
     @Published var loading: Bool = false
     @Published var errorText: String?
     @Published var sharesError: String?
@@ -450,6 +466,7 @@ final class CloudDriveStore: ObservableObject {
     }
 
     private var loadGeneration = 0
+    private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
 
@@ -488,6 +505,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == loadGeneration else { return }
             items = res.data.items
             breadcrumb = res.data.breadcrumb ?? []
+            fileListQuota = res.data.quota
             errorText = nil
         } catch {
             guard gen == loadGeneration else { return }
@@ -502,9 +520,12 @@ final class CloudDriveStore: ObservableObject {
             sharesError = "尚未配置服务器地址"
             return
         }
+        sharesGeneration += 1
+        let gen = sharesGeneration
         do {
             let res: (data: CDShareListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/shares", query: [URLQueryItem(name: "limit", value: "50")])
+            guard gen == sharesGeneration else { return }
             if res.data.ok == false {
                 // ok=false 时保留已有分享列表，避免无 items 时先清空再报错
                 sharesError = res.data.error ?? "分享列表加载失败"
@@ -513,6 +534,7 @@ final class CloudDriveStore: ObservableObject {
             shares = res.data.items
             sharesError = nil
         } catch {
+            guard gen == sharesGeneration else { return }
             // 分享列表失败不阻塞主流程，但要让用户可见
             sharesError = describeError(error)
         }
@@ -526,6 +548,7 @@ final class CloudDriveStore: ObservableObject {
         path = ""
         items = []
         breadcrumb = []
+        fileListQuota = nil
         errorText = nil
         actionError = nil
         actionInfo = nil
@@ -539,6 +562,7 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func openFolder(_ item: CDFileItem) async {
+        guard loadFilesActive == 0 else { return }
         guard item.isDirectory else { return }
         if let p = item.path, !p.isEmpty {
             path = p
@@ -551,17 +575,20 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func openCrumb(_ crumb: CDCrumb) async {
+        guard loadFilesActive == 0 else { return }
         path = crumb.path ?? ""
         await loadFiles()
     }
 
     func goToRoot() async {
+        guard loadFilesActive == 0 else { return }
         guard !path.isEmpty else { return }
         path = ""
         await loadFiles()
     }
 
     func goUp() async {
+        guard loadFilesActive == 0 else { return }
         guard !path.isEmpty else { return }
         var comps = path.split(separator: "/").map(String.init)
         if !comps.isEmpty { comps.removeLast() }
@@ -771,7 +798,7 @@ final class CloudDriveStore: ObservableObject {
             let text = String(data: respData.prefix(200), encoding: .utf8) ?? ""
             throw CDError.message("上传响应无法解析\(text.isEmpty ? "" : "：" + text)")
         }
-        if env.ok == false {
+        if env.ok == false || (env.ok == nil && env.error != nil) {
             throw CDError.message(env.error ?? "上传被拒绝")
         }
     }
@@ -984,17 +1011,21 @@ struct CloudDriveModuleView: View {
     private var quotaPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                if store.source == "muse", let q = store.museSource?.quota {
+                if store.source == "muse" {
                     SectionHeader(
                         title: "容量",
                         trailing: "Muse 云盘",
                         trailingColor: Palette.cyan,
                         symbol: "cloud"
                     )
-                    MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
-                    MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
-                    if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
-                    if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
+                    if let q = store.fileListQuota ?? store.museSource?.quota {
+                        MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
+                        MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
+                        if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
+                        if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
+                    } else {
+                        Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    }
                 } else {
                     SectionHeader(
                         title: "容量",
@@ -1002,7 +1033,7 @@ struct CloudDriveModuleView: View {
                         trailingColor: Palette.cyan,
                         symbol: "internaldrive"
                     )
-                    if let q = store.section?.quota {
+                    if let q = store.fileListQuota ?? store.section?.quota {
                         MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
                         MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
@@ -1186,6 +1217,24 @@ struct CloudDriveModuleView: View {
                     trailingColor: Palette.green,
                     symbol: "link"
                 )
+                if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("分享列表刷新失败：\(err)")
+                            .font(Typo.ui(13))
+                            .foregroundColor(Palette.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await store.loadShares() }
+                        } label: {
+                            Label("重试", systemImage: "arrow.clockwise")
+                                .font(Typo.ui(13, .medium))
+                                .foregroundColor(Palette.cyan)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
                 if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("分享列表加载失败：\(err)")

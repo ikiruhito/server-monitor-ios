@@ -31,7 +31,7 @@ struct LogsView: View {
         switch filter {
         case .all: return allItems
         case .anomaly: return allItems.filter { $0.isAnomaly }
-        case .operation: return allItems.filter { $0.isOperation }
+        case .operation: return allItems.filter { $0.isOperation || $0.isCompany || $0.isCleanup }
         }
     }
 
@@ -81,7 +81,7 @@ struct LogsView: View {
             }
         }
         .onAppear { store.markLogsRead() }
-        .onChange(of: items.count) { _, _ in
+        .onChange(of: allItems.count) { _, _ in
             store.markLogsRead()
         }
     }

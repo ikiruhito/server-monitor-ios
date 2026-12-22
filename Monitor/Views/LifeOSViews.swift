@@ -300,6 +300,11 @@ final class LifeOSStore: ObservableObject {
         let sleepType = HKCategoryType(.sleepAnalysis)
         let cal = Calendar.current
         let day = todayKey
+        if healthDay != day {
+            steps = nil
+            activeKcal = nil
+            sleepMinutes = nil
+        }
         let start = cal.startOfDay(for: Date())
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
         let energyRes = await sumQuantity(energyType, unit: .kilocalorie(), from: start)
@@ -927,7 +932,7 @@ struct LifeOSHomeView: View {
                                        title: "运动",
                                        number: store.steps.map { Double($0) },
                                        suffix: "步",
-                                       fallback: "暂无",
+                                       fallback: store.healthLoading ? "读取中" : "暂无",
                                        delay: 0.12,
                                        sub: "目标 \(stepsGoalText)")
                             Spacer()
@@ -1176,11 +1181,11 @@ struct LifeOSHealthView: View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
             HStack(spacing: 12) {
                 metric(icon: "flame.fill", color: .orange, title: "活动消耗",
-                       value: store.activeKcal.map { "\($0) kcal" })
+                       value: store.activeKcal.map { "\($0) kcal" } ?? (store.healthLoading ? "读取中" : nil))
                 metric(icon: "shoeprints.fill", color: .cyan, title: "步数",
-                       value: store.steps.map { "\($0)" })
+                       value: store.steps.map { "\($0)" } ?? (store.healthLoading ? "读取中" : nil))
                 metric(icon: "moon.fill", color: .indigo, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" })
+                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
                 LifeOSCard { LifeOSEmpty(text: note) }
@@ -1366,13 +1371,15 @@ struct LifeOSLifeView: View {
         sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
     }
     private var sleepText: String {
-        guard let m = store.manualSleepMinutes ?? store.sleepMinutes else { return "暂无" }
+        guard let m = store.manualSleepMinutes ?? store.sleepMinutes else {
+            return store.healthLoading ? "读取中" : "暂无"
+        }
         return "\(m / 60)h \(m % 60)min"
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if store.sleepMinutes != nil { return "HealthKit" }
-        return "未记录"
+        return store.healthLoading ? "读取中" : "未记录"
     }
     var body: some View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {

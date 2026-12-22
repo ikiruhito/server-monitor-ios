@@ -200,42 +200,45 @@ struct DTPendingQuestion: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        let rawQuestionID = try (container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue
-            ?? (container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue
-        questionID = dtClean(rawQuestionID)
+        questionID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue)
+            ?? dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue)
 
         courseID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .courseID))?.stringValue)
 
-        let rawKnowledgePointID = (try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePointID))?.stringValue
+        let knowledgePointValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePoint)
+        let rawKnowledgePointID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePointID))?.stringValue)
+        var resolvedKnowledgePointName = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePointName))?.stringValue)
+        if resolvedKnowledgePointName == nil,
+           let knowledgePointValue,
+           case .object(let object) = knowledgePointValue {
+            resolvedKnowledgePointName = dtClean(object["name"]?.stringValue ?? object["title"]?.stringValue)
+        }
         if let rawKnowledgePointID {
-            knowledgePointID = dtClean(rawKnowledgePointID)
-        } else if let knowledgePoint = try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePoint) {
-            if case .object(let object) = knowledgePoint {
+            knowledgePointID = rawKnowledgePointID
+        } else if let knowledgePointValue {
+            if case .object(let object) = knowledgePointValue {
                 let value = object["id"]?.stringValue
                     ?? object["knowledge_point_id"]?.stringValue
                     ?? object["name"]?.stringValue
                     ?? object["title"]?.stringValue
                 knowledgePointID = dtClean(value)
             } else {
-                knowledgePointID = dtClean(knowledgePoint.stringValue)
+                knowledgePointID = dtClean(knowledgePointValue.stringValue)
             }
         } else {
             knowledgePointID = nil
         }
-
-        knowledgePointName = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .knowledgePointName))?.stringValue)
+        knowledgePointName = resolvedKnowledgePointName
 
         moduleID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .moduleID))?.stringValue)
 
-        let promptValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .prompt)
-            ?? (try container.decodeIfPresent(DTJSONValue.self, forKey: .question))
-            ?? (try container.decodeIfPresent(DTJSONValue.self, forKey: .text))
-            ?? (try container.decodeIfPresent(DTJSONValue.self, forKey: .stem))
-        prompt = dtClean(dtText(promptValue))
+        prompt = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .prompt)))
+            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .question)))
+            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .text)))
+            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .stem)))
 
-        let typeValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .questionType)
-            ?? (try container.decodeIfPresent(DTJSONValue.self, forKey: .type))
-        questionType = dtClean(typeValue?.stringValue)
+        questionType = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .questionType))?.stringValue)
+            ?? dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .type))?.stringValue)
 
         if let optionsValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .options),
            case .array(let array) = optionsValue {
@@ -627,6 +630,7 @@ final class DTPendingStore: ObservableObject {
 
         let trimmedAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedAnswer.isEmpty else { return }
+        skipNotice = nil
 
         let submissionKey = "\(questionID)|\(trimmedAnswer)"
         if activeSubmissionKey != submissionKey || activeRequestID == nil {
@@ -849,6 +853,7 @@ final class DTPendingStore: ObservableObject {
 
         isSkipping = true
         skipNotice = nil
+        let seq = requestSeq
         defer { isSkipping = false }
 
         do {
@@ -859,6 +864,7 @@ final class DTPendingStore: ObservableObject {
                     "question_id": questionID
                 ]
             )
+            guard seq == requestSeq else { return }
             if Task.isCancelled {
                 skipNotice = "跳过已取消，当前题目仍保留，请重试。"
                 return
@@ -892,6 +898,7 @@ final class DTPendingStore: ObservableObject {
                 skipNotice = "已跳过，暂无下一题。"
             }
         } catch {
+            guard seq == requestSeq else { return }
             if dtIsCancellation(error) {
                 skipNotice = "跳过已取消，当前题目仍保留，请重试。"
                 return
@@ -1099,7 +1106,7 @@ struct DTPendingQuestionCard: View {
 
     private func questionView(_ pending: DTPendingQuestion, submitting: Bool) -> some View {
         let trimmedText = textAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let canSubmit = !submitting && (pending.isChoice ? selectedOptionIndex != nil : !trimmedText.isEmpty)
+        let canSubmit = !submitting && !store.isSkipping && (pending.isChoice ? selectedOptionIndex != nil : !trimmedText.isEmpty)
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(pending.displayPrompt)

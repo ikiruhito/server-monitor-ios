@@ -326,7 +326,7 @@ struct DTMessagesResponse: Decodable {
     let items: [DTMessage]?
     let messages: [DTMessage]?
     let hasMoreBefore: Bool?
-    let nextBefore: Int?
+    let nextBefore: DTFlexibleCount?
     var list: [DTMessage] {
         if let items, !items.isEmpty { return items }
         if let messages, !messages.isEmpty { return messages }
@@ -504,6 +504,10 @@ struct DTQuestion: Decodable {
                 if let l = labelField, let b = bodyField {
                     return DTOption(key: l, label: b)
                 }
+                if keyField == nil, let l = labelField, let alt = altText,
+                   l.count <= 2, l.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil {
+                    return DTOption(key: l, label: alt)
+                }
                 let key = keyField ?? Self.optionKey(for: idx)
                 let label = labelField ?? altText ?? bodyField ?? ""
                 return DTOption(key: key, label: label)
@@ -677,7 +681,12 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 error = "读取 DeepTutor 概览失败"
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
+            if Task.isCancelled { return }
             report(error, "读取 DeepTutor 概览失败")
         }
     }
@@ -815,9 +824,9 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
-    private(set) var messageHasMoreBefore = false
+    @Published private(set) var messageHasMoreBefore = false
     private var messageBeforeCursor: Int?
-    private(set) var isLoadingEarlierMessages = false
+    @Published private(set) var isLoadingEarlierMessages = false
 
     func loadMessages(sessionID: String) async {
         messageRequestID += 1
@@ -855,7 +864,7 @@ final class DeepTutorStore: ObservableObject {
                 let serverMessages = r.data.list
                 messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
                 messageHasMoreBefore = r.data.hasMoreBefore ?? false
-                messageBeforeCursor = r.data.nextBefore
+                messageBeforeCursor = r.data.nextBefore?.value
                 error = nil
             }
         } catch is CancellationError {
@@ -920,7 +929,7 @@ final class DeepTutorStore: ObservableObject {
             let older = r.data.list
             messages = mergeMessages(existing: messages, incoming: older, prepend: true)
             messageHasMoreBefore = r.data.hasMoreBefore ?? false
-            messageBeforeCursor = r.data.nextBefore
+            messageBeforeCursor = r.data.nextBefore?.value
             error = nil
         } catch is CancellationError {
             return
@@ -1108,6 +1117,9 @@ final class DeepTutorStore: ObservableObject {
     func refreshOverviewAndQuestions(filter: String, course: String?) async {
         await loadOverview()
         await loadQuestions(filter: filter, course: course)
+        if let course, !course.isEmpty {
+            await loadCourse(id: course)
+        }
     }
 }
 
@@ -1522,11 +1534,11 @@ struct DTCourseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await store.loadCourse(id: courseID)
-            if store.error == nil { loadedCourseID = courseID }
+            loadedCourseID = courseID
         }
         .refreshable {
             await store.loadCourse(id: courseID)
-            if store.error == nil { loadedCourseID = courseID }
+            loadedCourseID = courseID
         }
     }
 
@@ -1753,7 +1765,7 @@ private struct DTKnowledgePointDetailSheet: View {
                     }
 
                     if pointIDValue == nil {
-                        Text("知识点标识缺失，练习将按本课题目进行。")
+                        Text("知识点标识缺失，练习将按知识点名称筛选本课题目。")
                             .font(Typo.ui(12))
                             .foregroundStyle(Palette.amber)
                             .padding(10)

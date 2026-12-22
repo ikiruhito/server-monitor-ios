@@ -159,7 +159,8 @@ struct ServicesSummaryCard: View {
     private var summaryText: String {
         if items.isEmpty {
             if store.services.error != nil { return "读取失败" }
-            return store.services.isLoading ? "读取中" : "未知"
+            if store.services.isLoading { return "读取中" }
+            return store.services.hasLoadedOnce ? "无服务" : "未知"
         }
         let ok = items.filter { $0.isOK }.count
         return "\(ok)/\(items.count) 正常"
@@ -421,22 +422,22 @@ struct VitalsCard: View {
     }
 
     private var cpuColor: Color {
-        guard let p = v?.cpuPct.double else { return Palette.dim }
+        guard let p = v?.cpuPct.double, p.isFinite else { return Palette.dim }
         return p > 85 ? Palette.red : (p > 60 ? Palette.amber : Palette.green)
     }
 
     private var memColor: Color {
-        guard let avail = v?.memAvailablePct.double else { return Palette.dim }
+        guard let avail = v?.memAvailablePct.double, avail.isFinite else { return Palette.dim }
         return avail < 10 ? Palette.red : (avail < 20 ? Palette.amber : Palette.green)
     }
 
     private var diskColor: Color {
-        guard let p = v?.diskPct.double else { return Palette.dim }
+        guard let p = v?.diskPct.double, p.isFinite else { return Palette.dim }
         return p > 90 ? Palette.red : (p > 80 ? Palette.amber : Palette.green)
     }
 
     private var swapColor: Color {
-        guard let p = v?.swapPct.double else { return Palette.dim }
+        guard let p = v?.swapPct.double, p.isFinite else { return Palette.dim }
         return p > 80 ? Palette.amber : Palette.cyan
     }
 }
@@ -489,6 +490,7 @@ struct ChartCard: View {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
                             store.historyRange = r
                         }
+                        Task { await store.loadHistory() }
                     } label: {
                         Text(r.title)
                             .font(Typo.mono(10.5, .semibold))

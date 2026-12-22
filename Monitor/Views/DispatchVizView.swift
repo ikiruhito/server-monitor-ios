@@ -9,8 +9,8 @@ import Charts
 // MARK: 柔性字段解码（数字可能是 Int/Double/字符串，布尔可能是字符串）
 
 func flexDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
-    if let v = try? c.decodeIfPresent(Double.self, forKey: key) { return v }
-    if let s = try? c.decodeIfPresent(String.self, forKey: key) { return Double(s) }
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key), v.isFinite { return v }
+    if let s = try? c.decodeIfPresent(String.self, forKey: key), let d = Double(s), d.isFinite { return d }
     return nil
 }
 
@@ -383,6 +383,8 @@ final class DispatchStore: ObservableObject {
             if case .cancelled = e { return }
             error = e  // 保留旧 payload，界面明说刷新失败
         } catch {
+            if error is CancellationError { return }
+            if let urlError = error as? URLError, urlError.code == .cancelled { return }
             self.error = .transport((error as NSError).localizedDescription)
         }
     }
@@ -1031,12 +1033,27 @@ struct DispatchVizView: View {
 
     @ViewBuilder
     private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
-        let series = (points?.hourly ?? [])
-            .compactMap { h -> (hour: Double, cumulative: Double)? in
-                guard let hour = h.hour, let cumulative = h.cumulative else { return nil }
-                return (hour, cumulative)
+        let raw = (points?.hourly ?? [])
+            .compactMap { h -> (hour: Double, used: Double?, cumulative: Double?)? in
+                guard let hour = h.hour else { return nil }
+                return (hour: hour, used: h.used, cumulative: h.cumulative)
             }
             .sorted { $0.hour < $1.hour }
+        let series: [(hour: Double, cumulative: Double)]
+        if raw.contains(where: { $0.cumulative != nil }) {
+            series = raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+                guard let cumulative = r.cumulative else { return nil }
+                return (hour: r.hour, cumulative: cumulative)
+            }
+        } else {
+            // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
+            var running = 0.0
+            series = raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+                guard let used = r.used else { return nil }
+                running += used
+                return (hour: r.hour, cumulative: running)
+            }
+        }
         let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
             emptyText("暂无今日积分曲线数据")

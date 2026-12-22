@@ -23,10 +23,17 @@ struct HistoryDetailView: View {
 
             if let err = store.historyBatch.error, data != nil {
                 GlassPanel {
-                    Text("刷新失败，以上为旧数据：\(err.message)")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("刷新失败，以上为旧数据：\(err.message)")
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.amber)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button("重试") {
+                            Task { await store.loadHistoryBatch24h() }
+                        }
                         .font(Typo.mono(10))
-                        .foregroundStyle(Palette.amber)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(Palette.cyan)
+                    }
                 }
             }
 

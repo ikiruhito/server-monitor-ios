@@ -11,6 +11,8 @@ struct InterfacesView: View {
         V22Page(title: "统一接口", subtitle: "服务入口、鉴权、负责人与 Bark 调用方；只读展示，密钥值永不返回 app。") {
             if let err = store.interfaces.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
+            } else if let err = store.interfaces.error {
+                V22WriteError(text: err.localizedDescription)
             }
 
             if let counts = data?.counts {
@@ -46,7 +48,7 @@ struct InterfacesView: View {
                 }
             } else if store.interfaces.isLoading {
                 GlassPanel { LoadingRow(text: "读取接口清单…") }
-            } else {
+            } else if data != nil {
                 V22Empty(symbol: "point.3.connected.trianglepath.dotted", title: "没有接口数据")
             }
 
@@ -133,6 +135,8 @@ struct TimersView: View {
         V22Page(title: "定时任务", subtitle: "systemd timer 与 cron 只读清单；控制意图不等于已开放写操作。") {
             if let err = store.timers.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadTimers() } } }
+            } else if let err = store.timers.error {
+                V22WriteError(text: err.localizedDescription)
             }
 
             if let counts = data?.counts {
@@ -145,8 +149,8 @@ struct TimersView: View {
                 }
             }
 
-            if data?.writeEnabled != true {
-                V22WriteError(text: data?.note ?? "后端未开放定时任务写操作；本页只展示状态与下次运行时间。")
+            if let data = data, data.writeEnabled != true {
+                V22WriteError(text: data.note ?? "后端未开放定时任务写操作；本页只展示状态与下次运行时间。")
             }
 
             SectionHeader(title: "Systemd Timer", trailing: "\(data?.timers.count ?? 0) 项", symbol: "timer")
@@ -346,7 +350,7 @@ struct KeyManagementView: View {
                 }
             } else if store.keys.isLoading {
                 GlassPanel { LoadingRow(text: "读取 Key 列表…") }
-            } else {
+            } else if data != nil {
                 V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "后端未返回 AllTime 客户端 Token。")
             }
 
@@ -374,7 +378,9 @@ struct KeyManagementView: View {
                 }
             } else if let externalError = data?.externalErrorText {
                 V22WriteError(text: externalError)
-            } else {
+            } else if store.keys.isLoading {
+                GlassPanel { LoadingRow(text: "读取外部 Key…") }
+            } else if data != nil {
                 Text("后端未返回外部 Key；外部服务 Key 一律只读，不提供新增、停用或删除。")
                     .font(Typo.mono(9))
                     .foregroundStyle(Palette.dim)

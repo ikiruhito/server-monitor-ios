@@ -53,6 +53,12 @@ struct LocalBackupEntry: Decodable {
         case type, value
         case dataBase64 = "data_base64"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        type = try? c.decode(String.self, forKey: .type)
+        value = try? c.decode(LocalBackupValue.self, forKey: .value)
+        dataBase64 = try? c.decode(String.self, forKey: .dataBase64)
+    }
 }
 
 struct LocalBackupPayload: Decodable {
@@ -614,16 +620,9 @@ final class LocalBackupManager: ObservableObject {
 
     private func savePreRestoreSnapshot() -> Bool {
         let (entries, _) = collectEntries()
-        var encodedEntries: [String: Any] = [:]
-        let encoder = JSONEncoder()
-        for (key, entry) in entries {
-            guard let entryData = try? encoder.encode(entry),
-                  let encoded = try? JSONSerialization.jsonObject(with: entryData) else { return false }
-            encodedEntries[key] = encoded
-        }
         let snapshot: [String: Any] = [
             "created_at": ISO8601DateFormatter().string(from: Date()),
-            "entries": encodedEntries,
+            "entries": entries,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return false }
         UserDefaults.standard.set(data, forKey: preRestoreKey)
