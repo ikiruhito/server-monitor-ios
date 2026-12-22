@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - 小组件
 
 /// 区块标题：等宽小字 + 可选右侧状态。
-struct SectionHeader: View {
+struct SectionHeader: View, Equatable {
     let title: String
     var trailing: String? = nil
     var trailingColor: Color = Palette.dim
@@ -59,13 +59,13 @@ struct StatusDot: View {
         Circle()
             .fill(StatusPalette.color(for: status))
             .frame(width: size, height: size)
+            .shadow(color: StatusPalette.color(for: status).opacity(0.8), radius: 4)
             .overlay(
                 Circle()
                     .stroke(StatusPalette.color(for: status).opacity(0.45), lineWidth: 1)
                     .scaleEffect(animate && pulse ? 2.4 : 1)
                     .opacity(animate && pulse ? 0 : 1)
             )
-            .shadow(color: StatusPalette.color(for: status).opacity(0.8), radius: 4)
             .onAppear {
                 guard pulse else { return }
                 withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) {
@@ -86,7 +86,7 @@ struct StatusDot: View {
 }
 
 /// 通用状态徽章。
-struct StatusPill: View {
+struct StatusPill: View, Equatable {
     let raw: String?
     var text: String? = nil
     var compact: Bool = false
@@ -125,7 +125,7 @@ struct StatusPill: View {
 }
 
 /// 键值行。
-struct MetricRow: View {
+struct MetricRow: View, Equatable {
     let label: String
     let value: String
     var valueColor: Color = Palette.text
@@ -462,25 +462,44 @@ struct UpdatedStamp: View {
     let ts: Int64?
     var staleAfter: Int64 = 300
     @State private var now = Date()
+    @State private var cachedTs: Int64? = nil
+    @State private var cachedText: String? = nil
     private var isStale: Bool {
         guard let ts, ts > 0 else { return false }
         return Int64(now.timeIntervalSince1970) - ts > staleAfter
+    }
+    private var displayText: String {
+        if let ts, ts > 0, cachedTs == ts, let cachedText { return cachedText }
+        return Self.makeText(ts: ts, stale: isStale)
     }
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: isStale ? "clock.badge.exclamationmark" : "clock")
                 .font(.system(size: 9))
-            Text((ts ?? 0) <= 0 ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(isStale ? " · 已过期" : "")")
+            Text(displayText)
                 .font(Typo.mono(9.5))
         }
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.amber : Palette.dim)
         .task(id: ts) {
             guard ts != nil else { return }
-            now = Date()
+            refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
-                now = Date()
+                refresh()
             }
         }
+    }
+    private func refresh() {
+        let current = Date()
+        var stale = false
+        if let ts, ts > 0 {
+            stale = Int64(current.timeIntervalSince1970) - ts > staleAfter
+        }
+        now = current
+        cachedTs = ts
+        cachedText = Self.makeText(ts: ts, stale: stale)
+    }
+    private static func makeText(ts: Int64?, stale: Bool) -> String {
+        (ts ?? 0) <= 0 ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(stale ? " · 已过期" : "")"
     }
 }

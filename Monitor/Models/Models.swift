@@ -74,11 +74,13 @@ enum Flex: Decodable, Hashable {
         }
     }
 
+    private static let unknownTexts: Set<String> = ["unknown", "null", ""]
+
     /// 是否属于「后端明确说读不到」。
     var isUnknown: Bool {
         switch self {
         case .none: return true
-        case .text(let s): return ["unknown", "null", ""].contains(s.lowercased())
+        case .text(let s): return Self.unknownTexts.contains(s.lowercased())
         default: return false
         }
     }
@@ -91,7 +93,7 @@ enum Flex: Decodable, Hashable {
                let v = Int(exactly: d) { return String(v) }
             return String(format: "%.1f", d)
         case .text(let s):
-            return ["unknown", "null", ""].contains(s.lowercased()) ? "—" : s
+            return Self.unknownTexts.contains(s.lowercased()) ? "—" : s
         case .bool(let b):
             return b ? "是" : "否"
         case .none:
@@ -305,6 +307,7 @@ struct Vitals: Decodable {
 }
 
 struct ServiceItem: Decodable, Identifiable {
+    let id: String
     var serviceId: String?
     var unit: String?
     var label: String?
@@ -336,7 +339,7 @@ struct ServiceItem: Decodable, Identifiable {
     var note: String?
     var registered: Bool?
 
-    var id: String { [serviceId, unit, label].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first(where: { !$0.isEmpty }) ?? "\(purpose ?? "")-\(kind ?? "")" }
+    // id 在解码时一次性计算并缓存，避免 ForEach 每帧重复 trim/分配
 
     enum CodingKeys: String, CodingKey {
         case unit, label, purpose, kind, core, danger, owner, keep, orphan, status, ok, ports, deps, probes, interfaces, ops, note, registered
@@ -386,11 +389,20 @@ struct ServiceItem: Decodable, Identifiable {
         opsNote = c.flexOpt(String.self, forKey: .opsNote)
         note = c.flexOpt(String.self, forKey: .note)
         registered = c.flexOpt(Bool.self, forKey: .registered)
+        let trimmedId = [serviceId, unit, label]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first(where: { !$0.isEmpty })
+        id = trimmedId ?? "\(purpose ?? "")-\(kind ?? "")"
     }
 
     var isOK: Bool { healthOk == false ? false : (ok ?? (activeState == "active")) }
-    var isDangerous: Bool { (danger ?? "").lowercased() == "high" || danger?.lowercased() == "critical" }
-    var canOperate: Bool { registered != false && ops.contains(where: { ["start", "stop", "restart"].contains($0) }) }
+    var isDangerous: Bool {
+        let d = (danger ?? "").lowercased()
+        return d == "high" || d == "critical"
+    }
+    var canOperate: Bool {
+        registered != false && ops.contains { $0 == "start" || $0 == "stop" || $0 == "restart" }
+    }
 }
 
 struct SummaryAlerts: Decodable {
@@ -418,6 +430,7 @@ struct SummaryAlerts: Decodable {
 }
 
 struct AlertStateRow: Decodable, Identifiable {
+    let id: String
     var alertKey: String?
     var state: String?
     var severity: String?
@@ -427,10 +440,7 @@ struct AlertStateRow: Decodable, Identifiable {
     var message: String?
     var title: String?
 
-    var id: String {
-        if let alertKey, !alertKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return alertKey.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return "\(kind ?? "")-\(firstTs ?? 0)"
-    }
+    // id 在解码时一次性计算并缓存，避免 ForEach 每帧重复 trim
 
     enum CodingKeys: String, CodingKey {
         case state, severity, kind, message, title
@@ -449,6 +459,8 @@ struct AlertStateRow: Decodable, Identifiable {
         lastChangeTs = c.flexOpt(Int64.self, forKey: .lastChangeTs)
         message = try c.decodeIfPresent(String.self, forKey: .message)
         title = try c.decodeIfPresent(String.self, forKey: .title)
+        let trimmedKey = alertKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        id = trimmedKey.isEmpty ? "\(kind ?? "")-\(firstTs ?? 0)" : trimmedKey
     }
 }
 
@@ -655,6 +667,7 @@ struct HistorySeries: Decodable {
 }
 
 struct HistoryPoint: Decodable, Identifiable {
+    let date: Date
     var ts: Int64
     var value: Double?
     var rx: Double?
@@ -670,9 +683,10 @@ struct HistoryPoint: Decodable, Identifiable {
         value = c.flexOpt(Double.self, forKey: .value)
         rx = c.flexOpt(Double.self, forKey: .rx)
         tx = c.flexOpt(Double.self, forKey: .tx)
+        date = Date(timeIntervalSince1970: TimeInterval(ts))
     }
 
-    var date: Date { Date(timeIntervalSince1970: TimeInterval(ts)) }
+    // date 在解码时缓存，避免图表每个点每帧重复创建 Date
 }
 
 // MARK: - 服务 + 探活
@@ -737,6 +751,10 @@ struct LogsResponse: Decodable {
 }
 
 struct LogItem: Decodable, Identifiable {
+    let id: String
+    let date: Date
+    let humanTitle: String
+    let whoLabel: String
     var ts: Int64?
     var type: String?
     var kind: String?
@@ -759,10 +777,7 @@ struct LogItem: Decodable, Identifiable {
     var evidence: [String]
     var notification: String?
 
-    var id: String {
-        if let eventId, !eventId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return eventId.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return "\(ts ?? 0)-\(type ?? "")-\(kind ?? "")-\(action ?? "")-\(message ?? "")"
-    }
+    // id/date/humanTitle/whoLabel 在解码时缓存，避免列表 body 重复计算
 
     enum CodingKeys: String, CodingKey {
         case ts, type, kind, severity, action, message, pushed, silenced, maintenance
@@ -795,9 +810,38 @@ struct LogItem: Decodable, Identifiable {
         outputs = c.flexOpt([String].self, forKey: .outputs) ?? []
         evidence = c.flexOpt([String].self, forKey: .evidence) ?? []
         notification = c.flexOpt(String.self, forKey: .notification)
+        let trimmedEventId = eventId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        id = trimmedEventId.isEmpty ? "\(ts ?? 0)-\(type ?? "")-\(kind ?? "")-\(action ?? "")-\(message ?? "")" : trimmedEventId
+        date = Date(timeIntervalSince1970: TimeInterval(ts ?? 0))
+        let recovered = action == "recovered"
+        let alert = type == "alert"
+        let company = type == "company"
+        let cleanup = kind == "company_cleanup"
+        let rawTitle = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rawTitle.isEmpty {
+            humanTitle = recovered ? "\(rawTitle)（已恢复）" : rawTitle
+        } else if recovered {
+            humanTitle = "异常已恢复"
+        } else if alert {
+            humanTitle = "监控告警"
+        } else if cleanup {
+            humanTitle = "磁盘清理"
+        } else if company {
+            humanTitle = "团队操作"
+        } else {
+            humanTitle = "系统事件"
+        }
+        let rawWho = (actor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if rawWho.isEmpty {
+            whoLabel = "系统"
+        } else if rawWho.lowercased() == "monitor" {
+            whoLabel = "监控"
+        } else {
+            whoLabel = rawWho
+        }
     }
 
-    var date: Date { Date(timeIntervalSince1970: TimeInterval(ts ?? 0)) }
+    // date 已缓存为存储属性
 
     var isAlert: Bool { type == "alert" }
     var isCompany: Bool { type == "company" }
@@ -805,30 +849,16 @@ struct LogItem: Decodable, Identifiable {
     var isRecovered: Bool { action == "recovered" }
     var isTriggered: Bool { action == "triggered" || action == "renotify" || action == "escalated" }
 
-    /// 首屏人话标题：优先 message；缺字段时给中文兜底，不漏英文技术字段。
-    var humanTitle: String {
-        let raw = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !raw.isEmpty {
-            return isRecovered ? "\(raw)（已恢复）" : raw
-        }
-        if isRecovered { return "异常已恢复" }
-        if isAlert { return "监控告警" }
-        if isCleanup { return "磁盘清理" }
-        if isCompany { return "团队操作" }
-        return "系统事件"
-    }
+    // humanTitle 已缓存为存储属性
 
-    /// 谁：actor 为 monitor 时显示「监控」，空值显示「系统」。
-    var whoLabel: String {
-        let raw = (actor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if raw.isEmpty { return "系统" }
-        if raw.lowercased() == "monitor" { return "监控" }
-        return raw
-    }
+    // whoLabel 已缓存为存储属性
 
     var isAnomaly: Bool {
         if isAlert { return true }
-        return ["critical", "warning", "error"].contains((severity ?? "").lowercased())
+        switch (severity ?? "").lowercased() {
+        case "critical", "warning", "error": return true
+        default: return false
+        }
     }
 
     var isOperation: Bool {

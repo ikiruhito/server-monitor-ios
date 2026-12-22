@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ServerControlCard: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.superAppTabActive) private var tabActive
     @State private var expanded = false
     @State private var showConfirm = false
     @State private var confirmText = ""
@@ -43,11 +44,13 @@ struct ServerControlCard: View {
                     if isRebooting {
                         HStack(spacing: 7) {
                             ProgressView().controlSize(.small).tint(Palette.amber)
-                            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                                Text(reconnectText)
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(Palette.amber)
-                                    .fixedSize(horizontal: false, vertical: true)
+                            if tabActive {
+                                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                                    Text(reconnectText)
+                                        .font(Typo.mono(9.5))
+                                        .foregroundStyle(Palette.amber)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                     } else {
@@ -84,9 +87,9 @@ struct ServerControlCard: View {
                 showConfirm = false
             }
         }
-        .task(id: isRebooting) {
-            guard isRebooting else { return }
-            while !Task.isCancelled && isRebooting {
+        .task(id: isRebooting && tabActive) {
+            guard isRebooting && tabActive else { return }
+            while !Task.isCancelled && isRebooting && tabActive {
                 try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
                 guard !Task.isCancelled else { break }
                 await store.refreshAll(force: true)

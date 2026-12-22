@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+
+
 // MARK: - Agent Card 数据源（3.0.7）
 // 优先后端：合作接口 agent_cards / watch_edges，或 GET /api/v1/v3/agent-cards。
 // 后端未下发时用静态定义兜底，UI 标注「静态定义」，不冒充后端数据。
@@ -74,6 +76,7 @@ final class AgentCardStore: ObservableObject {
 struct CompanyView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var agentCards = AgentCardStore.shared
+    @Environment(\.superAppTabActive) private var tabActive
     @State private var selected: Employee?
     @State private var mode: TeamViewMode = .cards
     @State private var showPriority = false
@@ -179,6 +182,9 @@ struct CompanyView: View {
             await agentCards.loadIfNeeded(store)
             await store.loadCompany()
             await store.loadPriority()
+        }
+        .task(id: tabActive) {
+            guard tabActive else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
                 if Task.isCancelled { break }
@@ -484,18 +490,21 @@ struct AgentCardSummaryView: View {
 
 struct WorkDurationText: View {
     let startTs: Int64?
+    @Environment(\.superAppTabActive) private var tabActive
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            HStack(spacing: 3) {
-                Image(systemName: "clock.fill")
-                    .font(.system(size: 8))
-                Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
-                    .font(Typo.mono(8.5))
+        if tabActive {
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                HStack(spacing: 3) {
+                    Image(systemName: "clock.fill")
+                        .font(.system(size: 8))
+                    Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
+                        .font(Typo.mono(8.5))
+                }
+                .foregroundStyle(Palette.green.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(Palette.green.opacity(0.9))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
         }
     }
 }

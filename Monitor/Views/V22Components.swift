@@ -14,7 +14,7 @@ struct V22Page<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(Typo.mono(10))

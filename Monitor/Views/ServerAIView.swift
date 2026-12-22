@@ -257,25 +257,43 @@ struct TeamDispatchData: Decodable {
 
 @MainActor
 final class ServerAIStore: ObservableObject {
-    @Published private(set) var overview: MonitorOverviewData?
-    @Published private(set) var services: [MonitorServiceItem] = []
-    @Published private(set) var servicesStats: MonitorServicesStats?
-    @Published private(set) var alerts: MonitorAlertsData?
-    @Published private(set) var resources: MonitorResourcesData?
-    @Published private(set) var dispatch: TeamDispatchData?
-    @Published private(set) var processes: MonitorProcessesData?
-    @Published private(set) var errors: [String: String] = [:]
-    @Published private(set) var fetchedAt: Date?
+    private struct Snapshot {
+        var overview: MonitorOverviewData?
+        var services: [MonitorServiceItem] = []
+        var servicesStats: MonitorServicesStats?
+        var alerts: MonitorAlertsData?
+        var resources: MonitorResourcesData?
+        var dispatch: TeamDispatchData?
+        var processes: MonitorProcessesData?
+        var errors: [String: String] = [:]
+        var fetchedAt: Date?
+    }
+
+    @Published private var snapshot = Snapshot()
     @Published private(set) var inFlight = false
+
+    var overview: MonitorOverviewData? { snapshot.overview }
+    var services: [MonitorServiceItem] { snapshot.services }
+    var servicesStats: MonitorServicesStats? { snapshot.servicesStats }
+    var alerts: MonitorAlertsData? { snapshot.alerts }
+    var resources: MonitorResourcesData? { snapshot.resources }
+    var dispatch: TeamDispatchData? { snapshot.dispatch }
+    var processes: MonitorProcessesData? { snapshot.processes }
+    var errors: [String: String] { snapshot.errors }
+    var fetchedAt: Date? { snapshot.fetchedAt }
 
     func load() async {
         guard !Task.isCancelled, !inFlight else { return }
         inFlight = true
         defer { inFlight = false }
+        var next = snapshot
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            errors = ["all": "尚未配置服务器", "overview": "尚未配置服务器", "services": "尚未配置服务器",
-                      "alerts": "尚未配置服务器", "dispatch": "尚未配置服务器",
-                      "resources": "尚未配置服务器", "processes": "尚未配置服务器"]
+            next.errors = [
+                "all": "尚未配置服务器", "overview": "尚未配置服务器", "services": "尚未配置服务器",
+                "alerts": "尚未配置服务器", "dispatch": "尚未配置服务器",
+                "resources": "尚未配置服务器", "processes": "尚未配置服务器"
+            ]
+            snapshot = next
             return
         }
         var newErrors: [String: String] = [:]
@@ -290,7 +308,7 @@ final class ServerAIStore: ObservableObject {
                     .joined(separator: "；")
                 newErrors["overview"] = reason.isEmpty ? "服务器概览异常" : reason
             } else {
-                overview = r.data
+                next.overview = r.data
             }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
@@ -301,8 +319,8 @@ final class ServerAIStore: ObservableObject {
             let r: (data: MonitorServicesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorServices,
                                   query: [URLQueryItem(name: "limit", value: "50")])
-            services = r.data.items ?? []
-            servicesStats = r.data.stats
+            next.services = r.data.items ?? []
+            next.servicesStats = r.data.stats
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["services"] = Self.message(error, "读取服务列表失败")
@@ -312,7 +330,7 @@ final class ServerAIStore: ObservableObject {
             let r: (data: MonitorAlertsData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorAlerts,
                                   query: [URLQueryItem(name: "limit", value: "20")])
-            alerts = r.data
+            next.alerts = r.data
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["alerts"] = Self.message(error, "读取告警失败")
@@ -324,7 +342,7 @@ final class ServerAIStore: ObservableObject {
             if r.data.ok == false {
                 newErrors["dispatch"] = "调度探测未通过"
             } else {
-                dispatch = r.data
+                next.dispatch = r.data
             }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
@@ -337,7 +355,7 @@ final class ServerAIStore: ObservableObject {
             if r.data.ok == false {
                 newErrors["resources"] = "AI 资源探测未通过"
             } else {
-                resources = r.data
+                next.resources = r.data
             }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
@@ -350,15 +368,16 @@ final class ServerAIStore: ObservableObject {
             if r.data.ok == false {
                 newErrors["processes"] = "进程列表探测未通过"
             } else {
-                processes = r.data
+                next.processes = r.data
             }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["processes"] = Self.message(error, "读取进程列表失败")
         }
         if Task.isCancelled { return }
-        errors = newErrors
-        if newErrors.count < 6 { fetchedAt = Date() }
+        next.errors = newErrors
+        if newErrors.count < 6 { next.fetchedAt = Date() }
+        snapshot = next
     }
 
     func poll() async {
@@ -383,6 +402,8 @@ final class ServerAIStore: ObservableObject {
 // MARK: 页面
 
 struct ServerAIModuleView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var store = ServerAIStore()
     @State private var showAllServices = false
 
@@ -392,19 +413,15 @@ struct ServerAIModuleView: View {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     topErrorAndRefresh
-                    Group {
                     segmentTitle("服务器监控", symbol: "server.rack")
                     vitalsPanel
                     servicesPanel
                     alertsPanel
                     processesPanel
-                    }
-                    Group {
                     segmentTitle("AI资源与调度", symbol: "cpu")
                     ClusterStatusPanel()
                     dispatchPanel
                     resourcesPanel
-                    }
                     Text("只读合并页 · 本页每 30 秒刷新，集群每 10 秒 · For All Time. Always.")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                         .appearAnimation(delay: 0.30)
@@ -440,7 +457,15 @@ struct ServerAIModuleView: View {
                 }
             }
         }
-        .task { await store.poll() }
+        .background(Palette.bg.ignoresSafeArea())
+        .task(id: active) {
+            guard active else { return }
+            await store.poll()
+        }
+    }
+
+    private var active: Bool {
+        superAppTabActive && scenePhase == .active
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -520,7 +545,6 @@ struct ServerAIModuleView: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .luxuryCard()
-            .appearAnimation(delay: delay)
     }
 
     // MARK: 服务器监控
@@ -625,8 +649,10 @@ struct ServerAIModuleView: View {
         }
     }
 
+    private static let serviceStatusOrder = ["down": 0, "unknown": 1, "ok": 2, "disabled": 3]
+
     private var sortedServices: [MonitorServiceItem] {
-        let order = ["down": 0, "unknown": 1, "ok": 2, "disabled": 3]
+        let order = Self.serviceStatusOrder
         return store.services.sorted {
             let a = order[$0.status ?? ""] ?? 4
             let b = order[$1.status ?? ""] ?? 4
@@ -641,8 +667,9 @@ struct ServerAIModuleView: View {
 
     private var servicesPanel: some View {
         let stats = store.servicesStats ?? store.overview?.services
-        let visible = showAllServices ? sortedServices
-            : Array(sortedServices.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
+        let sorted = sortedServices
+        let visible = showAllServices ? sorted
+            : Array(sorted.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "服务",
@@ -696,8 +723,8 @@ struct ServerAIModuleView: View {
                                 .truncationMode(.tail)
                         }
                     }
-                    if sortedServices.count > visible.count || showAllServices {
-                        Button(showAllServices ? "收起" : "显示全部已加载的 \(sortedServices.count) 个服务") {
+                    if sorted.count > visible.count || showAllServices {
+                        Button(showAllServices ? "收起" : "显示全部已加载的 \(sorted.count) 个服务") {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)

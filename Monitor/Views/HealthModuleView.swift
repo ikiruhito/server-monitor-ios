@@ -17,7 +17,7 @@ extension SuperAppEndpoint {
     static let healthRecords = base + "/health/records"
 }
 
-struct WeightEntry: Decodable, Identifiable {
+struct WeightEntry: Decodable, Identifiable, Equatable {
     let id: String
     let date: String
     let kg: Double
@@ -129,7 +129,7 @@ final class HealthWeightStore: ObservableObject {
     }
 }
 
-struct GlucoseEntry: Decodable, Identifiable {
+struct GlucoseEntry: Decodable, Identifiable, Equatable {
     let id: String
     let measuredAt: String
     let valueMmol: Double
@@ -239,6 +239,7 @@ final class HealthGlucoseStore: ObservableObject {
 
 struct HealthModuleView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.superAppTabActive) private var tabActive
     @StateObject private var life = LifeOSStore()
     @StateObject private var weight = HealthWeightStore()
     @StateObject private var glucose = HealthGlucoseStore()
@@ -249,7 +250,7 @@ struct HealthModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     HealthPhotoEntryButton {
                         Task {
@@ -274,14 +275,15 @@ struct HealthModuleView: View {
                 await weight.load()
                 await glucose.load()
             }
-            .task {
+            .task(id: tabActive) {
+                guard tabActive else { return }
                 await life.refreshHealth()
                 await weight.load()
                 await glucose.load()
             }
             .onChange(of: scenePhase) { _, phase in
                 // 跨天 / 切后台回来：刷新 HealthKit、体重与血糖（均有进行中防重）
-                guard phase == .active else { return }
+                guard phase == .active, tabActive else { return }
                 Task {
                     await life.refreshHealth()
                     await weight.load()
@@ -297,11 +299,12 @@ struct HealthModuleView: View {
                 }
             }
         }
+        .background(Palette.bg.ignoresSafeArea())
     }
 
     /// 服务器 latest 缺失时用列表最新一条兜底，避免有记录却显示空态
     private var latestWeight: WeightEntry? {
-        weight.list?.latest ?? Self.recentWeightItems(weight.list?.items).first
+        weight.list?.latest ?? weight.list?.items?.max(by: { $0.date < $1.date })
     }
 
     /// 目标体重统一来源：服务器未返回时回退 70kg
@@ -480,11 +483,15 @@ struct HealthModuleView: View {
         return Array(items.sorted { $0.date > $1.date }.prefix(10))
     }
 
-    private static func dayLabel(_ date: Date) -> String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "MM-dd EEE"
         f.locale = Locale(identifier: "zh_CN")
-        return f.string(from: date)
+        return f
+    }()
+
+    private static func dayLabel(_ date: Date) -> String {
+        dayFormatter.string(from: date)
     }
 
     // MARK: - 日期解析 / 展示
@@ -497,24 +504,36 @@ struct HealthModuleView: View {
         return cal
     }
 
-    /// 体重 date 为 yyyy-MM-dd，按上海时区解析为当天 0 点
-    private static func parseDay(_ s: String) -> Date? {
+    private static let parseDayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.timeZone = shanghaiTimeZone
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
-        return f.date(from: s)
+        return f
+    }()
+
+    /// 体重 date 为 yyyy-MM-dd，按上海时区解析为当天 0 点
+    private static func parseDay(_ s: String) -> Date? {
+        parseDayFormatter.date(from: s)
     }
 
     /// measured_at 为带时区 ISO8601（如 +08:00），兼容带/不带小数秒
+    private static let iso8601WithFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let iso8601Plain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
     private static func parseISO8601(_ s: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = withFraction.date(from: s) { return d }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: s)
+        if let d = iso8601WithFraction.date(from: s) { return d }
+        return iso8601Plain.date(from: s)
     }
 
     private static func glucoseContextLabel(_ context: String) -> String {
@@ -527,25 +546,29 @@ struct HealthModuleView: View {
     }
 
     /// measured_at 显示为 MM-dd HH:mm（Asia/Shanghai），解析失败如实回显原串
-    private static func glucoseTimeLabel(_ measuredAt: String) -> String {
-        guard let d = parseISO8601(measuredAt) else { return measuredAt }
+    private static let glucoseTimeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "MM-dd HH:mm"
         f.timeZone = shanghaiTimeZone
         f.locale = Locale(identifier: "zh_CN")
-        return f.string(from: d)
+        return f
+    }()
+
+    private static func glucoseTimeLabel(_ measuredAt: String) -> String {
+        guard let d = parseISO8601(measuredAt) else { return measuredAt }
+        return glucoseTimeFormatter.string(from: d)
     }
 
     /// 血糖列表按 measured_at 降序取最近 10 条，不依赖服务器返回顺序
     private static func recentGlucoseItems(_ items: [GlucoseEntry]?) -> [GlucoseEntry] {
         guard let items else { return [] }
-        let sorted = items.sorted { lhs, rhs in
-            let ld = parseISO8601(lhs.measuredAt) ?? .distantPast
-            let rd = parseISO8601(rhs.measuredAt) ?? .distantPast
-            if ld == rd { return lhs.id > rhs.id }
-            return ld > rd
+        let sorted = items.map { item in
+            (item, parseISO8601(item.measuredAt) ?? .distantPast)
+        }.sorted { lhs, rhs in
+            if lhs.1 == rhs.1 { return lhs.0.id > rhs.0.id }
+            return lhs.1 > rhs.1
         }
-        return Array(sorted.prefix(10))
+        return Array(sorted.prefix(10).map { $0.0 })
     }
 
     // MARK: - 体重折线图（近 30 天）
@@ -556,53 +579,63 @@ struct HealthModuleView: View {
         let kg: Double
     }
 
-    private var weightChartPoints: [WeightChartPoint] {
-        let items = weight.list?.items ?? []
-        let cal = Self.shanghaiCalendar
+    private static func weightChartPoints(_ items: [WeightEntry]) -> [WeightChartPoint] {
+        let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         guard let cutoff = cal.date(byAdding: .day, value: -29, to: today) else { return [] }
         let pts: [WeightChartPoint] = items.compactMap { item in
-            guard let d = Self.parseDay(item.date), d >= cutoff else { return nil }
+            guard let d = parseDay(item.date), d >= cutoff else { return nil }
             return WeightChartPoint(id: item.id, date: d, kg: item.kg)
         }
         return pts.sorted { $0.date < $1.date }
     }
 
-    @ViewBuilder
-    private var weightChart: some View {
-        let points = weightChartPoints
-        if points.count < 2 {
-            Text("近 30 天暂无足够数据（至少 2 条体重记录）")
-                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-        } else {
-            Chart(points) { p in
-                LineMark(
-                    x: .value("日期", p.date),
-                    y: .value("体重", p.kg)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(Color.blue)
-                PointMark(
-                    x: .value("日期", p.date),
-                    y: .value("体重", p.kg)
-                )
-                .foregroundStyle(Color.blue)
-                .symbolSize(24)
-            }
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month().day())
-                }
-            }
-            .chartYAxis {
-                AxisMarks { _ in
-                    AxisGridLine()
-                    AxisValueLabel()
-                }
-            }
-            .frame(height: 160)
+    private struct WeightChartView: View, Equatable {
+        let items: [WeightEntry]
+
+        static func == (lhs: WeightChartView, rhs: WeightChartView) -> Bool {
+            lhs.items == rhs.items
         }
+
+        var body: some View {
+            let points = HealthModuleView.weightChartPoints(items)
+            if points.count < 2 {
+                Text("近 30 天暂无足够数据（至少 2 条体重记录）")
+                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+            } else {
+                Chart(points) { p in
+                    LineMark(
+                        x: .value("日期", p.date),
+                        y: .value("体重", p.kg)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(Color.blue)
+                    PointMark(
+                        x: .value("日期", p.date),
+                        y: .value("体重", p.kg)
+                    )
+                    .foregroundStyle(Color.blue)
+                    .symbolSize(24)
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month().day())
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks { _ in
+                        AxisGridLine()
+                        AxisValueLabel()
+                    }
+                }
+                .frame(height: 160)
+            }
+        }
+    }
+
+    private var weightChart: some View {
+        WeightChartView(items: weight.list?.items ?? []).equatable()
     }
 
     // MARK: - 血糖面板
@@ -614,67 +647,78 @@ struct HealthModuleView: View {
         let contextLabel: String
     }
 
-    private var glucoseChartPoints: [GlucoseChartPoint] {
-        let items = glucose.list?.items ?? []
-        let cal = Self.shanghaiCalendar
+    private static func glucoseChartPoints(_ items: [GlucoseEntry]) -> [GlucoseChartPoint] {
+        let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         let cutoff = cal.date(byAdding: .day, value: -29, to: today) ?? today
         let pts: [GlucoseChartPoint] = items.compactMap { item in
-            guard let d = Self.parseISO8601(item.measuredAt), d >= cutoff else { return nil }
+            guard let d = parseISO8601(item.measuredAt), d >= cutoff else { return nil }
             return GlucoseChartPoint(id: item.id,
                                      date: d,
                                      value: item.valueMmol,
-                                     contextLabel: Self.glucoseContextLabel(item.context))
+                                     contextLabel: glucoseContextLabel(item.context))
         }
         return pts.sorted { $0.date < $1.date }
     }
 
-    @ViewBuilder
-    private var glucoseChart: some View {
-        let points = glucoseChartPoints
-        if points.count < 2 {
-            Text("近 30 天暂无足够数据（至少 2 条血糖记录）")
-                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-        } else {
-            Chart(points) { p in
-                LineMark(
-                    x: .value("时间", p.date),
-                    y: .value("血糖", p.value)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(by: .value("类型", p.contextLabel))
-                .symbol(by: .value("类型", p.contextLabel))
-                PointMark(
-                    x: .value("时间", p.date),
-                    y: .value("血糖", p.value)
-                )
-                .foregroundStyle(by: .value("类型", p.contextLabel))
-                .symbol(by: .value("类型", p.contextLabel))
-                .symbolSize(28)
-            }
-            .chartForegroundStyleScale(["空腹": Color.blue, "餐后": Color.orange, "随机": Color.purple])
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month().day())
+    private struct GlucoseChartView: View, Equatable {
+        let items: [GlucoseEntry]
+
+        static func == (lhs: GlucoseChartView, rhs: GlucoseChartView) -> Bool {
+            lhs.items == rhs.items
+        }
+
+        var body: some View {
+            let points = HealthModuleView.glucoseChartPoints(items)
+            if points.count < 2 {
+                Text("近 30 天暂无足够数据（至少 2 条血糖记录）")
+                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+            } else {
+                Chart(points) { p in
+                    LineMark(
+                        x: .value("时间", p.date),
+                        y: .value("血糖", p.value)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(by: .value("类型", p.contextLabel))
+                    .symbol(by: .value("类型", p.contextLabel))
+                    PointMark(
+                        x: .value("时间", p.date),
+                        y: .value("血糖", p.value)
+                    )
+                    .foregroundStyle(by: .value("类型", p.contextLabel))
+                    .symbol(by: .value("类型", p.contextLabel))
+                    .symbolSize(28)
                 }
-            }
-            .chartYAxis {
-                AxisMarks { _ in
-                    AxisGridLine()
-                    AxisValueLabel()
+                .chartForegroundStyleScale(["空腹": Color.blue, "餐后": Color.orange, "随机": Color.purple])
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month().day())
+                    }
                 }
+                .chartYAxis {
+                    AxisMarks { _ in
+                        AxisGridLine()
+                        AxisValueLabel()
+                    }
+                }
+                .chartLegend(position: .bottom, alignment: .leading)
+                .frame(height: 170)
             }
-            .chartLegend(position: .bottom, alignment: .leading)
-            .frame(height: 170)
         }
     }
 
+    private var glucoseChart: some View {
+        GlucoseChartView(items: glucose.list?.items ?? []).equatable()
+    }
+
     private var glucosePanel: some View {
-        GlassPanel {
+        let recentItems = Self.recentGlucoseItems(glucose.list?.items)
+        return GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
-                if let latest = glucose.list?.latest ?? Self.recentGlucoseItems(glucose.list?.items).first {
+                if let latest = glucose.list?.latest ?? recentItems.first {
                     MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
                               value: String(format: "%.1f mmol/L", latest.valueMmol))
                 } else if glucose.list == nil && glucose.error == nil {
@@ -718,10 +762,9 @@ struct HealthModuleView: View {
                     Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
                 }
                 glucoseChart
-                let recent = Self.recentGlucoseItems(glucose.list?.items)
-                if !recent.isEmpty {
+                if !recentItems.isEmpty {
                     Divider()
-                    ForEach(recent) { item in
+                    ForEach(recentItems) { item in
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(String(format: "%.1f mmol/L", item.valueMmol))

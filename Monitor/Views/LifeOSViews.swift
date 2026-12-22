@@ -150,12 +150,15 @@ final class LifeOSStore: ObservableObject {
     private var loadedDay: String = ""
     private var healthDay: String = ""
     private let healthStore = HKHealthStore()
-    private var todayKey: String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
-        return f.string(from: Date())
+        return f
+    }()
+    private var todayKey: String {
+        Self.dayFormatter.string(from: Date())
     }
 
     init() {
@@ -217,9 +220,14 @@ final class LifeOSStore: ObservableObject {
         let d = UserDefaults.standard
         // 保留其它日期的待办，只替换今天的部分，实现按天持久化
         let existing = d.data(forKey: "lifeos.todos")
-        let existingDecodable = existing.flatMap { try? JSONDecoder().decode([LifeOSTodo].self, from: $0) } != nil
-        let others = allStoredTodos().filter { $0.day != day }
-        if existing == nil || existingDecodable,
+        let stored: [LifeOSTodo]?
+        if let existing = existing {
+            stored = try? JSONDecoder().decode([LifeOSTodo].self, from: existing)
+        } else {
+            stored = []
+        }
+        let others = (stored ?? []).filter { $0.day != day }
+        if existing == nil || stored != nil,
            let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
         }
@@ -477,12 +485,16 @@ extension EnvironmentValues {
 private struct LifeOSAppearModifier: ViewModifier {
     var active: Bool = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.superAppTabActive) private var superAppTabActive
     @State private var appeared = false
     func body(content: Content) -> some View {
         content
-            .environment(\.lifeOSAppeared, appeared || reduceMotion)
+            .environment(\.lifeOSAppeared, (appeared || reduceMotion) && active && superAppTabActive)
             .onAppear { scheduleAppear() }
             .onChange(of: active) { _, now in
+                if now { scheduleAppear() }
+            }
+            .onChange(of: superAppTabActive) { _, now in
                 if now { scheduleAppear() }
             }
             .onChange(of: reduceMotion) { _, reduce in
@@ -491,7 +503,7 @@ private struct LifeOSAppearModifier: ViewModifier {
     }
 
     private func scheduleAppear() {
-        guard active, !reduceMotion, !appeared else { return }
+        guard active, superAppTabActive, !reduceMotion, !appeared else { return }
         // 下一帧再切换，保证首次渲染从初始态过渡到终态
         DispatchQueue.main.async { appeared = true }
     }
@@ -561,7 +573,8 @@ private struct LifeOSRollingNumber: View {
                 }
                 .onChange(of: target) { _, newValue in
                     if reduceMotion { shown = newValue }
-                    else { withAnimation(lifeOSSpring(reduceMotion)) { shown = newValue } }
+                    else if appeared { withAnimation(lifeOSSpring(reduceMotion)) { shown = newValue } }
+                    else if entered { shown = newValue }
                 }
                 .onChange(of: reduceMotion) { _, reduce in
                     if reduce { shown = target }
@@ -690,6 +703,7 @@ struct LifeOSCard<Content: View>: View {
     /// 内容卡片默认带按压弹性/倾斜视差；内嵌按钮的卡片如不需要可传 false。
     var interactive: Bool = true
     var content: Content
+    @Environment(\.lifeOSAppeared) private var appeared
 
     init(interactive: Bool = true, @ViewBuilder content: () -> Content) {
         self.interactive = interactive
@@ -706,10 +720,12 @@ struct LifeOSCard<Content: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(LifeOSStyle.stroke, lineWidth: 1))
             .overlay {
-                // 流光只裁在卡片内，不遮挡文字
-                GlassSheen(cornerRadius: 22)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .opacity(0.6)
+                // 流光只裁在卡片内，不遮挡文字；隐藏页签移除流光层，避免持续离屏混合
+                if appeared {
+                    GlassSheen(cornerRadius: 22)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .opacity(0.6)
+                }
             }
             .modifier(LifeOSCardPressModifier(cornerRadius: 22, enabled: interactive))
             .compositingGroup()
@@ -753,7 +769,8 @@ struct LifeOSRing: View {
                     }
                     .onChange(of: p) { _, newP in
                         if reduceMotion { shown = newP }
-                        else { withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) { shown = newP } }
+                        else if appeared { withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) { shown = newP } }
+                        else if entered { shown = newP }
                     }
                     .onChange(of: reduceMotion) { _, reduce in
                         if reduce { shown = p }
@@ -796,7 +813,8 @@ private struct GrowingBar: View {
             }
             .onChange(of: target) { _, newTarget in
                 if reduceMotion { height = newTarget }
-                else { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { height = newTarget } }
+                else if appeared { withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { height = newTarget } }
+                else if entered { height = newTarget }
             }
             .onChange(of: reduceMotion) { _, reduce in
                 if reduce { height = target }
@@ -822,6 +840,7 @@ struct LifeOSEmpty: View {
 /// 不重建大模糊、不触发整页重算；减少动态效果时静止。
 private struct LifeOSFlowingBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeOSAppeared) private var appeared
     @State private var drift = false
 
     var body: some View {
@@ -841,9 +860,12 @@ private struct LifeOSFlowingBackground: View {
                 .scaleEffect(1.35)
         }
         .ignoresSafeArea()
-        .onAppear { startIfNeeded() }
+        .onAppear { if appeared { startIfNeeded() } }
         .onChange(of: reduceMotion) { _, reduce in
-            if reduce { drift = false } else { startIfNeeded() }
+            if reduce { drift = false } else if appeared { startIfNeeded() }
+        }
+        .onChange(of: appeared) { _, now in
+            if now { startIfNeeded() } else { withAnimation(nil) { drift = false } }
         }
     }
 

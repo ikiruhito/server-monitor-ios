@@ -145,7 +145,7 @@ struct SuperAppAnkiReview: Decodable {
         let date: String?
         let reviews: Int?
         let minutes: Double?
-        var id: String { date ?? UUID().uuidString }
+        var id: String { date ?? "\(reviews ?? -1)-\(minutes ?? -1)" }
     }
 }
 
@@ -259,7 +259,7 @@ struct SuperAppMember: Decodable, Identifiable {
     let outputsTotal: Int?
     let outputs: [Output]?
 
-    var id: String { memberId ?? name ?? UUID().uuidString }
+    var id: String { memberId ?? name ?? "\(role ?? "")-\(lastActivityAt ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case name, role, state, outputs
@@ -354,10 +354,14 @@ struct SuperAppTask: Decodable, Identifiable {
         case archivedReason = "archived_reason"
     }
 
+    private static let stateLabels: [String: String] = [
+        "pending": "待处理", "queued": "排队中", "assigned": "已分配", "running": "执行中",
+        "waiting_dependency": "等待依赖", "awaiting_acceptance": "待验收", "completed": "已完成",
+        "failed": "失败", "cancelled": "已取消"
+    ]
+
     var stateLabel: String {
-        ["pending": "待处理", "queued": "排队中", "assigned": "已分配", "running": "执行中",
-         "waiting_dependency": "等待依赖", "awaiting_acceptance": "待验收", "completed": "已完成",
-         "failed": "失败", "cancelled": "已取消"][state ?? ""] ?? (state ?? "未知")
+        Self.stateLabels[state ?? ""] ?? (state ?? "未知")
     }
 }
 
@@ -684,7 +688,7 @@ final class SuperAppStore: ObservableObject {
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
     func refresh(force: Bool = false) async {
-        if !force, AppStore.shared.config.baseURL != nil, !AppStore.shared.config.token.isEmpty, let task = refreshTask {
+        if let task = refreshTask {
             await task.value
             return
         }
@@ -721,7 +725,7 @@ final class SuperAppStore: ObservableObject {
                     overview = r.data
                 }
                 meta = r.meta
-                error = nil
+                if error != nil { error = nil }
                 lastLoadedAt = Date()
             } catch let e as SuperAppAPIError {
                 guard gen == generation else { return }

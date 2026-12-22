@@ -561,21 +561,44 @@ struct HistoryChart: View {
 
     private var isNet: Bool { metric == .net }
 
-    private var yDomain: ClosedRange<Double> {
+    private struct ChartData {
+        let rxSegments: [Segment]
+        let txSegments: [Segment]
+        let valueSegments: [Segment]
+        let domain: ClosedRange<Double>
+    }
+
+    private func makeChartData() -> ChartData {
+        let rxSegments: [Segment]
+        let txSegments: [Segment]
+        let valueSegments: [Segment]
+        if isNet {
+            rxSegments = segments { $0.rx != nil }
+            txSegments = segments { $0.tx != nil }
+            valueSegments = []
+        } else {
+            rxSegments = []
+            txSegments = []
+            valueSegments = segments { $0.value != nil }
+        }
+        let domain: ClosedRange<Double>
         if isNet {
             let peak = series.points.compactMap { max($0.rx ?? 0, $0.tx ?? 0) }.max() ?? 0
-            return 0...(max(1024, peak * 1.15))
+            domain = 0...(max(1024, peak * 1.15))
+        } else {
+            let values = series.points.compactMap { $0.value }
+            let low = min(0, values.min() ?? 0)
+            let high = max(100, (values.max() ?? 100) * 1.15)
+            domain = low...high
         }
-        let values = series.points.compactMap { $0.value }
-        let low = min(0, values.min() ?? 0)
-        let high = max(100, (values.max() ?? 100) * 1.15)
-        return low...high
+        return ChartData(rxSegments: rxSegments, txSegments: txSegments, valueSegments: valueSegments, domain: domain)
     }
 
     var body: some View {
-        Chart {
+        let data = makeChartData()
+        return Chart {
             if isNet {
-                ForEach(segments { $0.rx != nil }) { seg in
+                ForEach(data.rxSegments) { seg in
                     ForEach(seg.points) { p in
                         if let rx = p.rx {
                             LineMark(
@@ -589,7 +612,7 @@ struct HistoryChart: View {
                         }
                     }
                 }
-                ForEach(segments { $0.tx != nil }) { seg in
+                ForEach(data.txSegments) { seg in
                     ForEach(seg.points) { p in
                         if let tx = p.tx {
                             LineMark(
@@ -604,7 +627,7 @@ struct HistoryChart: View {
                     }
                 }
             } else {
-                ForEach(segments { $0.value != nil }) { seg in
+                ForEach(data.valueSegments) { seg in
                     ForEach(seg.points) { p in
                         if let value = p.value {
                             AreaMark(
@@ -634,20 +657,20 @@ struct HistoryChart: View {
             }
 
             if isNet {
-                ForEach(segments { $0.rx != nil }) { seg in
+                ForEach(data.rxSegments) { seg in
                     if seg.points.count == 1, let p = seg.points.first, let rx = p.rx {
                         PointMark(x: .value("时间", p.date), y: .value("接收", rx))
                             .foregroundStyle(Palette.cyan)
                     }
                 }
-                ForEach(segments { $0.tx != nil }) { seg in
+                ForEach(data.txSegments) { seg in
                     if seg.points.count == 1, let p = seg.points.first, let tx = p.tx {
                         PointMark(x: .value("时间", p.date), y: .value("发送", tx))
                             .foregroundStyle(Palette.purple)
                     }
                 }
             } else {
-                ForEach(segments { $0.value != nil }) { seg in
+                ForEach(data.valueSegments) { seg in
                     if seg.points.count == 1, let p = seg.points.first, let value = p.value {
                         PointMark(x: .value("时间", p.date), y: .value(metric.title, value))
                             .foregroundStyle(lineColor)
@@ -661,7 +684,7 @@ struct HistoryChart: View {
                     .foregroundStyle(Palette.red.opacity(0.45))
             }
         }
-        .chartYScale(domain: yDomain)
+        .chartYScale(domain: data.domain)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
@@ -737,11 +760,22 @@ struct HistoryChart: View {
         return out
     }
 
-    private func axisLabel(_ d: Date) -> String {
+    private static let dayLabelFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = series.range == "7d" ? "MM-dd" : "HH:mm"
-        return f.string(from: d)
+        f.dateFormat = "MM-dd"
+        return f
+    }()
+
+    private static let timeLabelFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    private func axisLabel(_ d: Date) -> String {
+        (series.range == "7d" ? Self.dayLabelFormatter : Self.timeLabelFormatter).string(from: d)
     }
 }
 
@@ -801,9 +835,10 @@ struct ServicesCard: View {
                         .foregroundStyle(Palette.amber)
                 }
                 VStack(spacing: 0) {
-                    ForEach(visible) { item in
+                    let rows = visible
+                    ForEach(rows) { item in
                         ServiceRowView(item: item)
-                        if item.id != visible.last?.id {
+                        if item.id != rows.last?.id {
                             Divider().overlay(Palette.stroke.opacity(0.55))
                         }
                     }

@@ -505,6 +505,7 @@ private struct PulseDot: View {
 // MARK: - 主视图
 
 struct DispatchVizView: View {
+    @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var store = DispatchStore()
 
     var body: some View {
@@ -523,9 +524,10 @@ struct DispatchVizView: View {
                     .glassEntrance(index: 0)
             }
         }
-        .task {
+        .task(id: superAppTabActive) {
+            guard superAppTabActive else { return }
             await store.refresh()
-            // 调度页停留期间每 30 秒自动刷新；离开页面 task 取消即停
+            // 调度页停留期间每 30 秒自动刷新；隐藏 tab 时 task 取消即停
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
                 if Task.isCancelled { break }

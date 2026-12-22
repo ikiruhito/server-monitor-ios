@@ -51,10 +51,12 @@ struct GlassSurface: ViewModifier {
     @ViewBuilder
     private func fallback<C: View>(_ content: C) -> some View {
         content
-            .background(
-                tint?.opacity(0.16) ?? Color.clear,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+            .background {
+                if let tint {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(tint.opacity(0.16))
+                }
+            }
             .background(
                 Palette.panel.opacity(colorScheme == .dark ? 0.58 : 0.72),
                 in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -64,21 +66,8 @@ struct GlassSurface: ViewModifier {
                 LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
                     .allowsHitTesting(false)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Color.white.opacity(0.06), Color.clear, Color.white.opacity(0.02)]
-                                : [Color.white.opacity(0.55), Color.clear, Palette.stroke.opacity(0.25)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.5
-                    )
-                    .allowsHitTesting(false)
-            )
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 10, x: 0, y: 6)
+            .compositingGroup()
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 8, x: 0, y: 6)
     }
 }
 
@@ -150,7 +139,6 @@ private struct LuxuryGlassBackground: View {
                     .fill(tint.opacity(0.14))
             }
         }
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.34 : 0.10), radius: 10, x: 0, y: 6)
     }
 }
 
@@ -249,7 +237,7 @@ struct LuxuryTextField: View {
         )
         .shadow(
             color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 10,
+            radius: 8,
             x: 0,
             y: 6
         )
@@ -304,7 +292,7 @@ struct LuxuryTextEditor: View {
         )
         .shadow(
             color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 10,
+            radius: 8,
             x: 0,
             y: 6
         )
@@ -380,7 +368,7 @@ private struct AppearAnimationModifier: ViewModifier {
                     withAnimation(.easeOut(duration: 0.16)) { appeared = true }
                 } else {
                     withAnimation(
-                        .spring(response: 0.38, dampingFraction: 0.84).delay(max(0, delay))
+                        .easeOut(duration: 0.20).delay(min(max(0, delay), 0.18))
                     ) { appeared = true }
                 }
             }
@@ -412,7 +400,7 @@ struct ScreenScaffold<Content: View>: View {
 
     var body: some View {
         ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     content
                 }
                 .padding(.horizontal, 16)
@@ -451,9 +439,9 @@ struct GlassEntranceModifier: ViewModifier {
                 if reduceMotion {
                     withAnimation(.easeOut(duration: 0.2)) { appeared = true }
                 } else {
-                    let delay = min(Double(max(index, 0)) * 0.05, 0.4)
+                    let delay = min(Double(max(index, 0)) * 0.03, 0.18)
                     withAnimation(
-                        .spring(response: 0.5, dampingFraction: 0.86).delay(delay)
+                        .easeOut(duration: 0.22).delay(delay)
                     ) { appeared = true }
                 }
             }

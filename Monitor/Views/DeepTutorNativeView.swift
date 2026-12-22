@@ -505,7 +505,8 @@ struct DTQuestion: Decodable {
                     return DTOption(key: l, label: b)
                 }
                 if keyField == nil, let l = labelField, let alt = altText,
-                   l.count <= 2, l.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil {
+                   l.count <= 2, !l.isEmpty,
+                   l.utf8.allSatisfy({ ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) }) {
                     return DTOption(key: l, label: alt)
                 }
                 let key = keyField ?? Self.optionKey(for: idx)
@@ -568,9 +569,9 @@ struct DTOverview: Decodable {
         courseItems = (try? c.decodeIfPresent([DTCourseSummary].self, forKey: .courses)) ?? nil
         sessionItems = (try? c.decodeIfPresent([DTSessionSummary].self, forKey: .sessions)) ?? nil
         courseCount = Self.count(c, .courseCountAlt)
-            ?? Self.count(c, .courses) ?? courseItems?.count
+            ?? courseItems?.count ?? Self.count(c, .courses)
         sessionCount = Self.count(c, .sessionCountAlt)
-            ?? Self.count(c, .sessions) ?? sessionItems?.count
+            ?? sessionItems?.count ?? Self.count(c, .sessions)
         questionCount = Self.count(c, .questionCountAlt) ?? Self.count(c, .questions)
         dueCount = Self.count(c, .dueCountAlt) ?? Self.count(c, .due)
         mistakeCount = Self.count(c, .mistakeCountAlt) ?? Self.count(c, .mistakes)
@@ -884,9 +885,6 @@ final class DeepTutorStore: ObservableObject {
         var unique: [DTMessage] = []
         for message in incoming {
             if let id = message.id?.value {
-                if merged.contains(where: { $0.id?.value == id }) {
-                    continue
-                }
                 if seen.contains(id) { continue }
                 seen.insert(id)
             }

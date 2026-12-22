@@ -450,7 +450,8 @@ struct PriorityProgressView: View {
                     .foregroundStyle(Palette.cyan)
             }
         }
-        .task(id: current.id) {
+        .task(id: "\(current.id)-\(superAppTabActive)") {
+            guard superAppTabActive else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
                 guard !Task.isCancelled else { break }
@@ -468,6 +469,8 @@ struct PriorityProgressView: View {
             Text("会停止集中加速并恢复被暂停任务；取消动作写入审计。")
         }
     }
+
+    @Environment(\.superAppTabActive) private var superAppTabActive
 
     private var statusText: String {
         switch (current.status ?? "").lowercased() {

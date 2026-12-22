@@ -90,7 +90,7 @@ final class AppStore: ObservableObject {
     @Published private(set) var lastReadLogTs: Int64
 
     // 全局刷新节流
-    @Published private(set) var lastRefreshAt: Date?
+    private(set) var lastRefreshAt: Date?
     @Published private(set) var isRefreshing = false
 
     let client = APIClient()
@@ -206,6 +206,7 @@ final class AppStore: ObservableObject {
         priority = .idle
         teamMessages = .idle
         historyBatch = .idle
+        cachedUnreadLogCount = 0
     }
 
     // MARK: 刷新
@@ -237,7 +238,6 @@ final class AppStore: ObservableObject {
             if seq == refreshSeq { isRefreshing = false }
             return
         }
-        isRefreshing = true
         defer {
             if seq == refreshSeq {
                 isRefreshing = false
@@ -438,6 +438,11 @@ final class AppStore: ObservableObject {
                 lastReadLogTs = newest
                 try? Keychain.set(String(newest), for: .lastReadTs)
             }
+            if lastReadLogTs > 0 {
+                cachedUnreadLogCount = response.items.filter { ($0.ts ?? 0) > lastReadLogTs }.count
+            } else {
+                cachedUnreadLogCount = response.items.count
+            }
         } catch {
             guard !Task.isCancelled, gen == logsLoadGen, source == logSource else { return }
             logs = .failed(Self.apiError(error), logs.value)
@@ -521,17 +526,16 @@ final class AppStore: ObservableObject {
 
     // MARK: 未读
 
+    private var cachedUnreadLogCount = 0
+
     /// 未读 = 时间戳晚于「上次打开日志页」的日志条数。
-    var unreadLogCount: Int {
-        guard let items = logs.value?.items else { return 0 }
-        guard lastReadLogTs > 0 else { return items.count }
-        return items.filter { ($0.ts ?? 0) > lastReadLogTs }.count
-    }
+    var unreadLogCount: Int { cachedUnreadLogCount }
 
     func markLogsRead() {
-        guard let items = logs.value?.items, let newest = items.map({ $0.ts ?? 0 }).max(), newest > 0 else { return }
+        guard let items = logs.value?.items, let newest = items.compactMap({ $0.ts }).max(), newest > 0 else { return }
         guard newest > lastReadLogTs else { return }
         lastReadLogTs = newest
+        cachedUnreadLogCount = 0
         try? Keychain.set(String(newest), for: .lastReadTs)
     }
 

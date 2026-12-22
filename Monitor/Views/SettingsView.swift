@@ -38,7 +38,7 @@ struct AppearanceSection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "外观", symbol: "circle.lefthalf.filled")
+                SectionHeader(title: "外观", symbol: "circle.lefthalf.filled").equatable()
                 Picker("外观", selection: $appearanceRaw) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.label).tag(mode.rawValue)
@@ -71,7 +71,7 @@ struct ConnectionSection: View {
                 SectionHeader(title: "服务器", trailing: store.isConfigured ? "已配置" : "未配置",
                               trailingColor: store.isConfigured ? Palette.cyan : Palette.amber,
                               symbol: "network")
-                    .appearAnimation(delay: 0.05)
+                    .equatable()
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("地址")
@@ -82,7 +82,6 @@ struct ConnectionSection: View {
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
                         .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
-                        .appearAnimation(delay: 0.1)
                     Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim.opacity(0.85))
@@ -112,7 +111,6 @@ struct ConnectionSection: View {
                             .autocorrectionDisabled()
                             .focused($focus, equals: .token)
                             .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
-                            .appearAnimation(delay: 0.15)
 
                         if !tokenText.isEmpty {
                             Button {
@@ -280,12 +278,12 @@ struct TokenSection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill")
+                SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill").equatable()
 
-                MetricRow(label: "存储位置", value: "Keychain · GenericPassword")
-                MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly")
-                MetricRow(label: "客户端", value: "ios（与 web 分离）")
-                MetricRow(label: "读写权限", value: "可读可写（写操作走统一接口）", valueColor: Palette.dim)
+                MetricRow(label: "存储位置", value: "Keychain · GenericPassword").equatable()
+                MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly").equatable()
+                MetricRow(label: "客户端", value: "ios（与 web 分离）").equatable()
+                MetricRow(label: "读写权限", value: "可读可写（写操作走统一接口）", valueColor: Palette.dim).equatable()
 
                 Text("轮换：在服务器更新 tokens.json 的 ios 条目后，回到这里重新保存即可，无需重装。")
                     .font(Typo.mono(9.5))
@@ -358,7 +356,7 @@ struct NotificationsSection: View {
                     trailing: store.notifications.permission.label,
                     trailingColor: store.notifications.permission.isUsable ? Palette.green : Palette.amber,
                     symbol: "bell.badge.fill"
-                )
+                ).equatable()
 
                 switch store.notifications.permission {
                 case .authorized, .provisional:
@@ -422,16 +420,16 @@ struct QuietHoursSection: View {
                     trailing: statusText,
                     trailingColor: statusColor,
                     symbol: "moon.zzz.fill"
-                )
+                ).equatable()
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00")
+                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").equatable()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : "未静默",
-                              valueColor: q.inQuiet == true ? Palette.purple : Palette.green)
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : "不在窗口内")
+                              valueColor: q.inQuiet == true ? Palette.purple : Palette.green).equatable()
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : "不在窗口内").equatable()
                 } else {
-                    MetricRow(label: "静默时段", value: "后端未提供（旧版本）", valueColor: Palette.dim)
+                    MetricRow(label: "静默时段", value: "后端未提供（旧版本）", valueColor: Palette.dim).equatable()
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
@@ -555,7 +553,7 @@ struct AlertPolicySection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
+                SectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill").equatable()
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
                     VStack(alignment: .leading, spacing: 2) {
@@ -563,7 +561,7 @@ struct AlertPolicySection: View {
                             Text(rule.title)
                                 .font(Typo.ui(12.5, .medium))
                                 .foregroundStyle(Palette.text)
-                            StatusPill(raw: rule.severity, compact: true)
+                            StatusPill(raw: rule.severity, compact: true).equatable()
                         }
                         Text(rule.detail)
                             .font(Typo.mono(9.5))
@@ -574,12 +572,12 @@ struct AlertPolicySection: View {
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
-                MetricRow(label: "去重窗口", value: dedupeText)
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条（静态默认）")
-                MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
-                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15（静态默认）")
-                MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim)
+                MetricRow(label: "去重窗口", value: dedupeText).equatable()
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条（静态默认）").equatable()
+                MetricRow(label: "推送失败", value: "只记日志，不重试轰炸").equatable()
+                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送").equatable()
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15（静态默认）").equatable()
+                MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
                 if policy == nil {
                     Text("后端未返回 policy 字段，以上为静态说明（非实时配置）。")
                         .font(Typo.mono(9.5))
@@ -633,7 +631,7 @@ struct AboutSection: View {
                     trailing: updateAvailable ? "有新版本" : nil,
                     trailingColor: Palette.red,
                     symbol: "info.circle"
-                )
+                ).equatable()
 
                 // 当前版本：从 Bundle 读，不硬编码
                 HStack(spacing: 8) {
@@ -829,13 +827,18 @@ struct DataAndAskSection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "数据与问答", symbol: "externaldrive")
+                SectionHeader(title: "数据与问答", symbol: "externaldrive").equatable()
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
                       subtitle: "看备份 · 一键恢复到某一份") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke)
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
                       subtitle: "手机数据每日同步到服务器 · 不含 Token") { BackupSettingsView() }
-                    .task { await LocalBackupManager.shared.autoBackupIfNeeded() }
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        await Task.detached(priority: .utility) {
+                            await LocalBackupManager.shared.autoBackupIfNeeded()
+                        }.value
+                    }
                 Divider().overlay(Palette.stroke)
                 entry(symbol: "sparkles", title: "AI 问答",
                       subtitle: "只读分析 · 回答带证据引用") { AIAskView() }

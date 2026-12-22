@@ -17,9 +17,12 @@ struct SuperAppRootView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
+            Palette.bg
+                .ignoresSafeArea()
             ZStack {
                 if visitedTabs.contains(SuperAppTab.plan.rawValue) || store.selectedTab == SuperAppTab.plan.rawValue {
                     PlanOverviewModuleView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.plan.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.plan.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
@@ -30,6 +33,7 @@ struct SuperAppRootView: View {
                 }
                 if visitedTabs.contains(SuperAppTab.learning.rawValue) || store.selectedTab == SuperAppTab.learning.rawValue {
                     LearningHomeView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.learning.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.learning.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
@@ -40,6 +44,7 @@ struct SuperAppRootView: View {
                 }
                 if visitedTabs.contains(SuperAppTab.health.rawValue) || store.selectedTab == SuperAppTab.health.rawValue {
                     HealthModuleView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.health.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.health.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
@@ -50,6 +55,7 @@ struct SuperAppRootView: View {
                 }
                 if visitedTabs.contains(SuperAppTab.serverAI.rawValue) || store.selectedTab == SuperAppTab.serverAI.rawValue {
                     ServerAIModuleView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.serverAI.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.serverAI.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
@@ -60,6 +66,7 @@ struct SuperAppRootView: View {
                 }
                 if visitedTabs.contains(SuperAppTab.cloud.rawValue) || store.selectedTab == SuperAppTab.cloud.rawValue {
                     CloudDriveModuleView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.cloud.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.cloud.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
@@ -70,6 +77,7 @@ struct SuperAppRootView: View {
                 }
                 if visitedTabs.contains(SuperAppTab.settings.rawValue) || store.selectedTab == SuperAppTab.settings.rawValue {
                     SettingsModuleView()
+                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.settings.rawValue)
                         .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
                         .offset(y: store.selectedTab == SuperAppTab.settings.rawValue ? 0 : 10)
                         .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
@@ -80,6 +88,7 @@ struct SuperAppRootView: View {
                 }
             }
             .padding(.bottom, SuperAppTabBar.height + 14)
+            .animation(nil, value: store.selectedTab)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
@@ -103,6 +112,17 @@ struct SuperAppRootView: View {
     }
 }
 
+private struct SuperAppTabActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var superAppTabActive: Bool {
+        get { self[SuperAppTabActiveKey.self] }
+        set { self[SuperAppTabActiveKey.self] = newValue }
+    }
+}
+
 // MARK: - 自定义底部六 tab 栏
 
 private struct SuperAppTabBar: View {
@@ -110,7 +130,6 @@ private struct SuperAppTabBar: View {
     let hasUpdate: Bool
 
     @Namespace private var selectionNamespace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
     static let height: CGFloat = 68
@@ -205,13 +224,7 @@ private struct SuperAppTabBar: View {
     private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
         let selected = selection == tab.rawValue
         return Button {
-            if reduceMotion {
-                selection = tab.rawValue
-            } else {
-                withAnimation(.spring(response: 0.46, dampingFraction: 0.78)) {
-                    selection = tab.rawValue
-                }
-            }
+            selection = tab.rawValue
         } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
@@ -1186,15 +1199,14 @@ final class ClusterStore: ObservableObject {
 
     func poll() async {
         while !Task.isCancelled {
-            if AppStore.shared.selectedTab == SuperAppTab.serverAI.rawValue {
-                await load()
-            }
+            await load()
             try? await Task.sleep(nanoseconds: 10_000_000_000)
         }
     }
 }
 
 struct ClusterStatusPanel: View {
+    @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var cluster = ClusterStore()
 
     private static let timeFormatter: DateFormatter = {
@@ -1231,7 +1243,16 @@ struct ClusterStatusPanel: View {
                         Text("刷新失败：\(err)（显示上次数据）")
                             .font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
-                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                    if superAppTabActive {
+                        TimelineView(.periodic(from: .now, by: 5)) { _ in
+                            VStack(alignment: .leading, spacing: 12) {
+                                verdictHeader
+                                concurrencyRow
+                                stagesView
+                                queueView
+                            }
+                        }
+                    } else {
                         VStack(alignment: .leading, spacing: 12) {
                             verdictHeader
                             concurrencyRow
@@ -1244,7 +1265,10 @@ struct ClusterStatusPanel: View {
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
-        .task { await cluster.poll() }
+        .task(id: superAppTabActive) {
+            guard superAppTabActive else { return }
+            await cluster.poll()
+        }
     }
 
     @ViewBuilder
