@@ -1657,8 +1657,15 @@ final class PlanStore: ObservableObject {
         isSavingDiary = true
         defer { isSavingDiary = false }
         let day = today?.day ?? dayKey
-        let ok = await post(SuperAppEndpoint.planDiary, ["day": day, "text": text])
-        if ok { notice = "日记已保存" }
+        let previous = toggleChainTask
+        let work = Task { @MainActor in
+            await previous?.value
+            if await self.post(SuperAppEndpoint.planDiary, ["day": day, "text": text]) {
+                self.notice = "日记已保存"
+            }
+        }
+        toggleChainTask = work
+        await work.value
     }
 
     func loadGoalsAndKB() async {

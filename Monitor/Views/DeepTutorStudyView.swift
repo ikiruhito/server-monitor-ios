@@ -552,6 +552,7 @@ final class DTPendingStore: ObservableObject {
 
     func load(courseID: String) async {
         let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let seq = nextSequence()
         guard !cid.isEmpty else {
             phase = .failed("课程标识缺失，无法加载当前题目。请检查课程后重试。", .load)
             return
@@ -562,7 +563,6 @@ final class DTPendingStore: ObservableObject {
             lastKnownMastery = nil
         }
 
-        let seq = nextSequence()
         phase = .loading
         skipNotice = nil
         pending = nil
