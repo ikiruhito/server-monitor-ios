@@ -234,7 +234,7 @@ struct V3FailureSummary: Decodable {
         historicalArchivedCount = c.flexOpt(Int.self, forKey: .historicalArchivedCount)
         needsAttentionCount = c.flexOpt(Int.self, forKey: .needsAttentionCount)
         archivedRetryAttemptsCount = c.flexOpt(Int.self, forKey: .archivedRetryAttemptsCount)
-        categories = c.flexOpt([String: Int].self, forKey: .categories)
+        categories = c.flexOpt([String: Flex].self, forKey: .categories)?.compactMapValues { $0.int }
         caliber = c.flexOpt(String.self, forKey: .caliber)
         needsAttention = c.flexOpt([V3Task].self, forKey: .needsAttention)
         defaultFailedCount = c.flexOpt(Int.self, forKey: .defaultFailedCount)
@@ -275,7 +275,7 @@ struct V3TasksResponse: Decodable {
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         count = c.flexOpt(Int.self, forKey: .count)
         items = Self.lossyTasks(c, .items) ?? []
-        byState = c.flexOpt([String: Int].self, forKey: .byState)
+        byState = c.flexOpt([String: Flex].self, forKey: .byState)?.compactMapValues { $0.int }
         failureSummary = c.flexOpt(V3FailureSummary.self, forKey: .failureSummary)
         archivedFailures = Self.lossyTasks(c, .archivedFailures)
         archivedRetryAttempts = Self.lossyTasks(c, .archivedRetryAttempts)

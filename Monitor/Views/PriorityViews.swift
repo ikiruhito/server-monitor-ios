@@ -228,6 +228,7 @@ struct HighestPrioritySheet: View {
             }
         }
         
+        .interactiveDismissDisabled(working)
         .task { await store.loadCompany() }
         .onDisappear {
             modeRaw = Mode.newTask.rawValue
