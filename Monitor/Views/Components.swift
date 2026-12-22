@@ -28,14 +28,21 @@ struct SectionHeader: View {
                 .tracking(0.2)
                 .foregroundStyle(Palette.text)
                 .shadow(color: Palette.cyan.opacity(0.18), radius: 8, x: 0, y: 2)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 8)
             if let trailing {
                 Text(trailing)
                     .font(Typo.mono(11))
                     .foregroundStyle(trailingColor)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 2)
     }
 }

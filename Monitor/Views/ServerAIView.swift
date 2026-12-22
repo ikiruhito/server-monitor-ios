@@ -513,6 +513,8 @@ struct ServerAIModuleView: View {
 
     private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
         content()
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .luxuryCard()
             .appearAnimation(delay: delay)
     }
@@ -539,14 +541,18 @@ struct ServerAIModuleView: View {
                     } else {
                         Text("资源采样不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                     }
-                    HStack(spacing: 14) {
+                    HStack(spacing: 8) {
                         metricText("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         metricText("活跃告警", ov.alerts?.active.map(String.init) ?? "—")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         metricText("未确认", ov.alerts?.unacked.map(String.init) ?? "—")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         if let age = ov.sampleAgeSeconds, age.isFinite {
                             let seconds = age <= 0 ? 0
                                 : (age >= Double(Int.max) ? Int.max : Int(age))
                             metricText("采样", "\(seconds)秒前")
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                     if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
@@ -590,7 +596,9 @@ struct ServerAIModuleView: View {
             .frame(height: 8)
             Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
                 .font(Typo.mono(11)).foregroundStyle(Palette.text)
-                .frame(width: 58, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 64, alignment: .trailing)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.45, dampingFraction: 0.8), value: pct)
         }
@@ -601,11 +609,15 @@ struct ServerAIModuleView: View {
             Text(label)
                 .font(Typo.mono(10))
                 .foregroundStyle(Palette.dim.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text(value)
                 .font(Typo.mono(14, .semibold))
                 .foregroundStyle(Palette.text)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.45, dampingFraction: 0.8), value: value)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
     }
 
@@ -659,19 +671,25 @@ struct ServerAIModuleView: View {
                         HStack(spacing: 8) {
                             Circle().fill(statusColor(svc.status)).frame(width: 9, height: 9)
                             Text(svc.label.flatMap { $0.isEmpty ? nil : $0 } ?? svc.id.flatMap { $0.isEmpty ? nil : $0 } ?? "未知服务")
-                                .font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(1)
+                                .font(Typo.ui(13)).foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                             if svc.core == true {
                                 Text("核心").font(Typo.mono(9.5)).foregroundStyle(Palette.cyan)
                             }
-                            Spacer()
+                            Spacer(minLength: 8)
                             if let mem = svc.memoryMb, mem > 0 {
                                 Text(String(format: "%.0fMB", mem))
                                     .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
                                     .contentTransition(.numericText())
                                     .animation(.spring(response: 0.45, dampingFraction: 0.8), value: mem)
                             }
                             Text(statusLabel(svc.status))
                                 .font(Typo.ui(11.5, .semibold)).foregroundStyle(statusColor(svc.status))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                         }
                     }
                     if sortedServices.count > visible.count || showAllServices {
@@ -746,11 +764,15 @@ struct ServerAIModuleView: View {
                                 .padding(.top, 4)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
-                                    .font(Typo.ui(12.5)).foregroundStyle(Palette.text).lineLimit(2)
+                                    .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                                    .lineLimit(2)
+                                    .truncationMode(.tail)
                                 Text([alert.severity, alert.state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
                             }
-                            Spacer()
+                            Spacer(minLength: 0)
                         }
                     }
                 }
