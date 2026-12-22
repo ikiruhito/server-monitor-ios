@@ -26,7 +26,11 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
-	</dict>
+		<key>NSCameraUsageDescription</key>
+	<string>用于拍摄体重秤、血糖仪、血压计或食物照片，AI 识别后由你确认入库</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于从相册选择健康数据或食物照片，AI 识别后由你确认入库</string>
+</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

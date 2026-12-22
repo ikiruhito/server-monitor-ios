@@ -11,6 +11,9 @@ import UIKit
 extension SuperAppEndpoint {
     static let healthWeight = base + "/health/weight"
     static let healthWeightDelete = base + "/health/weight/delete"
+    static let healthPhotoExtract = base + "/health/photo/extract"
+    static let healthPhotoConfirm = base + "/health/photo/confirm"
+    static let healthRecords = base + "/health/records"
 }
 
 struct WeightEntry: Decodable, Identifiable {
@@ -136,6 +139,7 @@ struct HealthModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
+                    HealthPhotoEntryButton { Task { await weight.load() } }
                     todayPanel
                     trendPanel
                     weightPanel
