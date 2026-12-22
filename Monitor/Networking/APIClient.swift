@@ -408,7 +408,7 @@ final class APIClient {
                       query: [URLQueryItem(name: "q", value: q)], token: config.token) }
     func v3Analysis(config: ServerConfig, q: String) async throws -> V3Analysis {
         try await get(baseURL: try require(config), path: "/api/v1/v3/analysis",
-                      query: [URLQueryItem(name: "q", value: q)], token: config.token) }
+                      query: [URLQueryItem(name: "q", value: q)], token: config.token, timeout: 30) }
     func v3CreateTask(config: ServerConfig, title: String, assignee: String) async throws -> V3WriteResponse {
         try await post(config: config, path: "/api/v1/v3/tasks",
                        body: ["title": title, "assignee": assignee], acceptClientErrors: true) }
@@ -448,7 +448,8 @@ final class APIClient {
         baseURL: URL,
         path: String,
         query: [URLQueryItem] = [],
-        token: String?
+        token: String?,
+        timeout: TimeInterval = 10
     ) async throws -> T {
         guard var comps = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             throw APIError.invalidServerURL(baseURL.absoluteString)
@@ -466,7 +467,7 @@ final class APIClient {
 
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
-        req.timeoutInterval = 10
+        req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         if let token, !token.isEmpty {

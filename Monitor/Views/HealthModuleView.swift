@@ -138,7 +138,7 @@ struct HealthModuleView: View {
                     OverviewStatusBanner()
                     todayPanel
                     Health3DView(latestKg: latestWeight?.kg,
-                                 targetKg: weight.list?.targetKg ?? 70,
+                                 targetKg: weight.list?.targetKg ?? 0,
                                  delta: weight.list?.deltaToTarget)
                     trendPanel
                     weightPanel

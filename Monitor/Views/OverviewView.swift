@@ -109,7 +109,7 @@ struct ServicesSummaryCard: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(Palette.dim)
                     }
-                    if (store.services.error != nil || store.summary.error != nil), !items.isEmpty {
+                    if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {
                         Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.amber)

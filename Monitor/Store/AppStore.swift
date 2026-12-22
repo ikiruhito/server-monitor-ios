@@ -112,6 +112,7 @@ final class AppStore: ObservableObject {
     private var providersLoadGen = 0
     private var companyLoadGen = 0
     private var versionLoadGen = 0
+    @Published private(set) var configRevision = 0
 
     // MARK: 初始化
 
@@ -133,7 +134,7 @@ final class AppStore: ObservableObject {
             throw APIError.invalidServerURL(baseURLString)
         }
         let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previousToken = Keychain.string(for: .token) ?? ""
+        let previousToken = try Keychain.readString(for: .token) ?? ""
         let identityChanged = trimmedToken != previousToken || url.absoluteString != config.baseURLString
         try Keychain.set(url.absoluteString, for: .baseURL)
         if trimmedToken.isEmpty {
@@ -169,6 +170,7 @@ final class AppStore: ObservableObject {
     }
 
     private func resetSections() {
+        configRevision += 1
         refreshSeq += 1
         refreshTask?.cancel()
         refreshTask = nil
@@ -212,11 +214,11 @@ final class AppStore: ObservableObject {
     /// 全量刷新。`force=false` 时 20 秒内重复调用直接返回，避免切栏抖动。
     func refreshAll(force: Bool = false) async {
         guard isConfigured else { return }
-        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
-            return
-        }
         if !force, let running = refreshTask, isRefreshing {
             await running.value
+            return
+        }
+        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
             return
         }
         refreshSeq += 1

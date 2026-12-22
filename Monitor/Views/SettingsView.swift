@@ -15,6 +15,8 @@ struct SettingsView: View {
             ConnectionSection()
             TokenSection()
             NotificationsSection()
+            QuietHoursSection()
+            AlertPolicySection()
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }
@@ -759,8 +761,8 @@ struct AboutSection: View {
     }
 
     private var checkText: String {
-        if let checkResult { return checkResult }
         if let err = store.version.error { return "版本检查失败：\(err.message)" }
+        if let checkResult { return checkResult }
         if version != nil {
             guard let latestVersion = latest?.latestVersion else { return "后端未返回版本信息" }
             return "已是最新版本 \(latestVersion)"
@@ -771,14 +773,18 @@ struct AboutSection: View {
     private func checkUpdate(force: Bool) async {
         guard store.isConfigured else {
             checkResult = "未配置服务器，无法检查更新"
+            downloadURL = nil
             return
         }
         if isChecking { return }
-        if !force, let v = store.version.value {
+        if !force, store.version.error == nil, let v = store.version.value {
+            checkResult = nil
             if v.updateAvailable == true,
                let path = v.latest?.ipa?.url,
                v.latest?.ipa?.available == true {
                 downloadURL = store.client.downloadURL(config: store.config, path: path)
+            } else {
+                downloadURL = nil
             }
             return
         }

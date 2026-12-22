@@ -233,7 +233,7 @@ struct TeamAvatarView: View {
             } else {
                 ZStack {
                     Circle().fill(ring.opacity(0.14)).frame(width: size, height: size)
-                    Text(String((name ?? "?").prefix(1)))
+                    Text(String((name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "?").prefix(1)))
                         .font(Typo.mono(size * 0.42, .semibold))
                         .foregroundStyle(resting ? Palette.dim : ring)
                 }
@@ -322,7 +322,7 @@ struct TeamMemberCard: View {
                 HStack(alignment: .top, spacing: 8) {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(employee.name ?? "—")
+                        Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
                             .font(Typo.ui(14, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
@@ -378,7 +378,7 @@ struct TeamMemberCard: View {
             .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(employee.name ?? "成员")，\(StatusPalette.teamLabel(for: status))，\(taskLine)")
+        .accessibilityLabel("\(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")，\(StatusPalette.teamLabel(for: status))，\(taskLine)")
     }
 }
 
@@ -404,9 +404,9 @@ struct TeamConclusionStrip: View {
     private var conclusionLine: String {
         var parts: [String] = []
         if !working.isEmpty {
-            parts.append(working.map { $0.name ?? "—" }.joined(separator: "、") + " 工作中")
+            parts.append(working.map { $0.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—" }.joined(separator: "、") + " 工作中")
         }
-        if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
+        if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
         // 与卡片同一 isWorking 口径：有工作成员时不把任何人算进「空闲 N 人」造成自相矛盾。
         let idleCount = employees.filter { !$0.isWorking && $0.isResting }.count
         if working.isEmpty {
@@ -884,7 +884,7 @@ enum TeamTextClean {
             text = String(text[..<range.lowerBound])
         }
         text = text.replacingOccurrences(
-            of: #"(~|/)[A-Za-z0-9_./-]+"#, with: "", options: .regularExpression)
+            of: #"(?<![A-Za-z0-9_:/])(~|/)[A-Za-z0-9_./-]+"#, with: "", options: .regularExpression)
         text = text.replacingOccurrences(
             of: #"[0-9]{9,}"#, with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: "`", with: "")

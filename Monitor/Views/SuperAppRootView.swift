@@ -12,6 +12,7 @@ struct SuperAppRootView: View {
     @EnvironmentObject private var store: AppStore
     @StateObject private var overview = SuperAppStore.shared
     @State private var didInitialLoad = false
+    @State private var loadedConfigRevision = -1
 
     var body: some View {
         TabView(selection: $store.selectedTab) {
@@ -37,13 +38,15 @@ struct SuperAppRootView: View {
         }
         .toolbarBackground(Palette.panel, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .task(id: "\(store.selectedTab)-\(store.isConfigured)") {
+        .task(id: "\(store.selectedTab)-\(store.isConfigured)-\(store.configRevision)") {
             guard store.isConfigured else {
                 didInitialLoad = false
                 return
             }
-            await overview.refresh(force: !didInitialLoad)
+            let force = !didInitialLoad || loadedConfigRevision != store.configRevision
+            await overview.refresh(force: force)
             didInitialLoad = true
+            loadedConfigRevision = store.configRevision
         }
     }
 }
@@ -833,6 +836,7 @@ struct ClusterAgent: Decodable, Identifiable {
         }
     }
     var statusColor: Color {
+        if stale == true { return Palette.red }
         switch status {
         case "working": return Palette.green
         case "waiting_human": return Palette.amber
@@ -1058,8 +1062,16 @@ struct ClusterStatusPanel: View {
     }
 
     private var stages: [ClusterStage] {
-        if let s = cluster.workflow?.stages, !s.isEmpty { return s }
-        return localStages()
+        let local = localStages()
+        let base: [ClusterStage]
+        if let s = cluster.workflow?.stages, !s.isEmpty {
+            base = s
+        } else {
+            base = local
+        }
+        let known = Set(base.map { $0.key })
+        let extras = local.filter { !known.contains($0.key) && (($0.count ?? 0) > 0 || !($0.names ?? []).isEmpty) }
+        return base + extras
     }
 
     private func localStages() -> [ClusterStage] {
@@ -1070,9 +1082,15 @@ struct ClusterStatusPanel: View {
             ("stale", "过期无响应"),
             ("idle", "待命 · 没干活")
         ]
-        return keys.map { key, label in
+        let known = Set(keys.map { $0.0 })
+        let unknown = Set(cluster.agents.map { normalizedStage($0) }).subtracting(known).sorted()
+        let base: [ClusterStage] = keys.map { key, label in
             let members = cluster.agents.filter { normalizedStage($0) == key }
             return ClusterStage(key: key, label: label, count: members.count, names: members.map(\.name))
+        }
+        return base + unknown.map { key in
+            let members = cluster.agents.filter { normalizedStage($0) == key }
+            return ClusterStage(key: key, label: nil, count: members.count, names: members.map(\.name))
         }
     }
 
@@ -1810,7 +1828,11 @@ struct PlanOverviewModuleView: View {
 
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
+        let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
+        if isFirstLoad && !diaryDraft.isEmpty {
+            return
+        }
         diaryDraft = plan.today?.diary ?? ""
     }
 

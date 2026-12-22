@@ -55,7 +55,22 @@ struct Keychain {
     }
 
     static func string(for key: Key) -> String? {
-        guard let data = data(for: key) else { return nil }
+        try? readString(for: key)
+    }
+
+    static func readString(for key: Key) throws -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key.rawValue,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
+        guard let data = item as? Data else { throw KeychainError.dataConversion }
         return String(data: data, encoding: .utf8)
     }
 

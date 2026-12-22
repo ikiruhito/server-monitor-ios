@@ -72,7 +72,10 @@ struct CollaborationGraphView: View {
                                              weight: e.displayWeight, active: e.active == true)
             }
         }
-        return byPair.values.sorted { $0.weight > $1.weight }
+        return byPair.values.sorted {
+            if $0.weight != $1.weight { return $0.weight > $1.weight }
+            return $0.id < $1.id
+        }
     }
     private var dedupedWatch: [V3CooperationEdge] {
         var seen = Set<String>()

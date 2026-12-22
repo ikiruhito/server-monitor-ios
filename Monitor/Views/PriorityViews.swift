@@ -53,7 +53,7 @@ struct PriorityStatusCard: View {
                         Spacer()
                         TagChip(text: statusText, color: task.isRunning ? Palette.amber : Palette.dim)
                     }
-                    Text(statusText == "排队中" ? "排队中 · 点开看分配表与每人进度" : (task.isRunning ? "集中加速中 · 点开看分配表与每人进度" : "任务已结束 · 点开看额度消耗与恢复清单"))
+                    Text(statusText == "排队中" ? "排队中 · 点开看分配表与每人进度" : (task.isRunning ? "集中加速中 · 点开看分配表与每人进度" : (statusText == "已完成" || statusText == "已取消" ? "任务已结束 · 点开看额度消耗与恢复清单" : "当前状态 \(statusText) · 点开看分配表与每人进度")))
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                     if !task.allocation.isEmpty {
@@ -428,7 +428,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.isRunning {
+            if current.isRunning || (current.status ?? "").lowercased() == "queued" {
                 Button {
                     showCancelConfirm = true
                 } label: {
@@ -455,7 +455,7 @@ struct PriorityProgressView: View {
                 if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) {
                     current = updated
                 }
-                if !current.isRunning { break }
+                if !current.isRunning && (current.status ?? "").lowercased() != "queued" { break }
             }
         }
         .alert("取消最高优先级？", isPresented: $showCancelConfirm) {

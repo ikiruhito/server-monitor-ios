@@ -77,7 +77,7 @@ struct V3Task: Decodable, Identifiable {
     let reason: String?
     struct Artifact: Decodable { let name: String?; let path: String?; let ts: Int64?
         var display: String { [name, path].compactMap { $0 }.first { !$0.isEmpty } ?? "产物" } }
-    var id: String { taskId.isEmpty ? "\(title)-\(createdTs ?? 0)-\(updatedTs ?? 0)-\(goal ?? "")" : taskId }
+    var id: String { taskId.isEmpty ? "\(title)-\(createdTs ?? 0)-\(goal ?? "")" : taskId }
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee
         case dependsOn = "depends_on"; case createdTs = "created_ts"; case updatedTs = "updated_ts"
         case acceptance, artifacts, runs; case stopCondition = "stop_condition"
@@ -91,7 +91,9 @@ struct V3Task: Decodable, Identifiable {
         return Int64(n)
     }
     private static func decodeEvidence(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> [String]? {
-        if let arr = c.flexOpt([String].self, forKey: key) { return arr }
+        if let arr = c.flexOpt([String].self, forKey: key) {
+            return arr.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        }
         // 旧 schema 的 evidence 是字符串：兼容包成单元素数组，不拖垮整页。
         if let s = c.flexOpt(String.self, forKey: key) {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -346,7 +348,10 @@ struct V3Analysis: Decodable {
     /// 被引用的证据优先；无引用时不硬凑。
     var citedEvidence: [V3Evidence] {
         let refs = Set(citations ?? [])
-        return (evidence ?? []).filter { refs.contains($0.ref ?? "") }
+        return (evidence ?? []).filter { item in
+            guard let ref = item.ref, !ref.isEmpty else { return false }
+            return refs.contains(ref)
+        }
     }
 }
 
@@ -818,7 +823,7 @@ struct V3CooperationResponse: Decodable {
         edges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .edges)) ?? nil
         watchEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .watchEdges)) ?? nil
         triggerEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .triggerEdges)) ?? nil
-        agentCards = (try? c.decodeIfPresent([V3AgentCard].self, forKey: .agentCards)) ?? nil
+        agentCards = ((try? c.decodeIfPresent([V3AgentCard].self, forKey: .agentCards)) ?? nil)?.filter(\.isValid)
     }
     var validEdges: [V3CooperationEdge] { (edges ?? []).filter(\.isValid) }
     /// 真实合作边（不含 Watch 触发边）。

@@ -8,7 +8,7 @@ struct ServicesView: View {
 
     private var response: ServicesResponse? { store.services.value }
     private var items: [ServiceItem] { response?.items ?? [] }
-    private var writeEnabled: Bool { response?.registry?.policy?.writeGatewayEnabled == true }
+    private var writeEnabled: Bool { store.services.error == nil && response?.registry?.policy?.writeGatewayEnabled == true }
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
     var body: some View {
@@ -242,7 +242,7 @@ struct ServiceDetailView: View {
     @State private var request: ServiceActionRequest?
 
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
-    private var writeEnabled: Bool { policy?.writeGatewayEnabled == true }
+    private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
@@ -369,7 +369,7 @@ struct ServiceActionSheet: View {
     }
 
     private var actionAllowed: Bool {
-        serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: policy?.writeGatewayEnabled == true, policy: policy)
+        serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: store.services.error == nil && policy?.writeGatewayEnabled == true, policy: policy)
     }
 
     private var extraDanger: Bool {

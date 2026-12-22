@@ -160,7 +160,7 @@ struct SourcesNote: View {
             Text("·").font(Typo.mono(10)).foregroundStyle(Palette.dim)
             Text(text)
                 .font(Typo.mono(9.5))
-                .foregroundStyle(Palette.dim.opacity(0.8))
+                .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
