@@ -970,7 +970,7 @@ struct LifeOSHomeView: View {
                         } else if news.ok == true {
                             LifeOSCard { LifeOSEmpty(text: "今日暂无新闻推送") }
                         } else {
-                            LifeOSCard { LifeOSEmpty(text: news.error ?? "新闻雷达暂不可用") }
+                            LifeOSCard { LifeOSEmpty(text: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂不可用") }
                         }
                     }
         }
@@ -1070,7 +1070,7 @@ struct LifeOSStudyView: View {
                             LifeOSEmpty(text: "暂无一周学习数据")
                         }
                         if let age = a.ageS {
-                            Text("Anki 导出 \(age) 秒前更新" + (a.source.map { " · \($0)" } ?? ""))
+                            Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
                                 .font(.caption2).foregroundStyle(Palette.dim)
                         }
                     }
@@ -1146,7 +1146,7 @@ struct LifeOSStudyView: View {
                     if dt.ok == true {
                         row("状态", dt.status ?? "状态未知")
                     } else {
-                        LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error ?? dt.status ?? "未知原因"))
+                        LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"))
                     }
                 } else {
                     LifeOSEmpty(text: store.loadError ?? (store.summary == nil ? "DeepTutor 状态加载中…" : "该模块暂无数据"))
@@ -1526,7 +1526,7 @@ struct LifeOSMeView: View {
                         HStack {
                             Text("wb2api 余额").foregroundStyle(Palette.dim)
                             Spacer()
-                            Text(p.balanceError.map { "暂无（\($0)）" } ?? "暂无").foregroundStyle(Palette.text)
+                            Text(p.balanceError.flatMap { $0.isEmpty ? nil : "暂无（\($0)）" } ?? "暂无").foregroundStyle(Palette.text)
                         }
                     }
                     if let note = p.note {

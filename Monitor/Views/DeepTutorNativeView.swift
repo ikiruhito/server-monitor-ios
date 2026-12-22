@@ -254,7 +254,11 @@ struct DTSessionSummary: Decodable {
     let lastMessage: DTFlexibleText?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
-    var displayTitle: String { title ?? name ?? "未命名对话" }
+    var displayTitle: String {
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "未命名对话"
+    }
     var displayPreview: String? { preview?.value ?? lastMessage?.value }
 
     enum CodingKeys: String, CodingKey {
@@ -316,7 +320,11 @@ struct DTMessagesResponse: Decodable {
     let messages: [DTMessage]?
     let hasMoreBefore: Bool?
     let nextBefore: Int?
-    var list: [DTMessage] { items ?? messages ?? [] }
+    var list: [DTMessage] {
+        if let items, !items.isEmpty { return items }
+        if let messages, !messages.isEmpty { return messages }
+        return items ?? messages ?? []
+    }
 
     enum CodingKeys: String, CodingKey {
         case ok, error, items, messages
@@ -385,7 +393,7 @@ struct DTQuestion: Decodable {
         type = try c.decodeIfPresent(String.self, forKey: .type)
         let correct = try c.decodeIfPresent(DTFlexibleText.self, forKey: .correctAnswer)?.value
         let answer = try c.decodeIfPresent(DTFlexibleText.self, forKey: .answer)?.value
-        correctAnswer = correct ?? answer
+        correctAnswer = (correct?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ? correct : answer
         let expl = try c.decodeIfPresent(String.self, forKey: .explanation)
         let analysis = try c.decodeIfPresent(String.self, forKey: .analysis)
         explanation = expl ?? analysis
@@ -571,7 +579,7 @@ final class DeepTutorStore: ObservableObject {
                 error = message
             } else if r.data.ok == false {
                 error = "读取课程失败"
-            } else {
+            } else if !r.data.list.isEmpty {
                 courses = r.data.list
             }
         } catch is CancellationError {
@@ -651,7 +659,11 @@ final class DeepTutorStore: ObservableObject {
         isLoading = true
         defer { if token == messageRequestID { isLoading = false } }
         guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
-        guard let api else { error = "尚未配置服务器"; return }
+        guard let api else {
+            messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
+            error = "尚未配置服务器"
+            return
+        }
         do {
             let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtMessages,

@@ -97,6 +97,15 @@ struct ServicePort: Decodable, Identifiable {
     var bind: String?
     var role: String?
 
+    enum CodingKeys: String, CodingKey { case port, bind, role }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        port = Flex.decodeOrNone(c, .port)
+        bind = c.flexOpt(String.self, forKey: .bind)
+        role = c.flexOpt(String.self, forKey: .role)
+    }
+
     var id: String { "\(bind ?? "")-\(port.display)-\(role ?? "")" }
 }
 
@@ -110,7 +119,8 @@ struct ServiceProbe: Decodable, Identifiable {
     var latencyMs: Flex
     var error: String?
 
-    var id: String { name ?? label ?? "probe" }
+    private let fallbackID = UUID().uuidString
+    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? label.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case name, label, type, state, ok, error
@@ -268,7 +278,7 @@ struct InterfaceItem: Decodable, Identifiable {
     var activeState: String?
     var status: String?
 
-    var stableID: String { id ?? "\(serviceId ?? "")-\(publicEntry ?? "")" }
+    var stableID: String { id.flatMap { $0.isEmpty ? nil : $0 } ?? "\(serviceId ?? "")-\(publicEntry ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case service, owner, core, danger, id, kind, upstream, auth, note, status
@@ -474,7 +484,7 @@ struct SecretMaskClient: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var id: String { client ?? fallbackID }
+    var id: String { client.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case client, scope, configured, masked }
 
@@ -522,7 +532,7 @@ struct TimerItem: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var id: String { unit ?? fallbackID }
+    var id: String { unit.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case unit, activates, control, registered, owner, note, ops, missing
@@ -577,7 +587,7 @@ struct ExternalTimer: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var id: String { source ?? fallbackID }
+    var id: String { source.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case source, available, note }
 
@@ -823,7 +833,8 @@ struct PriorityAllocation: Decodable, Identifiable {
     var status: String?
     var note: String?
 
-    var id: String { member.flatMap { $0.isEmpty ? nil : $0 } ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+    var id: String { member.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case member, model, provider, subtask, reason, progress, quota, status, note
@@ -942,7 +953,7 @@ struct PriorityTask: Decodable, Identifiable {
     var resumed: [PriorityStateItem]
     var result: String?
 
-    var stableID: String { taskId ?? "\(createdTs ?? 0)-\(title ?? "")" }
+    var stableID: String { taskId.flatMap { $0.isEmpty ? nil : $0 } ?? "\(createdTs ?? 0)-\(title ?? "")" }
     var id: String { stableID }
 
     enum CodingKeys: String, CodingKey {

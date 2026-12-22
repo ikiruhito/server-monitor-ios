@@ -399,7 +399,8 @@ struct UpdatedStamp: View {
                 .font(Typo.mono(9.5))
         }
         .foregroundStyle(isStale || ts == nil ? Palette.amber : Palette.dim)
-        .task {
+        .task(id: ts) {
+            guard ts != nil else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 now = Date()

@@ -626,7 +626,8 @@ struct DispatchVizView: View {
     private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
         GlassPanel(tint: Palette.amber) {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "排队中", trailing: "\(items.count) 条",
+                SectionHeader(title: "排队中",
+                              trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
                               trailingColor: Palette.amber, symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { pair in

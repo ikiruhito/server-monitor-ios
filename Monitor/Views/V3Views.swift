@@ -164,14 +164,14 @@ struct TasksView: View {
                                     Button("创建") {
                                         Task {
                                             do {
-                                                _ = try await store.client.v3CreateTask(config: store.config, title: newTitle, assignee: assignee)
+                                                _ = try await store.client.v3CreateTask(config: store.config, title: newTitle.trimmingCharacters(in: .whitespacesAndNewlines), assignee: assignee)
                                                 newTitle = ""
                                                 await v3.load(store)
                                             } catch {
                                                 v3.error = (error as? APIError)?.message ?? "创建任务失败"
                                             }
                                         }
-                                    }.disabled(newTitle.isEmpty)
+                                    }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 }
                             }.font(.subheadline)
                         }
@@ -724,8 +724,8 @@ struct ProviderQuotaCard: View {
     private var remainDetailLines: [String] {
         var out: [String] = []
         let d = p.remainingDetail
-        if let unit = d?.unit ?? p.remainingUnit, !unit.isEmpty { out.append("单位 \(unit)") }
-        if let n = d?.note ?? p.remainNote, !n.isEmpty { out.append("说明 \(n)") }
+        if let unit = [d?.unit, p.remainingUnit].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("单位 \(unit)") }
+        if let n = [d?.note, p.remainNote].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("说明 \(n)") }
         if let used = d?.usedCredits, let size = d?.sizeCredits {
             out.append("已用 \(QuotaFmt.plain(used)) / 总量 \(QuotaFmt.plain(size))")
         }
@@ -809,7 +809,7 @@ struct ProviderQuotaCard: View {
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: 5) {
-                Text(p.name ?? p.providerId ?? "—").font(.subheadline.bold()).lineLimit(1)
+                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 HStack(spacing: 10) {
                     QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
@@ -978,7 +978,7 @@ struct ChannelQuotaCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Circle().fill(statusColor).frame(width: 8, height: 8)
-                    Text(c.name ?? "—").font(.subheadline.bold()).lineLimit(1)
+                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
                     Spacer()
                     Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
                 }
@@ -1161,7 +1161,7 @@ struct QuotaCaliberDisclosure: View {
     var body: some View {
         DisclosureGroup("口径与来源", isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(caliber ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
+                Text(caliber.flatMap { $0.isEmpty ? nil : $0 } ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
                     .font(.caption2).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 SourcesNote()
@@ -1189,7 +1189,7 @@ struct ResourceView: View {
             ($0.nextTs.double ?? .greatestFiniteMagnitude) < ($1.nextTs.double ?? .greatestFiniteMagnitude)
         }
     }
-    private var runningCount: Int { services.filter { $0.ok == true }.count }
+    private var runningCount: Int { services.filter { $0.isOK }.count }
 
     var body: some View {
         NavigationStack {
@@ -1198,9 +1198,9 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(runningCount)/\(services.count) 运行")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value == nil ? "—" : "\(runningCount)/\(services.count) 运行")")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(timers.count) 个")
+                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value == nil ? "—" : "\(timers.count) 个")")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                             QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
@@ -1227,7 +1227,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value == nil ? "—" : "\(runningCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无服务数据").foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1235,7 +1235,7 @@ struct ResourceView: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
                                     HStack(spacing: 7) {
-                                        Circle().fill(s.ok == true ? Palette.green : Palette.red)
+                                        Circle().fill(s.isOK ? Palette.green : Palette.red)
                                             .frame(width: 7, height: 7)
                                         Text(s.label ?? s.unit ?? s.serviceId ?? "—")
                                             .font(.caption).lineLimit(1)
@@ -1244,7 +1244,7 @@ struct ResourceView: View {
                                             Text("\(s.memoryMb.display) MB").font(.caption2).foregroundStyle(Palette.dim)
                                         }
                                         Text(s.activeState ?? s.status ?? "未知").font(.caption2)
-                                            .foregroundStyle(s.ok == true ? Palette.green : Palette.red)
+                                            .foregroundStyle(s.isOK ? Palette.green : Palette.red)
                                     }
                                 }
                                 if services.count > 3 {
@@ -1256,7 +1256,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : "\(timers.count) 个", symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : (store.timers.value == nil ? "—" : "\(timers.count) 个"), symbol: "timer")
                     if timers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无定时任务").foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1594,7 +1594,7 @@ struct TaskDetailView: View {
                                         .foregroundStyle(Palette.text).lineLimit(1)
                                     Spacer()
                                     Text(dep.stateLabel).font(.caption2.bold())
-                                        .foregroundStyle(dep.state == "completed" ? Palette.green : Palette.amber)
+                                        .foregroundStyle(dep.state == "completed" ? Palette.green : dep.state == "failed" ? Palette.red : Palette.amber)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim)
                                 }

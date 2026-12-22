@@ -590,12 +590,18 @@ final class LocalBackupManager: ObservableObject {
 
     private func savePreRestoreSnapshot() -> Bool {
         let (entries, _) = collectEntries()
-        struct SnapshotPayload: Codable {
-            let created_at: String
-            let entries: [String: LocalBackupEntry]
+        let encoder = JSONEncoder()
+        var encodedEntries: [String: Any] = [:]
+        for (key, entry) in entries {
+            guard let entryData = try? encoder.encode(entry),
+                  let obj = try? JSONSerialization.jsonObject(with: entryData) else { return false }
+            encodedEntries[key] = obj
         }
-        let snapshot = SnapshotPayload(created_at: ISO8601DateFormatter().string(from: Date()), entries: entries)
-        guard let data = try? JSONEncoder().encode(snapshot) else { return false }
+        let snapshot: [String: Any] = [
+            "created_at": ISO8601DateFormatter().string(from: Date()),
+            "entries": encodedEntries,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return false }
         UserDefaults.standard.set(data, forKey: preRestoreKey)
         return true
     }

@@ -329,7 +329,7 @@ struct ServiceItem: Decodable, Identifiable {
     var note: String?
     var registered: Bool?
 
-    var id: String { serviceId ?? unit ?? label ?? "\(purpose ?? "")-\(kind ?? "")" }
+    var id: String { [serviceId, unit, label].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "\(purpose ?? "")-\(kind ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case unit, label, purpose, kind, core, danger, owner, keep, orphan, status, ok, ports, deps, probes, interfaces, ops, note, registered
@@ -381,7 +381,7 @@ struct ServiceItem: Decodable, Identifiable {
         registered = c.flexOpt(Bool.self, forKey: .registered)
     }
 
-    var isOK: Bool { ok ?? (activeState == "active") }
+    var isOK: Bool { healthOk == false ? false : (ok ?? (activeState == "active")) }
     var isDangerous: Bool { (danger ?? "").lowercased() == "high" || danger?.lowercased() == "critical" }
     var canOperate: Bool { registered != false && ops.contains(where: { ["start", "stop", "restart"].contains($0) }) }
 }
@@ -1159,7 +1159,10 @@ struct Employee: Decodable, Identifiable {
     var events: [CompanyEvent]
 
     private let fallbackId = UUID().uuidString
-    var id: String { name ?? fallbackId }
+    var id: String {
+        if let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return name }
+        return fallbackId
+    }
 
     enum CodingKeys: String, CodingKey {
         case name, role, status, state, task, outputs, idea, events, also, runtime, resting
@@ -1398,7 +1401,10 @@ struct CompanyEvent: Decodable, Identifiable {
     var backfilled: Bool?
     var reviewer: String?
 
-    var id: String { eventId ?? "\(ts ?? 0)-\(type ?? "")-\(taskId ?? "")-\(actor ?? "")-\(title ?? "")-\(status ?? "")-\(summary ?? "")" }
+    var id: String {
+        if let eventId, !eventId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return eventId }
+        return "\(ts ?? 0)-\(type ?? "")-\(taskId ?? "")-\(actor ?? "")-\(title ?? "")-\(status ?? "")-\(summary ?? "")"
+    }
 
     enum CodingKeys: String, CodingKey {
         case ts, actor, role, type, title, status, summary, outputs, evidence, reviewer

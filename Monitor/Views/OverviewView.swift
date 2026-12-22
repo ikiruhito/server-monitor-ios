@@ -83,8 +83,10 @@ struct HistoryTrendEntryCard: View {
 struct ServicesSummaryCard: View {
     @EnvironmentObject private var store: AppStore
 
-    private var response: ServicesResponse? { store.services.value }
-    private var items: [ServiceItem] { response?.items ?? [] }
+    private var items: [ServiceItem] { store.services.value?.items ?? store.summary.value?.services ?? [] }
+    private var usesSummaryFallback: Bool {
+        store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
+    }
     private var down: [ServiceItem] { items.filter { !$0.isOK } }
 
     var body: some View {
@@ -108,7 +110,7 @@ struct ServicesSummaryCard: View {
                             .foregroundStyle(Palette.dim)
                     }
                     if store.services.error != nil, !items.isEmpty {
-                        Text("服务数据刷新失败，以下为上次数据")
+                        Text(usesSummaryFallback ? "服务明细刷新失败，以下为摘要数据" : "服务数据刷新失败，以下为上次数据")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.amber)
                     }
@@ -117,7 +119,7 @@ struct ServicesSummaryCard: View {
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.red)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else {
+                    } else if !items.isEmpty {
                         Text("注册表动态驱动；点开看每项状态与启停")
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.dim)
@@ -847,6 +849,11 @@ struct QuotaSummaryCard: View {
                     trailing: store.summary.value?.llm?.statsDate,
                     symbol: "gauge.with.dots.needle.33percent"
                 )
+                if store.summary.error != nil, summaryText != nil {
+                    Text("额度数据刷新失败，以下为上次数据")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
+                }
                 if let summaryText {
                     Text(summaryText)
                         .font(Typo.mono(12))

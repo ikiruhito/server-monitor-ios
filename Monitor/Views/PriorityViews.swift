@@ -103,11 +103,11 @@ struct HighestPrioritySheet: View {
     private var runningOptions: [RunningTaskOption] {
         var out: [RunningTaskOption] = []
         var seen = Set<String>()
-        for event in store.company.value?.events ?? [] {
-            let status = (event.status ?? "").lowercased()
-            guard ["in_progress", "working", "running", "started"].contains(status) else { continue }
+        for event in (store.company.value?.events ?? []).reversed() {
             guard let id = event.taskId, !id.isEmpty, !seen.contains(id) else { continue }
             seen.insert(id)
+            let status = (event.status ?? "").lowercased()
+            guard ["in_progress", "working", "running", "started"].contains(status) else { continue }
             out.append(RunningTaskOption(id: id, title: event.title ?? "", text: event.summary ?? ""))
         }
         return out.sorted { $0.id < $1.id }
