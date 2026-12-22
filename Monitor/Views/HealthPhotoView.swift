@@ -1177,6 +1177,10 @@ struct HealthPhotoView: View {
                 batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
             }
         }
+        if items.isEmpty {
+            stage = .pick
+            return
+        }
         batchProgress = batchTotal
         if batchItems.allSatisfy({ $0.error != nil }) {
             localError = "批量识别失败，请重试"
