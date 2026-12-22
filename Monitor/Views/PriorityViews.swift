@@ -223,7 +223,7 @@ struct HighestPrioritySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan)
+                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan).disabled(working)
                 }
             }
         }

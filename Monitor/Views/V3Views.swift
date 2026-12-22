@@ -1464,13 +1464,14 @@ struct PendingOverviewCard: View {
             for it in backend.prefix(3) {
                 let kind = (it.kind ?? "").lowercased()
                 let isFail = kind.contains("fail")
+                let isAlert = kind.contains("alert")
                 items.append(LaneItem(
                     id: it.id,
-                    lane: isFail ? "失败" : "拍板",
+                    lane: isFail ? "失败" : (isAlert ? "告警" : "拍板"),
                     title: it.title ?? "待处理事项",
                     color: isFail ? Palette.red : Palette.amber,
                     taskId: it.taskId,
-                    tab: it.taskId != nil ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
+                    tab: (it.taskId != nil || isAlert) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
             }
             return items
         }
