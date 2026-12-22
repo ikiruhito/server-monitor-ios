@@ -612,7 +612,8 @@ struct HealthModuleView: View {
     private var glucoseChartPoints: [GlucoseChartPoint] {
         let items = glucose.list?.items ?? []
         let cal = Self.shanghaiCalendar
-        let cutoff = cal.date(byAdding: .day, value: -30, to: Date()) ?? Date()
+        let today = cal.startOfDay(for: Date())
+        let cutoff = cal.date(byAdding: .day, value: -29, to: today) ?? today
         let pts: [GlucoseChartPoint] = items.compactMap { item in
             guard let d = Self.parseISO8601(item.measuredAt), d >= cutoff else { return nil }
             return GlucoseChartPoint(id: item.id,

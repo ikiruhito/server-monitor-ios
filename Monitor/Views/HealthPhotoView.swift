@@ -467,7 +467,7 @@ private extension PhotoForm {
         }
         valueText = HealthPhotoFormat.numberText(draft.value)
         let unit = HealthPhotoFormat.clean(draft.unit ?? "")
-        unitText = unit.isEmpty ? HealthPhotoFormat.defaultUnit(for: t) : unit
+        unitText = unit
         systolicText = HealthPhotoFormat.numberText(draft.systolic)
         diastolicText = HealthPhotoFormat.numberText(draft.diastolic)
         pulseText = HealthPhotoFormat.numberText(draft.pulse)
@@ -1100,11 +1100,6 @@ struct HealthPhotoView: View {
                     return nil
                 }
                 body["pulse"] = p
-            }
-            let unit = HealthPhotoFormat.clean(form.unitText)
-            if !unit.isEmpty, unit.lowercased() != "mmHg" {
-                localError = "血压单位请使用 mmHg"
-                return nil
             }
             body["unit"] = "mmHg"
 

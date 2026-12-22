@@ -1534,11 +1534,11 @@ struct DTCourseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await store.loadCourse(id: courseID)
-            loadedCourseID = courseID
+            if store.error == nil { loadedCourseID = courseID }
         }
         .refreshable {
             await store.loadCourse(id: courseID)
-            loadedCourseID = courseID
+            if store.error == nil { loadedCourseID = courseID }
         }
     }
 
@@ -1901,7 +1901,7 @@ struct DTChatView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: messages.count) { _, _ in
+            .onChange(of: messages.last?.stableID) { _, _ in
                 scrollToBottom(proxy)
             }
             .onChange(of: isSending) { _, _ in
@@ -3074,6 +3074,7 @@ struct DTQuestionPracticeView: View {
                 clientRequestID: requestID,
                 responseTime: responseTime
             )
+            guard pendingRequestID == requestID else { return }
             if response.ok == false || response.error != nil {
                 let message = response.error?.displayText
                     ?? "服务端未接受这次提交，请稍后重试。"
@@ -3093,6 +3094,7 @@ struct DTQuestionPracticeView: View {
             pendingAnswer = nil
             pendingRating = nil
         } catch {
+            guard pendingRequestID == requestID else { return }
             let message: String
             if let apiError = error as? SuperAppAPIError {
                 message = apiError.message
@@ -3498,6 +3500,7 @@ struct DTNewChatView: View {
                 timeout: 180
             )
             if Task.isCancelled {
+                rollback(text: text, error: errorText)
                 isSending = false
                 return
             }

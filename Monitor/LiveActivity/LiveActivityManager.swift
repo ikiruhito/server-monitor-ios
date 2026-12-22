@@ -93,13 +93,14 @@ final class LiveActivityManager: ObservableObject {
         let content = ActivityContent(state: newState, staleDate: staleDate)
 
         let generation = requestGeneration
+        let activityID = activity.id
         do {
             await activity.update(content)
-            guard generation == requestGeneration else { return }
+            guard generation == requestGeneration, currentActivityID == activityID else { return }
             isActive = true
             lastError = nil
         } catch {
-            guard generation == requestGeneration else { return }
+            guard generation == requestGeneration, currentActivityID == activityID else { return }
             lastError = "更新灵动岛失败：\(error.localizedDescription)"
         }
     }

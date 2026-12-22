@@ -1779,7 +1779,8 @@ final class PlanStore: ObservableObject {
         guard !isSavingDiary else { return }
         isSavingDiary = true
         defer { isSavingDiary = false }
-        let ok = await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
+        let day = today?.day ?? dayKey
+        let ok = await post(SuperAppEndpoint.planDiary, ["day": day, "text": text])
         if ok { notice = "日记已保存" }
     }
 
