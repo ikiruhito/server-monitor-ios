@@ -490,10 +490,7 @@ final class LocalBackupManager: ObservableObject {
                 recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
                 return
             }
-            var pending = r.data
-            pending.payload = LocalBackupPayload(entries: writableEntries)
-            pending.entries = writableEntries
-            pendingRestore = pending
+            pendingRestore = r.data
             clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
@@ -596,11 +593,10 @@ final class LocalBackupManager: ObservableObject {
 
     private func savePreRestoreSnapshot() -> Bool {
         let (entries, _) = collectEntries()
-        let encoder = JSONEncoder()
         var encodedEntries: [String: Any] = [:]
         for (key, entry) in entries {
-            guard let entryData = try? encoder.encode(entry),
-                  let obj = try? JSONSerialization.jsonObject(with: entryData) else { return false }
+            guard let data = try? JSONEncoder().encode(entry),
+                  let obj = try? JSONSerialization.jsonObject(with: data) else { return false }
             encodedEntries[key] = obj
         }
         let snapshot: [String: Any] = [

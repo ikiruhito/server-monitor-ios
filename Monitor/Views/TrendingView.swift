@@ -175,7 +175,7 @@ struct TrendingPanel: View {
                                 .padding(.vertical, 2)
                             }
                         }
-                        if s.ok, s.stale == true {
+                        if s.ok, s.stale == true, !s.items.isEmpty {
                             Text("数据较旧，显示缓存数据")
                                 .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }

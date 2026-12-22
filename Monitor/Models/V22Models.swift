@@ -713,7 +713,15 @@ struct NewAPIKeyRow: Decodable, Identifiable {
     var tail: String?
     var masked: String?
 
-    var stableID: String { rawID.display + "-" + (name ?? "") }
+    private let fallbackID = UUID().uuidString
+
+    var stableID: String {
+        let idPart = rawID.isUnknown ? "" : rawID.display.trimmingCharacters(in: .whitespacesAndNewlines)
+        let namePart = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let tailPart = [masked, keySuffix, suffix, tail].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first(where: { !$0.isEmpty }) ?? ""
+        let parts = [idPart, namePart, tailPart].filter { !$0.isEmpty }
+        return parts.isEmpty ? fallbackID : parts.joined(separator: "-")
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, name, disabled, suffix, tail, masked

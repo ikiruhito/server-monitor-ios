@@ -873,8 +873,8 @@ struct LLMProvider: Decodable, Identifiable {
 
     private let fallbackId = UUID().uuidString
     var id: String {
-        if let provider = provider, !provider.isEmpty { return provider }
-        if let label = label, !label.isEmpty { return label }
+        if let provider = provider, !provider.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return provider }
+        if let label = label, !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return label }
         return fallbackId
     }
 
@@ -959,8 +959,8 @@ struct ApiProvider: Decodable, Identifiable {
 
     private let fallbackId = UUID().uuidString
     var id: String {
-        if let idKey = idKey, !idKey.isEmpty { return idKey }
-        if let label = label, !label.isEmpty { return label }
+        if let idKey = idKey, !idKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return idKey }
+        if let label = label, !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return label }
         return fallbackId
     }
 
@@ -1458,7 +1458,7 @@ struct EmployeeOutput: Decodable, Identifiable {
 
     private let fallbackId = UUID().uuidString
     var id: String {
-        let key = [taskId, eventId, path, name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "|")
+        let key = [taskId, eventId, path, name].compactMap { $0 }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.joined(separator: "|")
         return key.isEmpty ? fallbackId : key
     }
 

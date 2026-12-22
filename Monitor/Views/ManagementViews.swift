@@ -395,7 +395,7 @@ struct KeyManagementView: View {
             Button("取消", role: .cancel) {}
             Button("继续") { Task { await create() } }
         } message: {
-            Text("将写入审计，并要求 Face ID 确认。")
+            Text("目标：\(newName.trimmingCharacters(in: .whitespacesAndNewlines))（scope: \(newScope)）。将写入审计，并要求 Face ID 确认。")
         }
         .alert("停用 Key？", isPresented: Binding(get: { pendingDisable != nil }, set: { if !$0 { pendingDisable = nil } }), presenting: pendingDisable) { row in
             Button("取消", role: .cancel) { pendingDisable = nil }

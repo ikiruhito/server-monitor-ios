@@ -231,7 +231,7 @@ final class LifeOSStore: ObservableObject {
         refreshDayIfNeeded()
         let t = title.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        todos.append(LifeOSTodo(title: t, day: todayKey)); saveLocal()
+        todos.append(LifeOSTodo(title: t, day: loadedDay)); saveLocal()
     }
     @discardableResult
     func toggleTodo(_ todo: LifeOSTodo) -> Bool {
@@ -299,8 +299,8 @@ final class LifeOSStore: ObservableObject {
         let energyType = HKQuantityType(.activeEnergyBurned)
         let sleepType = HKCategoryType(.sleepAnalysis)
         let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
         let day = todayKey
+        let start = cal.startOfDay(for: Date())
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
         let energyRes = await sumQuantity(energyType, unit: .kilocalorie(), from: start)
         let sleepRes = await sleepDuration(from: cal.date(byAdding: .hour, value: -18, to: start) ?? start)
@@ -891,7 +891,10 @@ struct LifeOSHomeView: View {
     private var stepsGoalText: String {
         stepsGoal >= 1000 && stepsGoal % 1000 == 0 ? "\(stepsGoal / 1000)k" : stepsGoal.formatted()
     }
-    private var studyMinutes: Double? { store.summary?.anki?.todayMinutes }
+    private var studyMinutes: Double? {
+        guard let a = store.summary?.anki, a.ok == true else { return nil }
+        return a.todayMinutes
+    }
     var body: some View {
         // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
         VStack(alignment: .leading, spacing: 16) {

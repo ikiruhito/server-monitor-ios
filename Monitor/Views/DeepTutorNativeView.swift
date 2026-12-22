@@ -602,7 +602,7 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 error = "读取对话列表失败"
             } else {
-                sessions = r.data.list
+                sessions = r.data.list.isEmpty ? (overview?.sessionItems ?? []) : r.data.list
             }
         } catch is CancellationError {
             return
@@ -1473,7 +1473,18 @@ struct DTChatView: View {
                     Spacer(minLength: 0)
                     if !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button("重试") {
-                            Task { await send() }
+                            Task {
+                                if loadedSessionID == sessionID {
+                                    await send()
+                                } else if !sessionID.isEmpty, !store.isLoading {
+                                    await store.loadMessages(sessionID: sessionID)
+                                    if store.error == nil {
+                                        loadedSessionID = sessionID
+                                        sendNotice = nil
+                                        await send()
+                                    }
+                                }
+                            }
                         }
                         .font(Typo.ui(12, .medium))
                         .foregroundStyle(Palette.cyan)
@@ -1546,7 +1557,7 @@ struct DTChatView: View {
             picked.append(["role": role, "content": piece])
             total += piece.count
         }
-        return picked.reversed()
+        return Array(picked.reversed())
     }
 
     @MainActor

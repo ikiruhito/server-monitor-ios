@@ -632,7 +632,7 @@ final class SuperAppStore: ObservableObject {
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
     func refresh(force: Bool = false) async {
-        if !force, let task = refreshTask {
+        if !force, AppStore.shared.config.baseURL != nil, !AppStore.shared.config.token.isEmpty, let task = refreshTask {
             await task.value
             return
         }

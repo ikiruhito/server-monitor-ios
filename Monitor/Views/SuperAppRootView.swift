@@ -1241,6 +1241,9 @@ struct ClusterStatusPanel: View {
         if stale > 0 { parts.append("\(stale)人过期无响应") }
         if error > 0 { parts.append("\(error)人出错") }
         if waiting > 0 { parts.append("\(waiting)人等人工") }
+        let known = ["working", "waiting_human", "error", "stale", "idle"]
+        let unknown = cluster.agents.filter { !known.contains(normalizedStage($0)) }.count
+        if unknown > 0 { parts.append("\(unknown)人未知阶段") }
         return parts.joined(separator: " · ")
     }
 

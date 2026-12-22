@@ -145,10 +145,10 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 8) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
-                            Text(failed.isEmpty ? "正在做什么" : "需处理 \(failed.count) 个失败")
+                            Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
                                 .font(.headline)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
-                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 已完成/已取消 —")
+                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 等输入/鉴权 \(otherNeeds.filter{$0.state != "awaiting_acceptance"}.count) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
@@ -1107,7 +1107,6 @@ struct QuotaIndicator: View {
                 Text(reason)
                     .font(.caption2)
                     .foregroundStyle(Palette.dim)
-                    .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.leading, 34)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1562,7 +1561,7 @@ struct TaskDetailView: View {
                             Text(goal).font(.subheadline).foregroundStyle(Palette.dim)
                         }
                         HStack(spacing: 8) {
-                            if let a = task.assignee {
+                            if let a = task.assignee, !a.isEmpty {
                                 TeamAvatarView(name: a, size: 24, resting: false)
                                 Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption.bold())
                             } else {
@@ -1619,7 +1618,7 @@ struct TaskDetailView: View {
                                     Text(run.stateLabel).font(.caption.bold())
                                         .foregroundStyle(run.state == "failed" ? Palette.red
                                                          : run.state == "completed" ? Palette.green : Palette.cyan)
-                                    if let a = run.agentId {
+                                    if let a = run.agentId, !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
@@ -1645,7 +1644,7 @@ struct TaskDetailView: View {
                         ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
                             HStack {
                                 Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.cyan)
-                                Text(art.display).font(.caption).lineLimit(1)
+                                Text(art.display).font(.caption).fixedSize(horizontal: false, vertical: true)
                                 Spacer()
                                 if let ts = art.ts {
                                     Text(Fmt.dayTime(ts)).font(.caption2).foregroundStyle(Palette.dim)

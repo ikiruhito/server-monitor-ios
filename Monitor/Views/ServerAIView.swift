@@ -515,7 +515,7 @@ struct ServerAIModuleView: View {
                             metricText("采样", "\(seconds)秒前")
                         }
                     }
-                    if let reason = ov.reasons?.first, !reason.isEmpty {
+                    if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
                         Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
@@ -600,7 +600,7 @@ struct ServerAIModuleView: View {
                     ForEach(visible, id: \.rowId) { svc in
                         HStack(spacing: 8) {
                             Circle().fill(statusColor(svc.status)).frame(width: 9, height: 9)
-                            Text(svc.label ?? svc.id ?? "未知服务")
+                            Text(svc.label.flatMap { $0.isEmpty ? nil : $0 } ?? svc.id.flatMap { $0.isEmpty ? nil : $0 } ?? "未知服务")
                                 .font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(1)
                             if svc.core == true {
                                 Text("核心").font(Typo.mono(9.5)).foregroundStyle(Palette.cyan)
@@ -641,7 +641,7 @@ struct ServerAIModuleView: View {
         case "down": return "已停"
         case "unknown": return "未知"
         case "disabled": return "停用"
-        default: return status ?? "—"
+        default: return status.flatMap { $0.isEmpty ? nil : $0 } ?? "—"
         }
     }
 
@@ -685,7 +685,7 @@ struct ServerAIModuleView: View {
                                 .frame(width: 9, height: 9)
                                 .padding(.top, 4)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(alert.message ?? "告警")
+                                Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
                                     .font(Typo.ui(12.5)).foregroundStyle(Palette.text).lineLimit(2)
                                 Text([alert.severity, alert.state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
@@ -713,7 +713,7 @@ struct ServerAIModuleView: View {
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(top.prefix(5)) { proc in
                         HStack(spacing: 8) {
-                            Text(proc.name ?? "未知进程")
+                            Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
                             if let pid = proc.pid {
                                 Text("\(pid)").font(Typo.mono(10)).foregroundStyle(Palette.dim)
@@ -805,7 +805,7 @@ struct ServerAIModuleView: View {
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
-                            Text(pair.element.title ?? pair.element.id ?? "排队任务")
+                            Text(pair.element.title.flatMap { $0.isEmpty ? nil : $0 } ?? pair.element.id.flatMap { $0.isEmpty ? nil : $0 } ?? "排队任务")
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
                             if let to = pair.element.to {
