@@ -201,7 +201,7 @@ struct DTPendingQuestion: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
         questionID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue)
-            ?? dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue)
+            ?? (try dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue))
 
         courseID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .courseID))?.stringValue)
 
@@ -233,12 +233,12 @@ struct DTPendingQuestion: Decodable {
         moduleID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .moduleID))?.stringValue)
 
         prompt = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .prompt)))
-            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .question)))
-            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .text)))
-            ?? dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .stem)))
+            ?? (try dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .question))))
+            ?? (try dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .text))))
+            ?? (try dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .stem))))
 
         questionType = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .questionType))?.stringValue)
-            ?? dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .type))?.stringValue)
+            ?? (try dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .type))?.stringValue))
 
         if let optionsValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .options),
            case .array(let array) = optionsValue {

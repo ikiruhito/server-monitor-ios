@@ -1220,13 +1220,14 @@ struct ClusterStatusPanel: View {
         let c = cluster.concurrency
         let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
-        let headline: String
-        if working == 0 && (liveConn > 0 || liveCalls > 0) {
-            let detail = liveConn > 0 ? "连接 \(liveConn)" : "近5分钟调用 \(liveCalls)"
-            headline = "集群待命 · wb2api 正在干活（\(detail)）"
-        } else {
-            headline = v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting)
-        }
+        let headline: String = {
+            if working == 0 && (liveConn > 0 || liveCalls > 0) {
+                let detail = liveConn > 0 ? "连接 \(liveConn)" : "近5分钟调用 \(liveCalls)"
+                return "集群待命 · wb2api 正在干活（\(detail)）"
+            } else {
+                return v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting)
+            }
+        }()
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)

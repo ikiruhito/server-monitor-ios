@@ -14,8 +14,6 @@ extension SuperAppEndpoint {
     static let healthWeightDelete = base + "/health/weight/delete"
     static let healthGlucose = base + "/health/glucose"
     static let healthGlucoseDelete = base + "/health/glucose/delete"
-    static let healthPhotoExtract = base + "/health/photo/extract"
-    static let healthPhotoConfirm = base + "/health/photo/confirm"
     static let healthRecords = base + "/health/records"
 }
 

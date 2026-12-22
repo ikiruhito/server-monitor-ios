@@ -1031,29 +1031,31 @@ struct DispatchVizView: View {
         }
     }
 
-    @ViewBuilder
-    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
+    private func cumulativeSeries(_ points: DispatchPayload.Points?) -> [(hour: Double, cumulative: Double)] {
         let raw = (points?.hourly ?? [])
             .compactMap { h -> (hour: Double, used: Double?, cumulative: Double?)? in
                 guard let hour = h.hour else { return nil }
                 return (hour: hour, used: h.used, cumulative: h.cumulative)
             }
             .sorted { $0.hour < $1.hour }
-        let series: [(hour: Double, cumulative: Double)]
         if raw.contains(where: { $0.cumulative != nil }) {
-            series = raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+            return raw.compactMap { r -> (hour: Double, cumulative: Double)? in
                 guard let cumulative = r.cumulative else { return nil }
                 return (hour: r.hour, cumulative: cumulative)
             }
-        } else {
-            // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
-            var running = 0.0
-            series = raw.compactMap { r -> (hour: Double, cumulative: Double)? in
-                guard let used = r.used else { return nil }
-                running += used
-                return (hour: r.hour, cumulative: running)
-            }
         }
+        // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
+        var running = 0.0
+        return raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+            guard let used = r.used else { return nil }
+            running += used
+            return (hour: r.hour, cumulative: running)
+        }
+    }
+
+    @ViewBuilder
+    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
+        let series = cumulativeSeries(points)
         let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
             emptyText("暂无今日积分曲线数据")
