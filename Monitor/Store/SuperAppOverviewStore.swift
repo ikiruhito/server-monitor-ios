@@ -690,7 +690,7 @@ final class SuperAppStore: ObservableObject {
         refreshTask?.cancel()
         loading = true
         let task = Task { @MainActor in
-            defer { if gen == generation { loading = false } }
+            defer { if gen == generation { loading = false; refreshTask = nil } }
             do {
                 let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
