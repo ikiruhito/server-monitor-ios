@@ -118,7 +118,7 @@ struct TasksView: View {
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryLine: String {
-        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil {
+        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil {
             return "失败待处理 — · 历史归档 —"
         }
         let archivedKnown = !v3.archivedFailures.isEmpty || v3.tasks.contains { $0.archived == true } || v3.failureSummary?.historicalArchivedCount != nil
@@ -315,7 +315,6 @@ struct TasksView: View {
             if let ev = t.evidence, !ev.isEmpty {
                 Text("证据：\(ev.joined(separator: "；"))")
                     .font(.caption2).foregroundStyle(Palette.dim)
-                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -337,7 +336,7 @@ struct TasksView: View {
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
-                            Text("\(t.assignee.map { TeamAgentCards.card(for: $0)?.displayName ?? $0 } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
+                            Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
                                 .font(.caption).foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
@@ -483,7 +482,7 @@ struct EventsView: View {
                                         Image(systemName: "chevron.right").font(.caption2)
                                             .foregroundStyle(Palette.dim)
                                     }
-                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.map { " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
+                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
                                         .font(.caption).foregroundStyle(Palette.dim)
                                 }
                             }
@@ -1185,7 +1184,10 @@ struct ResourceView: View {
     private var services: [ServiceItem] { store.services.value?.items ?? [] }
     private var timers: [TimerItem] {
         (store.timers.value?.timers ?? []).sorted {
-            ($0.nextTs.double ?? .greatestFiniteMagnitude) < ($1.nextTs.double ?? .greatestFiniteMagnitude)
+            let l = $0.nextTs.double ?? .greatestFiniteMagnitude
+            let r = $1.nextTs.double ?? .greatestFiniteMagnitude
+            if l != r { return l < r }
+            return String(describing: $0.id) < String(describing: $1.id)
         }
     }
     private var runningCount: Int { services.filter { $0.isOK }.count }
@@ -1746,7 +1748,7 @@ struct EventDetailView: View {
                             }.buttonStyle(.plain)
                         } else if event.taskId != nil {
                             relatedRow(icon: "checklist", label: "任务",
-                                       value: "关联任务不在当前列表，详情未知")
+                                       value: "关联任务不在当前列表，详情未知", showChevron: false)
                         }
                         if let a = event.agentId, !a.isEmpty {
                             Button {
@@ -1783,7 +1785,7 @@ struct EventDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func relatedRow(icon: String, label: String, value: String) -> some View {
+    private func relatedRow(icon: String, label: String, value: String, showChevron: Bool = true) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.caption).foregroundStyle(Palette.cyan)
                 .frame(width: 26)
@@ -1793,7 +1795,9 @@ struct EventDetailView: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
+            if showChevron {
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
+            }
         }
     }
 }

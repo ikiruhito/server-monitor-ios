@@ -408,8 +408,10 @@ final class LocalBackupManager: ObservableObject {
                 if let revision = result.revision?.value { notice += " · revision \(revision)" }
                 if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
                 await refreshStatus()
-                lastNotice = notice
-                lastNoticeIsWarning = false
+                if lastError == nil {
+                    lastNotice = notice
+                    lastNoticeIsWarning = false
+                }
                 return
             }
 
@@ -431,8 +433,10 @@ final class LocalBackupManager: ObservableObject {
             if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
             await refreshStatus()
             guard !Task.isCancelled else { return }
-            lastNotice = notice
-            lastNoticeIsWarning = false
+            if lastError == nil {
+                lastNotice = notice
+                lastNoticeIsWarning = false
+            }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("备份失败：\(e.message)")

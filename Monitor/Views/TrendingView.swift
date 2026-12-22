@@ -140,8 +140,11 @@ struct TrendingPanel: View {
                         if !s.ok {
                             Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用（后端未返回原因）")
                                 .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
-                        } else if s.items.isEmpty {
-                            Text("暂无数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        }
+                        if s.items.isEmpty {
+                            if s.ok {
+                                Text("暂无数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                            }
                         } else {
                             ForEach(s.items.prefix(10)) { item in
                                 Button {
@@ -175,7 +178,7 @@ struct TrendingPanel: View {
                                 .padding(.vertical, 2)
                             }
                         }
-                        if s.ok, s.stale == true, !s.items.isEmpty {
+                        if s.stale == true, !s.items.isEmpty {
                             Text("数据较旧，显示缓存数据")
                                 .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }

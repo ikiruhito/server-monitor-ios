@@ -342,9 +342,12 @@ final class DispatchStore: ObservableObject {
 
     func refresh() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            payload = nil
+            lastLoadedAt = nil
             error = .notConfigured
             return
         }
+        guard !loading else { return }
         loading = true
         defer { loading = false }
         do {

@@ -717,6 +717,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
 
     var stableID: String {
         let idPart = rawID.isUnknown ? "" : rawID.display.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !idPart.isEmpty { return idPart }
         let namePart = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let tailPart = [masked, keySuffix, suffix, tail].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first(where: { !$0.isEmpty }) ?? ""
         let parts = [idPart, namePart, tailPart].filter { !$0.isEmpty }

@@ -623,6 +623,8 @@ final class DeepTutorStore: ObservableObject {
             if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
+            } else if r.data.ok == false {
+                error = "读取 DeepTutor 概览失败"
             }
         } catch {
             report(error, "读取 DeepTutor 概览失败")
@@ -1497,7 +1499,7 @@ struct DTCourseDetailView: View {
 
 private struct DTKnowledgePointSheetItem: Identifiable {
     let id = UUID()
-    let point: DTKnowledgePoint
+    var point: DTKnowledgePoint
     let moduleName: String?
 }
 
@@ -1550,6 +1552,11 @@ private struct DTKnowledgePointRow: View {
                 courseID: courseID,
                 courseTitle: courseTitle
             )
+        }
+        .onChange(of: point.masteryFraction) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
         }
     }
 

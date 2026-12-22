@@ -802,13 +802,13 @@ struct ServerAIModuleView: View {
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
                         Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
-                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in
+                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.rowId) { pair in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
                             Text(pair.element.title.flatMap { $0.isEmpty ? nil : $0 } ?? pair.element.id.flatMap { $0.isEmpty ? nil : $0 } ?? "排队任务")
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
-                            if let to = pair.element.to {
+                            if let to = pair.element.to, !to.isEmpty {
                                 Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
                             }
                         }

@@ -886,7 +886,7 @@ struct LifeOSHomeView: View {
         return f.string(from: Date())
     }
     private var studyGoalText: String {
-        studyGoalMinutes % 60 == 0 ? "\(studyGoalMinutes / 60)h" : String(format: "%.1fh", Double(studyGoalMinutes) / 60)
+        studyGoalMinutes % 60 == 0 ? "\(studyGoalMinutes / 60)h" : "\(studyGoalMinutes) 分钟"
     }
     private var stepsGoalText: String {
         stepsGoal >= 1000 && stepsGoal % 1000 == 0 ? "\(stepsGoal / 1000)k" : stepsGoal.formatted()
@@ -1206,7 +1206,7 @@ struct LifeOSHealthView: View {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(.green)
                     }
-                    Text("推荐 1,400–1,600 kcal（生活页手动记录）")
+                    Text("目标 \(dietGoalKcal.formatted()) kcal（生活页手动记录）")
                         .font(.caption).foregroundStyle(Palette.dim)
                 }
             }

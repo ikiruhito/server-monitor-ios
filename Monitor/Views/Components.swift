@@ -401,6 +401,7 @@ struct UpdatedStamp: View {
         .foregroundStyle(isStale || ts == nil ? Palette.amber : Palette.dim)
         .task(id: ts) {
             guard ts != nil else { return }
+            now = Date()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 now = Date()

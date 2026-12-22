@@ -336,7 +336,7 @@ struct ServiceItem: Decodable, Identifiable {
     var note: String?
     var registered: Bool?
 
-    var id: String { [serviceId, unit, label].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "\(purpose ?? "")-\(kind ?? "")" }
+    var id: String { [serviceId, unit, label].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first(where: { !$0.isEmpty }) ?? "\(purpose ?? "")-\(kind ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case unit, label, purpose, kind, core, danger, owner, keep, orphan, status, ok, ports, deps, probes, interfaces, ops, note, registered
@@ -428,7 +428,7 @@ struct AlertStateRow: Decodable, Identifiable {
     var title: String?
 
     var id: String {
-        if let alertKey, !alertKey.isEmpty { return alertKey }
+        if let alertKey, !alertKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return alertKey.trimmingCharacters(in: .whitespacesAndNewlines) }
         return "\(kind ?? "")-\(firstTs ?? 0)"
     }
 
@@ -548,8 +548,8 @@ struct PolicyKind: Decodable, Identifiable {
     var kind: String?
     var label: String?
     var id: String {
-        if let kind = kind, !kind.isEmpty { return kind }
-        if let label = label, !label.isEmpty { return label }
+        if let kind = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !kind.isEmpty { return kind }
+        if let label = label?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty { return label }
         return "unknown"
     }
 }
@@ -760,7 +760,7 @@ struct LogItem: Decodable, Identifiable {
     var notification: String?
 
     var id: String {
-        if let eventId, !eventId.isEmpty { return eventId }
+        if let eventId, !eventId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return eventId.trimmingCharacters(in: .whitespacesAndNewlines) }
         return "\(ts ?? 0)-\(type ?? "")-\(kind ?? "")-\(action ?? "")-\(message ?? "")"
     }
 
@@ -1102,7 +1102,7 @@ struct CompanyResponse: Decodable {
     /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
     var ageSeconds: Int? {
         if let v = dataAgeS.int { return max(0, v) }
-        guard let g = generatedTs else { return nil }
+        guard let g = generatedTs, g > 0 else { return nil }
         let now = Date().timeIntervalSince1970
         guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return nil }
         let (diff, overflow) = now64.subtractingReportingOverflow(g)

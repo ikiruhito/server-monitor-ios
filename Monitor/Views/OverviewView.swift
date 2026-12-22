@@ -739,9 +739,9 @@ struct ServicesCard: View {
                     symbol: "square.stack.3d.up.fill"
                 )
                 if usesSummaryFallback && store.services.error == nil {
-                    Text("服务明细暂不可用，以下为摘要数据")
+                    Text(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据")
                         .font(Typo.mono(10))
-                        .foregroundStyle(Palette.dim)
+                        .foregroundStyle(store.summary.error != nil ? Palette.amber : Palette.dim)
                 }
 
                 if let err = store.services.error, items.isEmpty {
@@ -756,7 +756,7 @@ struct ServicesCard: View {
                     }
                 } else {
                     if store.services.error != nil {
-                        Text(usesSummaryFallback ? "服务明细刷新失败，以下为摘要数据" : "服务列表刷新失败，以下为上次数据")
+                        Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据")
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.amber)
                     }
@@ -854,7 +854,11 @@ struct QuotaSummaryCard: View {
                     symbol: "gauge.with.dots.needle.33percent"
                 )
                 if store.summary.error != nil,
-                   summaryText != nil || store.summary.value?.llm?.statsDate != nil {
+                   summaryText != nil || store.summary.value?.llm?.statsDate != nil
+                   || store.summary.value?.llm?.stale.bool == true
+                   || store.summary.value?.alerts?.pushed24h?.isUnknown == false
+                   || store.summary.value?.alerts?.silenced24h?.isUnknown == false
+                   || store.summary.value?.alerts?.maintenance24h?.isUnknown == false {
                     Text("额度数据刷新失败，以下为上次数据")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber)

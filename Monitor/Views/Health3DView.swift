@@ -62,7 +62,8 @@ final class Health3DGestureDelegate: NSObject, UIGestureRecognizerDelegate {
                            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         // 外层 ScrollView 的 pan 必须等我们的旋转 pan 先判定失败，纵向滚动才启动；
         // 横拖时旋转 pan 先 began，页面就不会同时滚动
-        return false
+        return gestureRecognizer is UIPanGestureRecognizer
+            && otherGestureRecognizer is UIPanGestureRecognizer
     }
 }
 

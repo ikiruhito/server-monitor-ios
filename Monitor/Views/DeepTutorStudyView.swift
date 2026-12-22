@@ -698,6 +698,7 @@ final class DTPendingStore: ObservableObject {
             pendingAnswer = nil
             activeSubmissionKey = nil
             activeRequestID = nil
+            clearHintState()
 
             if let question = response.pending {
                 pending = question
@@ -991,7 +992,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private func skipNoticeView(_ notice: String) -> some View {
-        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消")
+        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换")
         let color = isProblem ? Palette.amber : Palette.cyan
 
         return HStack(alignment: .top, spacing: 8) {
