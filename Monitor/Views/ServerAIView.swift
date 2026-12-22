@@ -170,6 +170,11 @@ struct DispatchQueueItem: Decodable, Identifiable {
         if let title, !title.isEmpty { return "q:\(title):\(to ?? "")" }
         return "q:\(to ?? ""):\(ageSeconds ?? 0)"
     }
+    var titleText: String {
+        if let title, !title.isEmpty { return title }
+        if let id, !id.isEmpty { return id }
+        return "排队任务"
+    }
     enum CodingKeys: String, CodingKey {
         case id, to, title
         case ageSeconds = "age_seconds"
@@ -802,17 +807,13 @@ struct ServerAIModuleView: View {
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
                         Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
-                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.rowId) { pair in
-                        let item = pair.element
-                        let rawTitle: String? = item.title.flatMap { $0.isEmpty ? nil : $0 }
-                        let rawId: String? = item.id.flatMap { $0.isEmpty ? nil : $0 }
-                        let titleText: String = rawTitle ?? rawId ?? "排队任务"
+                    ForEach(Array((d.queue?.items ?? []).prefix(5)), id: \.rowId) { item in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
-                            Text(titleText)
+                            Text(item.titleText)
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
-                            if let to = pair.element.to, !to.isEmpty {
+                            if let to = item.to, !to.isEmpty {
                                 Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
                             }
                         }
