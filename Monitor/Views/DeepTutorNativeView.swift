@@ -2204,7 +2204,7 @@ struct DTQuestionPracticeView: View {
 
     @SceneStorage("perf3.deeptutor.practice.filter") private var filterRaw: String = DTQuestionFilter.due.rawValue
     @SceneStorage("perf3.deeptutor.practice.index") private var index = 0
-    @SceneStorage("perf3.deeptutor.practice.selectedKey") private var selectedKey: String? = nil
+    @SceneStorage("perf3.deeptutor.practice.selectedKey") private var selectedKey: String?
     @SceneStorage("perf3.deeptutor.practice.draftAnswer") private var draftAnswer = ""
     @SceneStorage("perf3.deeptutor.practice.revealedReference") private var revealedReference = false
     @State private var submitState: SubmitState = .answering
@@ -3212,9 +3212,9 @@ struct DTNewChatView: View {
     @State private var isSending = false
     @State private var errorText: String?
     @State private var sendTask: Task<Void, Never>?
-    @SceneStorage("perf3.deeptutor.newchat.sessionId") private var sessionId: String? = nil
-    @SceneStorage("perf3.deeptutor.newchat.selectedCourseID") private var selectedCourseID: String? = nil
-    @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String? = nil
+    @SceneStorage("perf3.deeptutor.newchat.sessionId") private var sessionId: String?
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseID") private var selectedCourseID: String?
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String?
     @State private var isLoadingCourses = false
     @State private var didLoadCourses = false
     @State private var courseLoadError: String?
@@ -3230,8 +3230,7 @@ struct DTNewChatView: View {
         self.knowledgePointID = knowledgePointID
         self.initialCourseID = courseID
         self.initialCourseTitle = courseTitle
-        _selectedCourseID = SceneStorage(wrappedValue: courseID, "perf3.deeptutor.newchat.selectedCourseID")
-        _selectedCourseTitle = SceneStorage(wrappedValue: courseTitle, "perf3.deeptutor.newchat.selectedCourseTitle")
+
     }
 
     private func applyInitialCourseIfNeeded() {

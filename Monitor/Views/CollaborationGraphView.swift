@@ -31,7 +31,7 @@ struct CollaborationGraphView: View {
     @SceneStorage("perf3.collab.mode") private var modeRaw: String = CooperationMode.all.rawValue
     @SceneStorage("perf3.collab.showAllWatch") private var showAllWatch = false
     @SceneStorage("perf3.collab.showAllEdges") private var showAllEdges = false
-    @SceneStorage("perf3.collab.focusedName") private var focusedName: String? = nil
+    @SceneStorage("perf3.collab.focusedName") private var focusedName: String?
 
     private var mode: CooperationMode { CooperationMode(rawValue: modeRaw) ?? .all }
 

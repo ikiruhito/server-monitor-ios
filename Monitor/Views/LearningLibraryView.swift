@@ -536,7 +536,7 @@ struct LearningHomeView: View {
     @StateObject private var library = LearningLibraryStore()
     @StateObject private var plan = PlanStore()
     @StateObject private var dtStore = DeepTutorStore()
-    @SceneStorage("perf3.learning.expandedLibrary") private var expandedLibrary: String? = nil
+    @SceneStorage("perf3.learning.expandedLibrary") private var expandedLibrary: String?
     @State private var selectedKBFile: LearningKBFileRef?
     @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
     @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""

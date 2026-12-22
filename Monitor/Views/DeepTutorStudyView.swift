@@ -949,7 +949,7 @@ struct DTPendingQuestionCard: View {
     let courseTitle: String?
 
     @StateObject private var store = DTPendingStore()
-    @SceneStorage("perf3.dtStudy.selectedOptionIndex") private var selectedOptionIndex: Int? = nil
+    @SceneStorage("perf3.dtStudy.selectedOptionIndex") private var selectedOptionIndex: Int?
     @SceneStorage("perf3.dtStudy.textAnswer") private var textAnswer: String = ""
     @State private var showSkipConfirmation = false
 
