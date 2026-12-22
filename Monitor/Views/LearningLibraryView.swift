@@ -162,6 +162,7 @@ struct LearningHomeView: View {
     @ObservedObject private var overview = SuperAppStore.shared
     @StateObject private var library = LearningLibraryStore()
     @StateObject private var plan = PlanStore()
+    @StateObject private var dtStore = DeepTutorStore()
     @State private var expandedLibrary: String?
     @State private var selectedKBFile: LearningKBFileRef?
 
@@ -176,6 +177,9 @@ struct LearningHomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     DeepTutorEntryCard()
+                    if let first = library.courses?.items?.first {
+                        DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
+                    }
                     studyPlanPanel
                     coursesPanel
                     kbPanel
@@ -259,14 +263,28 @@ struct LearningHomeView: View {
                               symbol: "graduationcap.fill")
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(course.title)
-                                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数未知"))
-                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        NavigationLink {
+                            DTCourseDetailView(courseID: course.id,
+                                               fallbackTitle: course.title,
+                                               store: dtStore)
+                        } label: {
+                            HStack(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(course.title)
+                                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数未知"))
+                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 2)
+                        .buttonStyle(.plain)
                     }
                     if let err = library.coursesError {
                         Text("刷新失败，以上为旧数据：\(err)")
@@ -278,7 +296,7 @@ struct LearningHomeView: View {
                     Text(library.courses?.error?.displayText ?? library.coursesError
                          ?? (library.courses?.items == nil ? "课程列表未知" : "暂无课程数据"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    if library.coursesError != nil || library.courses?.error != nil {
+                    if !library.isLoading, library.coursesError != nil || library.courses?.error != nil {
                         Button {
                             Task { await library.load() }
                         } label: {

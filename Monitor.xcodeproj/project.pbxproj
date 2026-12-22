@@ -10,6 +10,7 @@
 		A15EAB300000000000000001 /* LearningLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB300000000000000002 /* LearningLibraryView.swift */; };
 		A15EAB310000000000000001 /* TrendingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB310000000000000002 /* TrendingView.swift */; };
 		A15EAB600000000000000001 /* DeepTutorNativeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB600000000000000002 /* DeepTutorNativeView.swift */; };
+		A15EAC100000000000000001 /* DeepTutorStudyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAC100000000000000002 /* DeepTutorStudyView.swift */; };
 		A15EAB400000000000000001 /* BackupSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB400000000000000002 /* BackupSettingsView.swift */; };
 		A15EAB800000000000000001 /* CloudDriveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB800000000000000002 /* CloudDriveView.swift */; };
 		A15EAB500000000000000001 /* HealthModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EAB500000000000000002 /* HealthModuleView.swift */; };
@@ -56,6 +57,7 @@
 		A15EAB300000000000000002 /* LearningLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningLibraryView.swift; sourceTree = "<group>"; };
 		A15EAB310000000000000002 /* TrendingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendingView.swift; sourceTree = "<group>"; };
 		A15EAB600000000000000002 /* DeepTutorNativeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTutorNativeView.swift; sourceTree = "<group>"; };
+		A15EAC100000000000000002 /* DeepTutorStudyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTutorStudyView.swift; sourceTree = "<group>"; };
 		A15EAB400000000000000002 /* BackupSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSettingsView.swift; sourceTree = "<group>"; };
 		A15EAB800000000000000002 /* CloudDriveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudDriveView.swift; sourceTree = "<group>"; };
 		A15EAB500000000000000002 /* HealthModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthModuleView.swift; sourceTree = "<group>"; };
@@ -216,6 +218,7 @@
 				A15EAB300000000000000002 /* LearningLibraryView.swift */,
 				A15EAB310000000000000002 /* TrendingView.swift */,
 				A15EAB600000000000000002 /* DeepTutorNativeView.swift */,
+				A15EAC100000000000000002 /* DeepTutorStudyView.swift */,
 				A15EAB400000000000000002 /* BackupSettingsView.swift */,
 				A15EAB800000000000000002 /* CloudDriveView.swift */,
 				A15EAB500000000000000002 /* HealthModuleView.swift */,
@@ -348,6 +351,7 @@
 				A15EAB300000000000000001 /* LearningLibraryView.swift in Sources */,
 				A15EAB310000000000000001 /* TrendingView.swift in Sources */,
 				A15EAB600000000000000001 /* DeepTutorNativeView.swift in Sources */,
+				A15EAC100000000000000001 /* DeepTutorStudyView.swift in Sources */,
 				A15EAB400000000000000001 /* BackupSettingsView.swift in Sources */,
 				A15EAB800000000000000001 /* CloudDriveView.swift in Sources */,
 				A15EAB500000000000000001 /* HealthModuleView.swift in Sources */,
