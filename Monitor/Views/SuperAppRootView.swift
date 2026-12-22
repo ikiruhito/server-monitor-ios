@@ -13,47 +13,77 @@ struct SuperAppRootView: View {
     @StateObject private var overview = SuperAppStore.shared
     @State private var didInitialLoad = false
     @State private var loadedConfigRevision = -1
+    @State private var visitedTabs: Set<Int> = []
 
     var body: some View {
         ZStack(alignment: .bottom) {
             ZStack {
-                PlanOverviewModuleView()
-                    .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.plan.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.plan.rawValue)
-                LearningHomeView()
-                    .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.learning.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.learning.rawValue)
-                HealthModuleView()
-                    .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.health.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.health.rawValue)
-                ServerAIModuleView()
-                    .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.serverAI.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.serverAI.rawValue)
-                CloudDriveModuleView()
-                    .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.cloud.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.cloud.rawValue)
-                SettingsModuleView()
-                    .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
-                    .offset(y: store.selectedTab == SuperAppTab.settings.rawValue ? 0 : 10)
-                    .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
-                    .accessibilityHidden(store.selectedTab != SuperAppTab.settings.rawValue)
+                if visitedTabs.contains(SuperAppTab.plan.rawValue) || store.selectedTab == SuperAppTab.plan.rawValue {
+                    PlanOverviewModuleView()
+                        .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.plan.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.plan.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.plan.rawValue { transaction.animation = nil }
+                        }
+                }
+                if visitedTabs.contains(SuperAppTab.learning.rawValue) || store.selectedTab == SuperAppTab.learning.rawValue {
+                    LearningHomeView()
+                        .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.learning.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.learning.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.learning.rawValue { transaction.animation = nil }
+                        }
+                }
+                if visitedTabs.contains(SuperAppTab.health.rawValue) || store.selectedTab == SuperAppTab.health.rawValue {
+                    HealthModuleView()
+                        .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.health.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.health.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.health.rawValue { transaction.animation = nil }
+                        }
+                }
+                if visitedTabs.contains(SuperAppTab.serverAI.rawValue) || store.selectedTab == SuperAppTab.serverAI.rawValue {
+                    ServerAIModuleView()
+                        .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.serverAI.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.serverAI.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.serverAI.rawValue { transaction.animation = nil }
+                        }
+                }
+                if visitedTabs.contains(SuperAppTab.cloud.rawValue) || store.selectedTab == SuperAppTab.cloud.rawValue {
+                    CloudDriveModuleView()
+                        .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.cloud.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.cloud.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.cloud.rawValue { transaction.animation = nil }
+                        }
+                }
+                if visitedTabs.contains(SuperAppTab.settings.rawValue) || store.selectedTab == SuperAppTab.settings.rawValue {
+                    SettingsModuleView()
+                        .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
+                        .offset(y: store.selectedTab == SuperAppTab.settings.rawValue ? 0 : 10)
+                        .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
+                        .accessibilityHidden(store.selectedTab != SuperAppTab.settings.rawValue)
+                        .transaction { transaction in
+                            if store.selectedTab != SuperAppTab.settings.rawValue { transaction.animation = nil }
+                        }
+                }
             }
-            .animation(.spring(response: 0.44, dampingFraction: 0.86), value: store.selectedTab)
             .padding(.bottom, SuperAppTabBar.height + 14)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
-        .task(id: "\(store.selectedTab)-\(store.isConfigured)-\(store.configRevision)") {
+        .task(id: "\(store.isConfigured)-\(store.configRevision)") {
             guard store.isConfigured else {
                 didInitialLoad = false
                 return
@@ -63,6 +93,12 @@ struct SuperAppRootView: View {
             if Task.isCancelled { return }
             didInitialLoad = true
             loadedConfigRevision = store.configRevision
+        }
+        .onAppear {
+            visitedTabs.insert(store.selectedTab)
+        }
+        .onChange(of: store.selectedTab) { _, newValue in
+            visitedTabs.insert(newValue)
         }
     }
 }
@@ -1150,7 +1186,9 @@ final class ClusterStore: ObservableObject {
 
     func poll() async {
         while !Task.isCancelled {
-            await load()
+            if AppStore.shared.selectedTab == SuperAppTab.serverAI.rawValue {
+                await load()
+            }
             try? await Task.sleep(nanoseconds: 10_000_000_000)
         }
     }
@@ -1193,7 +1231,7 @@ struct ClusterStatusPanel: View {
                         Text("刷新失败：\(err)（显示上次数据）")
                             .font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
                         VStack(alignment: .leading, spacing: 12) {
                             verdictHeader
                             concurrencyRow

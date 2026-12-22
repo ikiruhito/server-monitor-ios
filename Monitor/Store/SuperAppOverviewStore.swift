@@ -699,7 +699,7 @@ final class SuperAppStore: ObservableObject {
             error = .notConfigured
             return
         }
-        if !force, error == nil, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
+        if !force, error == nil, let last = lastLoadedAt, Date().timeIntervalSince(last) < 60, overview != nil { return }
         generation += 1
         let gen = generation
         refreshTask?.cancel()

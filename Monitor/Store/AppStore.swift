@@ -541,10 +541,10 @@ final class AppStore: ObservableObject {
         guard timerTask == nil else { return }
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 30 * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
                 guard !Task.isCancelled else { break }
                 guard let self else { break }
-                await self.refreshAll(force: true)
+                await self.refreshAll(force: false)
             }
         }
     }

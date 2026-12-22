@@ -27,8 +27,7 @@ struct GlassSurface: ViewModifier {
                         LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
                             .allowsHitTesting(false)
                     )
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 18, x: 0, y: 10)
-                    .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.08 : 0.05), radius: 16, x: 0, y: 0)
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 10, x: 0, y: 6)
             } else {
                 content
                     .glassEffect(
@@ -39,8 +38,7 @@ struct GlassSurface: ViewModifier {
                         LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
                             .allowsHitTesting(false)
                     )
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 18, x: 0, y: 10)
-                    .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.08 : 0.05), radius: 16, x: 0, y: 0)
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 10, x: 0, y: 6)
             }
         } else {
             fallback(content)
@@ -80,8 +78,7 @@ struct GlassSurface: ViewModifier {
                     )
                     .allowsHitTesting(false)
             )
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 18, x: 0, y: 10)
-            .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.08 : 0.05), radius: 14, x: 0, y: 0)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 10, x: 0, y: 6)
     }
 }
 
@@ -153,8 +150,7 @@ private struct LuxuryGlassBackground: View {
                     .fill(tint.opacity(0.14))
             }
         }
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.34 : 0.10), radius: 16, x: 0, y: 8)
-        .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.07 : 0.04), radius: 12, x: 0, y: 0)
+        .shadow(color: .black.opacity(colorScheme == .dark ? 0.34 : 0.10), radius: 10, x: 0, y: 6)
     }
 }
 
@@ -252,16 +248,10 @@ struct LuxuryTextField: View {
                 .allowsHitTesting(false)
         )
         .shadow(
-            color: Palette.cyan.opacity(isFocused ? 0.34 : 0),
-            radius: isFocused ? 16 : 0,
-            x: 0,
-            y: 0
-        )
-        .shadow(
             color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 14,
+            radius: 10,
             x: 0,
-            y: 8
+            y: 6
         )
         .scaleEffect(isFocused && !reduceMotion ? 1.012 : 1)
         .animation(.spring(response: 0.36, dampingFraction: 0.78), value: isFocused)
@@ -313,16 +303,10 @@ struct LuxuryTextEditor: View {
                 .allowsHitTesting(false)
         )
         .shadow(
-            color: Palette.cyan.opacity(isFocused ? 0.30 : 0),
-            radius: isFocused ? 16 : 0,
-            x: 0,
-            y: 0
-        )
-        .shadow(
             color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 14,
+            radius: 10,
             x: 0,
-            y: 8
+            y: 6
         )
         .scaleEffect(isFocused && !reduceMotion ? 1.008 : 1)
         .animation(.spring(response: 0.36, dampingFraction: 0.78), value: isFocused)
@@ -360,16 +344,10 @@ struct LuxuryButtonStyle: ButtonStyle {
                     )
             )
             .shadow(
-                color: Palette.cyan.opacity(configuration.isPressed ? 0.22 : 0.38),
-                radius: configuration.isPressed ? 8 : 18,
-                x: 0,
-                y: configuration.isPressed ? 4 : 10
-            )
-            .shadow(
                 color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
-                radius: 10,
+                radius: configuration.isPressed ? 6 : 10,
                 x: 0,
-                y: 6
+                y: configuration.isPressed ? 3 : 6
             )
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.94 : 1)
@@ -384,7 +362,6 @@ private struct LuxuryCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(GlassSurface(cornerRadius: cornerRadius, tint: tint))
-            .shadow(color: Palette.cyan.opacity(0.08), radius: 18, x: 0, y: 0)
     }
 }
 
@@ -396,14 +373,14 @@ private struct AppearAnimationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : 12)
+            .offset(y: appeared || reduceMotion ? 0 : 6)
             .onAppear {
                 guard !appeared else { return }
                 if reduceMotion {
-                    withAnimation(.easeOut(duration: 0.18)) { appeared = true }
+                    withAnimation(.easeOut(duration: 0.16)) { appeared = true }
                 } else {
                     withAnimation(
-                        .spring(response: 0.55, dampingFraction: 0.84).delay(max(0, delay))
+                        .spring(response: 0.38, dampingFraction: 0.84).delay(max(0, delay))
                     ) { appeared = true }
                 }
             }
