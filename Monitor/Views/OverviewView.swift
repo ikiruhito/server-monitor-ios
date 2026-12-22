@@ -113,6 +113,10 @@ struct ServicesSummaryCard: View {
                         Text(usesSummaryFallback ? "服务明细刷新失败，以下为摘要数据" : "服务数据刷新失败，以下为上次数据")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.amber)
+                    } else if usesSummaryFallback {
+                        Text("服务明细暂不可用，以下为摘要数据")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
                     }
                     if !down.isEmpty {
                         Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
@@ -849,7 +853,8 @@ struct QuotaSummaryCard: View {
                     trailing: store.summary.value?.llm?.statsDate,
                     symbol: "gauge.with.dots.needle.33percent"
                 )
-                if store.summary.error != nil, summaryText != nil {
+                if store.summary.error != nil,
+                   summaryText != nil || store.summary.value?.llm?.statsDate != nil {
                     Text("额度数据刷新失败，以下为上次数据")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber)

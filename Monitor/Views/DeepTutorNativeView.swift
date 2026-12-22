@@ -579,8 +579,8 @@ final class DeepTutorStore: ObservableObject {
                 error = message
             } else if r.data.ok == false {
                 error = "读取课程失败"
-            } else if !r.data.list.isEmpty {
-                courses = r.data.list
+            } else {
+                courses = r.data.list.isEmpty ? (overview?.courseItems ?? []) : r.data.list
             }
         } catch is CancellationError {
             return
@@ -604,7 +604,12 @@ final class DeepTutorStore: ObservableObject {
             } else {
                 sessions = r.data.list
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
+            if Task.isCancelled { return }
             report(error, "读取对话列表失败")
         }
     }
@@ -687,6 +692,10 @@ final class DeepTutorStore: ObservableObject {
                 messageBeforeCursor = r.data.nextBefore
                 error = nil
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
             guard token == messageRequestID, !Task.isCancelled else { return }
             messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
@@ -695,16 +704,20 @@ final class DeepTutorStore: ObservableObject {
     }
 
     private func mergeMessages(existing: [DTMessage], incoming: [DTMessage], prepend: Bool) -> [DTMessage] {
+        var merged = existing
         var seen = Set(existing.compactMap { $0.id?.value })
         var unique: [DTMessage] = []
         for message in incoming {
             if let id = message.id?.value {
+                if merged.contains(where: { $0.id?.value == id }) {
+                    continue
+                }
                 if seen.contains(id) { continue }
                 seen.insert(id)
             }
             unique.append(message)
         }
-        return prepend ? unique + existing : existing + unique
+        return prepend ? unique + merged : merged + unique
     }
 
     func loadEarlierMessages(sessionID: String) async {
@@ -1115,7 +1128,7 @@ struct DeepTutorNativeView: View {
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
                 GlassPanel {
-                    Text(store.isLoading ? "对话加载中…" : "暂无对话记录")
+                    Text(store.isLoading ? "对话加载中…" : (store.error != nil ? "对话加载失败，下拉刷新重试" : "暂无对话记录"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
             } else {

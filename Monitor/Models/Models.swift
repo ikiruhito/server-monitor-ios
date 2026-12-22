@@ -37,8 +37,15 @@ enum Flex: Decodable, Hashable {
     }
 
     var double: Double? {
-        if case .number(let d) = self { return d }
-        return nil
+        switch self {
+        case .number(let d):
+            return d
+        case .text(let s):
+            guard let d = Double(s), d.isFinite else { return nil }
+            return d
+        default:
+            return nil
+        }
     }
 
     var int: Int? {
@@ -369,8 +376,8 @@ struct ServiceItem: Decodable, Identifiable {
         restarts = Flex.decodeOrNone(c, .restarts)
         uptimeS = Flex.decodeOrNone(c, .uptimeS)
         sampleAgeS = Flex.decodeOrNone(c, .sampleAgeS)
-        ok = c.flexOpt(Bool.self, forKey: .ok)
-        healthOk = c.flexOpt(Bool.self, forKey: .healthOk)
+        ok = Flex.decodeOrNone(c, .ok).bool
+        healthOk = Flex.decodeOrNone(c, .healthOk).bool
         ports = c.flexOpt([ServicePort].self, forKey: .ports) ?? []
         deps = c.flexOpt([String].self, forKey: .deps) ?? []
         probes = c.flexOpt([ServiceProbe].self, forKey: .probes) ?? []
@@ -420,7 +427,10 @@ struct AlertStateRow: Decodable, Identifiable {
     var message: String?
     var title: String?
 
-    var id: String { alertKey ?? "\(kind ?? "")-\(firstTs ?? 0)" }
+    var id: String {
+        if let alertKey, !alertKey.isEmpty { return alertKey }
+        return "\(kind ?? "")-\(firstTs ?? 0)"
+    }
 
     enum CodingKeys: String, CodingKey {
         case state, severity, kind, message, title

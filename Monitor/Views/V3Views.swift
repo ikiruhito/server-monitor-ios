@@ -80,7 +80,7 @@ struct TasksView: View {
     }
     private var running: [V3Task] { activeTasks.filter { $0.state == "running" } }
     private var queued: [V3Task] { activeTasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
-    private var done: [V3Task] { activeTasks.filter { ["completed","cancelled"].contains($0.state) }
+    private var done: [V3Task] { activeTasks.filter { ["completed","cancelled","canceled"].contains($0.state) }
         .sorted { let a = $0.updatedTs ?? 0; let b = $1.updatedTs ?? 0; if a != b { return a > b }; return $0.title < $1.title } }
     /// 未知/A2A 状态不许消失，兜底进排队组。
     private var other: [V3Task] { activeTasks.filter { t in
@@ -148,7 +148,7 @@ struct TasksView: View {
                             Text(failed.isEmpty ? "正在做什么" : "需处理 \(failed.count) 个失败")
                                 .font(.headline)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
-                            Text("执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成/已取消 \(done.count)")
+                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 已完成/已取消 —")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
@@ -473,7 +473,7 @@ struct EventsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Circle().fill(sevColor(e.severity)).frame(width: 8, height: 8)
-                                        Text(e.title ?? e.message ?? "—").font(.subheadline)
+                                        Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(.subheadline)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
                                         Spacer()
@@ -1198,9 +1198,9 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value == nil ? "—" : "\(runningCount)/\(services.count) 运行")")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningCount)/\(services.count) 运行")")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value == nil ? "—" : "\(timers.count) 个")")
+                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value?.timers == nil ? "—" : "\(timers.count) 个")")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                             QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
@@ -1227,7 +1227,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value == nil ? "—" : "\(runningCount)/\(services.count) 运行"), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
                         V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "服务数据未知" : "暂无服务数据")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1256,7 +1256,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : (store.timers.value == nil ? "—" : "\(timers.count) 个"), symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(timers.count) 个"), symbol: "timer")
                     if timers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "定时任务数据未知" : "暂无定时任务")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {

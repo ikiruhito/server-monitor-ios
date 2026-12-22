@@ -471,6 +471,7 @@ final class LocalBackupManager: ObservableObject {
 
     func prepareRestore() async {
         guard !isBusy else { return }
+        pendingRestore = nil
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             recordFailure("尚未配置服务器，恢复未执行")
             return
@@ -484,12 +485,18 @@ final class LocalBackupManager: ObservableObject {
                 recordFailure("服务器最新备份为空（entries 为空），未恢复任何数据")
                 return
             }
-            let writable = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
-            guard writable > 0 else {
+            let writableEntries = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }
+            guard !writableEntries.isEmpty else {
                 recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
                 return
             }
-            pendingRestore = r.data
+            pendingRestore = LocalBackupLatest(
+                deviceName: r.data.deviceName,
+                createdAt: r.data.createdAt,
+                revision: r.data.revision,
+                payload: LocalBackupPayload(entries: writableEntries),
+                entries: writableEntries
+            )
             clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
@@ -526,7 +533,9 @@ final class LocalBackupManager: ObservableObject {
             conflictWarning = nil
             lastNotice = nil
             lastNoticeIsWarning = false
-            recordFailure("恢复失败：没有可写入项（\(pending.resolvedEntries.count) 项非白名单或类型不支持），未改动任何业务数据")
+            let total = pending.resolvedEntries.count
+            let detail = total == 0 ? "备份中没有任何可恢复条目" : "\(total) 项非白名单或类型不支持"
+            recordFailure("恢复失败：没有可写入项（\(detail)），未改动任何业务数据")
             return
         }
 
@@ -835,7 +844,10 @@ struct BackupSettingsView: View {
     private var rollbackPreviewText: String {
         guard let snapshot = manager.preRestoreSnapshot else { return "没有快照" }
         guard let entries = snapshot.entries else { return "快照格式不完整，无法回退" }
-        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的本机数据。"
+        if entries.isEmpty {
+            return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 0 项。将清空当前所有白名单数据。"
+        }
+        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的本机数据，并移除快照中不存在的当前白名单项。"
     }
 
     private var statusPanel: some View {
@@ -868,7 +880,7 @@ struct BackupSettingsView: View {
                 } else if manager.status != nil {
                     MetricRow(label: "服务器最新版本", value: "暂无备份", valueColor: Palette.amber)
                 } else if manager.lastError != nil {
-                    MetricRow(label: "服务器最新版本", value: "读取失败", valueColor: Palette.red)
+                    MetricRow(label: "服务器最新版本", value: "未读取", valueColor: Palette.red)
                 } else {
                     MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
                 }

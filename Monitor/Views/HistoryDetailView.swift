@@ -56,7 +56,7 @@ struct HistoryDetailView: View {
                         if let age = coverage.ageS.double, age.isFinite {
                             let clamped = max(0, age)
                             let seconds = clamped >= Double(Int.max) ? Int.max : Int(clamped)
-                            Text("最新样本 \(seconds) 秒前")
+                            Text("最新样本 \(Fmt.ago(Int64(Date().timeIntervalSince1970) - Int64(seconds)))")
                                 .font(Typo.mono(9))
                                 .foregroundStyle(Palette.dim)
                         }
@@ -184,7 +184,8 @@ struct MetricChartCard: View {
                     HStack(spacing: 8) {
                         Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 桶有数据")
                         if !meta.gaps.isEmpty {
-                            Text("缺口 \(meta.gaps.reduce(0) { $0 + ($1.missingBuckets.int ?? 0) }) 桶")
+                            let counts = meta.gaps.compactMap { $0.missingBuckets.int }
+                            Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 桶" : "缺口 — 桶")
                         }
                     }
                     .font(Typo.mono(8.8))

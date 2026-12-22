@@ -524,6 +524,12 @@ struct DispatchVizView: View {
             statusBand(p).glassEntrance(index: 0)
             if let items = p.queue?.items, !items.isEmpty {
                 queueCard(items).glassEntrance(index: 1)
+                if let count = p.queue?.count, count > items.count {
+                    Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else if let count = p.queue?.count, count > 0 {
                 GlassPanel {
                     Text("队列中有 \(count) 项积压，明细未返回。")

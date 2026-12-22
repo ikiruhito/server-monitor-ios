@@ -279,7 +279,10 @@ final class ServerAIStore: ObservableObject {
             let r: (data: MonitorOverviewData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorOverview)
             if r.data.ok == false {
-                let reason = r.data.reasons?.joined(separator: "；") ?? ""
+                let reason = (r.data.reasons ?? [])
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "；")
                 newErrors["overview"] = reason.isEmpty ? "服务器概览异常" : reason
             } else {
                 overview = r.data
@@ -785,6 +788,8 @@ struct ServerAIModuleView: View {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
                     } else if let used = d.points?.todayUsed {
                         metricText("今日积分", String(format: "%.2f / —", used))
+                    } else if let budget = d.points?.teamBudget {
+                        metricText("今日积分", String(format: "— / %.0f", budget))
                     }
                     HStack(spacing: 14) {
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")

@@ -63,7 +63,7 @@ enum Fmt {
     }
 
     static func uptime(_ seconds: Flex) -> String {
-        guard let s = seconds.double, s.isFinite, s > 0 else { return "—" }
+        guard let s = seconds.double, s.isFinite, s >= 0 else { return "—" }
         let total = s >= Double(Int.max) ? Int.max : Int(s)
         let d = total / 86400
         let h = (total % 86400) / 3600

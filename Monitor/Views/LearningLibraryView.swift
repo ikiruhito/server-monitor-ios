@@ -272,7 +272,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.courses == nil && library.coursesError == nil {
+                } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError
@@ -359,7 +359,7 @@ struct LearningHomeView: View {
                                 if lib.ok == false || lib.error != nil {
                                     EmptyView()
                                 } else if let files = lib.files {
-                                    if let total = lib.fileCount, files.count != total {
+                                    if let total = lib.fileCount, files.count < total {
                                         Text("文件列表不完整：显示 \(files.count)/\(total) 个文件")
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                                     } else if files.isEmpty {
@@ -384,7 +384,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.kbFiles == nil && library.kbError == nil {
+                } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError

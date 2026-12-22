@@ -641,6 +641,9 @@ final class SuperAppStore: ObservableObject {
             refreshTask?.cancel()
             refreshTask = nil
             loading = false
+            overview = nil
+            meta = nil
+            lastLoadedAt = nil
             error = .notConfigured
             return
         }

@@ -142,7 +142,8 @@ struct ServiceProbe: Decodable, Identifiable {
 }
 
 struct ServiceInterface: Decodable, Identifiable {
-    var id: String?
+    private var rawID: String?
+    var id: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? "\(kind ?? "")-\(publicEntry ?? "")-\(upstream ?? "")-\(auth ?? "")-\(note ?? "")" }
     var kind: String?
     var publicEntry: String?
     var upstream: String?
@@ -156,7 +157,7 @@ struct ServiceInterface: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.flexOpt(String.self, forKey: .id)
+        rawID = c.flexOpt(String.self, forKey: .id)
         kind = c.flexOpt(String.self, forKey: .kind)
         publicEntry = c.flexOpt(String.self, forKey: .publicEntry)
         upstream = c.flexOpt(String.self, forKey: .upstream)
@@ -226,7 +227,8 @@ struct ServiceRegistryInfo: Decodable {
 }
 
 struct UnregisteredService: Decodable, Identifiable {
-    var id: String?
+    private var rawID: String?
+    var id: String { stableID }
     var unit: String?
     var activeState: String?
     var subState: String?
@@ -238,7 +240,7 @@ struct UnregisteredService: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var stableID: String { id.flatMap { $0.isEmpty ? nil : $0 } ?? unit.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
+    var stableID: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? unit.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case id, unit, restarts, ops, note, registered
@@ -249,7 +251,7 @@ struct UnregisteredService: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.flexOpt(String.self, forKey: .id)
+        rawID = c.flexOpt(String.self, forKey: .id)
         unit = c.flexOpt(String.self, forKey: .unit)
         activeState = c.flexOpt(String.self, forKey: .activeState)
         subState = c.flexOpt(String.self, forKey: .subState)
@@ -269,7 +271,8 @@ struct InterfaceItem: Decodable, Identifiable {
     var owner: String?
     var core: Bool?
     var danger: String?
-    var id: String?
+    private var rawID: String?
+    var id: String { stableID }
     var kind: String?
     var publicEntry: String?
     var upstream: String?
@@ -278,7 +281,7 @@ struct InterfaceItem: Decodable, Identifiable {
     var activeState: String?
     var status: String?
 
-    var stableID: String { id.flatMap { $0.isEmpty ? nil : $0 } ?? "\(serviceId ?? "")-\(publicEntry ?? "")" }
+    var stableID: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? "\(serviceId ?? "")-\(publicEntry ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case service, owner, core, danger, id, kind, upstream, auth, note, status
@@ -294,7 +297,7 @@ struct InterfaceItem: Decodable, Identifiable {
         owner = c.flexOpt(String.self, forKey: .owner)
         core = c.flexOpt(Bool.self, forKey: .core)
         danger = c.flexOpt(String.self, forKey: .danger)
-        id = c.flexOpt(String.self, forKey: .id)
+        rawID = c.flexOpt(String.self, forKey: .id)
         kind = c.flexOpt(String.self, forKey: .kind)
         publicEntry = c.flexOpt(String.self, forKey: .publicEntry)
         upstream = c.flexOpt(String.self, forKey: .upstream)
@@ -669,7 +672,7 @@ struct MonitorTokenRow: Decodable, Identifiable {
 
     private let fallbackID = UUID().uuidString
 
-    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
+    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? masked.flatMap { $0.isEmpty ? nil : $0 } ?? createdTs.map { String($0) } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case name, scope, masked, disabled, deleted, managed
@@ -698,7 +701,8 @@ struct MonitorTokenRow: Decodable, Identifiable {
 }
 
 struct NewAPIKeyRow: Decodable, Identifiable {
-    var id: Flex
+    private var rawID: Flex
+    var id: String { stableID }
     var name: String?
     var disabled: Bool?
     var remainQuota: Flex
@@ -709,7 +713,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
     var tail: String?
     var masked: String?
 
-    var stableID: String { id.display + "-" + (name ?? "") }
+    var stableID: String { rawID.display + "-" + (name ?? "") }
 
     enum CodingKeys: String, CodingKey {
         case id, name, disabled, suffix, tail, masked
@@ -721,7 +725,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = Flex.decodeOrNone(c, .id)
+        rawID = Flex.decodeOrNone(c, .id)
         name = c.flexOpt(String.self, forKey: .name)
         disabled = c.flexOpt(Bool.self, forKey: .disabled)
         remainQuota = Flex.decodeOrNone(c, .remainQuota)
@@ -738,7 +742,7 @@ struct NewAPIKeyRow: Decodable, Identifiable {
         if let s = [keySuffix, suffix, tail].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
             return s.count <= 8 ? s : String(s.suffix(8))
         }
-        return id.isUnknown ? "尾号未下发" : "ID #\(id.display)"
+        return rawID.isUnknown ? "尾号未下发" : "ID #\(rawID.display)"
     }
 }
 
