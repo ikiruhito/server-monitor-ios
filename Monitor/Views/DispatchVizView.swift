@@ -547,6 +547,22 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .glassEntrance(index: 1)
+            } else if let count = p.queue?.count, count == 0 {
+                GlassPanel {
+                    Text("当前队列为空。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .glassEntrance(index: 1)
+            } else {
+                GlassPanel {
+                    Text("队列数据未返回。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .glassEntrance(index: 1)
             }
             membersCard(p.members).glassEntrance(index: 2)
             timelineCard(p.orders, stats: p.stats).glassEntrance(index: 3)

@@ -5,6 +5,7 @@ import SwiftUI
 struct ServicesView: View {
     @EnvironmentObject private var store: AppStore
     @State private var request: ServiceActionRequest?
+    @State private var lastRefreshTs: Int64?
 
     private var response: ServicesResponse? { store.services.value }
     private var items: [ServiceItem] { response?.items ?? [] }
@@ -32,6 +33,10 @@ struct ServicesView: View {
                         }
                     }
                 }
+            }
+
+            if let lastRefreshTs {
+                UpdatedStamp(ts: lastRefreshTs)
             }
 
             if writeEnabled {
@@ -94,6 +99,11 @@ struct ServicesView: View {
             }
         }
         .task { await store.loadServices() }
+        .onChange(of: store.services.isLoading) { old, new in
+            if old && !new && store.services.error == nil {
+                lastRefreshTs = Int64(Date().timeIntervalSince1970)
+            }
+        }
         .sheet(item: $request) { req in
             ServiceActionSheet(request: req)
                 .environmentObject(store)

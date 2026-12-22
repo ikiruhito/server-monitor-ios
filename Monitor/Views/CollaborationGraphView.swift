@@ -159,10 +159,12 @@ struct CollaborationGraphView: View {
                                         if focusedName == name { selected = employee }
                                         else { focusedName = name }
                                     } label: {
+                                        let scale = nodeScale(for: name, in: geo.size)
                                         GraphNodeView(employee: employee,
                                                       dimmed: focusedName != nil && focusedName != name,
                                                       focused: focusedName == name)
-                                            .scaleEffect(nodeScale(for: name, in: geo.size))
+                                            .scaleEffect(scale)
+                                            .frame(width: 84 * scale, height: 66 * scale)
                                     }
                                     .buttonStyle(.plain)
                                     .position(position(for: name, in: geo.size))
@@ -439,8 +441,9 @@ struct CollaborationGraphView: View {
                 }
                 if chosen != nil { break }
             }
-            guard let center = chosen else { continue }
+            let center = chosen ?? CGPoint(x: (label.start.x + label.end.x) / 2, y: (label.start.y + label.end.y) / 2)
             let rect = CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h)
+            if chosen == nil { placed.append(rect) }
             context.fill(Path(roundedRect: rect, cornerRadius: 7),
                          with: .color(Palette.panel.opacity(0.94)))
             context.stroke(Path(roundedRect: rect, cornerRadius: 7),

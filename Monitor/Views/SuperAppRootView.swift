@@ -515,7 +515,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             GlassPanel {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil ? "加载中" : "不可用"), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil && overview.error == nil ? "加载中" : "不可用"), symbol: "book.fill")
                     if let r = review, r.ok == true {
                         MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
@@ -538,12 +538,12 @@ struct LearningModuleView: View {
                             }
                         }
                     } else {
-                        Text(review?.error?.displayText ?? (overview.overview == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
+                        Text(review?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                         Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
-                    } else if overview.overview == nil {
+                    } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     } else {
                         Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -555,7 +555,7 @@ struct LearningModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 4) {
                         SectionHeader(title: "Anki 统计（stats）", symbol: "chart.bar")
-                        Text(stats?.error?.displayText ?? (overview.overview == nil ? "统计加载中…" : "统计源不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text(stats?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "统计加载中…" : "统计源不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -566,13 +566,13 @@ struct LearningModuleView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
-                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil ? "加载中…" : "不可用"))
+                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil && overview.error == nil ? "加载中…" : "不可用"))
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
-                } else if overview.overview == nil {
+                } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -591,12 +591,12 @@ struct LearningModuleView: View {
                 if learning?.languageChannel?.available == true {
                     Text("语言频道数据可用（详情待 Phase 3 接入）。").font(Typo.ui(12)).foregroundStyle(Palette.text)
                 } else {
-                    Text(overview.overview == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                    Text(overview.overview == nil && overview.error == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
-                } else if overview.overview == nil {
+                } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
                     Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -1690,10 +1690,16 @@ final class PlanStore: ObservableObject {
         await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
     }
 
+    @Published private(set) var generatingTarget: String?
+
     func generate() async {
         guard !isGenerating else { return }
         isGenerating = true
-        defer { isGenerating = false }
+        generatingTarget = "today"
+        defer {
+            generatingTarget = nil
+            isGenerating = false
+        }
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
         if ok {
             let n = today?.generatedCount ?? 0
@@ -1704,7 +1710,11 @@ final class PlanStore: ObservableObject {
     func generateTomorrow() async {
         guard !isGenerating else { return }
         isGenerating = true
-        defer { isGenerating = false }
+        generatingTarget = "tomorrow"
+        defer {
+            generatingTarget = nil
+            isGenerating = false
+        }
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
         do {
@@ -1758,6 +1768,7 @@ struct PlanOverviewModuleView: View {
     @State private var newCategory = "other"
     @State private var diaryDraft = ""
     @State private var diaryLoadedDay = ""
+    @State private var diaryDrafts: [String: String] = [:]
     @State private var newGoalTitle = ""
     @State private var newGoalHorizon = "mid"
     @State private var newKBTitle = ""
@@ -1838,8 +1849,15 @@ struct PlanOverviewModuleView: View {
 
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
+        if !diaryLoadedDay.isEmpty {
+            diaryDrafts[diaryLoadedDay] = diaryDraft
+        }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
+        if let draft = diaryDrafts[day] {
+            diaryDraft = draft
+            return
+        }
         if isFirstLoad && !diaryDraft.isEmpty {
             return
         }
@@ -1886,12 +1904,12 @@ struct PlanOverviewModuleView: View {
                         Task { await plan.generate() }
                     } label: {
                         HStack(spacing: 4) {
-                            if plan.isGenerating {
+                            if plan.generatingTarget == "today" {
                                 ProgressView().controlSize(.small)
                             } else {
                                 Image(systemName: "sparkles")
                             }
-                            Text(plan.isGenerating ? "生成中…" : "AI 今日")
+                            Text(plan.generatingTarget == "today" ? "生成中…" : "AI 今日")
                         }
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.cyan)
@@ -1901,8 +1919,12 @@ struct PlanOverviewModuleView: View {
                         Task { await plan.generateTomorrow() }
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "sunrise")
-                            Text("AI 明日")
+                            if plan.generatingTarget == "tomorrow" {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "sunrise")
+                            }
+                            Text(plan.generatingTarget == "tomorrow" ? "生成中…" : "AI 明日")
                         }
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.cyan)

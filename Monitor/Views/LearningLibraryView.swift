@@ -484,9 +484,12 @@ final class LearningLibraryStore: ObservableObject {
                 kbSearchError = r.data.error?.displayText ?? "搜索知识库失败"
                 return
             }
-            let hits = [r.data.items, r.data.results, r.data.hits]
-                .compactMap { $0 }
-                .first(where: { !$0.isEmpty }) ?? []
+            let arrays = [r.data.items, r.data.results, r.data.hits].compactMap { $0 }
+            guard !arrays.isEmpty else {
+                kbSearchError = "搜索响应缺少结果列表"
+                return
+            }
+            let hits = arrays.first(where: { !$0.isEmpty }) ?? []
             kbSearchResults = hits.map { hit in
                 LearningKBSearchResult(
                     name: hit.name ?? hit.file ?? hit.path,
@@ -832,7 +835,7 @@ struct LearningHomeView: View {
                     Text(selected)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
                     if let summary = library.kbLibraries.first(where: { $0.name == selected }) {
-                        Text(summary.fileCount.map { "\($0) 个文件" } ?? "文件数未知")
+                        Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数未知")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                     Spacer(minLength: 0)
@@ -864,8 +867,15 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             } else if let files = library.selectedKBFiles {
                 if files.isEmpty {
-                    Text("该库暂无文件")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    if let selected = library.selectedKB,
+                       let summary = library.kbLibraries.first(where: { $0.name == selected }),
+                       let total = summary.fileCount, total > 0 {
+                        Text("文件列表不完整：显示 0/\(total) 个文件")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    } else {
+                        Text("该库暂无文件")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
                 } else {
                     ForEach(files) { file in
                         Button {

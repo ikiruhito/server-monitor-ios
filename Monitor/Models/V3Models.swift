@@ -327,6 +327,17 @@ struct V3Evidence: Decodable, Identifiable {
         case ref, ts, type, severity, source, title, count
         case eventId = "event_id"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ref = c.flexOpt(String.self, forKey: .ref)
+        eventId = c.flexOpt(String.self, forKey: .eventId)
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+        type = c.flexOpt(String.self, forKey: .type)
+        severity = c.flexOpt(String.self, forKey: .severity)
+        source = c.flexOpt(String.self, forKey: .source)
+        title = c.flexOpt(String.self, forKey: .title)
+        count = c.flexOpt(Flex.self, forKey: .count)?.int
+    }
 }
 struct V3Analysis: Decodable {
     let answer: String?; let mode: String?; let question: String?
@@ -337,6 +348,19 @@ struct V3Analysis: Decodable {
         case answer, mode, question, evidence, citations, cached, note
         case fallbackReason = "fallback_reason"; case readOnly = "read_only"
         case generatedTs = "generated_ts"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        answer = c.flexOpt(String.self, forKey: .answer)
+        mode = c.flexOpt(String.self, forKey: .mode)
+        question = c.flexOpt(String.self, forKey: .question)
+        evidence = c.flexOpt([V3Evidence].self, forKey: .evidence)
+        citations = c.flexOpt([String].self, forKey: .citations)
+        fallbackReason = c.flexOpt(String.self, forKey: .fallbackReason)
+        cached = c.flexOpt(Flex.self, forKey: .cached)?.bool
+        readOnly = c.flexOpt(Flex.self, forKey: .readOnly)?.bool
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
+        note = c.flexOpt(String.self, forKey: .note)
     }
     var isFallback: Bool { mode == "read_only_evidence_fallback" }
     var modeLabel: String {

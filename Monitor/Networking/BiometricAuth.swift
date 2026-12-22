@@ -35,7 +35,7 @@ enum BiometricAuth {
             switch err.code {
             case .userCancel, .appCancel, .systemCancel:
                 throw APIError.cancelled
-            case .biometryNotAvailable, .biometryNotEnrolled, .biometryLockout:
+            case .biometryNotAvailable, .biometryNotEnrolled, .biometryLockout, .biometryDisconnected, .biometryNotPaired:
                 throw APIError.faceIDUnavailable(err.localizedDescription)
             default:
                 throw APIError.faceIDRequired

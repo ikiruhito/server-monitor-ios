@@ -234,7 +234,7 @@ final class Health3DSceneController: ObservableObject {
 
         guard let url = Bundle.main.url(forResource: Health3DModelInfo.resourceName,
                                         withExtension: Health3DModelInfo.resourceExtension) else {
-            state = .failed("模型文件缺失：realistic-male-character.usdz 未打进 Bundle")
+            state = .failed("3D 模型资源缺失，暂无法显示")
             updateToken?.cancel()
             updateToken = nil
             return
@@ -259,7 +259,7 @@ final class Health3DSceneController: ObservableObject {
                 self.install(model: model)
             } catch {
                 guard let self, self.loadGeneration == generation else { return }
-                self.state = .failed("模型加载失败：\(error.localizedDescription)")
+                self.state = .failed("3D 模型加载失败，请重试")
                 self.updateToken?.cancel()
                 self.updateToken = nil
             }
@@ -277,7 +277,7 @@ final class Health3DSceneController: ObservableObject {
         let before = model.visualBounds(relativeTo: nil)
         let height = before.extents.y
         guard height.isFinite, height > 0.05 else {
-            state = .failed("模型包围盒异常，无法归一化")
+            state = .failed("3D 模型数据异常，请重试")
             return
         }
 
