@@ -17,6 +17,8 @@ extension SuperAppEndpoint {
     static let dtAnswer = base + "/learning/dt/answer"
     static let dtNextQuestion = base + "/learning/dt/next-question"
     static let dtPracticeReview = base + "/learning/dt/practice/review"
+    static let dtHint = base + "/learning/dt/hint"
+    static let dtSkip = base + "/learning/dt/skip"
 }
 
 // MARK: - Helpers
@@ -284,6 +286,50 @@ struct DTPendingResponse: Decodable {
     }
 }
 
+struct DTHintResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let hint: String?
+    let hintsUsed: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case ok
+        case error
+        case hint
+        case hintsUsed = "hints_used"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
+        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        hint = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .hint)))
+        hintsUsed = (try container.decodeIfPresent(DTJSONValue.self, forKey: .hintsUsed))?.countValue
+    }
+}
+
+struct DTSkipResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let skipped: Bool?
+    let revision: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case ok
+        case error
+        case skipped
+        case revision
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
+        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        skipped = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .skipped))
+        revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
+    }
+}
+
 struct DTAnswerResponse: Decodable {
     let ok: Bool?
     let error: SuperAppErrorPayload?
@@ -436,15 +482,27 @@ final class DTPendingStore: ObservableObject {
         case failed(String, RetryAction)
     }
 
-    @Published private(set) var pending: DTPendingQuestion?
+    @Published private(set) var pending: DTPendingQuestion? {
+        didSet {
+            clearHintState()
+        }
+    }
     @Published private(set) var phase: Phase = .loading
     @Published private(set) var masteryBefore: Double?
     @Published private(set) var submittedAnswer: String?
     @Published private(set) var emptyHint: String = "暂无待答题目"
     @Published private(set) var attemptToken: Int = 0
+    @Published private(set) var displayedHints: [String] = []
+    @Published private(set) var hintsUsed: Int?
+    @Published private(set) var isHintLoading: Bool = false
+    @Published private(set) var hintError: String?
+    @Published private(set) var isSkipping: Bool = false
+    @Published private(set) var skipNotice: String?
 
     private let api: SuperAppAPI? = SuperAppAPI(config: AppStore.shared.config)
     private var requestSeq: Int = 0
+    private var hintRequestSeq: Int = 0
+    private var hintQuestionID: String?
     private var pendingAnswer: String?
     private var activeSubmissionKey: String?
     private var activeRequestID: String?
@@ -453,6 +511,15 @@ final class DTPendingStore: ObservableObject {
     private func nextSequence() -> Int {
         requestSeq += 1
         return requestSeq
+    }
+
+    private func clearHintState() {
+        hintRequestSeq += 1
+        displayedHints = []
+        hintsUsed = nil
+        hintError = nil
+        isHintLoading = false
+        hintQuestionID = nil
     }
 
     func load(courseID: String) async {
@@ -464,6 +531,7 @@ final class DTPendingStore: ObservableObject {
 
         let seq = nextSequence()
         phase = .loading
+        skipNotice = nil
         pending = nil
         masteryBefore = nil
         submittedAnswer = nil
@@ -601,6 +669,7 @@ final class DTPendingStore: ObservableObject {
 
         let seq = nextSequence()
         phase = .generating
+        skipNotice = nil
 
         guard let client = api else {
             phase = .failed("服务配置不可用，无法出题。请检查后重试。", .nextQuestion)
@@ -653,6 +722,158 @@ final class DTPendingStore: ObservableObject {
         }
     }
 
+    func requestHint(courseID: String) async {
+        if isHintLoading { return }
+
+        let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cid.isEmpty else {
+            hintError = "课程标识缺失，无法获取提示。请检查课程后重试。"
+            return
+        }
+
+        guard let question = pending,
+              let questionID = dtClean(question.questionID) else {
+            hintError = "题目缺少标识，无法获取提示。请重新加载当前题目。"
+            return
+        }
+
+        guard let client = api else {
+            hintError = "服务配置不可用，无法获取提示。请检查后重试。"
+            return
+        }
+
+        hintRequestSeq += 1
+        let seq = hintRequestSeq
+        hintQuestionID = questionID
+        hintError = nil
+        isHintLoading = true
+
+        defer {
+            if seq == hintRequestSeq {
+                isHintLoading = false
+            }
+        }
+
+        do {
+            let result: (data: DTHintResponse, meta: SuperAppMeta?) = try await client.get(
+                SuperAppEndpoint.dtHint,
+                query: [
+                    URLQueryItem(name: "course", value: cid),
+                    URLQueryItem(name: "question_id", value: questionID)
+                ]
+            )
+            guard seq == hintRequestSeq else { return }
+            if Task.isCancelled {
+                hintError = "获取提示已取消，请重试。"
+                return
+            }
+            guard hintQuestionID == questionID,
+                  dtClean(pending?.questionID) == questionID else {
+                return
+            }
+
+            let response = result.data
+            if response.ok == false || (response.ok == nil && response.error != nil) {
+                let message = response.error?.displayText ?? "服务端未返回提示"
+                hintError = "获取提示失败：\(message)。请重试。"
+                return
+            }
+
+            if let used = response.hintsUsed {
+                hintsUsed = used
+            }
+
+            if let hint = dtClean(response.hint) {
+                displayedHints.append(hint)
+                hintQuestionID = questionID
+            } else {
+                hintError = "服务端未返回提示"
+            }
+        } catch {
+            guard seq == hintRequestSeq else { return }
+            if dtIsCancellation(error) {
+                hintError = "获取提示已取消，请重试。"
+                return
+            }
+            hintError = "获取提示失败：\(dtAPIMessage(error))。请重试。"
+        }
+    }
+
+    func skip(courseID: String) async {
+        if isSkipping { return }
+        if case .submitting = phase { return }
+        if case .generating = phase { return }
+
+        let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cid.isEmpty else {
+            skipNotice = "跳过失败：课程标识缺失。当前题目仍保留，请检查课程后重试。"
+            return
+        }
+
+        guard let question = pending,
+              let questionID = dtClean(question.questionID) else {
+            skipNotice = "跳过失败：题目缺少标识。当前题目仍保留，请重新加载后重试。"
+            return
+        }
+
+        guard let client = api else {
+            skipNotice = "跳过失败：服务配置不可用。当前题目仍保留，请检查后重试。"
+            return
+        }
+
+        isSkipping = true
+        skipNotice = nil
+        defer { isSkipping = false }
+
+        do {
+            let result: (data: DTSkipResponse, meta: SuperAppMeta?) = try await client.post(
+                SuperAppEndpoint.dtSkip,
+                body: [
+                    "course_id": cid,
+                    "question_id": questionID
+                ]
+            )
+            if Task.isCancelled {
+                skipNotice = "跳过已取消，当前题目仍保留，请重试。"
+                return
+            }
+
+            let response = result.data
+            if response.ok == false || (response.ok == nil && response.error != nil) {
+                let message = response.error?.displayText ?? "服务端未确认跳过"
+                skipNotice = "跳过失败：\(message)。当前题目仍保留，请重试。"
+                return
+            }
+            if response.skipped != true {
+                skipNotice = "跳过失败：服务端未确认跳过。当前题目仍保留，请重试。"
+                return
+            }
+
+            clearHintState()
+            attemptToken += 1
+            await load(courseID: cid)
+
+            if case let .failed(message, _) = phase {
+                skipNotice = "已跳过，但刷新当前题目失败：\(message)。请重试加载。"
+            } else if let newPending = pending {
+                let newID = dtClean(newPending.questionID)
+                if newID == questionID {
+                    skipNotice = "已跳过，但服务端仍返回同一道题（题目未更换）。"
+                } else {
+                    skipNotice = "已跳过，已为你换一题。"
+                }
+            } else {
+                skipNotice = "已跳过，暂无下一题。"
+            }
+        } catch {
+            if dtIsCancellation(error) {
+                skipNotice = "跳过已取消，当前题目仍保留，请重试。"
+                return
+            }
+            skipNotice = "跳过失败：\(dtAPIMessage(error))。当前题目仍保留，请重试。"
+        }
+    }
+
     func retry(courseID: String) async {
         guard case let .failed(_, action) = phase else { return }
         switch action {
@@ -679,6 +900,7 @@ struct DTPendingQuestionCard: View {
     @StateObject private var store = DTPendingStore()
     @State private var selectedOptionIndex: Int?
     @State private var textAnswer: String = ""
+    @State private var showSkipConfirmation = false
 
     init(courseID: String, courseTitle: String? = nil) {
         self.courseID = courseID
@@ -718,21 +940,27 @@ struct DTPendingQuestionCard: View {
 
     @ViewBuilder
     private var content: some View {
-        switch store.phase {
-        case .loading:
-            loadingView
-        case .ready:
-            readyView
-        case .empty:
-            emptyView
-        case .submitting:
-            submittingView
-        case .graded(let response):
-            gradedView(response)
-        case .generating:
-            generatingView
-        case .failed(let message, let action):
-            failedView(message: message, action: action)
+        VStack(alignment: .leading, spacing: 12) {
+            if let notice = dtClean(store.skipNotice) {
+                skipNoticeView(notice)
+            }
+
+            switch store.phase {
+            case .loading:
+                loadingView
+            case .ready:
+                readyView
+            case .empty:
+                emptyView
+            case .submitting:
+                submittingView
+            case .graded(let response):
+                gradedView(response)
+            case .generating:
+                generatingView
+            case .failed(let message, let action):
+                failedView(message: message, action: action)
+            }
         }
     }
 
@@ -760,6 +988,32 @@ struct DTPendingQuestionCard: View {
             .foregroundStyle(Palette.dim)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func skipNoticeView(_ notice: String) -> some View {
+        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消")
+        let color = isProblem ? Palette.amber : Palette.cyan
+
+        return HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "info.circle.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(color)
+            Text(notice)
+                .font(Typo.ui(size: 13, weight: .regular))
+                .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(color.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(color.opacity(0.30), lineWidth: 1)
+        )
     }
 
     private var loadingView: some View {
@@ -827,6 +1081,8 @@ struct DTPendingQuestionCard: View {
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
 
+            hintSection(submitting: submitting)
+
             if dtClean(pending.difficulty) != nil || dtClean(pending.knowledgePointID) != nil {
                 HStack(spacing: 8) {
                     if let difficulty = dtClean(pending.difficulty) {
@@ -873,6 +1129,123 @@ struct DTPendingQuestionCard: View {
             }
             .buttonStyle(.plain)
             .disabled(!canSubmit || submitting)
+
+            HStack(spacing: 10) {
+                secondaryActionButton(
+                    title: "提示",
+                    symbol: "lightbulb",
+                    loading: store.isHintLoading,
+                    disabled: submitting || store.isSkipping
+                ) {
+                    Task { await store.requestHint(courseID: trimmedCourseID) }
+                }
+
+                secondaryActionButton(
+                    title: "跳过",
+                    symbol: "forward.end",
+                    loading: store.isSkipping,
+                    disabled: submitting || store.isHintLoading
+                ) {
+                    showSkipConfirmation = true
+                }
+            }
+        }
+        .confirmationDialog(
+            "跳过当前题目？",
+            isPresented: $showSkipConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("确认跳过", role: .destructive) {
+                Task { await store.skip(courseID: trimmedCourseID) }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("跳过后本题不再作答，将为你刷新下一题。")
+        }
+    }
+
+    @ViewBuilder
+    private func hintSection(submitting: Bool) -> some View {
+        if !store.displayedHints.isEmpty || store.isHintLoading || dtClean(store.hintError) != nil || store.hintsUsed != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                if let used = store.hintsUsed {
+                    Text("已用提示 \(used) 次")
+                        .font(Typo.ui(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.cyan)
+                } else if !store.displayedHints.isEmpty {
+                    Text("已展示 \(store.displayedHints.count) 条提示（服务端未返回使用次数，以服务端计数为准）")
+                        .font(Typo.ui(size: 12, weight: .regular))
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if !store.displayedHints.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Array(store.displayedHints.enumerated()), id: \.offset) { index, hint in
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "lightbulb.fill")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Palette.amber)
+                                    .padding(.top, 2)
+                                Text("提示 \(index + 1)：\(hint)")
+                                    .font(Typo.ui(size: 14, weight: .regular))
+                                    .foregroundStyle(Palette.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Palette.amber.opacity(0.08))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Palette.amber.opacity(0.25), lineWidth: 1)
+                    )
+                }
+
+                if store.isHintLoading {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(Palette.cyan)
+                        Text("提示加载中…")
+                            .font(Typo.ui(size: 13, weight: .regular))
+                            .foregroundStyle(Palette.dim)
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+
+                if let error = dtClean(store.hintError) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Palette.amber)
+                        Text(error)
+                            .font(Typo.ui(size: 13, weight: .regular))
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+
+                    Button {
+                        Task { await store.requestHint(courseID: trimmedCourseID) }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("重试提示")
+                                .font(Typo.ui(size: 13, weight: .semibold))
+                        }
+                        .foregroundStyle(Palette.cyan)
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(submitting || store.isHintLoading || store.isSkipping)
+                }
+            }
         }
     }
 
@@ -1117,6 +1490,41 @@ struct DTPendingQuestionCard: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
+    }
+
+    private func secondaryActionButton(
+        title: String,
+        symbol: String,
+        loading: Bool = false,
+        disabled: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(Palette.dim)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                Text(loading ? "\(title)中…" : title)
+                    .font(Typo.ui(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(disabled || loading ? Palette.dim : Palette.text)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Palette.panel.opacity(0.6))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Palette.stroke, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled || loading)
     }
 }
 
