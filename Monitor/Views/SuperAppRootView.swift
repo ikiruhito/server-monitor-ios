@@ -1209,7 +1209,7 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(stages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
-                let count = stage.count ?? members.count
+                let count = stage.count ?? max(members.count, stage.names?.count ?? 0)
                 if count > 0 || !members.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
@@ -2006,12 +2006,15 @@ struct PlanOverviewModuleView: View {
         }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
+        if isFirstLoad && diaryDraftDay == day {
+            return
+        }
         if let draft = drafts[day] {
             diaryDraft = draft
             diaryDraftDay = day
             return
         }
-        if isFirstLoad && !diaryDraft.isEmpty && (diaryDraftDay == day || diaryDraftDay.isEmpty) {
+        if isFirstLoad && !diaryDraft.isEmpty && diaryDraftDay.isEmpty {
             diaryDraftDay = day
             return
         }
