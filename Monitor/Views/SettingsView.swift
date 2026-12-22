@@ -18,6 +18,7 @@ struct SettingsView: View {
             NotificationsSection()
             QuietHoursSection()
             AlertPolicySection()
+            LiveActivitySection()
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }

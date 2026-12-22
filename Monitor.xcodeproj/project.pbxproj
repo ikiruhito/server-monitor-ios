@@ -49,7 +49,38 @@
 		A15C9C056FBB16EF3276FDE1 /* SuperAppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A2DA45BD6A6AEAE7E32A79 /* SuperAppRootView.swift */; };
 		A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */; };
 		A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A15606FC5F67E3820637CC4B /* Assets.xcassets */; };
+		A11AC7000000000000000011 /* AllTimeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000001 /* AllTimeActivityAttributes.swift */; };
+		A11AC7000000000000000012 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000002 /* LiveActivityManager.swift */; };
+		A11AC7000000000000000013 /* LiveActivityControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000003 /* LiveActivityControlView.swift */; };
+		A11AC7000000000000000014 /* AllTimeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000001 /* AllTimeActivityAttributes.swift */; };
+		A11AC7000000000000000015 /* AllTimeWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000004 /* AllTimeWidgetsBundle.swift */; };
+		A11AC7000000000000000016 /* AllTimeLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000005 /* AllTimeLiveActivity.swift */; };
+		A11AC7000000000000000017 /* AllTimeWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A11AC7000000000000000007 /* AllTimeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A11AC7000000000000000037 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A17F3CD1C526D9B101C2910E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A11AC7000000000000000035;
+			remoteInfo = AllTimeWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A11AC7000000000000000034 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A11AC7000000000000000017 /* AllTimeWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A15EAB300000000000000002 /* LearningLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningLibraryView.swift; sourceTree = "<group>"; };
@@ -96,10 +127,24 @@
 		A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DispatchVizView.swift; sourceTree = "<group>"; };
 		A15606FC5F67E3820637CC4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A18019E0C309D6A4CCB51371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A11AC7000000000000000001 /* AllTimeActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllTimeActivityAttributes.swift; sourceTree = "<group>"; };
+		A11AC7000000000000000002 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		A11AC7000000000000000003 /* LiveActivityControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityControlView.swift; sourceTree = "<group>"; };
+		A11AC7000000000000000004 /* AllTimeWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllTimeWidgetsBundle.swift; sourceTree = "<group>"; };
+		A11AC7000000000000000005 /* AllTimeLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllTimeLiveActivity.swift; sourceTree = "<group>"; };
+		A11AC7000000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A11AC7000000000000000007 /* AllTimeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AllTimeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A1CF5BDB0BEAFE176F962919 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11AC7000000000000000032 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -114,6 +159,7 @@
 			children = (
 				A166A917134FBE1B4DFB5503 /* Monitor */,
 				A15151B46607EBC8890D8DFC /* Products */,
+				A11AC7000000000000000022 /* AllTimeWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -127,6 +173,7 @@
 				A140C4E3BEF6A912D72D6180 /* Store */,
 				A1B22F1F16D85BB2FFFD1279 /* Support */,
 				A1B5608B21A8C5F2EB2B2A38 /* Views */,
+				A11AC7000000000000000021 /* LiveActivity */,
 				A15EAB920000000000000000 /* Resources */,
 				A15606FC5F67E3820637CC4B /* Assets.xcassets */,
 				A18019E0C309D6A4CCB51371 /* Info.plist */,
@@ -220,6 +267,7 @@
 				A15EAB500000000000000002 /* HealthModuleView.swift */,
 				A15EAB700000000000000002 /* ServerAIView.swift */,
 				A1D11AE5D456A06B2C85AAB9 /* DispatchVizView.swift */,
+				A11AC7000000000000000003 /* LiveActivityControlView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -235,8 +283,28 @@
 			isa = PBXGroup;
 			children = (
 				A195E133B4B36AD61A7F2978 /* Monitor.app */,
+				A11AC7000000000000000007 /* AllTimeWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A11AC7000000000000000021 /* LiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				A11AC7000000000000000001 /* AllTimeActivityAttributes.swift */,
+				A11AC7000000000000000002 /* LiveActivityManager.swift */,
+			);
+			path = LiveActivity;
+			sourceTree = "<group>";
+		};
+		A11AC7000000000000000022 /* AllTimeWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A11AC7000000000000000004 /* AllTimeWidgetsBundle.swift */,
+				A11AC7000000000000000005 /* AllTimeLiveActivity.swift */,
+				A11AC7000000000000000006 /* Info.plist */,
+			);
+			path = AllTimeWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -249,15 +317,34 @@
 				A11CDF2F71A52B082132B04D /* Sources */,
 				A1CF5BDB0BEAFE176F962919 /* Frameworks */,
 				A1C02F1309AF4906C92F1EAD /* Resources */,
+				A11AC7000000000000000034 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A11AC7000000000000000036 /* PBXTargetDependency */,
 			);
 			name = Monitor;
 			productName = Monitor;
 			productReference = A195E133B4B36AD61A7F2978 /* Monitor.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A11AC7000000000000000035 /* AllTimeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A11AC7000000000000000038 /* Build configuration list for PBXNativeTarget "AllTimeWidgets" */;
+			buildPhases = (
+				A11AC7000000000000000031 /* Sources */,
+				A11AC7000000000000000032 /* Frameworks */,
+				A11AC7000000000000000033 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AllTimeWidgets;
+			productName = AllTimeWidgets;
+			productReference = A11AC7000000000000000007 /* AllTimeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -270,6 +357,9 @@
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
 					A199744B6DAE1E0BC6CFAE51 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					A11AC7000000000000000035 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -289,6 +379,7 @@
 			projectRoot = "";
 			targets = (
 				A199744B6DAE1E0BC6CFAE51 /* Monitor */,
+				A11AC7000000000000000035 /* AllTimeWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -299,6 +390,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				A142DB00B76AE41CB24D1D9A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11AC7000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -350,10 +448,31 @@
 				A15EAB500000000000000001 /* HealthModuleView.swift in Sources */,
 				A15EAB700000000000000001 /* ServerAIView.swift in Sources */,
 				A19CF2F5D6FB57113C7744BC /* DispatchVizView.swift in Sources */,
+				A11AC7000000000000000011 /* AllTimeActivityAttributes.swift in Sources */,
+				A11AC7000000000000000012 /* LiveActivityManager.swift in Sources */,
+				A11AC7000000000000000013 /* LiveActivityControlView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11AC7000000000000000031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11AC7000000000000000014 /* AllTimeActivityAttributes.swift in Sources */,
+				A11AC7000000000000000015 /* AllTimeWidgetsBundle.swift in Sources */,
+				A11AC7000000000000000016 /* AllTimeLiveActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A11AC7000000000000000036 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A11AC7000000000000000035 /* AllTimeWidgets */;
+			targetProxy = A11AC7000000000000000037 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A10C37746ADF48B424D52B1F /* Debug */ = {
@@ -610,6 +729,60 @@
 			};
 			name = Release;
 		};
+		A11AC7000000000000000039 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AllTimeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A11AC700000000000000003A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AllTimeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fun.purefeed.monitor.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -627,6 +800,15 @@
 			buildConfigurations = (
 				A1575C0B7F2102D31458428B /* Debug */,
 				A1A8E0E5372CCC39EE13A8F1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A11AC7000000000000000038 /* Build configuration list for PBXNativeTarget "AllTimeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A11AC7000000000000000039 /* Debug */,
+				A11AC700000000000000003A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/**"
       - "Monitor/**"
+      - "AllTimeWidgets/**"
       - "Monitor.xcodeproj/**"
       - ".github/workflows/ios-build.yml"
 
