@@ -925,7 +925,13 @@ final class ClusterStore: ObservableObject {
         inFlight = true
         defer { inFlight = false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "尚未配置服务器"; return
+            agents = []
+            verdict = nil
+            workflow = nil
+            concurrency = nil
+            fetchedAt = nil
+            error = "尚未配置服务器"
+            return
         }
         do {
             let r: (data: ClusterStatus, meta: SuperAppMeta?) =
@@ -1190,14 +1196,18 @@ struct ClusterStatusPanel: View {
     }
 
     private func displayStatus(_ agent: ClusterAgent, _ stage: String) -> String {
+        if stage == "stale" { return "⚠ 已过期/无响应" }
         if stage == "idle" { return "待命 · 没干活" }
         if let label = agent.stageLabel, !label.isEmpty { return label }
+        if !["working", "waiting_human", "error", "stale", "idle"].contains(stage) {
+            return stageDefaultLabel(stage)
+        }
         return agent.statusLabel
     }
 
     private func normalizedStage(_ agent: ClusterAgent) -> String {
-        if let s = agent.stage?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return normalizedKey(s) }
         if agent.stale == true { return "stale" }
+        if let s = agent.stage?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return normalizedKey(s) }
         return normalizedKey(agent.status)
     }
 
@@ -1205,7 +1215,7 @@ struct ClusterStatusPanel: View {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         switch key {
         case "working", "waiting_human", "error", "stale", "idle": return key
-        default: return "idle"
+        default: return key
         }
     }
 
@@ -1420,7 +1430,7 @@ final class PlanStore: ObservableObject {
 
     func load() async {
         notice = nil
-        guard let api = api() else { error = "尚未配置服务器"; return }
+        guard let api = api() else { today = nil; error = "尚未配置服务器"; return }
         isLoading = true
         defer { isLoading = false }
         do {
@@ -1510,6 +1520,8 @@ final class PlanStore: ObservableObject {
     func loadGoalsAndKB() async {
         notice = nil
         guard let api = api() else {
+            goals = []
+            kbEntries = []
             goalsError = "尚未配置服务器"
             kbError = "尚未配置服务器"
             goalsLoaded = true
@@ -1791,7 +1803,7 @@ struct PlanOverviewModuleView: View {
 
     @State private var pendingDeleteItem: PlanItem?
     @State private var pendingDeleteGoal: PlanGoal?
-    @State private var pendingDeleteKB: PlanKB?
+    @State private var pendingDeleteKB: KBEntry?
 
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }

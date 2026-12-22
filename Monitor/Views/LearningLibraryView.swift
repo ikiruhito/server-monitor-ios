@@ -485,7 +485,7 @@ struct LearningKBFileViewer: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    if isLoading && content == nil {
+                    if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         Text("加载中…")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else if let message = errorMessage {

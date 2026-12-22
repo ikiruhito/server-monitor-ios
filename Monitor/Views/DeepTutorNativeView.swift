@@ -2389,6 +2389,11 @@ struct DTBooksSection: View {
                 if !books.isEmpty {
                     group(title: "全部资料", items: books)
                 }
+                if !reading.isEmpty || !books.isEmpty {
+                    Text("仅列表展示，暂不支持打开阅读")
+                        .font(Typo.ui(11, .regular))
+                        .foregroundStyle(.tertiary)
+                }
             }
             .padding(.horizontal, 16)
         }
@@ -2437,7 +2442,7 @@ struct DTBooksSection: View {
                     Text(sub)
                         .font(Typo.ui(12, .regular))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()

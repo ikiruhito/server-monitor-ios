@@ -61,7 +61,7 @@ struct V3Task: Decodable, Identifiable {
         enum CodingKeys: String, CodingKey { case runId = "run_id"; case state; case startedTs = "started_ts"; case endedTs = "ended_ts"; case summary; case agentId = "agent_id" }
         var stateLabel: String {
             ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
-             "queued":"排队中","awaiting_acceptance":"待验收"][state ?? ""] ?? ((state ?? "").isEmpty ? "未知" : (state ?? "未知"))
+             "queued":"排队中","awaiting_acceptance":"待验收","unknown":"未知"][state ?? ""] ?? ((state ?? "").isEmpty ? "未知" : (state ?? "未知"))
         } }
     let taskId: String; let title: String; let goal: String?; let priority: String?; let state: String
     let assignee: String?; let dependsOn: [String]?; let createdTs: Int64?; let updatedTs: Int64?; let acceptance: String?; let stopCondition: String?
@@ -103,7 +103,8 @@ struct V3Task: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         taskId = c.flexOpt(String.self, forKey: .taskId) ?? ""
-        title = c.flexOpt(String.self, forKey: .title) ?? "未命名任务"
+        let rawTitle = c.flexOpt(String.self, forKey: .title) ?? ""
+        title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未命名任务" : rawTitle
         goal = c.flexOpt(String.self, forKey: .goal)
         priority = c.flexOpt(String.self, forKey: .priority)
         state = c.flexOpt(String.self, forKey: .state) ?? "unknown"
@@ -864,7 +865,7 @@ struct V3AgentCard: Decodable, Identifiable {
                 if !values.isEmpty { return values }
             }
             if let named = try? c.decodeIfPresent([Named].self, forKey: key) {
-                let values = named.compactMap { $0.name ?? $0.title }.filter { !$0.isEmpty }
+                let values = named.compactMap { [$0.name, $0.title].compactMap { $0 }.first { !$0.isEmpty } }
                 if !values.isEmpty { return values }
             }
             if let one = try? c.decodeIfPresent(String.self, forKey: key), !one.isEmpty {

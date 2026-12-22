@@ -490,13 +490,10 @@ final class LocalBackupManager: ObservableObject {
                 recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
                 return
             }
-            pendingRestore = LocalBackupLatest(
-                deviceName: r.data.deviceName,
-                createdAt: r.data.createdAt,
-                revision: r.data.revision,
-                payload: LocalBackupPayload(entries: writableEntries),
-                entries: writableEntries
-            )
+            var pending = r.data
+            pending.payload = LocalBackupPayload(entries: writableEntries)
+            pending.entries = writableEntries
+            pendingRestore = pending
             clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }

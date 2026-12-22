@@ -53,7 +53,7 @@ struct PriorityStatusCard: View {
                         Spacer()
                         TagChip(text: statusText, color: task.isRunning ? Palette.amber : Palette.dim)
                     }
-                    Text(task.isRunning ? "集中加速中 · 点开看分配表与每人进度" : "任务已结束 · 点开看额度消耗与恢复清单")
+                    Text(statusText == "排队中" ? "排队中 · 点开看分配表与每人进度" : (task.isRunning ? "集中加速中 · 点开看分配表与每人进度" : "任务已结束 · 点开看额度消耗与恢复清单"))
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                     if !task.allocation.isEmpty {

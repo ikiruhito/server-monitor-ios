@@ -137,11 +137,9 @@ struct HealthModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     todayPanel
-                    if let targetKg = weight.list?.targetKg {
-                        Health3DView(latestKg: latestWeight?.kg,
-                                     targetKg: targetKg,
-                                     delta: weight.list?.deltaToTarget)
-                    }
+                    Health3DView(latestKg: latestWeight?.kg,
+                                 targetKg: weight.list?.targetKg ?? 70,
+                                 delta: weight.list?.deltaToTarget)
                     trendPanel
                     weightPanel
                 }

@@ -155,7 +155,7 @@ struct CompanyView: View {
                         EmptyStateView(
                             symbol: "person.3",
                             title: "没有成员数据",
-                            detail: "后端尚未返回团队名册。"
+                            detail: "后端已返回，但团队名册为空。"
                         )
                     }
                 }
@@ -526,7 +526,8 @@ struct TeamMemberDetailView: View {
     @EnvironmentObject private var store: AppStore
 
     private var employee: Employee {
-        (store.company.value?.employees ?? []).first(where: { $0.name == initialEmployee.name }) ?? initialEmployee
+        guard let name = initialEmployee.name else { return initialEmployee }
+        return (store.company.value?.employees ?? []).first(where: { $0.name == name }) ?? initialEmployee
     }
     @State private var messageText = ""
     @State private var sending = false
@@ -644,7 +645,7 @@ struct TeamMemberDetailView: View {
                                             Spacer()
                                             Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }
-                                        Text(TeamTextClean.messageText(msg.text))
+                                        Text(TeamTextClean.messageText(msg.text, multiline: true))
                                             .font(Typo.ui(11))
                                             .foregroundStyle(Palette.text.opacity(0.9))
                                             .fixedSize(horizontal: false, vertical: true)
@@ -935,7 +936,7 @@ enum TeamTextClean {
         }
     }
 
-    static func messageText(_ text: String?) -> String {
+    static func messageText(_ text: String?, multiline: Bool = false) -> String {
         guard let text, !text.isEmpty else { return "—" }
         if text.contains("TimeoutExpired") { return "这次没跑完（超时），可重新发送。" }
         if text.contains("退出码") { return "这次没跑完，可重新发送。" }
@@ -946,6 +947,12 @@ enum TeamTextClean {
                 of: #"模型：[^。]+。"#, with: "", options: .regularExpression)
             cleaned = cleaned.replacingOccurrences(
                 of: #"你的子任务：[^。]+。"#, with: "", options: .regularExpression)
+        }
+        if multiline {
+            let lines = cleaned.components(separatedBy: .newlines)
+                .map { oneLine($0, limit: 120) }
+                .filter { $0 != "—" }
+            return lines.isEmpty ? "—" : lines.joined(separator: "\n")
         }
         return oneLine(cleaned, limit: 120)
     }

@@ -322,7 +322,7 @@ struct ServiceDetailView: View {
 
             GlassPanel {
                 VStack(alignment: .leading, spacing: 9) {
-                    SectionHeader(title: "操作", trailing: writeEnabled ? nil : "后端只读", symbol: "slider.horizontal.3")
+                    SectionHeader(title: "操作", trailing: writeEnabled ? nil : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"), symbol: "slider.horizontal.3")
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
                     if item.core == true, policy?.coreOpsBlocked == true,
                        !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {

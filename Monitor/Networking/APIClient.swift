@@ -163,6 +163,7 @@ struct ServerConfig: Equatable {
         if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") {
             s = "https://" + s
         }
+        if let q = s.firstIndex(where: { $0 == "?" || $0 == "#" }) { s = String(s[..<q]) }
         while s.hasSuffix("/") { s.removeLast() }
         if s.lowercased().hasSuffix("/api/v1") {
             s.removeLast("/api/v1".count)

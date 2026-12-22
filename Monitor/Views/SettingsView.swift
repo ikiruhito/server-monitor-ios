@@ -13,6 +13,7 @@ struct SettingsView: View {
             AppearanceSection()
             DataAndAskSection()
             ConnectionSection()
+            TokenSection()
             NotificationsSection()
             AboutSection()
         }
@@ -489,7 +490,9 @@ struct QuietHoursSection: View {
                 guard let kind = k.kind, let label = k.label else { return nil }
                 return (kind, label)
             }, uniquingKeysWith: { first, _ in first })
-            return q.neverSilenced.map { kind in
+            var seen = Set<String>()
+            return q.neverSilenced.compactMap { kind in
+                guard seen.insert(kind).inserted else { return nil }
                 let label = Self.kindLabels[kind] ?? labels[kind]
                 return label.map { "\($0)（\(kind)）" } ?? kind
             }
@@ -498,8 +501,9 @@ struct QuietHoursSection: View {
     }
 
     private var silencedKinds: [String] {
-        (quiet?.silencedKinds ?? []).compactMap { k in
-            guard let kind = k.kind else { return nil }
+        var seen = Set<String>()
+        return (quiet?.silencedKinds ?? []).compactMap { k in
+            guard let kind = k.kind, seen.insert(kind).inserted else { return nil }
             let label = k.label ?? Self.kindLabels[kind]
             return label.map { "\($0)（\(kind)）" } ?? kind
         }
