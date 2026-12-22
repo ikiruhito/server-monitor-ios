@@ -621,8 +621,12 @@ struct EventsView: View {
     func sevColor(_ s: String?) -> Color {
         switch s { case "critical", "error": return Palette.red; case "warning": return Palette.amber; default: return Palette.cyan }
     }
+    @State private var deciding = false
     func decide(_ a: V3Approval, _ ok: Bool) {
+        guard !deciding else { return }
+        deciding = true
         Task {
+            defer { deciding = false }
             do {
                 _ = try await store.client.v3Decide(config: store.config, approvalId: a.approvalId, approve: ok)
                 await v3.load(store)
@@ -2043,9 +2047,13 @@ struct BackupRestoreView: View {
         creating = true; defer { creating = false }
         do {
             let r = try await store.client.v3BackupCreate(config: store.config)
-            result = r.ok == true
-                ? (true, "已备份一份新的。")
-                : (false, "备份失败：\(r.error ?? "服务器没说明原因")")
+            if r.ok == true {
+                result = (true, "已备份一份新的。")
+            } else if r.ok == false {
+                result = (false, "备份失败：\(r.error ?? "服务器没说明原因")")
+            } else {
+                result = (false, "备份结果未知：\(r.error ?? "服务器未返回结果")，请查看列表确认。")
+            }
         } catch {
             result = (false, "备份失败：\((error as? APIError)?.message ?? "请稍后重试")")
         }
@@ -2064,8 +2072,10 @@ struct BackupRestoreView: View {
                     text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
                 }
                 result = (true, text)
-            } else {
+            } else if r.ok == false {
                 result = (false, "恢复失败：\(r.error ?? "服务器没说明原因")。当前数据没有被改动。")
+            } else {
+                result = (false, "恢复结果未知：\(r.error ?? "服务器未返回结果")。请刷新列表确认当前状态。")
             }
         } catch {
             result = (false, "恢复失败：\((error as? APIError)?.message ?? "请稍后重试")。不确定是否已恢复时，先下拉刷新看列表。")
