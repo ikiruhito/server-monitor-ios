@@ -314,11 +314,12 @@ enum HealthPhotoFormat {
     static func parseDay(_ raw: String) -> Date? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
+        if let d = iso8601Plain.date(from: s) { return d }
+        if let d = iso8601Fraction.date(from: s) { return d }
         for f in parseDayFormatters {
             if let d = f.date(from: s) { return d }
         }
-        if let d = iso8601Plain.date(from: s) { return d }
-        return iso8601Fraction.date(from: s)
+        return nil
     }
 
     private static let parseTimeFormatters: [DateFormatter] = ["HH:mm", "HH:mm:ss", "H:mm", "H:mm:ss"].map { fmt in
