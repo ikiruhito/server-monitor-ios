@@ -2375,11 +2375,13 @@ struct DTQuestionPracticeView: View {
         }
     }
 
+    @State private var didInitialPracticeLoad = false
+
     @MainActor
     private func loadInitial() async {
         let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
-        let hasPersistedProgress = index > 0 || scoredCount > 0 || correctCount > 0 || unscoredCount > 0 || selectedKey != nil || revealedReference || !draftAnswer.isEmpty || finished
-        if practiceContextKey != context || hasPersistedProgress {
+        if !didInitialPracticeLoad || practiceContextKey != context {
+            didInitialPracticeLoad = true
             practiceContextKey = context
             index = 0
             selectedKey = nil

@@ -2011,7 +2011,8 @@ struct PlanOverviewModuleView: View {
             diaryDraftDay = day
             return
         }
-        if isFirstLoad && !diaryDraft.isEmpty && diaryDraftDay == day {
+        if isFirstLoad && !diaryDraft.isEmpty && (diaryDraftDay == day || diaryDraftDay.isEmpty) {
+            diaryDraftDay = day
             return
         }
         diaryDraft = plan.today?.diary ?? ""

@@ -471,7 +471,10 @@ final class LearningLibraryStore: ObservableObject {
 
     func searchKB(query: String) async {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return }
+        guard !q.isEmpty else {
+            clearKBSearch()
+            return
+        }
         kbSearchToken += 1
         let token = kbSearchToken
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
