@@ -142,7 +142,7 @@ struct CollaborationGraphView: View {
                         Button("清除聚焦") { focusedName = nil }
                             .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
                     }
-                    if mode != .watch {
+                    if mode != .watch && focusedName == nil {
                         Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
                             .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
                     }

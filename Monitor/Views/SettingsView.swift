@@ -629,7 +629,7 @@ struct AboutSection: View {
         return store.client.downloadURL(config: store.config, path: path)
     }
 
-    private var updateAvailable: Bool { store.hasAppUpdate && store.version.error == nil }
+    private var updateAvailable: Bool { store.isConfigured && store.hasAppUpdate && store.version.error == nil }
 
     var body: some View {
         GlassPanel(tint: updateAvailable ? Palette.red : nil) {
