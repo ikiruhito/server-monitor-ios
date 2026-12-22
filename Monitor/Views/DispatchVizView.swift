@@ -408,8 +408,14 @@ private enum DispatchFmt {
         guard let total = Int(exactly: seconds.rounded()) else { return nil }
         if total < 60 { return "\(total)秒" }
         if total < 3600 { return "\(total / 60)分钟" }
-        if total < 86400 { return "\(total / 3600)小时\((total % 3600) / 60)分钟" }
-        return "\(total / 86400)天\((total % 86400) / 3600)小时"
+        if total < 86400 {
+            let h = total / 3600
+            let m = (total % 3600) / 60
+            return m == 0 ? "\(h)小时" : "\(h)小时\(m)分钟"
+        }
+        let d = total / 86400
+        let h = (total % 86400) / 3600
+        return h == 0 ? "\(d)天" : "\(d)天\(h)小时"
     }
 
     static func ago(_ seconds: Double?) -> String? {

@@ -401,13 +401,13 @@ struct KeyManagementView: View {
             Button("取消", role: .cancel) { pendingDisable = nil }
             Button("停用", role: .destructive) { Task { await disable(row) } }
         } message: { row in
-            Text("目标：\(row.name ?? row.tailDisplay)。停用后该 Key 不能继续调用；操作写入审计。")
+            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。停用后该 Key 不能继续调用；操作写入审计。")
         }
         .alert("软删除 Key？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { row in
             Button("取消", role: .cancel) { pendingDelete = nil }
             Button("软删除", role: .destructive) { Task { await delete(row) } }
         } message: { row in
-            Text("目标：\(row.name ?? row.tailDisplay)。只标记删除，不物理清空数据库；操作写入审计。")
+            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。只标记删除，不物理清空数据库；操作写入审计。")
         }
     }
 

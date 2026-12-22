@@ -124,7 +124,7 @@ struct MetricChartCard: View {
                         .foregroundStyle(Palette.text)
                     Spacer()
                     if let latest, let v = latest.value {
-                        Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.hour().minute()))")
+                        Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.month().day().hour().minute()))")
                             .font(Typo.mono(11, .medium))
                             .foregroundStyle(color)
                     } else {

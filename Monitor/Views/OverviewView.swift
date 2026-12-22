@@ -195,7 +195,7 @@ struct StatusHeroCard: View {
                         Task { await store.refreshAll(force: true) }
                     }
                 } else {
-                    if let first = store.overallReasons.first, !first.isEmpty {
+                    if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
                         HStack(alignment: .top, spacing: 7) {
                             Rectangle()
                                 .fill(tint.opacity(0.8))

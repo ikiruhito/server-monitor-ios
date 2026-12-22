@@ -558,13 +558,13 @@ struct DTOverview: Decodable {
         error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         courseItems = (try? c.decodeIfPresent([DTCourseSummary].self, forKey: .courses)) ?? nil
         sessionItems = (try? c.decodeIfPresent([DTSessionSummary].self, forKey: .sessions)) ?? nil
-        courseCount = courseItems?.count
-            ?? Self.count(c, .courses) ?? Self.count(c, .courseCountAlt)
-        sessionCount = sessionItems?.count
-            ?? Self.count(c, .sessions) ?? Self.count(c, .sessionCountAlt)
-        questionCount = Self.count(c, .questions) ?? Self.count(c, .questionCountAlt)
-        dueCount = Self.count(c, .due) ?? Self.count(c, .dueCountAlt)
-        mistakeCount = Self.count(c, .mistakes) ?? Self.count(c, .mistakeCountAlt)
+        courseCount = Self.count(c, .courseCountAlt)
+            ?? Self.count(c, .courses) ?? courseItems?.count
+        sessionCount = Self.count(c, .sessionCountAlt)
+            ?? Self.count(c, .sessions) ?? sessionItems?.count
+        questionCount = Self.count(c, .questionCountAlt) ?? Self.count(c, .questions)
+        dueCount = Self.count(c, .dueCountAlt) ?? Self.count(c, .due)
+        mistakeCount = Self.count(c, .mistakeCountAlt) ?? Self.count(c, .mistakes)
     }
 
     private static func count(
@@ -1001,10 +1001,10 @@ final class DeepTutorStore: ObservableObject {
             SuperAppEndpoint.dtPracticeReview,
             body: body
         )
+        if let err = r.data.error {
+            throw SuperAppAPIError.envelope(err)
+        }
         if r.data.ok == false {
-            if let err = r.data.error {
-                throw SuperAppAPIError.envelope(err)
-            }
             throw SuperAppAPIError.transport("服务端未计分")
         }
         return r.data

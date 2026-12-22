@@ -57,7 +57,7 @@ struct V3Cockpit: Decodable {
 
 struct V3Task: Decodable, Identifiable {
     struct Run: Decodable, Identifiable { let runId: String; let state: String?; let startedTs: Int64?; let endedTs: Int64?; let summary: String?; let agentId: String?
-        var id: String { runId.isEmpty ? "\(state ?? "")-\(startedTs ?? 0)-\(endedTs ?? 0)-\(summary ?? "")-\(agentId ?? "")" : runId }
+        var id: String { runId.isEmpty ? "\(startedTs ?? 0)-\(agentId ?? "")" : runId }
         enum CodingKeys: String, CodingKey { case runId = "run_id"; case state; case startedTs = "started_ts"; case endedTs = "ended_ts"; case summary; case agentId = "agent_id" }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)

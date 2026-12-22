@@ -234,7 +234,7 @@ struct TimelineEntry: View {
     }
 
     private var categoryLabel: String {
-        if item.isAlert { return "异常" }
+        if item.isAnomaly { return "异常" }
         if item.isCompany || item.isCleanup { return "团队操作" }
         return "系统操作"
     }

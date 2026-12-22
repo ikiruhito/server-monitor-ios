@@ -118,7 +118,7 @@ struct TrendingPanel: View {
                     .buttonStyle(.plain)
                 } else {
                     if let err = store.error {
-                        Text("刷新失败，以上为旧数据：\(err)")
+                        Text("刷新失败，以下为旧数据：\(err)")
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.amber)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,6 +160,11 @@ struct TrendingPanel: View {
                                                 .font(Typo.ui(13))
                                                 .foregroundStyle(Palette.text)
                                                 .multilineTextAlignment(.leading)
+                                            if item.urlFallback == true {
+                                                Text("回退搜索链接")
+                                                    .font(Typo.mono(9))
+                                                    .foregroundStyle(Palette.dim)
+                                            }
                                             if let why = item.whyMatters, !why.isEmpty {
                                                 Text(why).font(Typo.ui(11.5))
                                                     .foregroundStyle(Palette.dim)
@@ -178,8 +183,8 @@ struct TrendingPanel: View {
                                 .padding(.vertical, 2)
                             }
                         }
-                        if s.stale == true, !s.items.isEmpty {
-                            Text("数据较旧，显示缓存数据")
+                        if (s.stale == true || !s.ok), !s.items.isEmpty {
+                            Text(s.ok ? "数据较旧，显示缓存数据" : "源不可用，以上为缓存数据")
                                 .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }
                     }

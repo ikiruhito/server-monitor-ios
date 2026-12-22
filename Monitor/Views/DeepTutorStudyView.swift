@@ -76,7 +76,7 @@ private func dtMasteryRaw(_ value: DTJSONValue?) -> Double? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.hasSuffix("%") {
             let numberString = String(trimmed.dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
-            return Double(numberString).map { $0 / 100.0 }
+            return Double(numberString).map { min(max($0 / 100.0, 0), 1) }
         }
         return Double(trimmed)
     }

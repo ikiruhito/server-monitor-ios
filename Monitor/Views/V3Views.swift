@@ -462,7 +462,7 @@ struct EventsView: View {
                             text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
                             retry: { Task { await v3.load(store) } }) }
                     } else if filtered.isEmpty && v3.loadedOnce {
-                        V3Card { DataStateView(kind: .empty, text: "暂无符合筛选的事件") }
+                        V3Card { DataStateView(kind: .empty, text: v3.events.isEmpty ? "暂无事件" : "暂无符合筛选的事件") }
                     }
                     ForEach(filtered) { e in
                         NavigationLink {

@@ -928,7 +928,7 @@ struct LLMResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         readable = try c.decodeIfPresent(Bool.self, forKey: .readable)
         statsDate = try c.decodeIfPresent(String.self, forKey: .statsDate)
         stale = Flex.decodeOrNone(c, .stale)
@@ -1049,7 +1049,7 @@ struct ProvidersResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         providers = c.flexOpt([ApiProvider].self, forKey: .providers) ?? []
         notes = c.flexOpt([String].self, forKey: .notes) ?? []
         let s = c.flexOpt(Sources.self, forKey: .sources)
@@ -1085,7 +1085,7 @@ struct CompanyResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         available = try c.decodeIfPresent(Bool.self, forKey: .available)
         source = try c.decodeIfPresent(String.self, forKey: .source)
         sources = c.flexOpt(CompanySources.self, forKey: .sources)
@@ -1358,7 +1358,7 @@ struct EmployeeIdea: Decodable {
         text = c.flexOpt(String.self, forKey: .text)
         state = c.flexOpt(String.self, forKey: .state)
         source = c.flexOpt(String.self, forKey: .source)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         model = c.flexOpt(String.self, forKey: .model)
         error = c.flexOpt(String.self, forKey: .error)
         calls = Flex.decodeOrNone(c, .calls)
@@ -1411,9 +1411,11 @@ struct CompanyEvent: Decodable, Identifiable {
     var backfilled: Bool?
     var reviewer: String?
 
+    private let fallbackId = UUID().uuidString
     var id: String {
         if let eventId, !eventId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return eventId }
-        return "\(ts ?? 0)-\(type ?? "")-\(taskId ?? "")-\(actor ?? "")-\(title ?? "")-\(status ?? "")-\(summary ?? "")"
+        let key = "\(ts ?? 0)-\(type ?? "")-\(taskId ?? "")-\(actor ?? "")-\(title ?? "")-\(status ?? "")-\(summary ?? "")"
+        return key == "0------" ? fallbackId : key
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1532,7 +1534,7 @@ struct VersionResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         serverVersion = c.flexOpt(String.self, forKey: .serverVersion)
         latest = c.flexOpt(AppVersionInfo.self, forKey: .latest)
         clientVersion = c.flexOpt(String.self, forKey: .clientVersion)
