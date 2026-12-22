@@ -43,14 +43,16 @@ struct ServicesView: View {
                 }
                 .padding(.horizontal, 4)
             } else if response != nil {
-                V22WriteError(text: response?.registry?.policy?.note ?? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。")
+                V22WriteError(text: policy?.writeGatewayEnabled == false
+                    ? (policy?.note ?? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。")
+                    : "写网关状态未知，启停按钮保持禁用；不伪造可操作状态。")
             }
 
-            SectionHeader(title: "已登记服务", trailing: "\(items.count) 项", symbol: "server.rack")
+            SectionHeader(title: "已登记服务", trailing: (items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项", symbol: "server.rack")
 
             if items.isEmpty && store.services.isLoading {
                 GlassPanel { LoadingRow(text: "读取服务注册表…") }
-            } else if items.isEmpty {
+            } else if items.isEmpty && store.services.error == nil {
                 V22Empty(symbol: "server.rack", title: "没有服务", detail: "后端未返回注册表项目。")
             } else {
                 ForEach(items) { item in
@@ -222,7 +224,9 @@ private func serviceStatusText(_ item: ServiceItem) -> String {
     case "down", "failed", "inactive": return "异常"
     case "disabled": return "已停用"
     case "unknown": return "未知"
-    default: return item.status ?? item.activeState ?? "未知"
+    default:
+        let raw = item.status ?? item.activeState ?? ""
+        return raw.isEmpty ? "未知" : raw
     }
 }
 

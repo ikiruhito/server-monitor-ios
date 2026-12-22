@@ -1229,7 +1229,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value == nil ? "—" : "\(runningCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : "暂无服务数据").foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "服务数据未知" : "暂无服务数据")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
@@ -1237,13 +1237,13 @@ struct ResourceView: View {
                                     HStack(spacing: 7) {
                                         Circle().fill(s.isOK ? Palette.green : Palette.red)
                                             .frame(width: 7, height: 7)
-                                        Text(s.label ?? s.unit ?? s.serviceId ?? "—")
+                                        Text([s.label, s.unit, s.serviceId].compactMap { $0 }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
                                         Spacer()
                                         if !s.memoryMb.isUnknown {
                                             Text("\(s.memoryMb.display) MB").font(.caption2).foregroundStyle(Palette.dim)
                                         }
-                                        Text(s.activeState ?? s.status ?? "未知").font(.caption2)
+                                        Text([s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知").font(.caption2)
                                             .foregroundStyle(s.isOK ? Palette.green : Palette.red)
                                     }
                                 }
@@ -1258,14 +1258,14 @@ struct ResourceView: View {
 
                     SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : (store.timers.value == nil ? "—" : "\(timers.count) 个"), symbol: "timer")
                     if timers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : "暂无定时任务").foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "定时任务数据未知" : "暂无定时任务")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(timers.prefix(3)) { t in
                                     HStack(spacing: 7) {
                                         Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.cyan)
-                                        Text(t.unit ?? "—").font(.caption).lineLimit(1)
+                                        Text([t.unit].compactMap { $0 }.first { !$0.isEmpty } ?? "—").font(.caption).lineLimit(1)
                                         Spacer()
                                         Text(nextText(t)).font(.caption2).foregroundStyle(Palette.dim)
                                     }

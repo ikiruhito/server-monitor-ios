@@ -640,7 +640,7 @@ struct TeamMemberDetailView: View {
                                                 .foregroundStyle(msg.from == "Liliana" ? Palette.cyan : Palette.purple)
                                             Text(TeamTextClean.messageStatus(msg.status))
                                                 .font(Typo.mono(8))
-                                                .foregroundStyle(msg.status == "failed" ? Palette.amber : Palette.dim)
+                                                .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.amber : Palette.dim)
                                             Spacer()
                                             Text(Fmt.clock(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }

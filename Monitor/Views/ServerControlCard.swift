@@ -156,7 +156,7 @@ private struct RebootConfirmationSheet: View {
                         Text("重启整台服务器？")
                             .font(Typo.ui(18, .semibold))
                             .foregroundStyle(Palette.text)
-                        Text("所有服务会短暂中断，5 秒后执行。该动作需要 Face ID，并写入审计。")
+                        Text("所有服务会短暂中断，5 秒后执行。该动作会写入审计。")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -180,8 +180,7 @@ private struct RebootConfirmationSheet: View {
                     onConfirm()
                 } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "faceid")
-                        Text("Face ID 确认并重启")
+                        Text("确认并重启")
                             .font(Typo.ui(13, .semibold))
                     }
                     .frame(maxWidth: .infinity)

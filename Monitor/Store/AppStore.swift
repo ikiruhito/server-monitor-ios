@@ -215,19 +215,20 @@ final class AppStore: ObservableObject {
         if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
             return
         }
+        if !force, let running = refreshTask, isRefreshing {
+            await running.value
+            return
+        }
         refreshSeq += 1
         let seq = refreshSeq
         refreshTask?.cancel()
+        isRefreshing = true
         let task = Task { [weak self] in
             guard let self else { return }
             await self.performRefresh(seq: seq)
         }
         refreshTask = task
-        await withTaskCancellationHandler {
-            await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        await task.value
     }
 
     private func performRefresh(seq: Int) async {

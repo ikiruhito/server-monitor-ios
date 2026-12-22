@@ -221,6 +221,7 @@ struct ConnectionSection: View {
         do {
             let v = try await store.client.validate(baseURL: url, token: token)
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
+            if urlText != url.absoluteString { urlText = url.absoluteString }
             let version = v.version.map { "v\($0)" } ?? "版本未知"
             let status = v.status.map { StatusPalette.label(for: $0) } ?? "未知"
             await store.refreshAll(force: true)
@@ -484,23 +485,23 @@ struct QuietHoursSection: View {
     private var neverSilenced: [String] {
         guard let q = quiet else { return ["后端未提供策略字段（旧版本），请升级 server-monitor"] }
         if !q.neverSilenced.isEmpty {
-            let labels = Dictionary(uniqueKeysWithValues: q.silencedKinds.compactMap { k -> (String, String)? in
+            let labels = Dictionary(q.silencedKinds.compactMap { k -> (String, String)? in
                 guard let kind = k.kind, let label = k.label else { return nil }
                 return (kind, label)
-            })
+            }, uniquingKeysWith: { first, _ in first })
             return q.neverSilenced.map { kind in
-                let label = Self.kindLabels[kind] ?? labels[kind] ?? kind
-                return "\(label)（\(kind)）"
+                let label = Self.kindLabels[kind] ?? labels[kind]
+                return label.map { "\($0)（\(kind)）" } ?? kind
             }
         }
-        return ["后端未提供策略字段（旧版本），请升级 server-monitor"]
+        return ["后端未返回永不静默名单（列表为空）"]
     }
 
     private var silencedKinds: [String] {
         (quiet?.silencedKinds ?? []).compactMap { k in
             guard let kind = k.kind else { return nil }
-            let label = k.label ?? Self.kindLabels[kind] ?? kind
-            return "\(label)（\(kind)）"
+            let label = k.label ?? Self.kindLabels[kind]
+            return label.map { "\($0)（\(kind)）" } ?? kind
         }
     }
 
@@ -522,14 +523,16 @@ struct QuietHoursSection: View {
         guard let q = quiet else { return nil }
         if q.inMaintenance == true { return "维护窗口" }
         if q.inQuiet == true { return "静默中" }
-        return "生效中"
+        if q.inMaintenance == false && q.inQuiet == false { return "生效中" }
+        return "状态未知"
     }
 
     private var statusColor: Color {
         guard let q = quiet else { return Palette.dim }
         if q.inMaintenance == true { return Palette.purple }
         if q.inQuiet == true { return Palette.purple }
-        return Palette.green
+        if q.inMaintenance == false && q.inQuiet == false { return Palette.green }
+        return Palette.dim
     }
 }
 
@@ -563,10 +566,10 @@ struct AlertPolicySection: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 MetricRow(label: "去重窗口", value: dedupeText)
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条")
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条（静态默认）")
                 MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
                 MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15")
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15（静态默认）")
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim)
                 if policy == nil {
                     Text("后端未返回 policy 字段，以上为静态说明（非实时配置）。")

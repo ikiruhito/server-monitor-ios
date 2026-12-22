@@ -116,6 +116,8 @@ final class LearningLibraryStore: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         error = nil
+        coursesError = nil
+        kbError = nil
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
@@ -251,7 +253,9 @@ struct LearningHomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "DeepTutor 课程",
                               trailing: learning == nil ? "状态未知"
-                                  : (learning?.deeptutor?.ok == true ? "在线" : "不可用"),
+                                  : (learning?.deeptutor == nil ? "状态未知"
+                                      : (learning?.deeptutor?.ok == true ? "在线"
+                                          : (learning?.deeptutor?.ok == false ? "不可用" : "状态未知"))),
                               symbol: "graduationcap.fill")
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
@@ -268,7 +272,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading && library.courses == nil {
+                } else if library.courses == nil && library.coursesError == nil {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError
@@ -355,10 +359,16 @@ struct LearningHomeView: View {
                                 if lib.ok == false || lib.error != nil {
                                     EmptyView()
                                 } else if let files = lib.files {
-                                    if files.isEmpty {
+                                    if let total = lib.fileCount, files.count != total {
+                                        Text("文件列表不完整：显示 \(files.count)/\(total) 个文件")
+                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                                    } else if files.isEmpty {
                                         Text("该库暂无文件")
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                     }
+                                } else if lib.fileCount == 0 {
+                                    Text("该库暂无文件")
+                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                 } else {
                                     Text("文件列表未知")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -374,7 +384,7 @@ struct LearningHomeView: View {
                         Text("刷新失败，以上为旧数据：\(err)")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
-                } else if library.isLoading && library.kbFiles == nil {
+                } else if library.kbFiles == nil && library.kbError == nil {
                     Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError
@@ -511,7 +521,7 @@ struct LearningKBFileViewer: View {
 
     @ViewBuilder
     private func contentBody(_ content: LearningKBFileContent) -> some View {
-        if content.ok == false {
+        if content.ok == false || content.error != nil {
             Text(content.error?.code == "UNSUPPORTED_TYPE"
                  ? "该文件类型不支持预览"
                  : (content.error?.message ?? "读取文件失败"))

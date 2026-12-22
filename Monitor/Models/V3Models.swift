@@ -19,7 +19,7 @@ struct V3Cockpit: Decodable {
         struct Item: Decodable, Identifiable {
             let kind: String?; let title: String?; let detail: String?
             let taskId: String?; let approvalId: String?; let ts: Int64?
-            var id: String { (kind ?? "") + (taskId ?? approvalId ?? title ?? "") }
+            var id: String { (kind ?? "") + ([taskId, approvalId, title].compactMap { $0 }.first { !$0.isEmpty } ?? "") }
             enum CodingKeys: String, CodingKey {
                 case kind, title, detail, ts
                 case taskId = "task_id"; case approvalId = "approval_id"
@@ -57,11 +57,11 @@ struct V3Cockpit: Decodable {
 
 struct V3Task: Decodable, Identifiable {
     struct Run: Decodable, Identifiable { let runId: String; let state: String?; let startedTs: Int64?; let endedTs: Int64?; let summary: String?; let agentId: String?
-        var id: String { runId }
+        var id: String { runId.isEmpty ? "\(state ?? "")-\(startedTs ?? 0)-\(endedTs ?? 0)-\(summary ?? "")-\(agentId ?? "")" : runId }
         enum CodingKeys: String, CodingKey { case runId = "run_id"; case state; case startedTs = "started_ts"; case endedTs = "ended_ts"; case summary; case agentId = "agent_id" }
         var stateLabel: String {
             ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
-             "queued":"排队中","awaiting_acceptance":"待验收"][state ?? ""] ?? (state ?? "未知")
+             "queued":"排队中","awaiting_acceptance":"待验收"][state ?? ""] ?? ((state ?? "").isEmpty ? "未知" : (state ?? "未知"))
         } }
     let taskId: String; let title: String; let goal: String?; let priority: String?; let state: String
     let assignee: String?; let dependsOn: [String]?; let createdTs: Int64?; let updatedTs: Int64?; let acceptance: String?; let stopCondition: String?
@@ -76,7 +76,7 @@ struct V3Task: Decodable, Identifiable {
     let category: String?
     let reason: String?
     struct Artifact: Decodable { let name: String?; let path: String?; let ts: Int64?
-        var display: String { name ?? path ?? "产物" } }
+        var display: String { [name, path].compactMap { $0 }.first { !$0.isEmpty } ?? "产物" } }
     var id: String { taskId.isEmpty ? "\(title)-\(createdTs ?? 0)-\(updatedTs ?? 0)-\(goal ?? "")" : taskId }
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee
         case dependsOn = "depends_on"; case createdTs = "created_ts"; case updatedTs = "updated_ts"
@@ -149,12 +149,12 @@ struct V3Task: Decodable, Identifiable {
         }
     }
     var priorityLabel: String {
-        ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? (priority ?? "—")
+        ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? ((priority ?? "").isEmpty ? "—" : (priority ?? "—"))
     }
     var stateLabel: String {
         ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中",
          "waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成",
-         "failed":"失败","cancelled":"已取消","unknown":"未知"][state] ?? state
+         "failed":"失败","cancelled":"已取消","unknown":"未知"][state] ?? (state.isEmpty ? "未知" : state)
     }
 }
 
@@ -244,7 +244,7 @@ struct V3Event: Decodable, Identifiable {
     let ts: Int64?; let agentId: String?; let taskId: String?; let correlationId: String?; let message: String?
     let title: String?; let count: Int?; let sourceLabel: String?
     let serviceId: String?; let runId: String?; let firstTs: Int64?; let lastTs: Int64?
-    var id: String { eventId }
+    var id: String { eventId.isEmpty ? "\(eventType ?? "")-\(ts ?? 0)-\(agentId ?? "")-\(taskId ?? "")-\(message ?? "")" : eventId }
     enum CodingKeys: String, CodingKey { case eventId = "event_id"; case eventType = "event_type"
         case severity, source, ts; case agentId = "agent_id"; case taskId = "task_id"
         case correlationId = "correlation_id"; case message, title, count
@@ -267,7 +267,7 @@ struct V3EventsResponse: Decodable {
 struct V3Approval: Decodable, Identifiable {
     let approvalId: String; let kind: String?; let title: String?; let detail: String?
     let risk: String?; let state: String?; let result: String?; let rollback: String?
-    var id: String { approvalId }
+    var id: String { approvalId.isEmpty ? "\(kind ?? "")-\(title ?? "")-\(state ?? "")" : approvalId }
     enum CodingKeys: String, CodingKey { case approvalId = "approval_id"; case kind, title, detail, risk, state, result, rollback }
 }
 struct V3ApprovalsResponse: Decodable {
@@ -284,10 +284,10 @@ struct V3ApprovalsResponse: Decodable {
 
 struct V3SearchItem: Decodable, Identifiable { let kind: String; let rawId: String?; let title: String?; let subtitle: String?; let ts: Int64?
     var id: String { stableId }
-    var stableId: String { kind + (rawId ?? title ?? "") }
+    var stableId: String { kind + ([rawId, title].compactMap { $0 }.first { !$0.isEmpty } ?? "") }
     enum CodingKeys: String, CodingKey { case kind, title, subtitle, ts; case rawId = "id" }
     var kindLabel: String {
-        ["task":"任务","event":"事件","agent":"成员","service":"服务"][kind] ?? kind
+        ["task":"任务","event":"事件","agent":"成员","service":"服务"][kind] ?? (kind.isEmpty ? "未知" : kind)
     } }
 struct V3SearchResponse: Decodable {
     let count: Int?; let items: [V3SearchItem]
@@ -310,7 +310,7 @@ struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let resul
 struct V3Evidence: Decodable, Identifiable {
     let ref: String?; let eventId: String?; let ts: Int64?; let type: String?
     let severity: String?; let source: String?; let title: String?; let count: Int?
-    var id: String { ref ?? eventId ?? title ?? "\(ts ?? 0)-\(type ?? "")-\(source ?? "")-\(severity ?? "")-\(count ?? 0)" }
+    var id: String { [ref, eventId, title].compactMap { $0 }.first { !$0.isEmpty } ?? "\(ts ?? 0)-\(type ?? "")-\(source ?? "")-\(severity ?? "")-\(count ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case ref, ts, type, severity, source, title, count
         case eventId = "event_id"
@@ -332,7 +332,7 @@ struct V3Analysis: Decodable {
         case "read_only_model": return cached == true ? "AI 回答（缓存）" : "AI 回答"
         case "read_only_evidence_fallback": return "AI 暂不可用 · 已回退证据汇总"
         case "read_only_evidence": return "证据汇总"
-        default: return mode ?? "证据汇总"
+        default: return (mode ?? "").isEmpty ? "证据汇总" : (mode ?? "证据汇总")
         }
     }
     var fallbackLabel: String? {
@@ -356,7 +356,7 @@ struct V3Analysis: Decodable {
 struct V3Backup: Decodable, Identifiable {
     let filename: String; let size: Int64?; let mtime: Int64?
     let sha256: String?; let restoreSupported: Bool?
-    var id: String { filename }
+    var id: String { filename.isEmpty ? "\(size ?? 0)-\(mtime ?? 0)-\(sha256 ?? "")" : filename }
     enum CodingKeys: String, CodingKey {
         case filename, size, mtime, sha256
         case restoreSupported = "restore_supported"
@@ -410,7 +410,7 @@ struct V3Quality: Decodable {
     }
     var label: String {
         ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
-         "unknown":"未知","stale":"过期","expired":"过期"][quality ?? ""] ?? (quality ?? "未知")
+         "unknown":"未知","stale":"过期","expired":"过期"][quality ?? ""] ?? ((quality ?? "").isEmpty ? "未知" : (quality ?? "未知"))
     }
     var isUnknownValue: Bool { value.isUnknown }
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
@@ -477,7 +477,7 @@ struct V3ModelRow: Decodable, Identifiable {
     let model: String?; let calls: Double?; let failed: Double?
     let tokens: Double?; let limitReq: Double?; let remainReq: Double?
     let estimate: Bool?
-    var id: String { model ?? "\(calls ?? 0)-\(failed ?? 0)-\(tokens ?? 0)-\(limitReq ?? 0)-\(remainReq ?? 0)" }
+    var id: String { ((model ?? "").isEmpty ? nil : model) ?? "\(calls ?? 0)-\(failed ?? 0)-\(tokens ?? 0)-\(limitReq ?? 0)-\(remainReq ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case model, calls, failed, tokens, estimate
         case limitReq = "limit_req"; case remainReq = "remain_req"
@@ -516,7 +516,7 @@ struct V3Provider: Decodable, Identifiable {
     let modelRows: [V3ModelRow]?
     let perModel: Bool?; let perModelLimit: Double?
     let note: String?; let models: [String]?
-    var id: String { providerId ?? name ?? "\(source ?? "")-\(collectedTs ?? 0)-\(updatedTs ?? 0)" }
+    var id: String { [providerId, name].compactMap { $0 }.first { !$0.isEmpty } ?? "\(source ?? "")-\(collectedTs ?? 0)-\(updatedTs ?? 0)" }
     enum CodingKeys: String, CodingKey {
         case name, source, remaining, note, models, yesterday
         case providerId = "provider_id"
@@ -547,7 +547,7 @@ struct V3Provider: Decodable, Identifiable {
 struct V3Channel: Decodable, Identifiable {
     struct ModelUsage: Decodable, Identifiable {
         let model: String?; let callsTotal: Double?; let tokensTotal: Double?
-        var id: String { model ?? "\(callsTotal ?? 0)-\(tokensTotal ?? 0)" }
+        var id: String { [model].compactMap { $0 }.first { !$0.isEmpty } ?? "\(callsTotal ?? 0)-\(tokensTotal ?? 0)" }
         enum CodingKeys: String, CodingKey {
             case model; case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
         }
@@ -750,7 +750,7 @@ struct V3CooperationEdge: Decodable, Identifiable {
         case "task.failed": return "失败"
         case "task.submitted": return "新任务"
         case "task.completed": return "已完成"
-        default: return on
+        default: return (on ?? "").isEmpty ? nil : (on ?? "")
         }
     }
     var id: String { "\(fromName)->\(toName):\(kind ?? "")" }

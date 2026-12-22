@@ -50,7 +50,7 @@ struct APIView: View {
                 SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     .padding(.top, 6)
                 if res == nil {
-                    if loading {
+                    if loading || resError == nil {
                         GlassPanel { LoadingRow() }
                     } else if let e = resError {
                         GlassPanel {

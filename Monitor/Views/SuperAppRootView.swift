@@ -38,7 +38,10 @@ struct SuperAppRootView: View {
         .toolbarBackground(Palette.panel, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .task(id: "\(store.selectedTab)-\(store.isConfigured)") {
-            guard store.isConfigured else { return }
+            guard store.isConfigured else {
+                didInitialLoad = false
+                return
+            }
             await overview.refresh(force: !didInitialLoad)
             didInitialLoad = true
         }
@@ -1212,7 +1215,8 @@ struct ClusterStatusPanel: View {
         case "waiting_human": return "等人工"
         case "error": return "出错"
         case "stale": return "过期无响应"
-        default: return "待命 · 没干活"
+        case "idle": return "待命 · 没干活"
+        default: return "未知阶段（\(key)）"
         }
     }
 
@@ -1884,7 +1888,7 @@ struct PlanOverviewModuleView: View {
                         .font(Typo.ui(12.5, .regular))
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
                         .disabled(planConfig == nil || plan.isUpdatingConfig)
-                    Text(planConfig == nil ? "未加载" : (planConfig?.autoTime ?? "未设置"))
+                    Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
@@ -1972,7 +1976,7 @@ struct PlanOverviewModuleView: View {
                     Text("本次依据：" + basis.map(planBasisLabel).joined(separator: "、"))
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
-                if let note = plan.today?.contextNote {
+                if let note = plan.today?.contextNote, !note.isEmpty {
                     Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
             }

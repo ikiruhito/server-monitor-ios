@@ -265,6 +265,7 @@ struct CollaborationGraphView: View {
 
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
+        if ordered.isEmpty { return "成员数据未知，无法判断触发链" }
         if liveChains.isEmpty { return "暂无正在触发的链" }
         return "活链 " + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }

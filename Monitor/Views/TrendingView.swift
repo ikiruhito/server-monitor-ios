@@ -138,7 +138,7 @@ struct TrendingPanel: View {
                     }
                     if let s = current {
                         if !s.ok {
-                            Text("该平台暂不可用\(s.error.map { "：\($0)" } ?? "")")
+                            Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用（后端未返回原因）")
                                 .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                         } else if s.items.isEmpty {
                             Text("暂无数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
