@@ -650,7 +650,7 @@ struct HistorySeries: Decodable {
         range = try c.decodeIfPresent(String.self, forKey: .range)
         bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
         count = c.flexOpt(Int.self, forKey: .count)
-        points = c.flexOpt([HistoryPoint].self, forKey: .points) ?? []
+        points = (c.flexOpt([HistoryPoint].self, forKey: .points) ?? []).filter { $0.ts > 0 }
     }
 }
 

@@ -220,7 +220,7 @@ struct ConnectionSection: View {
             return
         }
         let token = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
-        if tokenText != token { tokenText = token }
+        if !token.isEmpty, tokenText != token { tokenText = token }
         guard !token.isEmpty else {
             result = .failure(.notConfigured)
             focus = .token

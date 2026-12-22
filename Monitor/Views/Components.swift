@@ -395,10 +395,10 @@ struct UpdatedStamp: View {
         HStack(spacing: 4) {
             Image(systemName: isStale ? "clock.badge.exclamationmark" : "clock")
                 .font(.system(size: 9))
-            Text(ts == nil ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(isStale ? " · 已过期" : "")")
+            Text((ts ?? 0) <= 0 ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(isStale ? " · 已过期" : "")")
                 .font(Typo.mono(9.5))
         }
-        .foregroundStyle(isStale || ts == nil ? Palette.amber : Palette.dim)
+        .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.amber : Palette.dim)
         .task(id: ts) {
             guard ts != nil else { return }
             now = Date()

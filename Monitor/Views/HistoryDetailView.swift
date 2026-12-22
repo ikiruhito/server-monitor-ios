@@ -111,8 +111,8 @@ struct MetricChartCard: View {
         return out
     }
 
-    private var latest: Double? {
-        points.last(where: { $0.value != nil })?.value
+    private var latest: HistoryPoint? {
+        points.last(where: { $0.value != nil })
     }
 
     var body: some View {
@@ -123,8 +123,8 @@ struct MetricChartCard: View {
                         .font(Typo.ui(12.5, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
-                    if let latest {
-                        Text("\(String(format: "%.1f", latest))\(unit)")
+                    if let latest, let v = latest.value {
+                        Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.hour().minute()))")
                             .font(Typo.mono(11, .medium))
                             .foregroundStyle(color)
                     } else {

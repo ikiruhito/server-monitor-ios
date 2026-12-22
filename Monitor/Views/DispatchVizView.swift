@@ -807,10 +807,17 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 if let summary = o.summary, !summary.isEmpty {
-                    Text(summary)
-                        .font(Typo.ui(11))
-                        .foregroundStyle(Palette.dim)
-                        .lineLimit(2)
+                    DisclosureGroup {
+                        Text(summary)
+                            .font(Typo.ui(11))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } label: {
+                        Text(summary)
+                            .font(Typo.ui(11))
+                            .foregroundStyle(Palette.dim)
+                            .lineLimit(2)
+                    }
                 }
             }
             Spacer(minLength: 0)

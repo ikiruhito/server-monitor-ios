@@ -127,7 +127,7 @@ struct TasksView: View {
         if archivedKnown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
         } else if archivedKnown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
-            parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(na)")
+            parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 历史需处理 \(na)")
         }
         return parts.joined(separator: " · ")
     }
@@ -195,7 +195,7 @@ struct TasksView: View {
                         .accessibilityElement(children: .combine)
                         ForEach(failed) { taskRow($0) }
                     }
-                    taskSection("需处理", otherNeeds, Palette.amber)
+                    taskSection("待验收 / 等输入 / 等鉴权", otherNeeds, Palette.amber)
                     taskSection("排队 / 等待", queued + other, Palette.cyan)
                     archivedSection
                     if !done.isEmpty {
@@ -209,7 +209,7 @@ struct TasksView: View {
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
-                    if v3.tasks.isEmpty && v3.loadedOnce && v3.error == nil {
+                    if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
                         V3Card { DataStateView(kind: .empty, text: "暂无任务") }
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 92)
@@ -1184,8 +1184,8 @@ struct ResourceView: View {
     private var services: [ServiceItem] { store.services.value?.items ?? [] }
     private var timers: [TimerItem] {
         (store.timers.value?.timers ?? []).sorted {
-            let l = $0.nextTs.double ?? .greatestFiniteMagnitude
-            let r = $1.nextTs.double ?? .greatestFiniteMagnitude
+            let l = $0.nextTs.double.flatMap { $0 > 0 ? $0 : nil } ?? .greatestFiniteMagnitude
+            let r = $1.nextTs.double.flatMap { $0 > 0 ? $0 : nil } ?? .greatestFiniteMagnitude
             if l != r { return l < r }
             return String(describing: $0.id) < String(describing: $1.id)
         }
@@ -1541,10 +1541,14 @@ struct TaskDetailView: View {
     var onTransition: ((String) -> Void)? = nil
 
     private var deps: [V3Task] {
-        (task.dependsOn ?? []).compactMap { id in allTasks.first(where: { $0.taskId == id }) }
+        var seen = Set<String>()
+        return (task.dependsOn ?? []).compactMap { id in
+            guard seen.insert(id).inserted else { return nil }
+            return allTasks.first(where: { $0.taskId == id })
+        }
     }
     private var unresolvedDepCount: Int {
-        max(0, (task.dependsOn?.count ?? 0) - deps.count)
+        max(0, Set(task.dependsOn ?? []).count - deps.count)
     }
 
     var body: some View {
@@ -1582,7 +1586,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("依赖 \((task.dependsOn?.count ?? 0)) 项").font(.subheadline.bold())
+                        Text("依赖 \(Set(task.dependsOn ?? []).count) 项").font(.subheadline.bold())
                         if (task.dependsOn ?? []).isEmpty {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
                         }
@@ -2098,6 +2102,7 @@ struct AIAskView: View {
             let r = try await store.client.v3Ask(config: store.config, q: q)
             if let text = r.answer, !text.isEmpty {
                 answer = r
+                showAllEvidence = false
             } else {
                 answer = nil
                 error = "AI 暂无结论，不影响其他页面。换个问法或稍后再试。"

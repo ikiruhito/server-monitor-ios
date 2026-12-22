@@ -349,7 +349,7 @@ final class ServerAIStore: ObservableObject {
         }
         if Task.isCancelled { return }
         errors = newErrors
-        if newErrors.isEmpty { fetchedAt = Date() }
+        fetchedAt = Date()
     }
 
     func poll() async {
@@ -862,6 +862,10 @@ struct ServerAIModuleView: View {
                     }
                     if let unknown = r.providers?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 provider 用量未知（数据源未给，不当 0）")
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                    }
+                    if let unknown = r.newApiChannels?.unknownCount, unknown > 0 {
+                        Text("\(unknown) 个 NewAPI 渠道状态未知（数据源未给，不当 0）")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
                     if let wb = r.wb2api, wb.ok == false {

@@ -562,8 +562,8 @@ final class DTPendingStore: ObservableObject {
                 return
             }
 
-            masteryBefore = response.masteryFraction
-            lastKnownMastery = response.masteryFraction
+            masteryBefore = response.masteryFraction ?? lastKnownMastery
+            lastKnownMastery = masteryBefore ?? lastKnownMastery
 
             if let question = response.pending {
                 pending = question

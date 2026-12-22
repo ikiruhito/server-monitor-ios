@@ -847,7 +847,11 @@ struct PriorityAllocation: Decodable, Identifiable {
     var note: String?
 
     private let fallbackID = UUID().uuidString
-    var id: String { member.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
+    var id: String {
+        if let member = member.flatMap({ $0.isEmpty ? nil : $0 }) { return member }
+        let parts = [model, provider, subtask].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
+        return parts.isEmpty ? fallbackID : parts.joined(separator: "-")
+    }
 
     enum CodingKeys: String, CodingKey {
         case member, model, provider, subtask, reason, progress, quota, status, note

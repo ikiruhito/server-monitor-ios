@@ -599,9 +599,9 @@ final class LocalBackupManager: ObservableObject {
         let (entries, _) = collectEntries()
         var encodedEntries: [String: Any] = [:]
         for (key, entry) in entries {
-            guard let data = try? JSONEncoder().encode(entry),
-                  let obj = try? JSONSerialization.jsonObject(with: data) else { return false }
-            encodedEntries[key] = obj
+            guard let entryData = try? JSONEncoder().encode(entry),
+                  let entryObject = try? JSONSerialization.jsonObject(with: entryData) else { return false }
+            encodedEntries[key] = entryObject
         }
         let snapshot: [String: Any] = [
             "created_at": ISO8601DateFormatter().string(from: Date()),

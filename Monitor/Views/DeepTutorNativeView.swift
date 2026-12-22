@@ -954,7 +954,7 @@ final class DeepTutorStore: ObservableObject {
             } else {
                 let all = r.data.list
                 let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines)
-                let hasKP = !(trimmedKPID?.isEmpty ?? true) || !(kpName?.isEmpty ?? true)
+                let hasKP = !(kpName?.isEmpty ?? true)
                 if hasKP {
                     let matched = all.filter { question in
                         guard let targetName = kpName, !targetName.isEmpty,
@@ -1558,6 +1558,16 @@ private struct DTKnowledgePointRow: View {
             current.point = point
             selectedItem = current
         }
+        .onChange(of: point.displayName) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
+        .onChange(of: point.type) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
     }
 
     private func masteryColor(_ fraction: Double?) -> Color {
@@ -1977,7 +1987,7 @@ struct DTChatView: View {
         if let sessionCourseTitle, !sessionCourseTitle.isEmpty {
             courseTitleSource = sessionCourseTitle
         } else {
-            courseTitleSource = session.displayTitle
+            courseTitleSource = ""
         }
         let courseTitle = String(courseTitleSource.prefix(200))
 
@@ -1989,9 +1999,11 @@ struct DTChatView: View {
         var payload: [String: Any] = [
             "message": text,
             "history": history,
-            "course_title": courseTitle,
             "session_id": sessionID,
         ]
+        if !courseTitle.isEmpty {
+            payload["course_title"] = courseTitle
+        }
         if let courseID = session.courseID?.value, !courseID.isEmpty {
             payload["course_id"] = courseID
         }
@@ -2155,7 +2167,7 @@ struct DTQuestionPracticeView: View {
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(Palette.green.opacity(0.12), in: Capsule())
                         } else {
-                            Text("后端未返回该知识点专属题，以下为本课题目")
+                            Text((courseID ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "后端未返回该知识点专属题，以下为全部题目" : "后端未返回该知识点专属题，以下为本课题目")
                                 .font(Typo.ui(12, .medium))
                                 .foregroundStyle(Palette.amber)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
