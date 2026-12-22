@@ -53,6 +53,7 @@ jobs:
       - name: Build (unsigned, device)
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -67,7 +68,7 @@ jobs:
             DEVELOPMENT_TEAM="" \
             PROVISIONING_PROFILE_SPECIFIER="" \
             ONLY_ACTIVE_ARCH=NO \
-            clean build
+            clean build | tee build/xcodebuild.log
 
       - name: Verify app bundle
         run: |
@@ -179,9 +180,17 @@ jobs:
         run: |
           set -euo pipefail
           PAYLOAD_FILE="${RUNNER_TEMP}/build-error.json"
-          python3 - "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$EXPECTED_SHORT_VERSION" "$EXPECTED_BUILD" > "$PAYLOAD_FILE" <<'PY'
-          import base64, json, sys
-          run_id, run_number, sha, server_url, repository, version, build = sys.argv[1:]
+          python3 - "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$EXPECTED_SHORT_VERSION" "$EXPECTED_BUILD" "build/xcodebuild.log" > "$PAYLOAD_FILE" <<'PY'
+          import base64, json, os, sys
+          run_id, run_number, sha, server_url, repository, version, build, log_path = sys.argv[1:]
+          errors = []
+          if os.path.exists(log_path):
+              with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+                  for line in f:
+                      if "error:" in line:
+                          errors.append(line.rstrip("\r\n")[:500])
+                          if len(errors) >= 80:
+                              break
           payload = {
               "version": version,
               "build": build,
@@ -191,6 +200,7 @@ jobs:
               "run_number": run_number,
               "run_url": f"{server_url}/{repository}/actions/runs/{run_id}",
               "message": "iOS build failed; see Actions logs",
+              "errors": errors,
           }
           content = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode()).decode()
           print(json.dumps({"message": f"build failure {run_id}", "content": content, "branch": "ipa-builds"}, ensure_ascii=False))
