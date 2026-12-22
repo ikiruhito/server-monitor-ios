@@ -816,19 +816,19 @@ struct BackupSettingsView: View {
     private var restorePreviewText: String {
         guard let pending = manager.pendingRestore else { return "" }
         let entries = pending.resolvedEntries
-        let writable = entries.filter { LocalBackupManager.canApply($0, to: $0.key) }.count
+        let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
         var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外或类型不支持跳过）"
         text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
-        if let revision = pending.revision?.value { text += "，revision \(revision)" }
+        if let revision = pending.revision?.value, !revision.isEmpty { text += "，revision \(revision)" }
         text += "。会覆盖本机对应的待办、喝水、饮食、睡眠、外观及语言/主题/通知/自动备份等白名单设置；恢复前会自动存一份本地快照，可回退。不碰 Token。"
         return text
     }
 
     private var rollbackPreviewText: String {
         guard let snapshot = manager.preRestoreSnapshot else { return "没有快照" }
-        let count = snapshot.entries?.count ?? 0
-        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(count) 项。会覆盖当前对应的本机数据。"
+        guard let entries = snapshot.entries else { return "快照格式不完整，无法回退" }
+        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的本机数据。"
     }
 
     private var statusPanel: some View {
@@ -852,7 +852,7 @@ struct BackupSettingsView: View {
                     if let device = latest.deviceName, !device.isEmpty {
                         MetricRow(label: "备份设备", value: device)
                     }
-                    if let revision = latest.revision?.value {
+                    if let revision = latest.revision?.value, !revision.isEmpty {
                         MetricRow(label: "revision", value: revision)
                     }
                     if let entryCount = latest.entryCount {

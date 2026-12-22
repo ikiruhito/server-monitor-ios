@@ -811,8 +811,8 @@ struct DispatchVizView: View {
         var parts: [String] = []
         if let member = o.member, !member.isEmpty { parts.append(member) }
         parts.append(orderLabel(o.status))
-        if let start = DispatchFmt.clock(o.startedAt) {
-            if let finish = DispatchFmt.clock(o.finishedAt) {
+        if let start = DispatchFmt.dayClock(o.startedAt) {
+            if let finish = DispatchFmt.dayClock(o.finishedAt) {
                 parts.append("\(start) → \(finish)")
             } else {
                 parts.append("始于 \(start)")
@@ -850,7 +850,7 @@ struct DispatchVizView: View {
         case "assigned": return "已分配"
         case "cancelled", "canceled": return "已取消"
         case "": return "状态未知"
-        default: return status ?? "状态未知"
+        default: return "状态未知"
         }
     }
 

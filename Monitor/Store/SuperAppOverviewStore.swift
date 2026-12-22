@@ -627,39 +627,55 @@ final class SuperAppStore: ObservableObject {
     @Published private(set) var lastLoadedAt: Date?
 
     private var generation: Int = 0
+    private var refreshTask: Task<Void, Never>?
 
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
     func refresh(force: Bool = false) async {
+        if !force, let task = refreshTask {
+            await task.value
+            return
+        }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            generation += 1
+            refreshTask?.cancel()
+            refreshTask = nil
+            loading = false
             error = .notConfigured
             return
         }
         if !force, error == nil, let last = lastLoadedAt, Date().timeIntervalSince(last) < 10, overview != nil { return }
-        if loading, !force { return }
         generation += 1
         let gen = generation
+        refreshTask?.cancel()
         loading = true
-        defer { if gen == generation { loading = false } }
-        do {
-            let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
-            guard gen == generation else { return }
-            overview = r.data
-            meta = r.meta
-            error = nil
-            lastLoadedAt = Date()
-        } catch let e as SuperAppAPIError {
-            guard gen == generation else { return }
-            if case .cancelled = e { return }
-            error = e
-        } catch {
-            guard gen == generation else { return }
-            self.error = .transport((error as NSError).localizedDescription)
+        let task = Task { @MainActor in
+            defer { if gen == generation { loading = false } }
+            do {
+                let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
+                guard gen == generation else { return }
+                overview = r.data
+                meta = r.meta
+                error = nil
+                lastLoadedAt = Date()
+            } catch let e as SuperAppAPIError {
+                guard gen == generation else { return }
+                if case .cancelled = e { return }
+                error = e
+            } catch {
+                guard gen == generation else { return }
+                self.error = .transport((error as NSError).localizedDescription)
+            }
         }
+        refreshTask = task
+        await task.value
+        if gen == generation { refreshTask = nil }
     }
 
     func clear() {
         generation += 1
+        refreshTask?.cancel()
+        refreshTask = nil
         loading = false
         overview = nil
         meta = nil

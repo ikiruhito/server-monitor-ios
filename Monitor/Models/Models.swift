@@ -537,7 +537,11 @@ struct QuietHours: Decodable {
 struct PolicyKind: Decodable, Identifiable {
     var kind: String?
     var label: String?
-    var id: String { kind ?? label ?? "unknown" }
+    var id: String {
+        if let kind = kind, !kind.isEmpty { return kind }
+        if let label = label, !label.isEmpty { return label }
+        return "unknown"
+    }
 }
 
 /// 后端告警策略（/summary.policy）。设置页优先读它，读不到再退到 quiet_hours。
@@ -858,7 +862,11 @@ struct LLMProvider: Decodable, Identifiable {
     var note: String?
 
     private let fallbackId = UUID().uuidString
-    var id: String { provider ?? label ?? fallbackId }
+    var id: String {
+        if let provider = provider, !provider.isEmpty { return provider }
+        if let label = label, !label.isEmpty { return label }
+        return fallbackId
+    }
 
     enum CodingKeys: String, CodingKey {
         case provider, label, status, models, note
@@ -940,7 +948,11 @@ struct ApiProvider: Decodable, Identifiable {
     var note: String?
 
     private let fallbackId = UUID().uuidString
-    var id: String { idKey ?? label ?? fallbackId }
+    var id: String {
+        if let idKey = idKey, !idKey.isEmpty { return idKey }
+        if let label = label, !label.isEmpty { return label }
+        return fallbackId
+    }
 
     enum CodingKeys: String, CodingKey {
         case label, kind, status, balance, note
@@ -1304,7 +1316,9 @@ struct Employee: Decodable, Identifiable {
         case "Aurelia Noctis": return "架构师（兼无障碍、合规）"
         case "Vesper Kade": return "维修管家（兼 DevOps、安全巡检）"
         case "Odette Lumière": return "研究员（兼设计评审、反方）"
-        default: return role ?? "—"
+        default:
+            let r = role ?? ""
+            return r.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : r
         }
     }
 }

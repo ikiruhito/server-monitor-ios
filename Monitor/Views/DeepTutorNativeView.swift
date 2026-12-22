@@ -151,7 +151,11 @@ struct DTCoursesResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTCourseSummary]?
     let courses: [DTCourseSummary]?
-    var list: [DTCourseSummary] { items ?? courses ?? [] }
+    var list: [DTCourseSummary] {
+        if let items, !items.isEmpty { return items }
+        if let courses, !courses.isEmpty { return courses }
+        return items ?? courses ?? []
+    }
 }
 
 struct DTKnowledgePoint: Decodable {
@@ -266,7 +270,11 @@ struct DTSessionsResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTSessionSummary]?
     let sessions: [DTSessionSummary]?
-    var list: [DTSessionSummary] { items ?? sessions ?? [] }
+    var list: [DTSessionSummary] {
+        if let items, !items.isEmpty { return items }
+        if let sessions, !sessions.isEmpty { return sessions }
+        return items ?? sessions ?? []
+    }
 }
 
 struct DTMessage: Decodable {

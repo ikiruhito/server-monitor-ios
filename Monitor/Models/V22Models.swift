@@ -226,7 +226,9 @@ struct UnregisteredService: Decodable, Identifiable {
     var note: String?
     var registered: Bool?
 
-    var stableID: String { id ?? unit ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var stableID: String { id ?? unit ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case id, unit, restarts, ops, note, registered
@@ -300,7 +302,9 @@ struct BarkCaller: Decodable, Identifiable {
     var endpoint: String?
     var note: String?
 
-    var id: String { caller ?? label ?? endpoint ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var id: String { caller ?? label ?? endpoint ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case caller, label, via, endpoint, note }
 
@@ -468,7 +472,9 @@ struct SecretMaskClient: Decodable, Identifiable {
     var configured: Bool?
     var masked: String?
 
-    var id: String { client ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var id: String { client ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case client, scope, configured, masked }
 
@@ -514,7 +520,9 @@ struct TimerItem: Decodable, Identifiable {
     var ops: [String]
     var missing: Bool?
 
-    var id: String { unit ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var id: String { unit ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case unit, activates, control, registered, owner, note, ops, missing
@@ -567,7 +575,9 @@ struct ExternalTimer: Decodable, Identifiable {
     var available: Bool?
     var note: String?
 
-    var id: String { source ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var id: String { source ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case source, available, note }
 
@@ -647,7 +657,9 @@ struct MonitorTokenRow: Decodable, Identifiable {
     var disabledTs: Int64?
     var deletedTs: Int64?
 
-    var id: String { name ?? UUID().uuidString }
+    private let fallbackID = UUID().uuidString
+
+    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey {
         case name, scope, masked, disabled, deleted, managed
@@ -671,7 +683,7 @@ struct MonitorTokenRow: Decodable, Identifiable {
 
     var tailDisplay: String {
         if let masked, !masked.isEmpty { return masked }
-        return name.map { "ID \($0)" } ?? "尾号未下发"
+        return name.flatMap { $0.isEmpty ? nil : $0 }.map { "ID \($0)" } ?? "尾号未下发"
     }
 }
 
@@ -751,14 +763,14 @@ struct KeysResponse: Decodable {
     }
 
     var externalRows: [NewAPIKeyRow] { externalKeys + newapiTokens }
-    var externalErrorText: String? { externalError ?? newapiError }
+    var externalErrorText: String? { externalError.flatMap { $0.isEmpty ? nil : $0 } ?? newapiError.flatMap { $0.isEmpty ? nil : $0 } }
 }
 
 // MARK: 团队直聊
 
 struct TeamMessage: Decodable, Identifiable {
     private var rawID: String?
-    var id: String { rawID ?? stableID }
+    var id: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? stableID }
     var ts: Int64?
     var from: String?
     var to: String?
@@ -766,7 +778,7 @@ struct TeamMessage: Decodable, Identifiable {
     var status: String?
     var inReplyTo: String?
 
-    var stableID: String { rawID ?? "\(ts ?? 0)-\(from ?? "")-\(text ?? "")" }
+    var stableID: String { rawID.flatMap { $0.isEmpty ? nil : $0 } ?? "\(ts ?? 0)-\(from ?? "")-\(text ?? "")" }
 
     enum CodingKeys: String, CodingKey {
         case id, ts, from, to, text, status
@@ -811,7 +823,7 @@ struct PriorityAllocation: Decodable, Identifiable {
     var status: String?
     var note: String?
 
-    var id: String { member ?? UUID().uuidString }
+    var id: String { member.flatMap { $0.isEmpty ? nil : $0 } ?? UUID().uuidString }
 
     enum CodingKeys: String, CodingKey {
         case member, model, provider, subtask, reason, progress, quota, status, note
@@ -848,7 +860,7 @@ struct QuotaDelta: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
-        key = c.flexOpt(String.self, forKey: .key) ?? "unknown"
+        key = c.flexOpt(String.self, forKey: .key).flatMap { $0.isEmpty ? nil : $0 } ?? "unknown"
         before = Flex.decodeOrNone(c, .before)
         after = Flex.decodeOrNone(c, .after)
         delta = Flex.decodeOrNone(c, .delta)
@@ -888,7 +900,7 @@ struct PriorityStateItem: Decodable, Identifiable {
     var text: String?
     private let fallbackID = UUID().uuidString
 
-    var id: String { itemId ?? title ?? note ?? text ?? fallbackID }
+    var id: String { [itemId, title, note, text].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? fallbackID }
 
     var display: String {
         let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
@@ -1042,7 +1054,7 @@ struct CooperationNode: Decodable, Identifiable {
     var role: String?
     private let fallbackID = UUID().uuidString
 
-    var id: String { name ?? fallbackID }
+    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
 
     enum CodingKeys: String, CodingKey { case name, role }
 

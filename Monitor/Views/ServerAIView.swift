@@ -794,7 +794,7 @@ struct ServerAIModuleView: View {
                         Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
                             .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     }
-                    if (d.queue?.items ?? []).isEmpty {
+                    if d.queue != nil, (d.queue?.items ?? []).isEmpty, (d.queue?.count ?? 0) == 0 {
                         Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.element.id) { pair in

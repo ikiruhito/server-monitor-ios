@@ -732,7 +732,7 @@ struct ServicesCard: View {
                     trailingColor: badCount > 0 ? Palette.amber : Palette.green,
                     symbol: "square.stack.3d.up.fill"
                 )
-                if usesSummaryFallback {
+                if usesSummaryFallback && store.services.error == nil {
                     Text("服务明细暂不可用，以下为摘要数据")
                         .font(Typo.mono(10))
                         .foregroundStyle(Palette.dim)
@@ -801,9 +801,11 @@ struct ServiceRowView: View {
                             .background(Palette.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
                     }
                 }
-                Text(item.unit ?? "")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.85))
+                if item.label != nil, let unit = item.unit, !unit.isEmpty {
+                    Text(unit)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim.opacity(0.85))
+                }
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {

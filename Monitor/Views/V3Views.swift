@@ -577,7 +577,7 @@ enum QuotaFmt {
     }
     static func qualityLabel(_ q: String?) -> String {
         ["exact": "精确", "local": "本地", "estimate": "估算", "estimated": "估算",
-         "unknown": "未知", "stale": "过期", "expired": "过期"][q ?? ""] ?? (q ?? "未知")
+         "unknown": "未知", "stale": "过期", "expired": "过期"][q ?? ""] ?? (q.flatMap { $0.isEmpty ? nil : $0 } ?? "未知")
     }
 }
 
@@ -903,7 +903,8 @@ struct ChannelQuotaCard: View {
     }
     private var latencyReason: String {
         if neverTested { return "未测试或未通过，无 response_time 记录" }
-        return c.lastLatencySource ?? "后端未提供该项数据"
+        if let src = c.lastLatencySource, !src.isEmpty { return src }
+        return "后端未提供该项数据"
     }
     /// 非结构性未知：缓存无字段属结构性未知，不触发 amber。
     private var anyUnknown: Bool {
@@ -965,7 +966,7 @@ struct ChannelQuotaCard: View {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
             }
         } else {
-            out.append("剩余未知：\(c.balanceNote ?? "渠道未提供可用余额快照")")
+            out.append("剩余未知：\(c.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "渠道未提供可用余额快照")")
         }
         if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
@@ -1215,7 +1216,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : "暂无 Provider 数据").foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (resError != nil && res == nil ? "Provider 读取失败" : "暂无 Provider 数据")).foregroundStyle(Palette.dim).font(.caption) }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
@@ -1226,7 +1227,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
-                    SectionHeader(title: "服务注册表", trailing: "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : "\(runningCount)/\(services.count) 运行", symbol: "server.rack")
                     if services.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无服务数据").foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1255,7 +1256,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: "\(timers.count) 个", symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : "\(timers.count) 个", symbol: "timer")
                     if timers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : "暂无定时任务").foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1979,9 +1980,8 @@ struct AIAskView: View {
                     Text("AI 只读最近的事件、任务和告警来回答，不会执行任何操作。回答会标出依据的证据。")
                         .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     HStack(spacing: 8) {
-                        TextField("问点什么…", text: $question, axis: .vertical)
+                        TextField("问点什么…", text: $question)
                             .font(Typo.ui(13)).foregroundStyle(Palette.text)
-                            .lineLimit(1...3)
                             .padding(9)
                             .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: 9))
                             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.stroke, lineWidth: 0.8))

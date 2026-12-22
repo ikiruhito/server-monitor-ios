@@ -58,6 +58,15 @@ struct StatusDot: View {
                 }
             }
             .onDisappear { withAnimation(nil) { animate = false } }
+            .onChange(of: pulse) { _, newValue in
+                if newValue {
+                    withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) {
+                        animate = true
+                    }
+                } else {
+                    withAnimation(nil) { animate = false }
+                }
+            }
     }
 }
 
@@ -377,9 +386,10 @@ struct DataStateView: View {
 struct UpdatedStamp: View {
     let ts: Int64?
     var staleAfter: Int64 = 300
+    @State private var now = Date()
     private var isStale: Bool {
         guard let ts, ts > 0 else { return false }
-        return Int64(Date().timeIntervalSince1970) - ts > staleAfter
+        return Int64(now.timeIntervalSince1970) - ts > staleAfter
     }
     var body: some View {
         HStack(spacing: 4) {
@@ -389,5 +399,11 @@ struct UpdatedStamp: View {
                 .font(Typo.mono(9.5))
         }
         .foregroundStyle(isStale || ts == nil ? Palette.amber : Palette.dim)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                now = Date()
+            }
+        }
     }
 }

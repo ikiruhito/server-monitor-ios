@@ -329,6 +329,11 @@ final class LifeOSStore: ObservableObject {
         } else {
             trendNote = nil
         }
+        if day != todayKey {
+            healthLoading = false
+            await refreshHealth()
+            return
+        }
     }
 
     /// 近 N 日（含今天）每日步数合计，按日期升序。当天无样本时为 nil，不补 0。
@@ -1426,7 +1431,7 @@ struct LifeOSLifeView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                     } else {
-                        LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? "暂无本周学习数据")
+                        LifeOSEmpty(text: store.summary?.anki?.error ?? store.loadError ?? (store.summary == nil ? "学习数据加载中…" : "暂无本周学习数据"))
                     }
                 }
             }
@@ -1537,7 +1542,7 @@ struct LifeOSMeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("积分预算").font(.headline).foregroundStyle(Palette.text)
                     Text("今日已用：暂无").foregroundStyle(Palette.text)
-                    Text("宝宝额度：未单独记账").foregroundStyle(Palette.text)
+                    Text(store.summary == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
                     LifeOSEmpty(text: store.summary?.points?.error ?? store.loadError ?? (store.summary == nil ? "积分数据加载中…" : "该模块暂无数据"))
                 }
             }
