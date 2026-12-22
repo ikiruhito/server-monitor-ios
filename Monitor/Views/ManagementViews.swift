@@ -232,8 +232,8 @@ struct TimersView: View {
 
 struct KeyManagementView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var newName = ""
-    @State private var newScope = "write"
+    @SceneStorage("perf3.management.newName") private var newName = ""
+    @SceneStorage("perf3.management.newScope") private var newScope = "write"
     @State private var pendingDisable: MonitorTokenRow?
     @State private var pendingDelete: MonitorTokenRow?
     @State private var showCreateConfirm = false
@@ -279,7 +279,6 @@ struct KeyManagementView: View {
                             .foregroundStyle(Palette.cyan)
                     }
                 }
-                .appearAnimation(delay: 0.08)
             }
 
             if let errorText { V22WriteError(text: errorText) }
@@ -311,7 +310,6 @@ struct KeyManagementView: View {
                     .disabled(working || newKeyOnce != nil || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .appearAnimation(delay: 0.16)
 
             SectionHeader(title: "AllTime 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
             if !tokens.isEmpty {

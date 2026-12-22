@@ -587,7 +587,7 @@ struct DTOverview: Decodable {
 // MARK: - 数据层
 
 /// 历史对话续聊的本地消息（后端 chat 无状态、不写回会话库）。
-private struct DTLocalChatMessage: Codable {
+private struct DTLocalChatMessage: Codable, Sendable {
     let id: String
     let role: String
     let content: String
@@ -610,9 +610,7 @@ struct DTCreateCourseSheet: View {
             Form {
                 Section("课程信息") {
                     LuxuryTextField("课程名称", text: $title, icon: "book.fill")
-                        .appearAnimation(delay: 0.05)
                     LuxuryTextField("课程描述（可选）", text: $description, icon: "text.alignleft")
-                        .appearAnimation(delay: 0.1)
                 }
                 if let message = store.createCourseError, !message.isEmpty {
                     Section {
@@ -841,7 +839,7 @@ final class DeepTutorStore: ObservableObject {
         defer { if token == messageRequestID { isLoading = false } }
         guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else {
-            messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
+            messages = await loadLocalDTMessages(sessionID)
             error = "尚未配置服务器"
             return
         }
@@ -854,7 +852,7 @@ final class DeepTutorStore: ObservableObject {
                 ]
             )
             guard token == messageRequestID else { return }
-            let localMessages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
+            let localMessages = await loadLocalDTMessages(sessionID)
             if let message = r.data.error?.displayText, !message.isEmpty {
                 messages = localMessages
                 error = message
@@ -874,7 +872,7 @@ final class DeepTutorStore: ObservableObject {
             return
         } catch {
             guard token == messageRequestID, !Task.isCancelled else { return }
-            messages = loadLocalMessages(sessionID).map { $0.asDTMessage() }
+            messages = await loadLocalDTMessages(sessionID)
             report(error, "读取对话失败")
         }
     }
@@ -939,13 +937,20 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
-    private func localMessagesKey(_ sessionID: String) -> String? {
+    private nonisolated static func localMessagesKey(_ sessionID: String) -> String? {
         guard !sessionID.isEmpty else { return nil }
         return "dt.chat.local.\(sessionID)"
     }
 
-    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
-        guard let key = localMessagesKey(sessionID),
+    private func loadLocalDTMessages(_ sessionID: String) async -> [DTMessage] {
+        let stored: [DTLocalChatMessage] = await Task.detached(priority: .userInitiated) { [sessionID] in
+            Self.decodeLocalMessages(sessionID)
+        }.value
+        return stored.map { $0.asDTMessage() }
+    }
+
+    private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+        guard let key = Self.localMessagesKey(sessionID),
               let data = UserDefaults.standard.data(forKey: key) else {
             return []
         }
@@ -957,8 +962,12 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
+    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+        Self.decodeLocalMessages(sessionID)
+    }
+
     private func saveLocalMessages(_ list: [DTLocalChatMessage], sessionID: String) {
-        guard let key = localMessagesKey(sessionID) else { return }
+        guard let key = Self.localMessagesKey(sessionID) else { return }
         let defaults = UserDefaults.standard
         let indexKey = "dt.chat.localIndex"
         var order = defaults.stringArray(forKey: indexKey) ?? []
@@ -978,7 +987,7 @@ final class DeepTutorStore: ObservableObject {
         let maxSessions = 50
         while order.count > maxSessions {
             let old = order.removeFirst()
-            if let oldKey = localMessagesKey(old) {
+            if let oldKey = Self.localMessagesKey(old) {
                 defaults.removeObject(forKey: oldKey)
             }
         }
@@ -1124,24 +1133,40 @@ final class DeepTutorStore: ObservableObject {
 // MARK: - 小工具
 
 enum DTFormat {
+    private static let timeTodayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    private static let timeFullFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 HH:mm"
+        return f
+    }()
+
+    private static let isoFractionalFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoBasicFormatter = ISO8601DateFormatter()
+
     /// updated_at / created_at 可能是 epoch 秒、epoch 毫秒或 ISO 文本。
     static func time(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
+        let date: Date?
         if let epoch = Double(raw) {
             let seconds = epoch > 10_000_000_000 ? epoch / 1000 : epoch
-            let date = Date(timeIntervalSince1970: seconds)
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "zh_CN")
-            f.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
-            return f.string(from: date)
+            date = Date(timeIntervalSince1970: seconds)
+        } else {
+            date = isoFractionalFormatter.date(from: raw) ?? isoBasicFormatter.date(from: raw)
         }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let date = iso.date(from: raw) ?? ISO8601DateFormatter().date(from: raw)
         if let date {
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "zh_CN")
-            f.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
+            let f = Calendar.current.isDateInToday(date) ? timeTodayFormatter : timeFullFormatter
             return f.string(from: date)
         }
         return String(raw.prefix(16))
@@ -1433,7 +1458,7 @@ struct DTCourseDetailView: View {
     let courseID: String
     let fallbackTitle: String
     @ObservedObject var store: DeepTutorStore
-    @State private var loadedCourseID: String?
+    @SceneStorage("perf3.deepTutor.course.loadedCourseID") private var loadedCourseID: String?
 
     private var detail: DTCourseDetail? {
         loadedCourseID == courseID ? store.courseDetail : nil
@@ -1588,17 +1613,14 @@ struct DTCourseDetailView: View {
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(module.points, id: \.stableID) { point in
-                        knowledgeRow(point)
+                        knowledgeRow(point, moduleName: module.displayName)
                     }
                 }
             }
         }
     }
 
-    private func knowledgeRow(_ point: DTKnowledgePoint) -> some View {
-        let moduleName = detail?.modules?.first(where: { module in
-            module.points.contains(where: { $0.stableID == point.stableID })
-        })?.displayName
+    private func knowledgeRow(_ point: DTKnowledgePoint, moduleName: String) -> some View {
         return DTKnowledgePointRow(
             point: point,
             moduleName: moduleName,
@@ -1836,8 +1858,8 @@ private struct DTKnowledgePointDetailSheet: View {
 struct DTChatView: View {
     let session: DTSessionSummary
     @ObservedObject var store: DeepTutorStore
-    @State private var loadedSessionID: String?
-    @State private var draft = ""
+    @SceneStorage("perf3.deepTutor.chat.loadedSessionID") private var loadedSessionID: String?
+    @SceneStorage("perf3.deepTutor.chat.draft") private var draft = ""
     @State private var sendNotice: String?
     @State private var isSending = false
     @FocusState private var inputFocused: Bool
@@ -1917,9 +1939,7 @@ struct DTChatView: View {
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.25)) {
-            proxy.scrollTo("dt-chat-bottom", anchor: .bottom)
-        }
+        proxy.scrollTo("dt-chat-bottom", anchor: .bottom)
     }
 
     private var typingBubble: some View {
@@ -1940,14 +1960,17 @@ struct DTChatView: View {
     }
 
     private func bubble(_ message: DTMessage) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            if message.isUser { Spacer(minLength: 44) }
-            VStack(alignment: message.isUser ? .trailing : .leading, spacing: 3) {
-                if let capability = message.capability, !capability.isEmpty, !message.isUser {
+        let isUser = message.isUser
+        let content = message.displayContent
+        let timeText = DTFormat.time(message.createdAt?.value)
+        return HStack(alignment: .top, spacing: 0) {
+            if isUser { Spacer(minLength: 44) }
+            VStack(alignment: isUser ? .trailing : .leading, spacing: 3) {
+                if let capability = message.capability, !capability.isEmpty, !isUser {
                     Text(capability)
                         .font(Typo.mono(9)).foregroundStyle(Palette.purple)
                 }
-                Text(message.displayContent.isEmpty ? "（空消息）" : message.displayContent)
+                Text(content.isEmpty ? "（空消息）" : content)
                     .font(Typo.ui(14))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1955,36 +1978,37 @@ struct DTChatView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(
-                        message.isUser ? Palette.cyan.opacity(0.18) : Palette.panel,
+                        isUser ? Palette.cyan.opacity(0.18) : Palette.panel,
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(
-                                message.isUser ? Palette.cyan.opacity(0.35) : Palette.stroke,
+                                isUser ? Palette.cyan.opacity(0.35) : Palette.stroke,
                                 lineWidth: 0.8
                             )
                     )
-                if let t = DTFormat.time(message.createdAt?.value) {
+                if let t = timeText {
                     Text(t).font(Typo.mono(9)).foregroundStyle(Palette.dim)
                 }
             }
-            if !message.isUser { Spacer(minLength: 44) }
+            if !isUser { Spacer(minLength: 44) }
         }
         .frame(maxWidth: .infinity,
-               alignment: message.isUser ? .trailing : .leading)
+               alignment: isUser ? .trailing : .leading)
     }
 
     /// 底部输入栏：safeAreaInset 随键盘上移避让；续聊发送带历史上下文。
     private var inputBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let trimmedDraft = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 6) {
             if let notice = sendNotice {
                 HStack(alignment: .top, spacing: 8) {
                     Text(notice)
                         .font(Typo.ui(12)).foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    if !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    if !isSending && !trimmedDraft.isEmpty {
                         Button("重试") {
                             Task {
                                 if loadedSessionID == sessionID {
@@ -2019,23 +2043,22 @@ struct DTChatView: View {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 32))
                             .foregroundStyle(
-                                draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                trimmedDraft.isEmpty
                                     ? Palette.dim : Palette.cyan
                             )
-                            .shadow(color: Palette.cyan.opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 0.45), radius: 10, x: 0, y: 4)
                     }
                 }
                 .buttonStyle(.plain)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
-                .disabled(isSending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(isSending || trimmedDraft.isEmpty)
                 .accessibilityLabel(isSending ? "发送中" : "发送")
             }
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background(.ultraThinMaterial)
+        .background(Palette.bg)
     }
 
     @MainActor
@@ -2179,20 +2202,20 @@ struct DTQuestionPracticeView: View {
     private let knowledgePointID: String?
     private let knowledgePointName: String?
 
-    @State private var filter: DTQuestionFilter = .due
-    @State private var index = 0
-    @State private var selectedKey: String?
-    @State private var draftAnswer = ""
-    @State private var revealedReference = false
+    @SceneStorage("perf3.deeptutor.practice.filter") private var filterRaw: String = DTQuestionFilter.due.rawValue
+    @SceneStorage("perf3.deeptutor.practice.index") private var index = 0
+    @SceneStorage("perf3.deeptutor.practice.selectedKey") private var selectedKey: String? = nil
+    @SceneStorage("perf3.deeptutor.practice.draftAnswer") private var draftAnswer = ""
+    @SceneStorage("perf3.deeptutor.practice.revealedReference") private var revealedReference = false
     @State private var submitState: SubmitState = .answering
     @State private var pendingRequestID: String?
     @State private var pendingAnswer: String?
     @State private var pendingRating: String?
-    @State private var scoredCount = 0
-    @State private var correctCount = 0
-    @State private var unscoredCount = 0
-    @State private var finished = false
-    @State private var totalQuestionCount = 0
+    @SceneStorage("perf3.deeptutor.practice.scoredCount") private var scoredCount = 0
+    @SceneStorage("perf3.deeptutor.practice.correctCount") private var correctCount = 0
+    @SceneStorage("perf3.deeptutor.practice.unscoredCount") private var unscoredCount = 0
+    @SceneStorage("perf3.deeptutor.practice.finished") private var finished = false
+    @SceneStorage("perf3.deeptutor.practice.totalQuestionCount") private var totalQuestionCount = 0
     @State private var didRefreshSummary = false
     @State private var questionShownAt = Date()
 
@@ -2215,6 +2238,17 @@ struct DTQuestionPracticeView: View {
         self.courseTitle = courseTitle
         self.knowledgePointID = knowledgePointID
         self.knowledgePointName = knowledgePointName
+    }
+
+    private var filter: DTQuestionFilter {
+        DTQuestionFilter(rawValue: filterRaw) ?? .due
+    }
+
+    private var filterBinding: Binding<DTQuestionFilter> {
+        Binding(
+            get: { filter },
+            set: { filterRaw = $0.rawValue }
+        )
     }
 
     private var questions: [DTQuestion] { store.questions }
@@ -2248,7 +2282,7 @@ struct DTQuestionPracticeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Picker("题卡范围", selection: $filter) {
+                Picker("题卡范围", selection: filterBinding) {
                     ForEach(DTQuestionFilter.allCases) { f in
                         Text(f.label).tag(f)
                     }
@@ -2312,7 +2346,7 @@ struct DTQuestionPracticeView: View {
         .background(Palette.bg.ignoresSafeArea())
         .navigationTitle(courseTitle ?? "题卡练习")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await reload() }
+        .task { await loadInitial() }
         .onChange(of: filter) { _, _ in
             Task { await reload() }
         }
@@ -2330,6 +2364,24 @@ struct DTQuestionPracticeView: View {
                 Task { await refreshSummaryIfNeeded() }
             }
         }
+    }
+
+    @MainActor
+    private func loadInitial() async {
+        await store.loadQuestions(
+            filter: filter.rawValue,
+            type: nil,
+            course: courseID,
+            limit: 50,
+            knowledgePointID: knowledgePointID,
+            knowledgePointName: knowledgePointName
+        )
+        totalQuestionCount = store.questions.count
+        if index >= store.questions.count {
+            index = 0
+            resetQuestionState()
+        }
+        questionShownAt = Date()
     }
 
     @MainActor
@@ -2614,9 +2666,7 @@ struct DTQuestionPracticeView: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(border, lineWidth: (isCorrectOption || isWrongSelected || isSelected) ? 1.4 : 0.8)
             )
-            .shadow(color: Palette.cyan.opacity(isSelected ? 0.25 : 0.08), radius: isSelected ? 12 : 6, x: 0, y: 4)
             .contentShape(Rectangle())
-            .appearAnimation(delay: 0.05)
         }
         .buttonStyle(.plain)
         .disabled(!interactive)
@@ -2637,7 +2687,6 @@ struct DTQuestionPracticeView: View {
                         submitState = .answering
                     }
                 }
-                .appearAnimation(delay: 0.05)
             if resultResponse == nil {
                 if revealedReference {
                     referencePanel(question)
@@ -3159,17 +3208,19 @@ struct DTChatResponse: Decodable {
 struct DTNewChatView: View {
     @StateObject private var courseStore = DeepTutorStore()
     @State private var messages: [DTChatMessage] = []
-    @State private var draft: String = ""
+    @SceneStorage("perf3.deeptutor.newchat.draft") private var draft: String = ""
     @State private var isSending = false
     @State private var errorText: String?
     @State private var sendTask: Task<Void, Never>?
-    @State private var sessionId: String?
-    @State private var selectedCourseID: String?
-    @State private var selectedCourseTitle: String?
+    @SceneStorage("perf3.deeptutor.newchat.sessionId") private var sessionId: String? = nil
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseID") private var selectedCourseID: String? = nil
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String? = nil
     @State private var isLoadingCourses = false
     @State private var didLoadCourses = false
     @State private var courseLoadError: String?
     private let knowledgePointID: String?
+    private let initialCourseID: String?
+    private let initialCourseTitle: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -3177,8 +3228,16 @@ struct DTNewChatView: View {
 
     init(courseID: String? = nil, courseTitle: String? = nil, knowledgePointID: String? = nil) {
         self.knowledgePointID = knowledgePointID
-        _selectedCourseID = State(initialValue: courseID)
-        _selectedCourseTitle = State(initialValue: courseTitle)
+        self.initialCourseID = courseID
+        self.initialCourseTitle = courseTitle
+        _selectedCourseID = SceneStorage(wrappedValue: courseID, "perf3.deeptutor.newchat.selectedCourseID")
+        _selectedCourseTitle = SceneStorage(wrappedValue: courseTitle, "perf3.deeptutor.newchat.selectedCourseTitle")
+    }
+
+    private func applyInitialCourseIfNeeded() {
+        guard let initialCourseID else { return }
+        selectedCourseID = initialCourseID
+        selectedCourseTitle = initialCourseTitle
     }
 
     var body: some View {
@@ -3217,6 +3276,7 @@ struct DTNewChatView: View {
             sendTask?.cancel()
         }
         .task {
+            applyInitialCourseIfNeeded()
             await loadCourseOptions()
         }
     }
@@ -3431,7 +3491,6 @@ struct DTNewChatView: View {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 30))
                             .foregroundStyle(canSend ? Color.accentColor : Color.gray.opacity(0.4))
-                            .shadow(color: Palette.cyan.opacity(canSend ? 0.45 : 0), radius: 10, x: 0, y: 4)
                     }
                 }
                 .disabled(!canSend || isSending)
@@ -3439,9 +3498,13 @@ struct DTNewChatView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .luxuryCard()
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Palette.stroke, lineWidth: 1)
+            )
         }
-        .background(.bar)
+        .background(Palette.bg)
     }
 
     private var canSend: Bool {
@@ -3449,9 +3512,7 @@ struct DTNewChatView: View {
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.2)) {
-            proxy.scrollTo(bottomID, anchor: .bottom)
-        }
+        proxy.scrollTo(bottomID, anchor: .bottom)
     }
 
     private func send() async {
@@ -3811,11 +3872,11 @@ struct DTBooksSection: View {
     }
 
     private func group(title: String, items: [DTBook]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        LazyVStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(Typo.ui(13, .medium))
                 .foregroundStyle(.secondary)
-            ForEach(Array(items.enumerated()), id: \.offset) { _, book in
+            ForEach(items) { book in
                 bookRow(book)
             }
         }
@@ -3903,6 +3964,7 @@ struct DTBookReaderView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var content: String = ""
+    @State private var loadedCharCount = 0
     @State private var totalChars: Int?
     @State private var nextOffset: Int?
     @State private var truncated: Bool?
@@ -3931,7 +3993,7 @@ struct DTBookReaderView: View {
     }
 
     private var progressText: String {
-        let loaded = content.count
+        let loaded = loadedCharCount
         if let total = totalChars {
             return "已加载 \(loaded) / \(total) 字"
         }
@@ -4122,6 +4184,7 @@ struct DTBookReaderView: View {
             } else {
                 content = chunk
             }
+            loadedCharCount = content.count
             if let total = data.totalChars {
                 totalChars = total
             }

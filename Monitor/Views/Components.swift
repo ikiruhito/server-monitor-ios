@@ -14,20 +14,12 @@ struct SectionHeader: View, Equatable {
             if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Palette.cyan, Palette.teal],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .shadow(color: Palette.cyan.opacity(0.35), radius: 6, x: 0, y: 2)
+                    .foregroundStyle(Palette.cyan)
             }
             Text(title)
                 .font(Typo.ui(15, .bold))
                 .tracking(0.2)
                 .foregroundStyle(Palette.text)
-                .shadow(color: Palette.cyan.opacity(0.18), radius: 8, x: 0, y: 2)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .minimumScaleFactor(0.8)
@@ -53,35 +45,15 @@ struct StatusDot: View {
     var size: CGFloat = 9
     var pulse: Bool = false
 
-    @State private var animate = false
-
     var body: some View {
+        let color = StatusPalette.color(for: status)
         Circle()
-            .fill(StatusPalette.color(for: status))
+            .fill(color)
             .frame(width: size, height: size)
-            .shadow(color: StatusPalette.color(for: status).opacity(0.8), radius: 4)
             .overlay(
                 Circle()
-                    .stroke(StatusPalette.color(for: status).opacity(0.45), lineWidth: 1)
-                    .scaleEffect(animate && pulse ? 2.4 : 1)
-                    .opacity(animate && pulse ? 0 : 1)
+                    .stroke(color.opacity(0.45), lineWidth: 1)
             )
-            .onAppear {
-                guard pulse else { return }
-                withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) {
-                    animate = true
-                }
-            }
-            .onDisappear { withAnimation(nil) { animate = false } }
-            .onChange(of: pulse) { _, newValue in
-                if newValue {
-                    withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) {
-                        animate = true
-                    }
-                } else {
-                    withAnimation(nil) { animate = false }
-                }
-            }
     }
 }
 
@@ -101,26 +73,11 @@ struct StatusPill: View, Equatable {
         .foregroundStyle(color)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 2 : 3)
-        .background(
-            LinearGradient(
-                colors: [color.opacity(0.18), color.opacity(0.08)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: Capsule()
-        )
+        .background(color.opacity(0.14), in: Capsule())
         .overlay(
             Capsule()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [color.opacity(0.55), color.opacity(0.18)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.9
-                )
+                .strokeBorder(color.opacity(0.35), lineWidth: 1)
         )
-        .shadow(color: color.opacity(0.22), radius: 6, x: 0, y: 2)
     }
 }
 
@@ -142,8 +99,6 @@ struct MetricRow: View, Equatable {
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: value)
         }
     }
 }
@@ -160,16 +115,8 @@ struct MeterBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.stroke.opacity(0.7))
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [color.opacity(0.85), color],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(color)
                     .frame(width: max(2, geo.size.width * min(max(fraction, 0), 1)))
-                    .shadow(color: color.opacity(0.45), radius: 4, x: 0, y: 0)
-                    .animation(.spring(response: 0.55, dampingFraction: 0.85), value: fraction)
                 if showTicks {
                     HStack(spacing: 0) {
                         ForEach(0..<4, id: \.self) { _ in
@@ -210,8 +157,6 @@ struct BigStat: View {
                     .foregroundStyle(color)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.5, dampingFraction: 0.78), value: value)
                 if let unit {
                     Text(unit)
                         .font(Typo.mono(10.5))
@@ -245,40 +190,19 @@ struct EmptyStateView: View {
         VStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Palette.cyan.opacity(0.18), Palette.teal.opacity(0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(Palette.cyan.opacity(0.12))
                     .frame(width: 58, height: 58)
                     .overlay(
                         Circle()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [Palette.cyan.opacity(0.55), Palette.teal.opacity(0.15)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1
-                            )
+                            .strokeBorder(Palette.cyan.opacity(0.35), lineWidth: 1)
                     )
-                    .shadow(color: Palette.cyan.opacity(0.28), radius: 14, x: 0, y: 6)
                 Image(systemName: symbol)
                     .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Palette.cyan, Palette.teal],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .foregroundStyle(Palette.cyan)
             }
             Text(title)
                 .font(Typo.ui(17, .bold))
                 .foregroundStyle(Palette.text)
-                .shadow(color: Palette.cyan.opacity(0.16), radius: 8, x: 0, y: 2)
             if let detail {
                 Text(detail)
                     .font(Typo.ui(12.5))
@@ -299,7 +223,6 @@ struct EmptyStateView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 16)
-        .appearAnimation(delay: 0.05)
     }
 }
 
@@ -321,7 +244,6 @@ struct ErrorStateView: View {
                 Image(systemName: error.symbol)
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Palette.red)
-                    .shadow(color: Palette.red.opacity(0.35), radius: 6, x: 0, y: 2)
                 Text(error.message)
                     .font(Typo.ui(14, .bold))
                     .foregroundStyle(Palette.text)
@@ -347,14 +269,12 @@ struct ErrorStateView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .appearAnimation(delay: 0.1)
     }
 }
 
 /// 加载骨架。
 struct LoadingRow: View {
     var text: String = "读取中…"
-    @State private var dim = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -364,13 +284,6 @@ struct LoadingRow: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(dim ? 0.45 : 1)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                dim = true
-            }
-        }
-        .onDisappear { withAnimation(nil) { dim = false } }
     }
 }
 
@@ -382,7 +295,6 @@ struct NotConfiguredView: View {
                 Image(systemName: "antenna.radiowaves.left.and.right.slash")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.amber)
-                    .shadow(color: Palette.amber.opacity(0.35), radius: 6, x: 0, y: 2)
                 Text("尚未连接服务器")
                     .font(Typo.ui(16, .bold))
                     .foregroundStyle(Palette.text)
@@ -398,7 +310,6 @@ struct NotConfiguredView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .luxuryCard()
-        .appearAnimation(delay: 0.05)
     }
 }
 

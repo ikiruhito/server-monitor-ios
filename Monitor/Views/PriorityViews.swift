@@ -85,14 +85,19 @@ struct HighestPrioritySheet: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var mode: Mode = .newTask
-    @State private var title = ""
-    @State private var text = ""
-    @State private var selectedTaskID: String?
+    @SceneStorage("perf3.priority.mode") private var modeRaw: String = Mode.newTask.rawValue
+    @SceneStorage("perf3.priority.title") private var title = ""
+    @SceneStorage("perf3.priority.text") private var text = ""
+    @SceneStorage("perf3.priority.selectedTaskID") private var selectedTaskID: String = ""
     @State private var showConfirm = false
     @State private var working = false
     @State private var errorText: String?
     @State private var created: PriorityTask?
+
+    private var mode: Mode { Mode(rawValue: modeRaw) ?? .newTask }
+    private var modeBinding: Binding<Mode> {
+        Binding(get: { mode }, set: { modeRaw = $0.rawValue })
+    }
 
     enum Mode: String, CaseIterable, Identifiable {
         case newTask = "新任务"
@@ -114,6 +119,10 @@ struct HighestPrioritySheet: View {
     }
 
     var body: some View {
+        let options = runningOptions
+        let canSubmitNow = mode == .newTask
+            ? !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            : (!selectedTaskID.isEmpty && options.contains { $0.id == selectedTaskID })
         NavigationStack {
             Group {
                 if let created {
@@ -121,11 +130,10 @@ struct HighestPrioritySheet: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
-                            Picker("用法", selection: $mode) {
+                            Picker("用法", selection: modeBinding) {
                                 ForEach(Mode.allCases) { m in Text(m.rawValue).tag(m) }
                             }
                             .pickerStyle(.segmented)
-                            .appearAnimation(delay: 0.0)
 
                             if mode == .newTask {
                                 GlassPanel {
@@ -134,23 +142,21 @@ struct HighestPrioritySheet: View {
                                         LuxuryTextField("标题（可选）", text: $title)
                                         LuxuryTextEditor("输入任务内容…", text: $text, minHeight: 110)
                                     }
-                                    .appearAnimation(delay: 0.05)
                                 }
                             } else {
                                 GlassPanel {
                                     VStack(alignment: .leading, spacing: 8) {
-                                        SectionHeader(title: "提升已有任务", trailing: "\(runningOptions.count) 个进行中", symbol: "arrow.up.forward.circle")
-                                            .appearAnimation(delay: 0.05)
-                                        if runningOptions.isEmpty && store.company.value == nil {
+                                        SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
+                                        if options.isEmpty && store.company.value == nil {
                                             Text("进行中任务加载中或加载失败；可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))
                                                 .foregroundStyle(Palette.dim)
-                                        } else if runningOptions.isEmpty {
+                                        } else if options.isEmpty {
                                             Text("后端没有进行中任务；可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))
                                                 .foregroundStyle(Palette.dim)
                                         } else {
-                                            ForEach(runningOptions) { task in
+                                            ForEach(options) { task in
                                                 Button {
                                                     selectedTaskID = task.id
                                                 } label: {
@@ -205,8 +211,8 @@ struct HighestPrioritySheet: View {
                                 .background(Palette.amber, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .foregroundStyle(Palette.bg)
                             }
-                            .disabled(working || !canSubmit)
-                            .opacity(canSubmit ? 1 : 0.5)
+                            .disabled(working || !canSubmitNow)
+                            .opacity(canSubmitNow ? 1 : 0.5)
                         }
                         .padding(16)
                     }
@@ -235,16 +241,16 @@ struct HighestPrioritySheet: View {
         if mode == .newTask {
             return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
-        guard let id = selectedTaskID else { return false }
-        return runningOptions.contains { $0.id == id }
+        guard !selectedTaskID.isEmpty else { return false }
+        return runningOptions.contains { $0.id == selectedTaskID }
     }
 
     private var confirmMessage: String {
         let base = "将暂停非必要任务、调动六人与全部可用模型额度，并要求 Face ID 确认。"
-        guard mode == .existing, let id = selectedTaskID,
-              let option = runningOptions.first(where: { $0.id == id }) else { return base }
+        guard mode == .existing, !selectedTaskID.isEmpty,
+              let option = runningOptions.first(where: { $0.id == selectedTaskID }) else { return base }
         let name = option.title.isEmpty ? (option.text.isEmpty ? "未命名任务" : option.text) : option.title
-        return base + "\n目标：\(name)（\(id)）"
+        return base + "\n目标：\(name)（\(selectedTaskID)）"
     }
 
     private func submit() async {

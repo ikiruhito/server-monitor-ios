@@ -3,6 +3,22 @@ import SwiftUI
 // AllTime 3.0: 任务 / 事件 / 资源(复用 API+服务) / 审批 / 全局搜索
 // 信息减法: 首屏一结论; 未知显示 —, 不补 0。
 
+/// 兼容 id 字段为非可选或可选 String，统一生成字典 key。
+private func v3Key(_ s: String?) -> String? { s }
+
+/// V3 任务分组预计算结果：数据变化时由 V3Store 重建一次，避免 body 内重复过滤与 O(n²) 交叉查找。
+struct V3TaskBuckets {
+    var failed: [V3Task] = []
+    var otherNeeds: [V3Task] = []
+    var running: [V3Task] = []
+    var queued: [V3Task] = []
+    var done: [V3Task] = []
+    var other: [V3Task] = []
+    var awaitingAcceptanceCount = 0
+    var inputAuthCount = 0
+    var archivedInTasksCount = 0
+}
+
 struct V3Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
@@ -31,21 +47,72 @@ final class V3Store: ObservableObject {
     @Published var error: String?
     @Published var loading = false
     @Published var loadedOnce = false
+    // 派生缓存：仅数据变化后重建一次，body 直接读取，避免重复过滤 / 排序 / 查找。
+    private(set) var buckets = V3TaskBuckets()
+    private(set) var archivedCount = 0
+    private(set) var pendingApprovals: [V3Approval] = []
+    private(set) var taskIndex: [String: V3Task] = [:]
+    private(set) var eventIndex: [String: V3Event] = [:]
     func load(_ store: AppStore) async {
         guard !loading else { return }
         loading = true; defer { loading = false }
+        defer { rebuildDerived() }
         do {
             cockpit = try await store.client.v3Cockpit(config: store.config)
             let tr = try await store.client.v3Tasks(config: store.config)
             tasks = tr.items; tasksGeneratedTs = tr.generatedTs
             failureSummary = tr.failureSummary
             archivedFailures = tr.archivedFailures ?? []
+            rebuildDerived()
             let er = try await store.client.v3Events(config: store.config)
             events = er.items; eventsGeneratedTs = er.generatedTs
+            rebuildDerived()
             approvals = try await store.client.v3Approvals(config: store.config).items
             error = nil
         } catch { self.error = (error as? APIError)?.message ?? "加载失败，保留上次数据" }
         loadedOnce = true
+    }
+    /// 数据变化后重建派生缓存（任务分组 / 归档计数 / 待审批 / 查找索引）。
+    private func rebuildDerived() {
+        let active = tasks.filter { $0.archived != true }
+        let otherNeedStates: Set<String> = ["awaiting_acceptance", "input-required", "auth-required"]
+        let queuedStates: Set<String> = ["pending", "queued", "assigned", "waiting_dependency"]
+        let doneStates: Set<String> = ["completed", "cancelled", "canceled"]
+        var b = V3TaskBuckets()
+        for t in active {
+            if t.state == "failed" { b.failed.append(t) }
+            else if otherNeedStates.contains(t.state) { b.otherNeeds.append(t) }
+            else if t.state == "running" { b.running.append(t) }
+            else if queuedStates.contains(t.state) { b.queued.append(t) }
+            else if doneStates.contains(t.state) { b.done.append(t) }
+            else { b.other.append(t) }
+        }
+        b.done.sort {
+            let a = $0.updatedTs ?? 0; let l = $1.updatedTs ?? 0
+            if a != l { return a > l }
+            return $0.title < $1.title
+        }
+        b.awaitingAcceptanceCount = b.otherNeeds.filter { $0.state == "awaiting_acceptance" }.count
+        b.inputAuthCount = b.otherNeeds.filter { $0.state != "awaiting_acceptance" }.count
+        b.archivedInTasksCount = tasks.filter { $0.archived == true }.count
+        buckets = b
+        if !archivedFailures.isEmpty { archivedCount = archivedFailures.count }
+        else if let n = failureSummary?.historicalArchivedCount { archivedCount = n }
+        else { archivedCount = b.archivedInTasksCount }
+        pendingApprovals = approvals.filter { $0.state == "pending" }
+        var tIdx: [String: V3Task] = [:]
+        for t in archivedFailures {
+            if let id = v3Key(t.taskId) { tIdx[id] = t }
+        }
+        for t in tasks {
+            if let id = v3Key(t.taskId) { tIdx[id] = t }
+        }
+        taskIndex = tIdx
+        var eIdx: [String: V3Event] = [:]
+        for e in events {
+            if let id = v3Key(e.eventId) { eIdx[id] = e }
+        }
+        eventIndex = eIdx
     }
     func search(_ store: AppStore, _ q: String) async {
         let query = q.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -64,36 +131,25 @@ final class V3Store: ObservableObject {
 struct TasksView: View {
     @EnvironmentObject var store: AppStore
     @StateObject private var v3 = V3Store()
-    @State private var newTitle = ""
-    @State private var assignee = "Seraphine Veyr"
+    @SceneStorage("perf3.v3.tasks.newTitle") private var newTitle = ""
+    @SceneStorage("perf3.v3.tasks.assignee") private var assignee = "Seraphine Veyr"
     @State private var focusedTask: V3Task?
-    @State private var showCreate = false
-    @State private var showAllDone = false
-    @State private var showArchived = false
+    @SceneStorage("perf3.v3.tasks.showCreate") private var showCreate = false
+    @SceneStorage("perf3.v3.tasks.showAllDone") private var showAllDone = false
+    @SceneStorage("perf3.v3.tasks.showArchived") private var showArchived = false
     /// 归档条目（archived=true）绝不进入需处理/排队/执行/完成任何一组。
-    private var activeTasks: [V3Task] { v3.tasks.filter { $0.archived != true } }
-    /// 真失败：后端默认只回真需处理（如 2 条），历史 40 条在 archivedFailures。
-    private var failed: [V3Task] { activeTasks.filter { $0.state == "failed" } }
+    /// 分组由 V3Store 在数据变化时预计算（buckets），body 内不再重复过滤 / 排序 / O(n²) 交叉查找。
+    private var failed: [V3Task] { v3.buckets.failed }
     /// 其他需处理仅限待验收/等输入/等鉴权；失败单独一组。
-    private var otherNeeds: [V3Task] {
-        activeTasks.filter { ["awaiting_acceptance","input-required","auth-required"].contains($0.state) }
-    }
-    private var running: [V3Task] { activeTasks.filter { $0.state == "running" } }
-    private var queued: [V3Task] { activeTasks.filter { ["pending","queued","assigned","waiting_dependency"].contains($0.state) } }
-    private var done: [V3Task] { activeTasks.filter { ["completed","cancelled","canceled"].contains($0.state) }
-        .sorted { let a = $0.updatedTs ?? 0; let b = $1.updatedTs ?? 0; if a != b { return a > b }; return $0.title < $1.title } }
+    private var otherNeeds: [V3Task] { v3.buckets.otherNeeds }
+    private var running: [V3Task] { v3.buckets.running }
+    private var queued: [V3Task] { v3.buckets.queued }
+    private var done: [V3Task] { v3.buckets.done }
     /// 未知/A2A 状态不许消失，兜底进排队组。
-    private var other: [V3Task] { activeTasks.filter { t in
-        !failed.contains { $0.taskId == t.taskId } && !otherNeeds.contains { $0.taskId == t.taskId }
-        && !running.contains { $0.taskId == t.taskId }
-        && !queued.contains { $0.taskId == t.taskId } && !done.contains { $0.taskId == t.taskId } } }
+    private var other: [V3Task] { v3.buckets.other }
     /// 历史归档失败：优先后端 archived_failures(40)，其次 failure_summary 计数。
     /// 不把 items 里 archived=true 的行重复计入（后端默认视图已排除，仅作兜底）。
-    private var archivedCount: Int {
-        if !v3.archivedFailures.isEmpty { return v3.archivedFailures.count }
-        if let n = v3.failureSummary?.historicalArchivedCount { return n }
-        return v3.tasks.filter { $0.archived == true }.count
-    }
+    private var archivedCount: Int { v3.archivedCount }
     private var rawFailedTotal: Int? { v3.failureSummary?.historicalRawFailedTotal }
     private var needsAttentionHistorical: Int? { v3.failureSummary?.needsAttentionCount }
     /// 归档分类计数：重试成功 / 后续交付取代 / 状态误报 / 早期尝试取代（顺序固定）。
@@ -121,7 +177,7 @@ struct TasksView: View {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil {
             return "失败待处理 — · 历史归档 —"
         }
-        let archivedKnown = !v3.archivedFailures.isEmpty || v3.tasks.contains { $0.archived == true } || v3.failureSummary?.historicalArchivedCount != nil
+        let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil
         let archivedText = archivedKnown ? "\(archivedCount)" : "—"
         var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedText)"]
         if archivedKnown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
@@ -134,15 +190,13 @@ struct TasksView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
+                LazyVStack(spacing: 12) {
                     if v3.loading && !v3.loadedOnce {
                         V3Card { DataStateView(kind: .loading, text: "读取任务…") }
-                            .luxuryCard()
                     } else if let e = v3.error {
                         V3Card { DataStateView(kind: .offline,
                             text: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务",
                             retry: { Task { await v3.load(store) } }) }
-                            .luxuryCard()
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: 12) {
@@ -151,8 +205,7 @@ struct TasksView: View {
                                 .font(.title3.weight(.semibold))
                                 .tracking(0.2)
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
-                                .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
-                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.tasks.filter{$0.state=="awaiting_acceptance" && $0.archived != true}.count) · 等输入/鉴权 \(otherNeeds.filter{$0.state != "awaiting_acceptance"}.count) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
@@ -402,22 +455,22 @@ struct TasksView: View {
 struct EventsView: View {
     @EnvironmentObject var store: AppStore
     @StateObject private var v3 = V3Store()
-    @State private var query = ""
-    @State private var filter = "all"
+    @SceneStorage("perf3.v3.events.query") private var query = ""
+    @SceneStorage("perf3.v3.events.filter") private var filter = "all"
     var filtered: [V3Event] {
         v3.events.filter { filter == "all" || ($0.severity == filter) }
     }
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
+                LazyVStack(spacing: 12) {
+                    let visibleEvents = filtered
                     V3Card {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("刚才发生了什么")
                                 .font(.title3.weight(.semibold))
                                 .tracking(0.2)
                                 .foregroundStyle(Palette.text)
-                                .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
                             UpdatedStamp(ts: v3.eventsGeneratedTs)
                             HStack(spacing: 10) {
                                 LuxuryTextField("全局搜索: 任务/事件/成员/服务", text: $query, icon: "magnifyingglass")
@@ -432,7 +485,6 @@ struct EventsView: View {
                             }
                             ForEach(v3.searchResults.indices, id: \.self) { idx in
                                 searchRow(v3.searchResults[idx])
-                                    .appearAnimation(delay: min(0.3, 0.05 + Double(idx) * 0.03))
                             }
                             Button("AI 运维分析（只读）") {
                                 Task {
@@ -455,11 +507,11 @@ struct EventsView: View {
                     Picker("", selection: $filter) {
                         Text("全部").tag("all"); Text("严重").tag("critical"); Text("错误").tag("error"); Text("警告").tag("warning")
                     }.pickerStyle(.segmented)
-                    if !v3.approvals.filter({$0.state=="pending"}).isEmpty {
+                    if !v3.pendingApprovals.isEmpty {
                         V3Card {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("等待审批").font(.headline).foregroundStyle(Palette.amber)
-                                ForEach(v3.approvals.filter{$0.state=="pending"}) { a in
+                                ForEach(v3.pendingApprovals) { a in
                                     HStack { VStack(alignment: .leading) { Text(a.title ?? "—"); Text("风险 \(a.risk ?? "—")").font(.caption).foregroundStyle(Palette.dim) }
                                         Spacer()
                                         Button("批准") { decide(a, true) }.foregroundStyle(Palette.green)
@@ -474,10 +526,10 @@ struct EventsView: View {
                         V3Card { DataStateView(kind: .offline,
                             text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
                             retry: { Task { await v3.load(store) } }) }
-                    } else if filtered.isEmpty && v3.loadedOnce {
+                    } else if visibleEvents.isEmpty && v3.loadedOnce {
                         V3Card { DataStateView(kind: .empty, text: v3.events.isEmpty ? "暂无事件" : "暂无符合筛选的事件") }
                     }
-                    ForEach(filtered) { e in
+                    ForEach(visibleEvents) { e in
                         NavigationLink {
                             EventDetailView(event: e, tasks: v3.tasks)
                         } label: {
@@ -524,7 +576,7 @@ struct EventsView: View {
             Spacer()
             Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
         }
-        if r.kind == "task", let t = (v3.tasks + v3.archivedFailures).first(where: { $0.taskId == r.id }) {
+        if r.kind == "task", let taskKey = v3Key(r.id), let t = v3.taskIndex[taskKey] {
             NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
                 Task {
                     do {
@@ -536,7 +588,7 @@ struct EventsView: View {
                 }
             } } label: { label }
                 .buttonStyle(.plain)
-        } else if r.kind == "event", let e = v3.events.first(where: { $0.eventId == r.id }) {
+        } else if r.kind == "event", let eventKey = v3Key(r.id), let e = v3.eventIndex[eventKey] {
             NavigationLink { EventDetailView(event: e, tasks: v3.tasks) } label: { label }
                 .buttonStyle(.plain)
         } else {
@@ -1168,7 +1220,7 @@ private struct QuotaBar: View {
 
 struct QuotaCaliberDisclosure: View {
     let caliber: String?
-    @State private var expanded = false
+    @SceneStorage("perf3.v3.quota.caliberExpanded") private var expanded = false
 
     var body: some View {
         DisclosureGroup("口径与来源", isExpanded: $expanded) {
@@ -1188,6 +1240,13 @@ struct QuotaCaliberDisclosure: View {
 
 struct ResourceView: View {
     @EnvironmentObject var store: AppStore
+    /// 静态 formatter：避免每次渲染都新建 DateFormatter。
+    private static let nextDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MM-dd HH:mm"
+        return f
+    }()
     @State private var res: V3Resources?
     @State private var resError: String?
     @State private var loading = true
@@ -1204,18 +1263,18 @@ struct ResourceView: View {
             return String(describing: $0.id) < String(describing: $1.id)
         }
     }
-    private var runningCount: Int { services.filter { $0.isOK }.count }
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
+                LazyVStack(spacing: 12) {
+                    let sortedTimers = timers
+                    let runningServiceCount = services.filter { $0.isOK }.count
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningCount)/\(services.count) 运行")")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value?.timers == nil ? "—" : "\(timers.count) 个")")
+                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value?.timers == nil ? "—" : "\(sortedTimers.count) 个")")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                             QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
@@ -1242,7 +1301,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningCount)/\(services.count) 运行"), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
                         V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "服务数据未知" : "暂无服务数据")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
@@ -1271,13 +1330,13 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && timers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(timers.count) 个"), symbol: "timer")
-                    if timers.isEmpty {
+                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
+                    if sortedTimers.isEmpty {
                         V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "定时任务数据未知" : "暂无定时任务")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
-                                ForEach(timers.prefix(3)) { t in
+                                ForEach(sortedTimers.prefix(3)) { t in
                                     HStack(spacing: 7) {
                                         Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.cyan)
                                         Text([t.unit].compactMap { $0 }.first { !$0.isEmpty } ?? "—").font(.caption).lineLimit(1)
@@ -1285,8 +1344,8 @@ struct ResourceView: View {
                                         Text(nextText(t)).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                 }
-                                if timers.count > 3 {
-                                    Text("还有 \(timers.count - 3) 个").font(.caption2).foregroundStyle(Palette.dim)
+                                if sortedTimers.count > 3 {
+                                    Text("还有 \(sortedTimers.count - 3) 个").font(.caption2).foregroundStyle(Palette.dim)
                                 }
                             }
                         }
@@ -1310,8 +1369,7 @@ struct ResourceView: View {
     private func nextText(_ t: TimerItem) -> String {
         guard let ts = t.nextTs.double, ts > 0 else { return "下次 未知" }
         let d = Date(timeIntervalSince1970: ts)
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MM-dd HH:mm"
-        return "下次 " + f.string(from: d)
+        return "下次 " + Self.nextDateFormatter.string(from: d)
     }
     private func load() async {
         loading = true; defer { loading = false }
@@ -1354,6 +1412,7 @@ struct PendingOverviewCard: View {
     @State private var approvals: [V3Approval] = []
     @State private var loading = true
     @State private var loadError: String?
+    @State private var topItems: [LaneItem] = []
 
     private var needsYou: V3Cockpit.NeedsYou? { cockpit?.needsYou }
     private var approvalsCount: Int? { needsYou?.approvals ?? cockpit?.pending?.approvals }
@@ -1384,7 +1443,8 @@ struct PendingOverviewCard: View {
         let tab: Int
     }
     /// 最多 3 条具体事项：审批优先，其次失败，最后待验收。
-    private var topItems: [LaneItem] {
+    /// 数据加载后计算一次写入 topItems，避免 body 内每次渲染重复过滤。
+    private func computeTopItems() -> [LaneItem] {
         var items: [LaneItem] = []
         if let backend = needsYou?.items, !backend.isEmpty {
             for it in backend.prefix(3) {
@@ -1419,8 +1479,7 @@ struct PendingOverviewCard: View {
     }
 
     var body: some View {
-        GlassPanel(tint: emergencyStop ? Palette.red
-                   : total == 0 ? Palette.green : Palette.amber) {
+        V3Card {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
                     SectionHeader(title: "需处理", symbol: "tray.full.fill")
@@ -1544,6 +1603,7 @@ struct PendingOverviewCard: View {
             }
         }
         loadError = firstError
+        topItems = computeTopItems()
     }
 }
 
@@ -1554,23 +1614,31 @@ struct TaskDetailView: View {
     let allTasks: [V3Task]
     var onTransition: ((String) -> Void)? = nil
 
+    /// allTasks 建一次字典索引，依赖查找 O(1)，避免每条依赖线性扫描（原为 O(deps×tasks)）。
+    private var taskIndex: [String: V3Task] {
+        var idx: [String: V3Task] = [:]
+        for t in allTasks {
+            if let id = v3Key(t.taskId), idx[id] == nil { idx[id] = t }
+        }
+        return idx
+    }
     private var deps: [V3Task] {
+        let index = taskIndex
         var seen = Set<String>()
         return (task.dependsOn ?? []).compactMap { id in
             guard seen.insert(id).inserted else { return nil }
-            return allTasks.first(where: { $0.taskId == id })
+            return index[id]
         }
     }
     private var unresolvedDepIds: [String] {
-        Set(task.dependsOn ?? []).filter { id in !allTasks.contains(where: { $0.taskId == id }) }.sorted()
+        let index = taskIndex
+        return Set(task.dependsOn ?? []).filter { index[$0] == nil }.sorted()
     }
-    private var unresolvedDepCount: Int {
-        max(0, Set(task.dependsOn ?? []).count - deps.count)
-    }
+    private var unresolvedDepCount: Int { unresolvedDepIds.count }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(alignment: .top) {
@@ -1736,7 +1804,7 @@ struct EventDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(event.title ?? event.message ?? "系统事件").font(.headline)
@@ -1991,11 +2059,11 @@ struct BackupRestoreView: View {
 
 struct AIAskView: View {
     @EnvironmentObject var store: AppStore
-    @State private var question = ""
+    @SceneStorage("perf3.v3.ai.question") private var question = ""
     @State private var asking = false
     @State private var answer: V3Analysis?
     @State private var error: String?
-    @State private var showAllEvidence = false
+    @SceneStorage("perf3.v3.ai.showAllEvidence") private var showAllEvidence = false
 
     private let examples = ["最近有什么异常？", "为什么今天消耗增加了？", "团队现在谁在忙？"]
 
@@ -2006,7 +2074,6 @@ struct AIAskView: View {
                     Text("只看不做")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Palette.text)
-                        .shadow(color: Palette.cyan.opacity(0.16), radius: 10, x: 0, y: 3)
                     Text("AI 只读最近的事件、任务和告警来回答，不会执行任何操作。回答会标出依据的证据。")
                         .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     HStack(spacing: 10) {
@@ -2081,6 +2148,7 @@ struct AIAskView: View {
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
                 let all = a.evidence ?? []
+                let citedIds = Set(cited.map(\.id))
                 if !cited.isEmpty {
                     Divider().overlay(Palette.stroke)
                     Text("依据").font(Typo.ui(11, .semibold)).foregroundStyle(Palette.dim)
@@ -2092,7 +2160,7 @@ struct AIAskView: View {
                     }
                     .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.cyan)
                     if showAllEvidence {
-                        ForEach(all.filter { ev in !cited.contains(where: { $0.id == ev.id }) }) { ev in
+                        ForEach(all.filter { ev in !citedIds.contains(ev.id) }) { ev in
                             evidenceRow(ev)
                         }
                     }

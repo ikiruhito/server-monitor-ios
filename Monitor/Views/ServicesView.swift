@@ -424,7 +424,6 @@ struct ServiceActionSheet: View {
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.85)
-                                .shadow(color: Palette.cyan.opacity(0.22), radius: 8, x: 0, y: 2)
                             Text(currentItem.unit ?? "unit 未下发")
                                 .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
@@ -461,10 +460,8 @@ struct ServiceActionSheet: View {
                                 .padding(.top, 2)
                         }
                     }
-                    .appearAnimation(delay: 0.05)
-                    .shadow(color: Palette.cyan.opacity(0.16), radius: 18, x: 0, y: 8)
 
-                    if let errorText { V22WriteError(text: errorText).appearAnimation(delay: 0.08) }
+                    if let errorText { V22WriteError(text: errorText) }
 
                     Button {
                         Task { await execute() }
@@ -476,9 +473,6 @@ struct ServiceActionSheet: View {
                                 .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity)
-                        .shadow(color: Palette.cyan.opacity(working ? 0.25 : 0.5), radius: 14, x: 0, y: 0)
-                        .animation(.spring(response: 0.35, dampingFraction: 0.78), value: working)
-                        .appearAnimation(delay: 0.12)
                         .padding(.vertical, 11)
                         .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)

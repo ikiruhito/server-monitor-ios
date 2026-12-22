@@ -159,6 +159,10 @@ final class LocalBackupManager: ObservableObject {
     /// 已拉取、待二次确认的恢复预览（键数/版本时间先展示，确认后才写）。
     @Published private(set) var pendingRestore: LocalBackupLatest?
 
+    /// 缓存已解码的恢复前快照，避免 body 每次求值都做 JSON 解码。
+    private var cachedPreRestore: LocalBackupSnapshot?
+    private var didLoadPreRestore = false
+
     // 本地元数据：均不在上传白名单内，只本地用，绝不上传。
     private let lastAtKey = "alltime.backup.lastAt"
     private let lastErrorKey = "alltime.backup.lastError"
@@ -195,8 +199,14 @@ final class LocalBackupManager: ObservableObject {
     }
 
     var preRestoreSnapshot: LocalBackupSnapshot? {
-        guard let data = UserDefaults.standard.data(forKey: preRestoreKey) else { return nil }
-        return try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data)
+        if didLoadPreRestore { return cachedPreRestore }
+        didLoadPreRestore = true
+        guard let data = UserDefaults.standard.data(forKey: preRestoreKey) else {
+            cachedPreRestore = nil
+            return nil
+        }
+        cachedPreRestore = try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data)
+        return cachedPreRestore
     }
 
     /// 清除 Token / 重置全部时调用：清理旧服务器的内存态与本地备份元数据，避免残留。
@@ -212,6 +222,8 @@ final class LocalBackupManager: ObservableObject {
         defaults.removeObject(forKey: lastErrorKey)
         defaults.removeObject(forKey: lastErrorAtKey)
         defaults.removeObject(forKey: preRestoreKey)
+        didLoadPreRestore = false
+        cachedPreRestore = nil
     }
 
     var isConfigured: Bool { SuperAppAPI(config: AppStore.shared.config) != nil }
@@ -255,11 +267,7 @@ final class LocalBackupManager: ObservableObject {
               parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
               parts.allSatisfy({ $0.allSatisfy(\.isNumber) })
         else { return false }
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        f.isLenient = false
+        let f = Self.dayFormatter
         guard let date = f.date(from: s) else { return false }
         // 严格回写校验，拒绝 2024-02-31 之类不存在的日历日期
         return f.string(from: date) == s
@@ -345,7 +353,7 @@ final class LocalBackupManager: ObservableObject {
             return ["type": "data", "data_base64": data.base64EncodedString()]
         }
         if let date = raw as? Date {
-            return ["type": "date", "value": ISO8601DateFormatter().string(from: date)]
+            return ["type": "date", "value": Self.isoPlain.string(from: date)]
         }
         if let num = raw as? NSNumber {
             if CFGetTypeID(num) == CFBooleanGetTypeID() {
@@ -416,7 +424,7 @@ final class LocalBackupManager: ObservableObject {
 
         let body: [String: Any] = [
             "device_name": UIDevice.current.model,
-            "created_at": ISO8601DateFormatter().string(from: Date()),
+            "created_at": Self.isoPlain.string(from: Date()),
             "payload": ["entries": entries],
         ]
 
@@ -635,11 +643,13 @@ final class LocalBackupManager: ObservableObject {
     private func savePreRestoreSnapshot() -> Bool {
         let (entries, _) = collectEntries()
         let snapshot: [String: Any] = [
-            "created_at": ISO8601DateFormatter().string(from: Date()),
+            "created_at": Self.isoPlain.string(from: Date()),
             "entries": entries,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return false }
         UserDefaults.standard.set(data, forKey: preRestoreKey)
+        didLoadPreRestore = false
+        cachedPreRestore = nil
         return true
     }
 
@@ -684,7 +694,7 @@ final class LocalBackupManager: ObservableObject {
             }
         case "date":
             guard case .string(let s)? = entry.value,
-                  ISO8601DateFormatter().date(from: s) != nil else { return false }
+                  Self.isoPlain.date(from: s) != nil else { return false }
         case "data":
             guard let b64 = entry.dataBase64, Data(base64Encoded: b64) != nil else { return false }
         case "json":
@@ -743,7 +753,7 @@ final class LocalBackupManager: ObservableObject {
             }
         case "date":
             guard case .string(let s)? = entry.value,
-                  let date = ISO8601DateFormatter().date(from: s) else { return false }
+                  let date = Self.isoPlain.date(from: s) else { return false }
             defaults.set(date, forKey: key)
         case "data":
             guard let b64 = entry.dataBase64, let data = Data(base64Encoded: b64) else { return false }
@@ -788,21 +798,41 @@ final class LocalBackupManager: ObservableObject {
         return Task.isCancelled
     }
 
+    private static let isoFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoPlain: ISO8601DateFormatter = {
+        ISO8601DateFormatter()
+    }()
+
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        f.isLenient = false
+        return f
+    }()
+
+    private static let dateTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f
+    }()
+
     static func displayTime(_ iso: String?) -> String {
         guard let iso, !iso.isEmpty else { return "—" }
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let plain = ISO8601DateFormatter()
-        guard let date = withFraction.date(from: iso) ?? plain.date(from: iso) else { return iso }
+        guard let date = Self.isoFractional.date(from: iso) ?? Self.isoPlain.date(from: iso) else { return iso }
         return displayDate(date)
     }
 
     static func displayDate(_ date: Date?) -> String {
         guard let date else { return "从未" }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm"
-        return f.string(from: date)
+        return Self.dateTimeFormatter.string(from: date)
     }
 }
 

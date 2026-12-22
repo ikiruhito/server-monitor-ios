@@ -151,6 +151,10 @@ struct DispatchPayload: Decodable {
         }
 
         var isWorking: Bool { (status ?? "").lowercased() == "working" }
+
+        var rowId: String {
+            [name ?? "", status ?? "", task ?? "", since ?? "", heartbeatAt ?? ""].joined(separator: "|")
+        }
     }
 
     struct Order: Decodable {
@@ -181,6 +185,12 @@ struct DispatchPayload: Decodable {
             finishedAt = flexString(c, .finishedAt)
             durationSeconds = flexDouble(c, .durationSeconds)
             summary = flexString(c, .summary)
+        }
+
+        var rowId: String {
+            if let taskId, !taskId.isEmpty { return taskId }
+            if let title, !title.isEmpty { return title + (startedAt ?? "") }
+            return (startedAt ?? "") + (status ?? "")
         }
     }
 
@@ -254,6 +264,10 @@ struct DispatchPayload: Decodable {
                 slot = flexString(c, .slot)
                 target = flexString(c, .target)
             }
+
+            var rowId: String {
+                (slot ?? "") + "->" + (target ?? "")
+            }
         }
 
         struct Provider: Decodable {
@@ -277,6 +291,10 @@ struct DispatchPayload: Decodable {
                     default: return nil
                     }
                 }
+            }
+
+            var rowId: String {
+                name ?? models.joined(separator: ",")
             }
         }
     }
@@ -340,6 +358,10 @@ struct DispatchPayload: Decodable {
                 guard let date, !date.isEmpty else { return "—" }
                 guard date.count >= 10 else { return date }
                 return date.count == 10 ? String(date.suffix(5)) : date
+            }
+
+            var rowId: String {
+                date ?? "\(label)-\(used ?? 0)"
             }
         }
     }
@@ -468,37 +490,10 @@ private struct PulseDot: View {
     var pulse: Bool = false
     var size: CGFloat = 10
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var animate = false
-
     var body: some View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
-            .overlay(
-                Circle()
-                    .stroke(color.opacity(0.5), lineWidth: 1.2)
-                    .scaleEffect(animate ? 2.3 : 1)
-                    .opacity(animate ? 0 : 1)
-            )
-            .shadow(color: color.opacity(0.7), radius: 4)
-            .onAppear { startIfNeeded() }
-            .onChange(of: pulse) { _, _ in startIfNeeded() }
-            .onChange(of: reduceMotion) { _, _ in startIfNeeded() }
-            .onDisappear { withAnimation(nil) { animate = false } }
-    }
-
-    private func startIfNeeded() {
-        if !pulse || reduceMotion {
-            if animate {
-                withAnimation(nil) { animate = false }
-            }
-            return
-        }
-        guard !animate else { return }
-        withAnimation(.easeOut(duration: 1.5).repeatForever(autoreverses: false)) {
-            animate = true
-        }
     }
 }
 
@@ -518,10 +513,8 @@ struct DispatchVizView: View {
                         Task { await store.refresh() }
                     }
                 }
-                .glassEntrance(index: 0)
             } else {
                 GlassPanel { LoadingRow(text: "读取调度数据…") }
-                    .glassEntrance(index: 0)
             }
         }
         .task(id: superAppTabActive) {
@@ -538,7 +531,7 @@ struct DispatchVizView: View {
 
     @ViewBuilder
     private func content(_ p: DispatchPayload) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        LazyVStack(alignment: .leading, spacing: 14) {
             header(p)
             if p.ok == false {
                 Text("后端报告调度数据不完整（ok=false），以下为已返回部分。")
@@ -552,9 +545,9 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.amber)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            statusBand(p).glassEntrance(index: 0)
+            statusBand(p)
             if let items = p.queue?.items, !items.isEmpty {
-                queueCard(items).glassEntrance(index: 1)
+                queueCard(items)
                 if let count = p.queue?.count, count > items.count {
                     Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
                         .font(Typo.mono(9.5))
@@ -568,7 +561,6 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .glassEntrance(index: 1)
             } else if p.queue?.count == 0 || (p.queue?.count == nil && p.queue?.items != nil) {
                 GlassPanel {
                     Text("当前队列为空。")
@@ -576,7 +568,6 @@ struct DispatchVizView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .glassEntrance(index: 1)
             } else {
                 GlassPanel {
                     Text("队列数据未返回。")
@@ -584,12 +575,11 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .glassEntrance(index: 1)
             }
-            membersCard(p.members).glassEntrance(index: 2)
-            timelineCard(p.orders, stats: p.stats).glassEntrance(index: 3)
-            routingCard(p.routing).glassEntrance(index: 4)
-            pointsCard(p.points).glassEntrance(index: 5)
+            membersCard(p.members)
+            timelineCard(p.orders, stats: p.stats)
+            routingCard(p.routing)
+            pointsCard(p.points)
         }
     }
 
@@ -678,13 +668,12 @@ struct DispatchVizView: View {
 
     private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
         GlassPanel(tint: Palette.amber) {
-            VStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "排队中",
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
                               trailingColor: Palette.amber, symbol: "hourglass")
                 let shown = Array(items.prefix(50))
-                ForEach(Array(shown.enumerated()), id: \.offset) { pair in
-                    let item = pair.element
+                ForEach(shown, id: \.rowId) { item in
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: 8) {
@@ -739,7 +728,7 @@ struct DispatchVizView: View {
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
-                    ForEach(Array(members.enumerated()), id: \.offset) { pair in
+                    ForEach(Array(members.enumerated()), id: \.element.rowId) { pair in
                         memberRow(pair.element)
                         if pair.offset < members.count - 1 {
                             Divider().overlay(Palette.stroke.opacity(0.45))
@@ -827,9 +816,9 @@ struct DispatchVizView: View {
                             .frame(width: 2)
                             .offset(x: 8)
                             .padding(.vertical, 8)
-                        VStack(alignment: .leading, spacing: 16) {
-                            ForEach(Array(shown.enumerated()), id: \.offset) { pair in
-                                timelineRow(pair.element)
+                        LazyVStack(alignment: .leading, spacing: 16) {
+                            ForEach(shown, id: \.rowId) { order in
+                                timelineRow(order)
                             }
                         }
                     }
@@ -945,7 +934,7 @@ struct DispatchVizView: View {
                     MetricRow(label: "Router 默认", value: routing.routerDefault ?? "暂无")
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
-                        ForEach(Array(routes.enumerated()), id: \.offset) { pair in
+                        ForEach(Array(routes.enumerated()), id: \.element.rowId) { pair in
                             HStack(spacing: 8) {
                                 Text(pair.element.slot ?? "—")
                                     .font(Typo.mono(11.5))
@@ -965,7 +954,7 @@ struct DispatchVizView: View {
                     }
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
-                        ForEach(Array(providers.enumerated()), id: \.offset) { pair in
+                        ForEach(Array(providers.enumerated()), id: \.element.rowId) { pair in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pair.element.name ?? "未命名 provider")
                                     .font(Typo.ui(12, .semibold))
@@ -1015,6 +1004,8 @@ struct DispatchVizView: View {
 
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
+        let cumulative = cumulativeSeries(points)
+        let daily = (points?.daily ?? []).filter { $0.used != nil }
         return GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
@@ -1023,18 +1014,24 @@ struct DispatchVizView: View {
                     trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.red : Palette.dim,
                     symbol: "chart.line.uptrend.xyaxis"
                 )
-                cumulativeChart(points, budget: budget)
+                cumulativeChart(cumulative, budget: budget)
                 Divider().overlay(Palette.stroke.opacity(0.45))
                 Text("近 7 天")
                     .font(Typo.mono(10))
                     .tracking(1.1)
                     .foregroundStyle(Palette.dim)
-                dailyChart(points)
+                dailyChart(daily)
             }
         }
     }
 
-    private func cumulativeSeries(_ points: DispatchPayload.Points?) -> [(hour: Double, cumulative: Double)] {
+    private struct CumulativePoint: Identifiable {
+        let hour: Double
+        let cumulative: Double
+        var id: Double { hour }
+    }
+
+    private func cumulativeSeries(_ points: DispatchPayload.Points?) -> [CumulativePoint] {
         let raw = (points?.hourly ?? [])
             .compactMap { h -> (hour: Double, used: Double?, cumulative: Double?)? in
                 guard let hour = h.hour else { return nil }
@@ -1042,32 +1039,31 @@ struct DispatchVizView: View {
             }
             .sorted { $0.hour < $1.hour }
         if raw.contains(where: { $0.cumulative != nil }) {
-            return raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+            return raw.compactMap { r -> CumulativePoint? in
                 guard let cumulative = r.cumulative else { return nil }
-                return (hour: r.hour, cumulative: cumulative)
+                return CumulativePoint(hour: r.hour, cumulative: cumulative)
             }
         }
         // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
         var running = 0.0
-        return raw.compactMap { r -> (hour: Double, cumulative: Double)? in
+        return raw.compactMap { r -> CumulativePoint? in
             guard let used = r.used else { return nil }
             running += used
-            return (hour: r.hour, cumulative: running)
+            return CumulativePoint(hour: r.hour, cumulative: running)
         }
     }
 
     @ViewBuilder
-    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
-        let series = cumulativeSeries(points)
+    private func cumulativeChart(_ series: [CumulativePoint], budget: Double?) -> some View {
         let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
             emptyText("暂无今日积分曲线数据")
         } else {
             Chart {
-                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                ForEach(series) { point in
                     AreaMark(
-                        x: .value("小时", pair.element.hour),
-                        y: .value("累计积分", pair.element.cumulative)
+                        x: .value("小时", point.hour),
+                        y: .value("累计积分", point.cumulative)
                     )
                     .interpolationMethod(.monotone)
                     .foregroundStyle(
@@ -1078,10 +1074,10 @@ struct DispatchVizView: View {
                         )
                     )
                 }
-                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                ForEach(series) { point in
                     LineMark(
-                        x: .value("小时", pair.element.hour),
-                        y: .value("累计积分", pair.element.cumulative)
+                        x: .value("小时", point.hour),
+                        y: .value("累计积分", point.cumulative)
                     )
                     .interpolationMethod(.monotone)
                     .foregroundStyle(Palette.cyan)
@@ -1130,20 +1126,19 @@ struct DispatchVizView: View {
     }
 
     @ViewBuilder
-    private func dailyChart(_ points: DispatchPayload.Points?) -> some View {
-        let series = (points?.daily ?? []).filter { $0.used != nil }
+    private func dailyChart(_ series: [DispatchPayload.Points.Daily]) -> some View {
         if series.isEmpty {
             emptyText("暂无近 7 天积分数据")
         } else {
             Chart {
-                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                ForEach(series, id: \.rowId) { item in
                     BarMark(
-                        x: .value("日期", pair.element.label),
-                        y: .value("积分", pair.element.used ?? 0)
+                        x: .value("日期", item.label),
+                        y: .value("积分", item.used ?? 0)
                     )
                     .foregroundStyle(Palette.cyan.opacity(0.85))
                     .annotation(position: .top) {
-                        Text(DispatchFmt.points(pair.element.used))
+                        Text(DispatchFmt.points(item.used))
                             .font(Typo.mono(8.5))
                             .foregroundStyle(Palette.dim)
                     }

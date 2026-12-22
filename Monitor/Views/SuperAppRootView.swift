@@ -13,82 +13,13 @@ struct SuperAppRootView: View {
     @StateObject private var overview = SuperAppStore.shared
     @State private var didInitialLoad = false
     @State private var loadedConfigRevision = -1
-    @State private var visitedTabs: Set<Int> = []
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Palette.bg
                 .ignoresSafeArea()
-            ZStack {
-                if visitedTabs.contains(SuperAppTab.plan.rawValue) || store.selectedTab == SuperAppTab.plan.rawValue {
-                    PlanOverviewModuleView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.plan.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.plan.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.plan.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.plan.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.plan.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.plan.rawValue { transaction.animation = nil }
-                        }
-                }
-                if visitedTabs.contains(SuperAppTab.learning.rawValue) || store.selectedTab == SuperAppTab.learning.rawValue {
-                    LearningHomeView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.learning.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.learning.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.learning.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.learning.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.learning.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.learning.rawValue { transaction.animation = nil }
-                        }
-                }
-                if visitedTabs.contains(SuperAppTab.health.rawValue) || store.selectedTab == SuperAppTab.health.rawValue {
-                    HealthModuleView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.health.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.health.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.health.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.health.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.health.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.health.rawValue { transaction.animation = nil }
-                        }
-                }
-                if visitedTabs.contains(SuperAppTab.serverAI.rawValue) || store.selectedTab == SuperAppTab.serverAI.rawValue {
-                    ServerAIModuleView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.serverAI.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.serverAI.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.serverAI.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.serverAI.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.serverAI.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.serverAI.rawValue { transaction.animation = nil }
-                        }
-                }
-                if visitedTabs.contains(SuperAppTab.cloud.rawValue) || store.selectedTab == SuperAppTab.cloud.rawValue {
-                    CloudDriveModuleView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.cloud.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.cloud.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.cloud.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.cloud.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.cloud.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.cloud.rawValue { transaction.animation = nil }
-                        }
-                }
-                if visitedTabs.contains(SuperAppTab.settings.rawValue) || store.selectedTab == SuperAppTab.settings.rawValue {
-                    SettingsModuleView()
-                        .environment(\.superAppTabActive, store.selectedTab == SuperAppTab.settings.rawValue)
-                        .opacity(store.selectedTab == SuperAppTab.settings.rawValue ? 1 : 0)
-                        .offset(y: store.selectedTab == SuperAppTab.settings.rawValue ? 0 : 10)
-                        .allowsHitTesting(store.selectedTab == SuperAppTab.settings.rawValue)
-                        .accessibilityHidden(store.selectedTab != SuperAppTab.settings.rawValue)
-                        .transaction { transaction in
-                            if store.selectedTab != SuperAppTab.settings.rawValue { transaction.animation = nil }
-                        }
-                }
-            }
-            .padding(.bottom, SuperAppTabBar.height + 14)
-            .animation(nil, value: store.selectedTab)
+            selectedModule
+                .padding(.bottom, SuperAppTabBar.height + 14)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
@@ -103,11 +34,32 @@ struct SuperAppRootView: View {
             didInitialLoad = true
             loadedConfigRevision = store.configRevision
         }
-        .onAppear {
-            visitedTabs.insert(store.selectedTab)
-        }
-        .onChange(of: store.selectedTab) { _, newValue in
-            visitedTabs.insert(newValue)
+    }
+
+    @ViewBuilder
+    private var selectedModule: some View {
+        switch store.selectedTab {
+        case SuperAppTab.plan.rawValue:
+            PlanOverviewModuleView()
+                .environment(\.superAppTabActive, true)
+        case SuperAppTab.learning.rawValue:
+            LearningHomeView()
+                .environment(\.superAppTabActive, true)
+        case SuperAppTab.health.rawValue:
+            HealthModuleView()
+                .environment(\.superAppTabActive, true)
+        case SuperAppTab.serverAI.rawValue:
+            ServerAIModuleView()
+                .environment(\.superAppTabActive, true)
+        case SuperAppTab.cloud.rawValue:
+            CloudDriveModuleView()
+                .environment(\.superAppTabActive, true)
+        case SuperAppTab.settings.rawValue:
+            SettingsModuleView()
+                .environment(\.superAppTabActive, true)
+        default:
+            PlanOverviewModuleView()
+                .environment(\.superAppTabActive, true)
         }
     }
 }
@@ -129,7 +81,6 @@ private struct SuperAppTabBar: View {
     @Binding var selection: Int
     let hasUpdate: Bool
 
-    @Namespace private var selectionNamespace
     @Environment(\.colorScheme) private var colorScheme
 
     static let height: CGFloat = 68
@@ -146,79 +97,10 @@ private struct SuperAppTabBar: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background {
-            glassShell
-        }
-        .overlay {
-            Capsule(style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Palette.cyan.opacity(colorScheme == .dark ? 0.16 : 0.10),
-                            Palette.teal.opacity(colorScheme == .dark ? 0.10 : 0.06),
-                            Color.clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .allowsHitTesting(false)
-        }
-        .overlay {
-            Capsule(style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(colorScheme == .dark ? 0.28 : 0.75),
-                            Palette.cyan.opacity(colorScheme == .dark ? 0.55 : 0.38),
-                            Color.white.opacity(colorScheme == .dark ? 0.10 : 0.35)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-                .allowsHitTesting(false)
-        }
-        .shadow(color: Palette.cyan.opacity(colorScheme == .dark ? 0.30 : 0.18), radius: 22, x: 0, y: 10)
-        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.12), radius: 12, x: 0, y: 6)
+        .background(Capsule(style: .continuous).fill(Palette.panel))
+        .overlay(Capsule(style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        .animation(.spring(response: 0.46, dampingFraction: 0.80), value: selection)
-    }
-
-    @ViewBuilder
-    private var glassShell: some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            Capsule(style: .continuous)
-                .fill(.clear)
-                .glassEffect(.regular, in: Capsule(style: .continuous))
-        } else {
-            fallbackGlassShell
-        }
-        #else
-        fallbackGlassShell
-        #endif
-    }
-
-    private var fallbackGlassShell: some View {
-        Capsule(style: .continuous)
-            .fill(.ultraThinMaterial)
-            .overlay {
-                Capsule(style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Palette.cyan.opacity(colorScheme == .dark ? 0.12 : 0.08),
-                                Palette.teal.opacity(colorScheme == .dark ? 0.08 : 0.04),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            }
     }
 
     private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
@@ -231,7 +113,6 @@ private struct SuperAppTabBar: View {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 18, weight: selected ? .semibold : .medium, design: .rounded))
                         .symbolRenderingMode(.hierarchical)
-                        .scaleEffect(selected ? 1.08 : 1)
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -239,7 +120,6 @@ private struct SuperAppTabBar: View {
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Color.red))
-                            .shadow(color: Color.red.opacity(0.35), radius: 4, x: 0, y: 2)
                             .offset(x: 9, y: -6)
                     }
                 }
@@ -257,15 +137,7 @@ private struct SuperAppTabBar: View {
             .background {
                 if selected {
                     Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Palette.cyan, Palette.teal],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .matchedGeometryEffect(id: "tabSelection", in: selectionNamespace)
-                        .shadow(color: Palette.cyan.opacity(0.45), radius: 10, x: 0, y: 4)
+                        .fill(Palette.cyan)
                 }
             }
             .contentShape(Capsule(style: .continuous))
@@ -278,9 +150,8 @@ private struct SuperAppTabBar: View {
 private struct TabPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(.spring(response: 0.26, dampingFraction: 0.62), value: configuration.isPressed)
     }
 }
 
@@ -290,9 +161,6 @@ struct ModuleCapsuleBar: View {
     let items: [(id: String, title: String)]
     @Binding var selection: String
 
-    @Namespace private var capsuleNamespace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -300,13 +168,7 @@ struct ModuleCapsuleBar: View {
                     let item = items[index]
                     let selected = selection == item.id
                     Button {
-                        if reduceMotion {
-                            selection = item.id
-                        } else {
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-                                selection = item.id
-                            }
-                        }
+                        selection = item.id
                     } label: {
                         Text(item.title)
                             .font(Typo.ui(12.5, .semibold))
@@ -317,14 +179,12 @@ struct ModuleCapsuleBar: View {
                             .contentShape(Rectangle())
                             .background {
                                 if selected {
-                                    Capsule()
-                                        .fill(Palette.cyan)
-                                        .matchedGeometryEffect(id: "capsuleSelection", in: capsuleNamespace)
+                                    Capsule().fill(Palette.cyan)
                                 } else {
                                     Capsule().fill(Palette.panel)
                                 }
                             }
-                            .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.8))
+                            .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -367,7 +227,7 @@ struct LifeOSModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
     @StateObject private var life = LifeOSStore()
-    @State private var sub = "home"
+    @SceneStorage("perf3.lifeos.sub") private var sub = "home"
 
     private var section: SuperAppLifeOSSection? { overview.overview?.lifeos }
 
@@ -555,7 +415,7 @@ struct LifeOSModuleView: View {
 struct TeamModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
-    @State private var sub = "dispatch"
+    @SceneStorage("perf3.team.sub") private var sub = "dispatch"
 
     private var team: SuperAppTeamSection? { overview.overview?.team }
 
@@ -714,7 +574,7 @@ struct TeamModuleView: View {
 struct LearningModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
-    @State private var sub = "anki"
+    @SceneStorage("perf3.learning.sub") private var sub = "anki"
 
     private var learning: SuperAppLearningSection? { overview.overview?.learning }
 
@@ -843,7 +703,7 @@ struct LearningModuleView: View {
 struct CloudModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
-    @State private var source = "server"
+    @SceneStorage("perf3.cloud.source") private var source = "server"
 
     private var sources: [SuperAppCloudSource] { overview.overview?.cloud?.sources ?? [] }
     private var current: SuperAppCloudSource? { sources.first { $0.id == source } }
@@ -899,7 +759,7 @@ struct CloudModuleView: View {
 struct SettingsModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
-    @State private var sub = "account"
+    @SceneStorage("perf3.settings.sub") private var sub = "account"
 
     private var settings: SuperAppSettingsSection? { overview.overview?.settings }
 
@@ -1243,22 +1103,11 @@ struct ClusterStatusPanel: View {
                         Text("刷新失败：\(err)（显示上次数据）")
                             .font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
-                    if superAppTabActive {
-                        TimelineView(.periodic(from: .now, by: 5)) { _ in
-                            VStack(alignment: .leading, spacing: 12) {
-                                verdictHeader
-                                concurrencyRow
-                                stagesView
-                                queueView
-                            }
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 12) {
-                            verdictHeader
-                            concurrencyRow
-                            stagesView
-                            queueView
-                        }
+                    VStack(alignment: .leading, spacing: 12) {
+                        verdictHeader
+                        concurrencyRow
+                        stagesView
+                        queueView
                     }
                 }
                 Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新 · 过期 = 心跳超时未更新" } ?? "尚未刷新 · 每 10 秒自动刷新 · 过期 = 心跳超时未更新")
@@ -1707,11 +1556,15 @@ final class PlanStore: ObservableObject {
     @Published var error: String?
     @Published var notice: String?
 
-    private var dayKey: String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.timeZone = TimeZone(identifier: "Asia/Shanghai")
-        return f.string(from: Date())
+        return f
+    }()
+
+    private var dayKey: String {
+        Self.dayFormatter.string(from: Date())
     }
 
     private var toggleChainTask: Task<Void, Never>?
@@ -2033,26 +1886,37 @@ struct PlanOverviewModuleView: View {
     @StateObject private var plan = PlanStore()
     @Environment(\.scenePhase) private var scenePhase
     @State private var observedDayKey = ""
-    @State private var newTitle = ""
-    @State private var newCategory = "other"
-    @State private var diaryDraft = ""
+    @SceneStorage("perf3.plan.newTitle") private var newTitle = ""
+    @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
+    @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
     @State private var diaryLoadedDay = ""
-    @State private var diaryDrafts: [String: String] = [:]
-    @State private var newGoalTitle = ""
-    @State private var newGoalHorizon = "mid"
-    @State private var newKBTitle = ""
-    @State private var newKBContent = ""
-    @State private var newKBCategory = "other"
+    @SceneStorage("perf3.plan.diaryDrafts") private var diaryDraftsData: Data = Data()
+    @SceneStorage("perf3.plan.newGoalTitle") private var newGoalTitle = ""
+    @SceneStorage("perf3.plan.newGoalHorizon") private var newGoalHorizon = "mid"
+    @SceneStorage("perf3.plan.newKBTitle") private var newKBTitle = ""
+    @SceneStorage("perf3.plan.newKBContent") private var newKBContent = ""
+    @SceneStorage("perf3.plan.newKBCategory") private var newKBCategory = "other"
 
     private var items: [PlanItem] { plan.today?.items ?? [] }
     private var doneCount: Int { items.filter { $0.done }.count }
     private var planConfig: PlanConfig? { plan.today?.config }
 
-    private func todayKey() -> String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.timeZone = TimeZone(identifier: "Asia/Shanghai")
-        return f.string(from: Date())
+        return f
+    }()
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f
+    }()
+
+    private func todayKey() -> String {
+        Self.dayFormatter.string(from: Date())
     }
 
     var body: some View {
@@ -2116,14 +1980,25 @@ struct PlanOverviewModuleView: View {
     @State private var pendingDeleteGoal: PlanGoal?
     @State private var pendingDeleteKB: KBEntry?
 
+    private func loadDiaryDrafts() -> [String: String] {
+        guard !diaryDraftsData.isEmpty else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: diaryDraftsData)) ?? [:]
+    }
+
+    private func saveDiaryDrafts(_ drafts: [String: String]) {
+        diaryDraftsData = (try? JSONEncoder().encode(drafts)) ?? Data()
+    }
+
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
+        var drafts = loadDiaryDrafts()
         if !diaryLoadedDay.isEmpty {
-            diaryDrafts[diaryLoadedDay] = diaryDraft
+            drafts[diaryLoadedDay] = diaryDraft
+            saveDiaryDrafts(drafts)
         }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
-        if let draft = diaryDrafts[day] {
+        if let draft = drafts[day] {
             diaryDraft = draft
             return
         }
@@ -2212,16 +2087,10 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     DatePicker("", selection: Binding(
                         get: {
-                            let formatter = DateFormatter()
-                            formatter.dateFormat = "HH:mm"
-                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-                            return formatter.date(from: planConfig?.autoTime ?? "23:30") ?? formatter.date(from: "23:30") ?? Date()
+                            Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? Self.timeFormatter.date(from: "23:30") ?? Date()
                         },
                         set: { date in
-                            let formatter = DateFormatter()
-                            formatter.dateFormat = "HH:mm"
-                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-                            let time = formatter.string(from: date)
+                            let time = Self.timeFormatter.string(from: date)
                             Task { await plan.updateConfig(autoTime: time) }
                         }), displayedComponents: .hourAndMinute)
                         .labelsHidden()
@@ -2291,7 +2160,6 @@ struct PlanOverviewModuleView: View {
                             }
                         }
                         .padding(.vertical, 6)
-                        .appearAnimation(delay: 0.05)
                     }
                 }
                 HStack(spacing: 8) {
@@ -2319,7 +2187,6 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
-        .luxuryCard()
     }
 
     private func submitNew() {
@@ -2422,7 +2289,6 @@ struct PlanOverviewModuleView: View {
                                     }
                                 }
                                 .padding(.vertical, 6)
-                                .appearAnimation(delay: 0.10)
                             }
                         }
                     }
@@ -2444,7 +2310,6 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
-        .luxuryCard()
     }
 
     private func submitGoal() {
@@ -2517,7 +2382,6 @@ struct PlanOverviewModuleView: View {
                             }
                         }
                         .padding(.vertical, 6)
-                        .appearAnimation(delay: 0.15)
                     }
                 }
                 LuxuryTextField("标题", text: $newKBTitle)
@@ -2541,7 +2405,6 @@ struct PlanOverviewModuleView: View {
                                   || plan.isAddingKB)
                 }
             }
-            .luxuryCard()
         }
     }
 

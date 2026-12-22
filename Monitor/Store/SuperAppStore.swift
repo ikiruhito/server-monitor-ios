@@ -428,7 +428,11 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
         do {
             let r = try await fetch(limit, cursor)
             guard gen == generation else { return }
-            items = replace ? r.items : items + r.items
+            if replace {
+                items = r.items
+            } else {
+                items.append(contentsOf: r.items)
+            }
             pagination = r.meta?.pagination
             error = nil
         } catch let e as SuperAppAPIError {

@@ -17,12 +17,9 @@ struct OverviewView: View {
                 OverviewSkeleton()
             } else {
                 PendingOverviewCard()
-                    .appearAnimation(delay: 0.0)
                 StatusHeroCard()
-                    .appearAnimation(delay: 0.04)
                 PriorityEntryButton { showPriority = true }
                     .buttonStyle(OverviewPressButtonStyle())
-                    .appearAnimation(delay: 0.08)
                 if let active = store.priority.value?.activeTask {
                     if store.priority.error != nil {
                         Text("优先级数据刷新失败，以下为上次数据")
@@ -30,18 +27,12 @@ struct OverviewView: View {
                             .foregroundStyle(Palette.amber)
                     }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
-                        .appearAnimation(delay: 0.12)
                 }
                 DeepTutorCard()
-                    .appearAnimation(delay: 0.16)
                 VitalsCard()
-                    .appearAnimation(delay: 0.20)
                 HistoryTrendEntryCard()
-                    .appearAnimation(delay: 0.24)
                 ServicesSummaryCard()
-                    .appearAnimation(delay: 0.28)
                 ServerControlCard()
-                    .appearAnimation(delay: 0.30)
             }
         }
         .task {
@@ -66,7 +57,6 @@ private struct OverviewPressButtonStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: configuration.isPressed)
     }
 }
 
@@ -79,7 +69,6 @@ struct HistoryTrendEntryCard: View {
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(Palette.cyan)
-                    .shadow(color: Palette.cyan.opacity(0.35), radius: 8, x: 0, y: 0)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("24h 趋势")
                         .font(Typo.ui(16, .bold))
@@ -124,8 +113,6 @@ struct ServicesSummaryCard: View {
                     Text(summaryText)
                         .font(Typo.mono(10.5, .semibold))
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
-                        .contentTransition(.numericText())
-                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: summaryText)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Palette.dim.opacity(0.8))
@@ -151,7 +138,6 @@ struct ServicesSummaryCard: View {
                 }
             }
             .luxuryCard()
-            .shadow(color: down.isEmpty ? Color.clear : Palette.red.opacity(0.16), radius: 14, x: 0, y: 6)
         }
         .buttonStyle(OverviewPressButtonStyle())
     }
@@ -198,7 +184,6 @@ struct StatusHeroCard: View {
                     Circle()
                         .fill(tint)
                         .frame(width: 15, height: 15)
-                        .shadow(color: tint.opacity(0.8), radius: 10)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headline)
@@ -247,7 +232,6 @@ struct StatusHeroCard: View {
             }
         }
         .luxuryCard()
-        .shadow(color: tint.opacity(0.18), radius: 18, x: 0, y: 8)
     }
 }
 
@@ -277,7 +261,6 @@ struct DeepTutorCard: View {
             }
         }
         .luxuryCard()
-        .shadow(color: Palette.cyan.opacity(0.14), radius: 16, x: 0, y: 7)
     }
 }
 
@@ -347,8 +330,6 @@ struct VitalsCard: View {
                     fraction: fraction(v?.cpuPct),
                     meterColor: cpuColor
                 )
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.cpuPct.display ?? "—")
                 BigStat(
                     title: "内存",
                     value: v?.memPct.display ?? "—",
@@ -358,8 +339,6 @@ struct VitalsCard: View {
                     fraction: fraction(v?.memPct),
                     meterColor: memColor
                 )
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.memPct.display ?? "—")
                 BigStat(
                     title: "磁盘",
                     value: diskDisplayValue,
@@ -369,8 +348,6 @@ struct VitalsCard: View {
                     fraction: fraction(v?.diskPct),
                     meterColor: diskColor
                 )
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: diskDisplayValue)
                 BigStat(
                     title: "Swap",
                     value: v?.swapPct.display ?? "—",
@@ -379,8 +356,6 @@ struct VitalsCard: View {
                     fraction: fraction(v?.swapPct),
                     meterColor: swapColor
                 )
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: v?.swapPct.display ?? "—")
             }
         }
         .luxuryCard()
@@ -457,8 +432,6 @@ struct MiniFact: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -487,9 +460,7 @@ struct ChartCard: View {
             HStack(spacing: 7) {
                 ForEach(HistoryRange.allCases) { r in
                     Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                            store.historyRange = r
-                        }
+                        store.historyRange = r
                         Task { await store.loadHistory() }
                     } label: {
                         Text(r.title)
@@ -558,6 +529,13 @@ struct ChartCard: View {
 struct HistoryChart: View {
     let series: HistorySeries
     let metric: HistoryMetric
+    private let data: ChartData
+
+    init(series: HistorySeries, metric: HistoryMetric) {
+        self.series = series
+        self.metric = metric
+        self.data = Self.makeChartData(series: series, metric: metric)
+    }
 
     private var isNet: Bool { metric == .net }
 
@@ -568,18 +546,19 @@ struct HistoryChart: View {
         let domain: ClosedRange<Double>
     }
 
-    private func makeChartData() -> ChartData {
+    private static func makeChartData(series: HistorySeries, metric: HistoryMetric) -> ChartData {
+        let isNet = metric == .net
         let rxSegments: [Segment]
         let txSegments: [Segment]
         let valueSegments: [Segment]
         if isNet {
-            rxSegments = segments { $0.rx != nil }
-            txSegments = segments { $0.tx != nil }
+            rxSegments = Self.segments(series.points) { $0.rx != nil }
+            txSegments = Self.segments(series.points) { $0.tx != nil }
             valueSegments = []
         } else {
             rxSegments = []
             txSegments = []
-            valueSegments = segments { $0.value != nil }
+            valueSegments = Self.segments(series.points) { $0.value != nil }
         }
         let domain: ClosedRange<Double>
         if isNet {
@@ -595,8 +574,7 @@ struct HistoryChart: View {
     }
 
     var body: some View {
-        let data = makeChartData()
-        return Chart {
+        Chart {
             if isNet {
                 ForEach(data.rxSegments) { seg in
                     ForEach(seg.points) { p in
@@ -745,10 +723,10 @@ struct HistoryChart: View {
     }
 
     // 按缺失点切段，避免折线/面积跨过缺口直连
-    private func segments(_ present: (HistoryPoint) -> Bool) -> [Segment] {
+    private static func segments(_ points: [HistoryPoint], _ present: (HistoryPoint) -> Bool) -> [Segment] {
         var out: [Segment] = []
         var cur: [HistoryPoint] = []
-        for p in series.points {
+        for p in points {
             if present(p) {
                 cur.append(p)
             } else if !cur.isEmpty {
@@ -783,7 +761,7 @@ struct HistoryChart: View {
 
 struct ServicesCard: View {
     @EnvironmentObject private var store: AppStore
-    @State private var showAll = false
+    @SceneStorage("perf3.overview.servicesShowAll") private var showAll = false
 
     private var items: [ServiceItem] {
         store.services.value?.items ?? store.summary.value?.services ?? []
@@ -834,7 +812,7 @@ struct ServicesCard: View {
                         .font(Typo.mono(10, .medium))
                         .foregroundStyle(Palette.amber)
                 }
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     let rows = visible
                     ForEach(rows) { item in
                         ServiceRowView(item: item)
@@ -846,7 +824,7 @@ struct ServicesCard: View {
 
                 if items.count > 6 {
                     Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { showAll.toggle() }
+                        showAll.toggle()
                     } label: {
                         Text(showAll ? "收起" : "展开全部 \(items.count) 项")
                             .font(Typo.mono(10.5, .semibold))
@@ -906,8 +884,6 @@ struct ServiceRowView: View {
                 }
                 .font(Typo.mono(9.5, .medium))
                 .foregroundStyle(Palette.dim)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: item.uptimeS.double ?? 0)
             }
         }
         .padding(.vertical, 6)

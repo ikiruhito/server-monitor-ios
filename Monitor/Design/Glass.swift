@@ -9,65 +9,20 @@ import UIKit
 /// 用 `#if compiler(>=6.2)` 而不是只看 `#available`，是为了让工程在
 /// 没有 iOS 26 SDK 的 Xcode（例如 GitHub macos-latest 上的 Xcode 16）也能编译。
 struct GlassSurface: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 18
     var tint: Color? = nil
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            if let tint {
-                content
-                    .glassEffect(
-                        Glass.regular.tint(tint.opacity(0.16)),
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-                    .overlay(
-                        LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
-                            .allowsHitTesting(false)
-                    )
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 10, x: 0, y: 6)
-            } else {
-                content
-                    .glassEffect(
-                        .regular,
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-                    .overlay(
-                        LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
-                            .allowsHitTesting(false)
-                    )
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.32 : 0.08), radius: 10, x: 0, y: 6)
-            }
-        } else {
-            fallback(content)
-        }
-        #else
-        fallback(content)
-        #endif
-    }
-
-    @ViewBuilder
-    private func fallback<C: View>(_ content: C) -> some View {
         content
-            .background {
-                if let tint {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(tint.opacity(0.16))
-                }
-            }
             .background(
-                Palette.panel.opacity(colorScheme == .dark ? 0.58 : 0.72),
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Palette.panel)
             )
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
-                LuxuryGradientStroke(cornerRadius: cornerRadius, active: false)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(tint?.opacity(0.9) ?? Palette.stroke, lineWidth: 1)
                     .allowsHitTesting(false)
             )
-            .compositingGroup()
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 8, x: 0, y: 6)
     }
 }
 
@@ -102,43 +57,10 @@ struct GlassPanel<Content: View>: View {
 private struct LuxuryGlassBackground: View {
     var cornerRadius: CGFloat
     var tint: Color?
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            if let tint {
-                Color.clear
-                    .glassEffect(
-                        Glass.regular.tint(tint.opacity(0.18)),
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-            } else {
-                Color.clear
-                    .glassEffect(
-                        .regular,
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-            }
-        } else {
-            fallback
-        }
-        #else
-        fallback
-        #endif
-    }
-
-    private var fallback: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Palette.panel.opacity(colorScheme == .dark ? 0.52 : 0.68))
-            if let tint {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(tint.opacity(0.14))
-            }
-        }
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Palette.panel)
     }
 }
 
@@ -146,22 +68,10 @@ private struct LuxuryGlassBackground: View {
 private struct LuxuryGradientStroke: View {
     var cornerRadius: CGFloat
     var active: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .strokeBorder(
-                LinearGradient(
-                    colors: active
-                        ? [Palette.cyan.opacity(0.95), Palette.teal.opacity(0.85), Palette.cyan.opacity(0.55)]
-                        : (colorScheme == .dark
-                            ? [Color.white.opacity(0.18), Color.white.opacity(0.05), Color.white.opacity(0.02)]
-                            : [Palette.stroke.opacity(0.95), Palette.stroke.opacity(0.45), Color.white.opacity(0.55)]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: active ? 1.5 : 1
-            )
+            .strokeBorder(active ? Palette.cyan : Palette.stroke, lineWidth: 1)
     }
 }
 
@@ -172,8 +82,6 @@ struct LuxuryTextField: View {
     private let icon: String?
     private let keyboard: UIKeyboardType
     @FocusState private var isFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ placeholder: String, text: Binding<String>, icon: String? = nil, keyboard: UIKeyboardType = .default) {
         self.placeholder = placeholder
@@ -189,8 +97,6 @@ struct LuxuryTextField: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(isFocused ? Palette.cyan : Palette.dim)
                     .frame(width: 18)
-                    .shadow(color: isFocused ? Palette.cyan.opacity(0.55) : .clear, radius: 6, x: 0, y: 0)
-                    .animation(.spring(response: 0.34, dampingFraction: 0.78), value: isFocused)
             }
 
             ZStack(alignment: .leading) {
@@ -212,9 +118,7 @@ struct LuxuryTextField: View {
 
             if !text.isEmpty {
                 Button {
-                    withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
-                        text = ""
-                    }
+                    text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 16, weight: .semibold))
@@ -223,7 +127,6 @@ struct LuxuryTextField: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清除")
-                .transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }
         .padding(.horizontal, 14)
@@ -235,15 +138,6 @@ struct LuxuryTextField: View {
             LuxuryGradientStroke(cornerRadius: 16, active: isFocused)
                 .allowsHitTesting(false)
         )
-        .shadow(
-            color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 8,
-            x: 0,
-            y: 6
-        )
-        .scaleEffect(isFocused && !reduceMotion ? 1.012 : 1)
-        .animation(.spring(response: 0.36, dampingFraction: 0.78), value: isFocused)
-        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: text.isEmpty)
     }
 }
 
@@ -253,8 +147,6 @@ struct LuxuryTextEditor: View {
     @Binding private var text: String
     private let minHeight: CGFloat
     @FocusState private var isFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ placeholder: String, text: Binding<String>, minHeight: CGFloat = 88) {
         self.placeholder = placeholder
@@ -290,22 +182,11 @@ struct LuxuryTextEditor: View {
             LuxuryGradientStroke(cornerRadius: 16, active: isFocused)
                 .allowsHitTesting(false)
         )
-        .shadow(
-            color: .black.opacity(colorScheme == .dark ? 0.32 : 0.10),
-            radius: 8,
-            x: 0,
-            y: 6
-        )
-        .scaleEffect(isFocused && !reduceMotion ? 1.008 : 1)
-        .animation(.spring(response: 0.36, dampingFraction: 0.78), value: isFocused)
     }
 }
 
 /// 主操作按钮样式：主渐变 + 辉光 + 按下回弹。
 struct LuxuryButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
@@ -313,33 +194,14 @@ struct LuxuryButtonStyle: ButtonStyle {
             .padding(.horizontal, 18)
             .padding(.vertical, 13)
             .background(
-                LinearGradient(
-                    colors: [Palette.cyan, Palette.teal],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Palette.cyan)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.55), Color.white.opacity(0.06)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
+                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
             )
-            .shadow(
-                color: .black.opacity(colorScheme == .dark ? 0.35 : 0.12),
-                radius: configuration.isPressed ? 6 : 10,
-                x: 0,
-                y: configuration.isPressed ? 3 : 6
-            )
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.94 : 1)
-            .animation(.spring(response: 0.32, dampingFraction: 0.72), value: configuration.isPressed)
+            .opacity(configuration.isPressed ? 0.86 : 1)
     }
 }
 
@@ -355,23 +217,9 @@ private struct LuxuryCardModifier: ViewModifier {
 
 private struct AppearAnimationModifier: ViewModifier {
     var delay: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
 
     func body(content: Content) -> some View {
         content
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : 6)
-            .onAppear {
-                guard !appeared else { return }
-                if reduceMotion {
-                    withAnimation(.easeOut(duration: 0.16)) { appeared = true }
-                } else {
-                    withAnimation(
-                        .easeOut(duration: 0.20).delay(min(max(0, delay), 0.18))
-                    ) { appeared = true }
-                }
-            }
     }
 }
 
@@ -427,24 +275,9 @@ struct ScreenScaffold<Content: View>: View {
 /// 只播放一次（onAppear 触发）；index 越大延迟越久，克制在 0.05s 步进、上限 0.4s。
 struct GlassEntranceModifier: ViewModifier {
     var index: Int = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
 
     func body(content: Content) -> some View {
         content
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : 14)
-            .onAppear {
-                guard !appeared else { return }
-                if reduceMotion {
-                    withAnimation(.easeOut(duration: 0.2)) { appeared = true }
-                } else {
-                    let delay = min(Double(max(index, 0)) * 0.03, 0.18)
-                    withAnimation(
-                        .easeOut(duration: 0.22).delay(delay)
-                    ) { appeared = true }
-                }
-            }
     }
 }
 
@@ -476,44 +309,15 @@ struct RollingNumber: View {
     var font: Font = Typo.mono(20, .semibold)
     var color: Color = Palette.text
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown: Double = 0
-    @State private var entered = false
-
     var body: some View {
         Group {
             if let value, value.isFinite {
-                Text(formatted(shown))
+                Text(formatted(value))
                     .font(font)
                     .foregroundStyle(color)
                     .monospacedDigit()
-                    .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .onAppear {
-                        guard !entered else { shown = value; return }
-                        entered = true
-                        if reduceMotion {
-                            shown = value
-                        } else {
-                            shown = 0
-                            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) {
-                                shown = value
-                            }
-                        }
-                    }
-                    .onChange(of: value) { _, newValue in
-                        if reduceMotion {
-                            shown = newValue
-                        } else {
-                            withAnimation(.spring(response: 0.55, dampingFraction: 0.9)) {
-                                shown = newValue
-                            }
-                        }
-                    }
-                    .onChange(of: reduceMotion) { _, reduce in
-                        if reduce { shown = value }
-                    }
             } else {
                 Text("—")
                     .font(font)

@@ -123,6 +123,8 @@ struct MetricChartCard: View {
     }
 
     var body: some View {
+        let segs = segments
+        let latestPoint = latest
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -130,7 +132,7 @@ struct MetricChartCard: View {
                         .font(Typo.ui(12.5, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
-                    if let latest, let v = latest.value {
+                    if let latest = latestPoint, let v = latest.value {
                         Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.month().day().hour().minute()))")
                             .font(Typo.mono(11, .medium))
                             .foregroundStyle(color)
@@ -141,7 +143,7 @@ struct MetricChartCard: View {
                     }
                 }
 
-                if segments.isEmpty {
+                if segs.isEmpty {
                     Text("没有可绘制数据；缺口不补线。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
@@ -149,7 +151,7 @@ struct MetricChartCard: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     Chart {
-                        ForEach(Array(segments.enumerated()), id: \.offset) { idx, segment in
+                        ForEach(Array(segs.enumerated()), id: \.offset) { idx, segment in
                             if segment.count == 1, let p = segment.first, let v = p.value {
                                 PointMark(
                                     x: .value("时间", p.date),

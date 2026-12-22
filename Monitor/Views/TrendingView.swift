@@ -68,6 +68,8 @@ struct TrendingPayload: Decodable {
 
 @MainActor
 final class TrendingStore: ObservableObject {
+    static let shared = TrendingStore()
+
     @Published private(set) var payload: TrendingPayload?
     @Published private(set) var isLoading = false
     @Published private(set) var hasLoadedOnce = false
@@ -100,8 +102,8 @@ final class TrendingStore: ObservableObject {
 }
 
 struct TrendingPanel: View {
-    @StateObject private var store = TrendingStore()
-    @State private var selected = "weibo"
+    @StateObject private var store = TrendingStore.shared
+    @SceneStorage("perf3.trending.selected") private var selected = "weibo"
     @Environment(\.openURL) private var openURL
 
     private var sections: [TrendingSection] { store.payload?.sections ?? [] }

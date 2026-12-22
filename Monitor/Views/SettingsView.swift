@@ -55,9 +55,9 @@ struct AppearanceSection: View {
 struct ConnectionSection: View {
     @EnvironmentObject private var store: AppStore
 
-    @State private var urlText: String = ""
+    @SceneStorage("perf3.settings.urlText") private var urlText: String = ""
     @State private var tokenText: String = ""
-    @State private var revealToken = false
+    @SceneStorage("perf3.settings.revealToken") private var revealToken = false
     @State private var isTesting = false
     @State private var result: Result<String, APIError>? = nil
     @State private var didLoad = false
@@ -81,7 +81,6 @@ struct ConnectionSection: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
-                        .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
                     Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim.opacity(0.85))
@@ -103,14 +102,12 @@ struct ConnectionSection: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(revealToken ? Palette.cyan : Palette.dim)
-                        .shadow(color: Palette.cyan.opacity(revealToken ? 0.35 : 0), radius: 6)
                     }
                     HStack(spacing: 6) {
                         LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: revealToken ? "eye" : "eye.slash")
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .focused($focus, equals: .token)
-                            .shadow(color: Palette.cyan.opacity(0.12), radius: 12, y: 4)
 
                         if !tokenText.isEmpty {
                             Button {
@@ -121,7 +118,6 @@ struct ConnectionSection: View {
                                     .foregroundStyle(Palette.cyan.opacity(0.9))
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
-                                    .shadow(color: Palette.cyan.opacity(0.25), radius: 4)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("清除 Token 输入")
@@ -180,7 +176,7 @@ struct ConnectionSection: View {
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
-            urlText = store.config.baseURLString
+            if urlText.isEmpty { urlText = store.config.baseURLString }
             tokenText = store.config.token
         }
         .onChange(of: store.config.token) { _, newValue in
@@ -680,7 +676,6 @@ struct AboutSection: View {
                     Circle()
                         .fill(Palette.red)
                         .frame(width: 7, height: 7)
-                        .shadow(color: Palette.red, radius: 4)
                     Text("有新版本 \(latest?.latestVersion ?? "—")")
                         .font(Typo.ui(12.5, .semibold))
                         .foregroundStyle(Palette.text)

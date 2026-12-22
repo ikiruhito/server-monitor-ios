@@ -78,9 +78,14 @@ struct CompanyView: View {
     @ObservedObject private var agentCards = AgentCardStore.shared
     @Environment(\.superAppTabActive) private var tabActive
     @State private var selected: Employee?
-    @State private var mode: TeamViewMode = .cards
+    @SceneStorage("perf3.company.mode") private var modeRaw: String = TeamViewMode.cards.rawValue
     @State private var showPriority = false
     @State private var priorityToOpen: PriorityTask?
+
+    private var mode: TeamViewMode { TeamViewMode(rawValue: modeRaw) ?? .cards }
+    private var modeBinding: Binding<TeamViewMode> {
+        Binding(get: { mode }, set: { modeRaw = $0.rawValue })
+    }
 
     private var company: CompanyResponse? { store.company.value }
     private var employees: [Employee] { company?.employees ?? [] }
@@ -127,7 +132,7 @@ struct CompanyView: View {
                 }
 
                 if !employees.isEmpty {
-                    Picker("团队视图", selection: $mode) {
+                    Picker("团队视图", selection: modeBinding) {
                         ForEach(TeamViewMode.allCases) { m in
                             Text(m.rawValue).tag(m)
                         }
@@ -494,17 +499,15 @@ struct WorkDurationText: View {
 
     var body: some View {
         if tabActive {
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-                HStack(spacing: 3) {
-                    Image(systemName: "clock.fill")
-                        .font(.system(size: 8))
-                    Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
-                        .font(Typo.mono(8.5))
-                }
-                .foregroundStyle(Palette.green.opacity(0.9))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack(spacing: 3) {
+                Image(systemName: "clock.fill")
+                    .font(.system(size: 8))
+                Text("连续工作 \(Fmt.workDuration(since: startTs, now: Date()))")
+                    .font(Typo.mono(8.5))
             }
+            .foregroundStyle(Palette.green.opacity(0.9))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
     }
 }
@@ -539,7 +542,8 @@ struct TeamMemberDetailView: View {
         guard let name = initialEmployee.name, !name.isEmpty else { return initialEmployee }
         return (store.company.value?.employees ?? []).first(where: { $0.name == name }) ?? initialEmployee
     }
-    @State private var messageText = ""
+    @SceneStorage("perf3.company.messageDraft") private var messageText = ""
+    @SceneStorage("perf3.company.messageDraftOwner") private var messageDraftOwner = ""
     @State private var sending = false
     @State private var showSendConfirm = false
     @State private var messageError: String?
@@ -547,6 +551,11 @@ struct TeamMemberDetailView: View {
     private var status: String { employee.effectiveStatus }
 
     var body: some View {
+        let conv = conversation
+        let outputs = sortedOutputs
+        let events = sortedEvents
+        let recent = events.filter { ($0.ts ?? 0) >= Int64(Date().timeIntervalSince1970) - 24 * 60 * 60 }
+        let older = Array(events.dropFirst(min(3, recent.count)))
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -595,8 +604,6 @@ struct TeamMemberDetailView: View {
                                 .lineLimit(2)
                         }
                     }
-                    .luxuryCard()
-                    .appearAnimation(delay: 0.05)
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 7) {
@@ -607,14 +614,11 @@ struct TeamMemberDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .luxuryCard()
-                    .appearAnimation(delay: 0.1)
 
                     GlassPanel(tint: Palette.cyan) {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
-                                .appearAnimation(delay: 0.15)
                             HStack(spacing: 8) {
                                 Text("异步执行；Face ID 确认后发送，回复在下方查看。")
                                     .font(Typo.mono(8.8))
@@ -633,18 +637,17 @@ struct TeamMemberDetailView: View {
                                 .buttonStyle(LuxuryButtonStyle())
                                 .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
-                            .appearAnimation(delay: 0.2)
                             if let messageError { V22WriteError(text: messageError) }
-                            if conversation.isEmpty, store.teamMessages.isLoading {
+                            if conv.isEmpty, store.teamMessages.isLoading {
                                 LoadingRow(text: "读取对话…")
-                            } else if conversation.isEmpty, store.teamMessages.error != nil {
+                            } else if conv.isEmpty, store.teamMessages.error != nil {
                                 Text("对话加载失败，请稍后重试")
                                     .font(Typo.ui(11))
                                     .foregroundStyle(Palette.amber)
                             }
-                            if !conversation.isEmpty {
+                            if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
-                                ForEach(conversation.suffix(5)) { msg in
+                                ForEach(conv.suffix(5)) { msg in
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
@@ -667,11 +670,11 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    if conversation.count > 5 {
+                    if conv.count > 5 {
                         GlassPanel {
                             DisclosureGroup {
                                 VStack(alignment: .leading, spacing: 7) {
-                                    ForEach(conversation.dropLast(5).suffix(10)) { msg in
+                                    ForEach(conv.dropLast(5).suffix(10)) { msg in
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(9, .semibold))
@@ -687,7 +690,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 .padding(.top, 7)
                             } label: {
-                                Text("更早对话 \(conversation.count - 5) 条" + (conversation.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
+                                Text("更早对话 \(conv.count - 5) 条" + (conv.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
                                     .font(Typo.mono(10))
                                     .foregroundStyle(Palette.dim)
                             }
@@ -695,17 +698,17 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    if !sortedOutputs.isEmpty {
+                    if !outputs.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
-                                ForEach(Array(sortedOutputs.prefix(3))) { output in
+                                ForEach(Array(outputs.prefix(3))) { output in
                                     TeamOutputRow(output: output)
                                 }
-                                if sortedOutputs.count > 3 {
+                                if outputs.count > 3 {
                                     DisclosureGroup {
                                         VStack(alignment: .leading, spacing: 7) {
-                                            ForEach(Array(sortedOutputs.dropFirst(3).prefix(10))) { output in
+                                            ForEach(Array(outputs.dropFirst(3).prefix(10))) { output in
                                                 TeamOutputRow(output: output)
                                             }
                                         }
@@ -721,29 +724,29 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    if !sortedEvents.isEmpty {
+                    if !events.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
-                                if recentEvents.isEmpty {
+                                if recent.isEmpty {
                                     Text("24 小时内暂无事件")
                                         .font(Typo.ui(11.5))
                                         .foregroundStyle(Palette.dim)
                                 } else {
-                                    ForEach(Array(recentEvents.prefix(3))) { event in
+                                    ForEach(Array(recent.prefix(3))) { event in
                                         TeamEventRow(event: event)
                                     }
                                 }
-                                if !olderEvents.isEmpty {
+                                if !older.isEmpty {
                                     DisclosureGroup {
                                         VStack(alignment: .leading, spacing: 7) {
-                                            ForEach(Array(olderEvents.prefix(10))) { event in
+                                            ForEach(Array(older.prefix(10))) { event in
                                                 TeamEventRow(event: event)
                                             }
                                         }
                                         .padding(.top, 7)
                                     } label: {
-                                        Text("其余事件 \(olderEvents.count) 条" + (olderEvents.count > 10 ? "（仅显示最近 10 条）" : ""))
+                                        Text("其余事件 \(older.count) 条" + (older.count > 10 ? "（仅显示最近 10 条）" : ""))
                                             .font(Typo.mono(10))
                                             .foregroundStyle(Palette.dim)
                                     }
@@ -763,6 +766,13 @@ struct TeamMemberDetailView: View {
                     Button("关闭") { dismiss() }
                         .foregroundStyle(Palette.cyan)
                 }
+            }
+        }
+        .onAppear {
+            let owner = employee.name ?? ""
+            if messageDraftOwner != owner {
+                messageDraftOwner = owner
+                messageText = ""
             }
         }
         .task {

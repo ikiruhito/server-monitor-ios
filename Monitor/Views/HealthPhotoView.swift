@@ -194,9 +194,7 @@ struct PhotoConfirmResult {
 
 enum HealthPhotoFormat {
     /// 全 app 统一按 Asia/Shanghai 处理日期时间（与 HealthModuleView 一致）
-    static var shanghaiTimeZone: TimeZone {
-        TimeZone(identifier: "Asia/Shanghai") ?? TimeZone.current
-    }
+    static let shanghaiTimeZone: TimeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone.current
 
     static let typeOptions: [(key: String, label: String)] = [
         ("weight", "体重"),
@@ -251,73 +249,112 @@ enum HealthPhotoFormat {
         return Double(t)
     }
 
-    /// 数值回填：整数不带小数点，小数最多两位
-    static func numberText(_ v: Double?) -> String {
-        guard let v else { return "" }
+    private static let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.numberStyle = .decimal
         f.usesGroupingSeparator = false
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 2
-        return f.string(from: NSNumber(value: v)) ?? String(v)
+        return f
+    }()
+
+    /// 数值回填：整数不带小数点，小数最多两位
+    static func numberText(_ v: Double?) -> String {
+        guard let v else { return "" }
+        return numberFormatter.string(from: NSNumber(value: v)) ?? String(v)
     }
 
-    static func dayFormatter() -> DateFormatter {
+    private static let dayFormatterShared: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
-        f.timeZone = shanghaiTimeZone
+        f.timeZone = HealthPhotoFormat.shanghaiTimeZone
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
         return f
-    }
+    }()
 
-    static func timeFormatter() -> DateFormatter {
+    private static let timeFormatterShared: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
-        f.timeZone = shanghaiTimeZone
+        f.timeZone = HealthPhotoFormat.shanghaiTimeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        return f
+    }()
+
+    static func dayFormatter() -> DateFormatter { dayFormatterShared }
+    static func timeFormatter() -> DateFormatter { timeFormatterShared }
+
+    static func dayString(_ date: Date) -> String { dayFormatterShared.string(from: date) }
+    static func timeString(_ date: Date) -> String { timeFormatterShared.string(from: date) }
+
+    private static let parseDayFormatters: [DateFormatter] = ["yyyy-MM-dd", "yyyy/MM/dd", "yyyy-M-d", "yyyy/M/d"].map { fmt in
+        let f = DateFormatter()
+        f.dateFormat = fmt
+        f.timeZone = HealthPhotoFormat.shanghaiTimeZone
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
         return f
     }
 
-    static func dayString(_ date: Date) -> String { dayFormatter().string(from: date) }
-    static func timeString(_ date: Date) -> String { timeFormatter().string(from: date) }
+    private static let iso8601Plain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static let iso8601Fraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
 
     /// 日期字符串 → Date（按上海时区当天 0 点），兼容 yyyy-MM-dd / yyyy/MM/dd / ISO8601
     static func parseDay(_ raw: String) -> Date? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
-        for fmt in ["yyyy-MM-dd", "yyyy/MM/dd", "yyyy-M-d", "yyyy/M/d"] {
-            let f = DateFormatter()
-            f.dateFormat = fmt
-            f.timeZone = shanghaiTimeZone
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.calendar = Calendar(identifier: .gregorian)
+        for f in parseDayFormatters {
             if let d = f.date(from: s) { return d }
         }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        if let d = iso.date(from: s) { return d }
-        let isoFrac = ISO8601DateFormatter()
-        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return isoFrac.date(from: s)
+        if let d = iso8601Plain.date(from: s) { return d }
+        return iso8601Fraction.date(from: s)
+    }
+
+    private static let parseTimeFormatters: [DateFormatter] = ["HH:mm", "HH:mm:ss", "H:mm", "H:mm:ss"].map { fmt in
+        let f = DateFormatter()
+        f.dateFormat = fmt
+        f.timeZone = HealthPhotoFormat.shanghaiTimeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        return f
     }
 
     /// 时间字符串 → Date（只取时分，日期部分无关），兼容 HH:mm / HH:mm:ss
     static func parseTime(_ raw: String) -> Date? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
-        for fmt in ["HH:mm", "HH:mm:ss", "H:mm", "H:mm:ss"] {
-            let f = DateFormatter()
-            f.dateFormat = fmt
-            f.timeZone = shanghaiTimeZone
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.calendar = Calendar(identifier: .gregorian)
+        for f in parseTimeFormatters {
             if let d = f.date(from: s) { return d }
         }
         return nil
     }
+}
+
+// MARK: - 图片后台处理载荷
+
+fileprivate struct UncheckedSendable<T>: @unchecked Sendable {
+    let value: T
+}
+
+fileprivate struct PhotoPayload: Sendable {
+    let base64: String
+    let mime: String
+}
+
+fileprivate struct PhotoProcessingResult: Sendable {
+    let image: UncheckedSendable<UIImage>?
+    let payload: PhotoPayload?
 }
 
 // MARK: - 图片压缩
@@ -337,6 +374,16 @@ enum HealthPhotoImage {
             }
         }
         return nil
+    }
+
+    fileprivate static func process(data: Data) -> PhotoProcessingResult {
+        guard let image = UIImage(data: data) else {
+            return PhotoProcessingResult(image: nil, payload: nil)
+        }
+        let payload = payload(from: image).map {
+            PhotoPayload(base64: $0.base64, mime: $0.mime)
+        }
+        return PhotoProcessingResult(image: UncheckedSendable(value: image), payload: payload)
     }
 
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
@@ -612,7 +659,7 @@ struct HealthPhotoView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     switch stage {
                     case .pick: pickPanel
                     case .extracting: extractingPanel
@@ -1096,12 +1143,19 @@ struct HealthPhotoView: View {
         for (index, item) in items.enumerated() {
             batchProgress = index
             do {
-                guard let data = try await item.loadTransferable(type: Data.self),
-                      let image = UIImage(data: data) else {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
                     batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "无法读取所选图片"))
                     continue
                 }
-                guard let payload = HealthPhotoImage.payload(from: image) else {
+                let processed = await Task.detached(priority: .userInitiated) {
+                    HealthPhotoImage.process(data: data)
+                }.value
+                guard let boxedImage = processed.image else {
+                    batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "无法读取所选图片"))
+                    continue
+                }
+                let image = boxedImage.value
+                guard let payload = processed.payload else {
                     batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: "图片压缩失败或超过 100MB，请换一张更小的图片"))
                     continue
                 }
@@ -1132,12 +1186,15 @@ struct HealthPhotoView: View {
                 stage = .pick
                 return
             }
-            guard let image = UIImage(data: data) else {
+            let processed = await Task.detached(priority: .userInitiated) {
+                HealthPhotoImage.process(data: data)
+            }.value
+            guard let boxedImage = processed.image else {
                 localError = "所选文件不是可用图片"
                 stage = .pick
                 return
             }
-            handlePicked(image)
+            handlePicked(boxedImage.value)
         } catch {
             localError = "读取相册图片失败：\(error.localizedDescription)"
             stage = .pick
@@ -1148,15 +1205,22 @@ struct HealthPhotoView: View {
         preview = image
         localError = nil
         result = nil
-        guard let payload = HealthPhotoImage.payload(from: image) else {
-            pendingBase64 = nil
-            stage = .failed
-            localError = "图片压缩失败或超过 100MB，请换一张更小的图片"
-            return
+        let boxed = UncheckedSendable(value: image)
+        Task { @MainActor in
+            let payload = await Task.detached(priority: .userInitiated) { () -> PhotoPayload? in
+                guard let p = HealthPhotoImage.payload(from: boxed.value) else { return nil }
+                return PhotoPayload(base64: p.base64, mime: p.mime)
+            }.value
+            guard let payload else {
+                pendingBase64 = nil
+                stage = .failed
+                localError = "图片压缩失败或超过 100MB，请换一张更小的图片"
+                return
+            }
+            pendingBase64 = payload.base64
+            pendingMime = payload.mime
+            startExtract()
         }
-        pendingBase64 = payload.base64
-        pendingMime = payload.mime
-        startExtract()
     }
 
     private func startExtract() {

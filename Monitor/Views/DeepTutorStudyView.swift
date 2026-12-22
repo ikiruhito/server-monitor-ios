@@ -937,8 +937,8 @@ struct DTPendingQuestionCard: View {
     let courseTitle: String?
 
     @StateObject private var store = DTPendingStore()
-    @State private var selectedOptionIndex: Int?
-    @State private var textAnswer: String = ""
+    @SceneStorage("perf3.dtStudy.selectedOptionIndex") private var selectedOptionIndex: Int? = nil
+    @SceneStorage("perf3.dtStudy.textAnswer") private var textAnswer: String = ""
     @State private var showSkipConfirmation = false
 
     init(courseID: String, courseTitle: String? = nil) {
@@ -951,22 +951,30 @@ struct DTPendingQuestionCard: View {
     }
 
     var body: some View {
-        GlassPanel(cornerRadius: 22, tint: Palette.cyan, padding: 16) {
-            VStack(alignment: .leading, spacing: 14) {
-                SectionHeader(
-                    title: "当前题目",
-                    trailing: dtClean(courseTitle),
-                    trailingColor: Palette.dim,
-                    symbol: "questionmark.bubble"
-                )
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(
+                title: "当前题目",
+                trailing: dtClean(courseTitle),
+                trailingColor: Palette.dim,
+                symbol: "questionmark.bubble"
+            )
 
-                if trimmedCourseID.isEmpty {
-                    emptyCourseView
-                } else {
-                    content
-                }
+            if trimmedCourseID.isEmpty {
+                emptyCourseView
+            } else {
+                content
             }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Palette.panel)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Palette.stroke, lineWidth: 1)
+        )
         .task(id: courseID) {
             guard !trimmedCourseID.isEmpty else { return }
             await store.load(courseID: trimmedCourseID)
@@ -1113,6 +1121,8 @@ struct DTPendingQuestionCard: View {
     private func questionView(_ pending: DTPendingQuestion, submitting: Bool) -> some View {
         let trimmedText = textAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
         let canSubmit = !submitting && !store.isSkipping && (pending.isChoice ? selectedOptionIndex != nil : !trimmedText.isEmpty)
+        let displayDifficulty = pending.displayDifficulty
+        let displayKnowledgePoint = pending.displayKnowledgePoint
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(pending.displayPrompt)
@@ -1122,12 +1132,12 @@ struct DTPendingQuestionCard: View {
 
             hintSection(submitting: submitting)
 
-            if pending.displayDifficulty != nil || pending.displayKnowledgePoint != nil {
+            if displayDifficulty != nil || displayKnowledgePoint != nil {
                 HStack(spacing: 8) {
-                    if let difficulty = pending.displayDifficulty {
+                    if let difficulty = displayDifficulty {
                         DTStudyPill(text: "难度 \(difficulty)", color: Palette.amber)
                     }
-                    if let knowledgePoint = pending.displayKnowledgePoint {
+                    if let knowledgePoint = displayKnowledgePoint {
                         DTStudyPill(text: "知识点 \(knowledgePoint)", color: Palette.cyan)
                     }
                 }
@@ -1205,7 +1215,8 @@ struct DTPendingQuestionCard: View {
 
     @ViewBuilder
     private func hintSection(submitting: Bool) -> some View {
-        if !store.displayedHints.isEmpty || store.isHintLoading || dtClean(store.hintError) != nil || store.hintsUsed != nil {
+        let hintError = dtClean(store.hintError)
+        if !store.displayedHints.isEmpty || store.isHintLoading || hintError != nil || store.hintsUsed != nil {
             VStack(alignment: .leading, spacing: 8) {
                 if let used = store.hintsUsed {
                     Text("已用提示 \(used) 次")
@@ -1219,14 +1230,14 @@ struct DTPendingQuestionCard: View {
                 }
 
                 if !store.displayedHints.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(store.displayedHints.enumerated()), id: \.offset) { index, hint in
+                    LazyVStack(alignment: .leading, spacing: 6) {
+                        ForEach(store.displayedHints.indices, id: \.self) { index in
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(Palette.amber)
                                     .padding(.top, 2)
-                                Text("提示 \(index + 1)：\(hint)")
+                                Text("提示 \(index + 1)：\(store.displayedHints[index])")
                                     .font(Typo.ui(size: 14, weight: .regular))
                                     .foregroundStyle(Palette.text)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -1257,7 +1268,7 @@ struct DTPendingQuestionCard: View {
                     .frame(minHeight: 44, alignment: .leading)
                 }
 
-                if let error = dtClean(store.hintError) {
+                if let error = hintError {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 14, weight: .semibold))
@@ -1314,46 +1325,20 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: isSelected
-                                ? [Palette.cyan.opacity(0.22), Palette.panel.opacity(0.85)]
-                                : [Palette.panel.opacity(0.75), Palette.panel.opacity(0.55)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(isSelected ? Palette.cyan.opacity(0.18) : Palette.panel)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: isSelected
-                                ? [Palette.cyan, Palette.cyan.opacity(0.45)]
-                                : [Palette.stroke, Palette.stroke.opacity(0.55)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
+                    .stroke(isSelected ? Palette.cyan : Palette.stroke, lineWidth: 1)
             )
-            .shadow(
-                color: isSelected ? Palette.cyan.opacity(0.28) : Color.black.opacity(0.12),
-                radius: isSelected ? 14 : 6,
-                x: 0,
-                y: isSelected ? 6 : 3
-            )
-            .animation(.spring(response: 0.35, dampingFraction: 0.78), value: isSelected)
         }
         .buttonStyle(.plain)
-        .appearAnimation(delay: 0.05)
         .disabled(submitting)
     }
 
     private func answerEditor(submitting: Bool) -> some View {
         LuxuryTextEditor("写下你的答案…", text: $textAnswer, minHeight: 96)
             .disabled(submitting)
-            .appearAnimation(delay: 0.1)
     }
 
     private func submitAnswer(_ pending: DTPendingQuestion) {
@@ -1376,6 +1361,7 @@ struct DTPendingQuestionCard: View {
 
     private func gradedView(_ response: DTAnswerResponse) -> some View {
         let state = gradeState(response)
+        let masteryAfter = response.masteryFraction
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
@@ -1438,13 +1424,13 @@ struct DTPendingQuestionCard: View {
                     .foregroundStyle(Palette.dim)
             }
 
-            if let mastery = masteryLine(before: store.masteryBefore, after: response.masteryFraction) {
+            if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
                 Text(mastery)
                     .font(Typo.ui(size: 14, weight: .medium))
                     .foregroundStyle(Palette.cyan)
             }
 
-            if let fraction = response.masteryFraction ?? store.masteryBefore {
+            if let fraction = masteryAfter ?? store.masteryBefore {
                 MeterBar(fraction: fraction, color: Palette.cyan, height: 8, showTicks: false)
             }
 

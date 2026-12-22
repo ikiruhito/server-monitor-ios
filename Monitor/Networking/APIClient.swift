@@ -375,9 +375,12 @@ final class APIClient {
     func validate(baseURL: URL, token: String) async throws -> ValidationResult {
         let t0 = Date()
         // 1) 免鉴权探针：先区分「连不上」和「token 不对」
-        _ = try await health(baseURL: baseURL)
         // 2) 带 token 打 summary，确认权限
-        let summary: Summary = try await get(baseURL: baseURL, path: "/api/v1/summary", token: token)
+        // 两个请求互不依赖，并行发出；await 顺序保持 health 错误优先，返回口径不变。
+        async let probe: HealthResponse = health(baseURL: baseURL)
+        async let authed: Summary = get(baseURL: baseURL, path: "/api/v1/summary", token: token)
+        _ = try await probe
+        let summary = try await authed
         let ms = Int(Date().timeIntervalSince(t0) * 1000)
         return ValidationResult(
             reachable: true,
@@ -589,9 +592,8 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse("非 HTTP 响应")
         }
-        let mappedElsewhere: Set<Int> = [401, 403, 404, 405, 408, 409, 410, 428, 429]
         if (200...299).contains(http.statusCode) ||
-            (acceptClientErrors && (400...499).contains(http.statusCode) && !mappedElsewhere.contains(http.statusCode)) {
+            (acceptClientErrors && (400...499).contains(http.statusCode) && !Self.mappedClientErrorStatuses.contains(http.statusCode)) {
             guard data.count <= 10 * 1024 * 1024 else {
                 throw APIError.badResponse("响应过大")
             }
@@ -623,6 +625,9 @@ final class APIClient {
             throw APIError.server(code: http.statusCode, detail: Self.errorDetail(from: data))
         }
     }
+
+    /// 写通道里即便 acceptClientErrors 也要按语义映射的 4xx，避免每次请求重复构造集合。
+    private static let mappedClientErrorStatuses: Set<Int> = [401, 403, 404, 405, 408, 409, 410, 428, 429]
 
     private static func errorDetail(from data: Data) -> String? {
         guard data.count <= 10 * 1024 * 1024 else { return nil }

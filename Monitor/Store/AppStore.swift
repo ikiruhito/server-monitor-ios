@@ -231,6 +231,7 @@ final class AppStore: ObservableObject {
         }
         refreshTask = task
         await task.value
+        if seq == refreshSeq { refreshTask = nil }
     }
 
     private func performRefresh(seq: Int) async {
@@ -433,13 +434,20 @@ final class AppStore: ObservableObject {
             logs = .loaded(response)
             // 首次装好 app 时把基线定在最新一条，红点只统计「之后新到的」，
             // 而不是一上来就顶着 80 条未读。
-            if lastReadLogTs == 0,
-               let newest = response.items.compactMap({ $0.ts }).max(), newest > 0 {
-                lastReadLogTs = newest
-                try? Keychain.set(String(newest), for: .lastReadTs)
+            var newestTs: Int64 = 0
+            for item in response.items {
+                if let ts = item.ts, ts > newestTs { newestTs = ts }
+            }
+            if lastReadLogTs == 0, newestTs > 0 {
+                lastReadLogTs = newestTs
+                try? Keychain.set(String(newestTs), for: .lastReadTs)
             }
             if lastReadLogTs > 0 {
-                cachedUnreadLogCount = response.items.filter { ($0.ts ?? 0) > lastReadLogTs }.count
+                var unread = 0
+                for item in response.items where (item.ts ?? 0) > lastReadLogTs {
+                    unread += 1
+                }
+                cachedUnreadLogCount = unread
             } else {
                 cachedUnreadLogCount = response.items.count
             }
@@ -532,7 +540,12 @@ final class AppStore: ObservableObject {
     var unreadLogCount: Int { cachedUnreadLogCount }
 
     func markLogsRead() {
-        guard let items = logs.value?.items, let newest = items.compactMap({ $0.ts }).max(), newest > 0 else { return }
+        guard let items = logs.value?.items, !items.isEmpty else { return }
+        var newest: Int64 = 0
+        for item in items {
+            if let ts = item.ts, ts > newest { newest = ts }
+        }
+        guard newest > 0 else { return }
         guard newest > lastReadLogTs else { return }
         lastReadLogTs = newest
         cachedUnreadLogCount = 0

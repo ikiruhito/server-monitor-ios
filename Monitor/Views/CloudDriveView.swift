@@ -341,6 +341,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var items: [CDFileItem] = []
     @Published var breadcrumb: [CDCrumb] = []
     @Published var shares: [CDShareItem] = []
+    @Published private(set) var activeShareCount: Int = 0
     @Published var fileListQuota: SuperAppCloudQuota?
     @Published var loading: Bool = false
     @Published var errorText: String?
@@ -421,6 +422,12 @@ final class CloudDriveStore: ObservableObject {
         if let list = section?.sources,
            let s = list.first(where: { $0.id == id }), let l = s.label, !l.isEmpty { return l }
         return fallback
+    }
+
+    /// 从外部持久化状态恢复当前位置（切 tab 视图重建后不丢来源/路径）
+    func applyPersistedLocation(source: String, path: String) {
+        if !source.isEmpty { self.source = source }
+        self.path = path
     }
 
     // MARK: 加载
@@ -532,6 +539,7 @@ final class CloudDriveStore: ObservableObject {
                 return
             }
             shares = res.data.items
+            activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
             sharesError = nil
         } catch {
             guard gen == sharesGeneration else { return }
@@ -869,6 +877,8 @@ final class CloudDriveStore: ObservableObject {
 struct CloudDriveModuleView: View {
 
     @StateObject private var store = CloudDriveStore()
+    @SceneStorage("perf3.clouddrive.source") private var savedSource: String = "server"
+    @SceneStorage("perf3.clouddrive.path") private var savedPath: String = ""
     @State private var showNewFolderAlert = false
     @State private var newFolderName = ""
     @State private var showImporter = false
@@ -906,7 +916,12 @@ struct CloudDriveModuleView: View {
                 }
             }
             .refreshable { await store.reload() }
-            .task { await store.reload() }
+            .task { @MainActor in
+                store.applyPersistedLocation(source: savedSource, path: savedPath)
+                await store.reload()
+            }
+            .onChange(of: store.source) { _, newValue in savedSource = newValue }
+            .onChange(of: store.path) { _, newValue in savedPath = newValue }
             .sheet(item: $detailItem) { item in
                 FileDetailSheet(item: item, store: store)
             }
@@ -1085,7 +1100,7 @@ struct CloudDriveModuleView: View {
                 } else if store.items.isEmpty {
                     Text("此目录为空").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
-                    VStack(spacing: 8) {
+                    LazyVStack(spacing: 8) {
                         ForEach(store.items) { item in
                             itemRow(item)
                         }
@@ -1213,7 +1228,7 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "我的分享",
-                    trailing: "\(store.shares.filter { $0.isActive }.count) 个有效",
+                    trailing: "\(store.activeShareCount) 个有效",
                     trailingColor: Palette.green,
                     symbol: "link"
                 )
@@ -1255,7 +1270,7 @@ struct CloudDriveModuleView: View {
                 } else if store.shares.isEmpty {
                     Text("暂无分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
-                    VStack(spacing: 8) {
+                    LazyVStack(spacing: 8) {
                         ForEach(store.shares) { share in
                             shareRow(share)
                         }
@@ -1338,6 +1353,11 @@ private enum CDPreviewState {
     case failed(String)
 }
 
+/// 跨后台任务传递已解码图片的包装（UIImage 非 Sendable，仅本文件内部使用）
+private struct CDImagePayload: @unchecked Sendable {
+    let image: UIImage?
+}
+
 @MainActor
 private struct CDActionButton: View {
     let title: String
@@ -1391,11 +1411,8 @@ private struct FileDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     metaPanel
-                        .appearAnimation(delay: 0.05)
                     previewPanel
-                        .appearAnimation(delay: 0.1)
                     actionPanel
-                        .appearAnimation(delay: 0.15)
                     if let e = localError, !e.isEmpty {
                         Text(e)
                             .font(Typo.ui(12))
@@ -1412,27 +1429,15 @@ private struct FileDetailSheet: View {
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     .stroke(Palette.red.opacity(0.35), lineWidth: 1)
                             )
-                            .appearAnimation(delay: 0.2)
                     }
                     if let r = shareResult {
                         shareResultPanel(r)
-                            .appearAnimation(delay: 0.25)
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
             }
-            .background(
-                ZStack {
-                    Palette.bg
-                    LinearGradient(
-                        colors: [Palette.cyan.opacity(0.10), Color.clear],
-                        startPoint: .top,
-                        endPoint: .center
-                    )
-                }
-                .ignoresSafeArea()
-            )
+            .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1652,15 +1657,24 @@ private struct FileDetailSheet: View {
                 confirmToken: nil
             )
             if item.isTextLike {
-                let decoded = String(data: data, encoding: .utf8)
-                    ?? String(decoding: data.prefix(4096), as: UTF8.self)
-                if decoded.count > 20000 {
-                    previewState = .text(String(decoded.prefix(20000)) + "\n…（内容过长，已截断）")
+                let text = await Task.detached(priority: .userInitiated) { () -> String in
+                    let decoded = String(data: data, encoding: .utf8)
+                        ?? String(decoding: data.prefix(4096), as: UTF8.self)
+                    if decoded.count > 20000 {
+                        return String(decoded.prefix(20000)) + "\n…（内容过长，已截断）"
+                    }
+                    return decoded
+                }.value
+                previewState = .text(text)
+            } else if item.isImageLike {
+                let payload = await Task.detached(priority: .userInitiated) {
+                    CDImagePayload(image: UIImage(data: data))
+                }.value
+                if let image = payload.image {
+                    previewState = .image(image)
                 } else {
-                    previewState = .text(decoded)
+                    previewState = .note("该类型暂不支持内联预览，文件大小 \(Fmt.bytes(Int64(data.count)))。")
                 }
-            } else if item.isImageLike, let image = UIImage(data: data) {
-                previewState = .image(image)
             } else {
                 previewState = .note("该类型暂不支持内联预览，文件大小 \(Fmt.bytes(Int64(data.count)))。")
             }

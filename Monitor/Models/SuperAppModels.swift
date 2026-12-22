@@ -190,15 +190,31 @@ enum SuperAppFlexJSON: Decodable, Equatable {
 // MARK: RFC 3339 UTC 时间解码
 
 enum SuperAppTime {
+    // 静态复用：ISO8601DateFormatter 构造昂贵，避免视图 body / 列表解析时每次新建。
+    private static let internetFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static let fractionalFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
     /// 严格解析 RFC 3339 UTC（带 Z 或偏移）。失败返回 nil，绝不回退成本地时间或 0。
     static func date(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        if let d = f.date(from: raw) { return d }
-        let normalized = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: normalized)
+        if let d = internetFormatter.date(from: raw) { return d }
+        // 仅带小数秒时才做 3 位归一化，避免无小数时白跑正则。
+        let normalized: String
+        if raw.contains(".") {
+            normalized = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
+        } else {
+            normalized = raw
+        }
+        return fractionalFormatter.date(from: normalized)
     }
 
     static func date(_ raw: String?, decoder: Decoder) -> Date? { date(raw) }
@@ -222,3 +238,8 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
         pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
     }
 }
+
+// 条件合成 Equatable：仅当元素可比较时成立，便于视图层做等值 diff；不改变解码行为。
+extension SuperAppList: Equatable where T: Equatable {}
+
+extension SuperAppEnvelope: Equatable where T: Equatable {}

@@ -23,16 +23,20 @@ enum LogFilter: String, CaseIterable, Identifiable {
 
 struct LogsView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var filter: LogFilter = .all
+    @SceneStorage("perf3.logs.filter") private var filterRaw: String = LogFilter.all.rawValue
+
+    private var filter: LogFilter { LogFilter(rawValue: filterRaw) ?? .all }
 
     private var allItems: [LogItem] { store.logs.value?.items ?? [] }
 
     private var items: [LogItem] {
+        let base: [LogItem]
         switch filter {
-        case .all: return allItems
-        case .anomaly: return allItems.filter { $0.isAnomaly }
-        case .operation: return allItems.filter { $0.isOperation || $0.isCompany || $0.isCleanup }
+        case .all: base = allItems
+        case .anomaly: base = allItems.filter { $0.isAnomaly }
+        case .operation: base = allItems.filter { $0.isOperation || $0.isCompany || $0.isCleanup }
         }
+        return base.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
     }
 
     var body: some View {
@@ -44,14 +48,15 @@ struct LogsView: View {
             if !store.isConfigured {
                 NotConfiguredView()
             } else {
-                Picker("筛选", selection: $filter) {
+                Picker("筛选", selection: $filterRaw) {
                     ForEach(LogFilter.allCases) { f in
-                        Text(f.title).tag(f)
+                        Text(f.title).tag(f.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 GlassPanel(padding: 12) {
+                    let visible = items
                     if let err = store.logs.error, !allItems.isEmpty {
                         Text("刷新失败，以上为旧数据：\(err.message)")
                             .font(Typo.mono(10))
@@ -72,10 +77,10 @@ struct LogsView: View {
                                 detail: "异常和操作记录会出现在这里。"
                             )
                         }
-                    } else if items.isEmpty {
+                    } else if visible.isEmpty {
                         EmptyStateView(symbol: "line.3.horizontal.decrease", title: "该筛选下没有记录")
                     } else {
-                        TimelineList(items: items)
+                        TimelineList(items: visible)
                     }
                 }
             }
@@ -92,15 +97,10 @@ struct LogsView: View {
 struct TimelineList: View {
     let items: [LogItem]
 
-    private var sorted: [LogItem] {
-        items.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
-    }
-
     var body: some View {
-        let list = sorted
         LazyVStack(spacing: 0) {
-            ForEach(Array(list.enumerated()), id: \.element.id) { entry in
-                TimelineEntry(item: entry.element, isLast: entry.offset == list.count - 1)
+            ForEach(Array(items.enumerated()), id: \.element.id) { entry in
+                TimelineEntry(item: entry.element, isLast: entry.offset == items.count - 1)
             }
         }
     }
@@ -144,7 +144,7 @@ struct TimelineEntry: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() }
+                    expanded.toggle()
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.humanTitle)

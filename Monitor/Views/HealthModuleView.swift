@@ -38,6 +38,19 @@ struct WeightList: Decodable {
     }
 }
 
+struct WeightChartPoint: Identifiable, Equatable {
+    let id: String
+    let date: Date
+    let kg: Double
+}
+
+struct GlucoseChartPoint: Identifiable, Equatable {
+    let id: String
+    let date: Date
+    let value: Double
+    let contextLabel: String
+}
+
 @MainActor
 final class HealthWeightStore: ObservableObject {
     @Published private(set) var list: WeightList?
@@ -60,7 +73,7 @@ final class HealthWeightStore: ObservableObject {
             if r.data.ok == false {
                 error = r.data.error?.message ?? "体重数据不可用"
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
             }
         } catch let e as SuperAppAPIError {
@@ -68,6 +81,27 @@ final class HealthWeightStore: ObservableObject {
         } catch {
             self.error = "读取体重失败"
         }
+    }
+
+    private(set) var recentItems: [WeightEntry] = []
+    private(set) var latestEntry: WeightEntry?
+    private(set) var chartPoints: [WeightChartPoint] = []
+
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        return f
+    }()
+
+    private func apply(_ newList: WeightList) {
+        list = newList
+        let items = newList.items ?? []
+        recentItems = HealthModuleView.recentWeightItems(items)
+        latestEntry = newList.latest ?? items.max(by: { $0.date < $1.date })
+        chartPoints = HealthModuleView.weightChartPoints(items)
     }
 
     func add(kg: Double) async -> Bool {
@@ -78,20 +112,16 @@ final class HealthWeightStore: ObservableObject {
         }
         isSaving = true
         defer { isSaving = false }
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.calendar = Calendar(identifier: .gregorian)
+        let dateString = Self.dayFormatter.string(from: Date())
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeight,
-                                   body: ["date": f.string(from: Date()), "kg": kg])
+                                   body: ["date": dateString, "kg": kg])
             if r.data.ok == false {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
                 return true
             }
@@ -118,7 +148,7 @@ final class HealthWeightStore: ObservableObject {
             if r.data.ok == false {
                 error = r.data.error?.message ?? "删除失败"
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
             }
         } catch let e as SuperAppAPIError {
@@ -173,7 +203,7 @@ final class HealthGlucoseStore: ObservableObject {
             if r.data.ok == false {
                 error = r.data.error?.message ?? "血糖数据不可用"
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
             }
         } catch let e as SuperAppAPIError {
@@ -181,6 +211,16 @@ final class HealthGlucoseStore: ObservableObject {
         } catch {
             self.error = "读取血糖失败"
         }
+    }
+
+    private(set) var recentItems: [GlucoseEntry] = []
+    private(set) var chartPoints: [GlucoseChartPoint] = []
+
+    private func apply(_ newList: GlucoseList) {
+        list = newList
+        let items = newList.items ?? []
+        recentItems = HealthModuleView.recentGlucoseItems(items)
+        chartPoints = HealthModuleView.glucoseChartPoints(items)
     }
 
     func add(value: Double, context: String) async -> Bool {
@@ -199,7 +239,7 @@ final class HealthGlucoseStore: ObservableObject {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
                 return true
             }
@@ -226,7 +266,7 @@ final class HealthGlucoseStore: ObservableObject {
             if r.data.ok == false {
                 error = r.data.error?.message ?? "删除失败"
             } else {
-                list = r.data
+                apply(r.data)
                 error = nil
             }
         } catch let e as SuperAppAPIError {
@@ -245,7 +285,7 @@ struct HealthModuleView: View {
     @StateObject private var glucose = HealthGlucoseStore()
     @State private var kgText = ""
     @State private var glucoseText = ""
-    @State private var glucoseContext = "fasting"
+    @SceneStorage("perf3.health.glucoseContext") private var glucoseContext = "fasting"
 
     var body: some View {
         NavigationStack {
@@ -304,7 +344,7 @@ struct HealthModuleView: View {
 
     /// 服务器 latest 缺失时用列表最新一条兜底，避免有记录却显示空态
     private var latestWeight: WeightEntry? {
-        weight.list?.latest ?? weight.list?.items?.max(by: { $0.date < $1.date })
+        weight.latestEntry
     }
 
     /// 目标体重统一来源：服务器未返回时回退 70kg
@@ -321,18 +361,12 @@ struct HealthModuleView: View {
                 MetricRow(label: "步数",
                           value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.steps)
                 MetricRow(label: "活动消耗",
                           value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.activeKcal)
                 MetricRow(label: "睡眠",
                           value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.45, dampingFraction: 0.82), value: life.sleepMinutes)
                 if let note = life.healthNote {
                     Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
                 }
@@ -356,7 +390,6 @@ struct HealthModuleView: View {
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
-        .appearAnimation(delay: 0.0)
     }
 
     private var trendPanel: some View {
@@ -378,38 +411,28 @@ struct HealthModuleView: View {
                         MetricRow(label: Self.dayLabel(day.date),
                                   value: day.value.map { "\($0) 步" } ?? "—")
                             .font(Typo.mono(13))
-                            .contentTransition(.numericText())
-                            .animation(.spring(response: 0.45, dampingFraction: 0.82), value: day.value)
                     }
                     Text("— 表示当天无数据（未补 0）")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
             }
         }
-        .appearAnimation(delay: 0.08)
     }
 
     private var weightPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
-                    .appearAnimation(delay: 0.0)
                 if let latest = latestWeight {
                     MetricRow(label: "最近体重（\(latest.date)）",
                               value: String(format: "%.1f kg", latest.kg))
                         .font(Typo.mono(13))
-                        .contentTransition(.numericText())
-                        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: latest.kg)
-                        .appearAnimation(delay: 0.05)
                     let target = targetKg
                     // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
                     MetricRow(label: String(format: "距 %.0fkg 目标", target),
                               value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
                         .font(Typo.mono(13))
-                        .contentTransition(.numericText())
-                        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: delta)
-                        .appearAnimation(delay: 0.10)
                 } else if weight.list == nil && weight.error == nil {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
@@ -437,15 +460,13 @@ struct HealthModuleView: View {
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 .luxuryCard()
-                .appearAnimation(delay: 0.15)
                 if let error = weight.error {
                     Text(error)
                         .font(Typo.ui(11.5))
                         .foregroundStyle(.orange)
-                        .appearAnimation(delay: 0.18)
                 }
                 weightChart
-                let recentItems = Self.recentWeightItems(weight.list?.items)
+                let recentItems = weight.recentItems
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
                     let change = newest.kg - oldest.kg
                     Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", change))
@@ -459,8 +480,6 @@ struct HealthModuleView: View {
                             Spacer()
                             Text(String(format: "%.1f kg", item.kg))
                                 .font(Typo.mono(12)).foregroundStyle(Palette.text)
-                                .contentTransition(.numericText())
-                                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: item.kg)
                             Button(role: .destructive) {
                                 Task { await weight.delete(id: item.id) }
                             } label: {
@@ -478,7 +497,7 @@ struct HealthModuleView: View {
     }
 
     /// 体重列表按 date（yyyy-MM-dd）降序取最近 10 条，不依赖服务器返回顺序
-    private static func recentWeightItems(_ items: [WeightEntry]?) -> [WeightEntry] {
+    fileprivate static func recentWeightItems(_ items: [WeightEntry]?) -> [WeightEntry] {
         guard let items else { return [] }
         return Array(items.sorted { $0.date > $1.date }.prefix(10))
     }
@@ -498,11 +517,11 @@ struct HealthModuleView: View {
 
     private static let shanghaiTimeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone.current
 
-    private static var shanghaiCalendar: Calendar {
+    private static let shanghaiCalendar: Calendar = {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = shanghaiTimeZone
         return cal
-    }
+    }()
 
     private static let parseDayFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -560,7 +579,7 @@ struct HealthModuleView: View {
     }
 
     /// 血糖列表按 measured_at 降序取最近 10 条，不依赖服务器返回顺序
-    private static func recentGlucoseItems(_ items: [GlucoseEntry]?) -> [GlucoseEntry] {
+    fileprivate static func recentGlucoseItems(_ items: [GlucoseEntry]?) -> [GlucoseEntry] {
         guard let items else { return [] }
         let sorted = items.map { item in
             (item, parseISO8601(item.measuredAt) ?? .distantPast)
@@ -573,13 +592,7 @@ struct HealthModuleView: View {
 
     // MARK: - 体重折线图（近 30 天）
 
-    private struct WeightChartPoint: Identifiable {
-        let id: String
-        let date: Date
-        let kg: Double
-    }
-
-    private static func weightChartPoints(_ items: [WeightEntry]) -> [WeightChartPoint] {
+    fileprivate static func weightChartPoints(_ items: [WeightEntry]) -> [WeightChartPoint] {
         let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         guard let cutoff = cal.date(byAdding: .day, value: -29, to: today) else { return [] }
@@ -591,14 +604,13 @@ struct HealthModuleView: View {
     }
 
     private struct WeightChartView: View, Equatable {
-        let items: [WeightEntry]
+        let points: [WeightChartPoint]
 
         static func == (lhs: WeightChartView, rhs: WeightChartView) -> Bool {
-            lhs.items == rhs.items
+            lhs.points == rhs.points
         }
 
         var body: some View {
-            let points = HealthModuleView.weightChartPoints(items)
             if points.count < 2 {
                 Text("近 30 天暂无足够数据（至少 2 条体重记录）")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -635,19 +647,12 @@ struct HealthModuleView: View {
     }
 
     private var weightChart: some View {
-        WeightChartView(items: weight.list?.items ?? []).equatable()
+        WeightChartView(points: weight.chartPoints).equatable()
     }
 
     // MARK: - 血糖面板
 
-    private struct GlucoseChartPoint: Identifiable {
-        let id: String
-        let date: Date
-        let value: Double
-        let contextLabel: String
-    }
-
-    private static func glucoseChartPoints(_ items: [GlucoseEntry]) -> [GlucoseChartPoint] {
+    fileprivate static func glucoseChartPoints(_ items: [GlucoseEntry]) -> [GlucoseChartPoint] {
         let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         let cutoff = cal.date(byAdding: .day, value: -29, to: today) ?? today
@@ -662,14 +667,13 @@ struct HealthModuleView: View {
     }
 
     private struct GlucoseChartView: View, Equatable {
-        let items: [GlucoseEntry]
+        let points: [GlucoseChartPoint]
 
         static func == (lhs: GlucoseChartView, rhs: GlucoseChartView) -> Bool {
-            lhs.items == rhs.items
+            lhs.points == rhs.points
         }
 
         var body: some View {
-            let points = HealthModuleView.glucoseChartPoints(items)
             if points.count < 2 {
                 Text("近 30 天暂无足够数据（至少 2 条血糖记录）")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -710,11 +714,11 @@ struct HealthModuleView: View {
     }
 
     private var glucoseChart: some View {
-        GlucoseChartView(items: glucose.list?.items ?? []).equatable()
+        GlucoseChartView(points: glucose.chartPoints).equatable()
     }
 
     private var glucosePanel: some View {
-        let recentItems = Self.recentGlucoseItems(glucose.list?.items)
+        let recentItems = glucose.recentItems
         return GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")

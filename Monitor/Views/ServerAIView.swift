@@ -260,12 +260,16 @@ final class ServerAIStore: ObservableObject {
     private struct Snapshot {
         var overview: MonitorOverviewData?
         var services: [MonitorServiceItem] = []
+        var sortedServices: [MonitorServiceItem] = []
+        var priorityServices: [MonitorServiceItem] = []
         var servicesStats: MonitorServicesStats?
         var alerts: MonitorAlertsData?
+        var activeAlerts: [MonitorAlertItem] = []
         var resources: MonitorResourcesData?
         var dispatch: TeamDispatchData?
         var processes: MonitorProcessesData?
         var errors: [String: String] = [:]
+        var errorRows: [(key: String, label: String, message: String)] = []
         var fetchedAt: Date?
     }
 
@@ -274,12 +278,16 @@ final class ServerAIStore: ObservableObject {
 
     var overview: MonitorOverviewData? { snapshot.overview }
     var services: [MonitorServiceItem] { snapshot.services }
+    var sortedServices: [MonitorServiceItem] { snapshot.sortedServices }
+    var priorityServices: [MonitorServiceItem] { snapshot.priorityServices }
     var servicesStats: MonitorServicesStats? { snapshot.servicesStats }
     var alerts: MonitorAlertsData? { snapshot.alerts }
+    var activeAlerts: [MonitorAlertItem] { snapshot.activeAlerts }
     var resources: MonitorResourcesData? { snapshot.resources }
     var dispatch: TeamDispatchData? { snapshot.dispatch }
     var processes: MonitorProcessesData? { snapshot.processes }
     var errors: [String: String] { snapshot.errors }
+    var errorRows: [(key: String, label: String, message: String)] { snapshot.errorRows }
     var fetchedAt: Date? { snapshot.fetchedAt }
 
     func load() async {
@@ -293,6 +301,7 @@ final class ServerAIStore: ObservableObject {
                 "alerts": "尚未配置服务器", "dispatch": "尚未配置服务器",
                 "resources": "尚未配置服务器", "processes": "尚未配置服务器"
             ]
+            next.errorRows = Self.makeErrorRows(next.errors)
             snapshot = next
             return
         }
@@ -321,6 +330,8 @@ final class ServerAIStore: ObservableObject {
                                   query: [URLQueryItem(name: "limit", value: "50")])
             next.services = r.data.items ?? []
             next.servicesStats = r.data.stats
+            next.sortedServices = Self.sortServices(next.services)
+            next.priorityServices = Self.makePriorityServices(next.sortedServices)
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["services"] = Self.message(error, "读取服务列表失败")
@@ -331,6 +342,7 @@ final class ServerAIStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.monitorAlerts,
                                   query: [URLQueryItem(name: "limit", value: "20")])
             next.alerts = r.data
+            next.activeAlerts = Self.filterActiveAlerts(r.data.items ?? [])
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["alerts"] = Self.message(error, "读取告警失败")
@@ -376,6 +388,7 @@ final class ServerAIStore: ObservableObject {
         }
         if Task.isCancelled { return }
         next.errors = newErrors
+        next.errorRows = Self.makeErrorRows(newErrors)
         if newErrors.count < 6 { next.fetchedAt = Date() }
         snapshot = next
     }
@@ -397,15 +410,55 @@ final class ServerAIStore: ObservableObject {
         if let e = error as? SuperAppAPIError, case .cancelled = e { return true }
         return false
     }
+
+    private static let serviceStatusOrder = ["down": 0, "unknown": 1, "ok": 2, "disabled": 3]
+
+    private static func sortServices(_ services: [MonitorServiceItem]) -> [MonitorServiceItem] {
+        let order = serviceStatusOrder
+        return services.sorted {
+            let a = order[$0.status ?? ""] ?? 4
+            let b = order[$1.status ?? ""] ?? 4
+            if a != b { return a < b }
+            if ($0.core ?? false) != ($1.core ?? false) { return ($0.core ?? false) }
+            let la = $0.label ?? ""
+            let lb = $1.label ?? ""
+            if la != lb { return la < lb }
+            return ($0.id ?? "") < ($1.id ?? "")
+        }
+    }
+
+    private static func makePriorityServices(_ sorted: [MonitorServiceItem]) -> [MonitorServiceItem] {
+        Array(sorted.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
+    }
+
+    private static func filterActiveAlerts(_ items: [MonitorAlertItem]) -> [MonitorAlertItem] {
+        items.filter { $0.state == "active" || $0.state == "degraded" || $0.state == "firing" }
+    }
+
+    private static func makeErrorRows(_ errors: [String: String]) -> [(key: String, label: String, message: String)] {
+        if let all = errors["all"] {
+            return [(key: "all", label: "全部", message: all)]
+        }
+        let labels: [String: String] = [
+            "overview": "概览",
+            "services": "服务",
+            "alerts": "告警",
+            "dispatch": "调度",
+            "resources": "AI 资源",
+            "processes": "进程"
+        ]
+        return errors
+            .map { (key: $0.key, label: labels[$0.key] ?? $0.key, message: $0.value) }
+            .sorted { $0.key < $1.key }
+    }
 }
 
 // MARK: 页面
 
 struct ServerAIModuleView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var store = ServerAIStore()
-    @State private var showAllServices = false
+    @SceneStorage("perf3.serverAI.showAllServices") private var showAllServices = false
 
     var body: some View {
         NavigationStack {
@@ -424,20 +477,12 @@ struct ServerAIModuleView: View {
                     resourcesPanel
                     Text("只读合并页 · 本页每 30 秒刷新，集群每 10 秒 · For All Time. Always.")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
-                        .appearAnimation(delay: 0.30)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
-            .background(
-                LinearGradient(
-                    colors: [Palette.bg, Palette.cyan.opacity(0.06), Palette.bg],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            )
+            .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("服务器和AI资源")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -450,8 +495,6 @@ struct ServerAIModuleView: View {
                             .foregroundStyle(Palette.cyan)
                             .opacity(store.inFlight ? 0.35 : 1)
                             .scaleEffect(store.inFlight ? 0.86 : 1)
-                            .shadow(color: Palette.cyan.opacity(0.35), radius: 6, x: 0, y: 2)
-                            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: store.inFlight)
                     }
                     .disabled(store.inFlight)
                 }
@@ -465,34 +508,19 @@ struct ServerAIModuleView: View {
     }
 
     private var active: Bool {
-        superAppTabActive && scenePhase == .active
+        scenePhase == .active
     }
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
 
-    private var errorRows: [(key: String, label: String, message: String)] {
-        if let all = store.errors["all"] {
-            return [("all", "全部", all)]
-        }
-        let labels: [String: String] = [
-            "overview": "概览",
-            "services": "服务",
-            "alerts": "告警",
-            "dispatch": "调度",
-            "resources": "AI 资源",
-            "processes": "进程"
-        ]
-        return store.errors
-            .map { (key: $0.key, label: labels[$0.key] ?? $0.key, message: $0.value) }
-            .sorted { $0.key < $1.key }
-    }
+
 
     private var topErrorAndRefresh: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !store.errors.isEmpty {
-                let rows = errorRows
+                let rows = store.errorRows
                 luxuryPanel(delay: 0.04) {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "数据读取失败",
@@ -530,21 +558,27 @@ struct ServerAIModuleView: View {
                                 .stroke(Palette.cyan.opacity(0.35), lineWidth: 1)
                         )
                 )
-                .shadow(color: Palette.cyan.opacity(0.25), radius: 8, x: 0, y: 3)
+
             Text(title)
                 .font(Typo.ui(20, .heavy))
                 .foregroundStyle(Palette.text)
             Spacer()
         }
         .padding(.top, 10)
-        .appearAnimation(delay: 0.02)
     }
 
     private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .luxuryCard()
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Palette.stroke.opacity(0.08))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Palette.stroke.opacity(0.6), lineWidth: 1)
+                    )
+            )
     }
 
     // MARK: 服务器监控
@@ -605,19 +639,8 @@ struct ServerAIModuleView: View {
                     Capsule().fill(Palette.stroke.opacity(0.5))
                     if let pct, pct.isFinite {
                         Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.85),
-                                        (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan))
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
+                            .fill((pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.85))
                             .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
-                            .shadow(color: (pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.35), radius: 6, x: 0, y: 2)
-                            .animation(.spring(response: 0.55, dampingFraction: 0.8), value: pct)
                     }
                 }
             }
@@ -627,8 +650,6 @@ struct ServerAIModuleView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(width: 64, alignment: .trailing)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: pct)
         }
     }
 
@@ -642,34 +663,17 @@ struct ServerAIModuleView: View {
             Text(value)
                 .font(Typo.mono(14, .semibold))
                 .foregroundStyle(Palette.text)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: value)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
     }
 
-    private static let serviceStatusOrder = ["down": 0, "unknown": 1, "ok": 2, "disabled": 3]
 
-    private var sortedServices: [MonitorServiceItem] {
-        let order = Self.serviceStatusOrder
-        return store.services.sorted {
-            let a = order[$0.status ?? ""] ?? 4
-            let b = order[$1.status ?? ""] ?? 4
-            if a != b { return a < b }
-            if ($0.core ?? false) != ($1.core ?? false) { return ($0.core ?? false) }
-            let la = $0.label ?? ""
-            let lb = $1.label ?? ""
-            if la != lb { return la < lb }
-            return ($0.id ?? "") < ($1.id ?? "")
-        }
-    }
 
     private var servicesPanel: some View {
         let stats = store.servicesStats ?? store.overview?.services
-        let sorted = sortedServices
-        let visible = showAllServices ? sorted
-            : Array(sorted.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
+        let sorted = store.sortedServices
+        let visible = showAllServices ? sorted : store.priorityServices
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "服务",
@@ -698,6 +702,7 @@ struct ServerAIModuleView: View {
                         Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
+                    LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(visible, id: \.rowId) { svc in
                         HStack(spacing: 8) {
                             Circle().fill(statusColor(svc.status)).frame(width: 9, height: 9)
@@ -714,8 +719,6 @@ struct ServerAIModuleView: View {
                                     .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
-                                    .contentTransition(.numericText())
-                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: mem)
                             }
                             Text(statusLabel(svc.status))
                                 .font(Typo.ui(11.5, .semibold)).foregroundStyle(statusColor(svc.status))
@@ -723,12 +726,13 @@ struct ServerAIModuleView: View {
                                 .truncationMode(.tail)
                         }
                     }
+                    }
                     if sorted.count > visible.count || showAllServices {
                         Button(showAllServices ? "收起" : "显示全部已加载的 \(sorted.count) 个服务") {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
-                        .buttonStyle(LuxuryButtonStyle())
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -755,9 +759,7 @@ struct ServerAIModuleView: View {
     }
 
     private var alertsPanel: some View {
-        let active = (store.alerts?.items ?? []).filter {
-            $0.state == "active" || $0.state == "degraded" || $0.state == "firing"
-        }
+        let active = store.activeAlerts
         return luxuryPanel(delay: 0.16) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "告警",
@@ -787,6 +789,7 @@ struct ServerAIModuleView: View {
                         Text("仅显示 \(active.count)/\(total) 条活跃告警")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
+                    LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(active) { alert in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
@@ -805,6 +808,7 @@ struct ServerAIModuleView: View {
                             }
                             Spacer(minLength: 0)
                         }
+                    }
                     }
                 }
             }
@@ -835,13 +839,9 @@ struct ServerAIModuleView: View {
                             if let cpu = proc.cpuPct {
                                 Text(String(format: "CPU %.1f%%", cpu))
                                     .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
-                                    .contentTransition(.numericText())
-                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: cpu)
                             }
                             Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.text)
-                                .contentTransition(.numericText())
-                                .animation(.spring(response: 0.45, dampingFraction: 0.8), value: proc.rssMb)
                         }
                     }
                 } else if store.errors["processes"] != nil {
@@ -877,14 +877,10 @@ struct ServerAIModuleView: View {
                             HStack(spacing: 2) {
                                 Text(d.stats?.todayCompleted.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold)).foregroundStyle(Palette.text)
-                                    .contentTransition(.numericText())
-                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: d.stats?.todayCompleted)
                                 Text("/").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.dim)
                                 Text(d.stats?.todayFailed.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold))
                                     .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.red : Palette.text)
-                                    .contentTransition(.numericText())
-                                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: d.stats?.todayFailed)
                             }
                         }
                     }

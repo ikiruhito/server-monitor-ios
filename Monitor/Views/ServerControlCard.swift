@@ -3,7 +3,7 @@ import SwiftUI
 struct ServerControlCard: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.superAppTabActive) private var tabActive
-    @State private var expanded = false
+    @SceneStorage("perf3.server.expanded") private var expanded = false
     @State private var showConfirm = false
     @State private var confirmText = ""
     @State private var isRebooting = false
@@ -18,7 +18,7 @@ struct ServerControlCard: View {
         GlassPanel(tint: isRebooting ? Palette.amber : nil) {
             VStack(alignment: .leading, spacing: 9) {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                    expanded.toggle()
                 } label: {
                     HStack(spacing: 7) {
                         Image(systemName: "server.rack")
@@ -45,12 +45,10 @@ struct ServerControlCard: View {
                         HStack(spacing: 7) {
                             ProgressView().controlSize(.small).tint(Palette.amber)
                             if tabActive {
-                                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                                    Text(reconnectText)
-                                        .font(Typo.mono(9.5))
-                                        .foregroundStyle(Palette.amber)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
+                                Text(reconnectText)
+                                    .font(Typo.mono(9.5))
+                                    .foregroundStyle(Palette.amber)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     } else {
@@ -175,8 +173,6 @@ private struct RebootConfirmationSheet: View {
                         }
                     }
                 }
-                .shadow(color: Palette.red.opacity(0.18), radius: 18, x: 0, y: 10)
-                .appearAnimation(delay: 0.05)
 
                 Spacer(minLength: 0)
 
@@ -192,12 +188,9 @@ private struct RebootConfirmationSheet: View {
                 }
                 .buttonStyle(LuxuryButtonStyle())
                 .tint(Palette.red)
-                .shadow(color: Palette.red.opacity(confirmed ? 0.55 : 0.0), radius: 14, x: 0, y: 6)
                 .disabled(!confirmed)
-                .appearAnimation(delay: 0.12)
 
                 Button("取消") { onCancel() }
-                    .appearAnimation(delay: 0.18)
                     .font(Typo.ui(12, .medium))
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)

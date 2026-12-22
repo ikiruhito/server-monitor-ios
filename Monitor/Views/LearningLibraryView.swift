@@ -536,9 +536,10 @@ struct LearningHomeView: View {
     @StateObject private var library = LearningLibraryStore()
     @StateObject private var plan = PlanStore()
     @StateObject private var dtStore = DeepTutorStore()
-    @State private var expandedLibrary: String?
+    @SceneStorage("perf3.learning.expandedLibrary") private var expandedLibrary: String? = nil
     @State private var selectedKBFile: LearningKBFileRef?
-    @State private var kbSearchText = ""
+    @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
+    @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""
 
     private var learning: SuperAppLearningSection? { overview.overview?.learning }
     private var studyItems: [PlanItem] {
@@ -548,7 +549,7 @@ struct LearningHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     DeepTutorEntryCard()
                     if let first = library.courses?.items?.first {
@@ -569,6 +570,13 @@ struct LearningHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 await library.load()
+                if !selectedKBName.isEmpty,
+                   library.kbLibraries.contains(where: { $0.name == selectedKBName }),
+                   library.selectedKB != selectedKBName {
+                    await library.selectKB(selectedKBName)
+                } else if let selected = library.selectedKB {
+                    selectedKBName = selected
+                }
                 await plan.load()
             }
             .refreshable {
@@ -584,22 +592,24 @@ struct LearningHomeView: View {
 
     // 学习计划：今日 study 条目（plan 域，勾选存服务器）
     private var studyPlanPanel: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
+        let items = studyItems
+        let doneCount = items.filter { $0.done }.count
+        return LearningFlatPanel {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "今日学习计划",
-                              trailing: studyItems.isEmpty ? nil
-                                  : "\(studyItems.filter { $0.done }.count)/\(studyItems.count) 已做",
+                              trailing: items.isEmpty ? nil
+                                  : "\(doneCount)/\(items.count) 已做",
                               symbol: "checklist")
                 if plan.today == nil {
                     if plan.error == nil {
                         Text("学习计划加载中…")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
-                } else if studyItems.isEmpty {
+                } else if items.isEmpty {
                     Text("今日还没有学习类计划条目，去计划总览添加或 AI 生成。")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    ForEach(studyItems) { item in
+                    ForEach(items) { item in
                         Button {
                             Task { await plan.toggle(item) }
                         } label: {
@@ -627,8 +637,8 @@ struct LearningHomeView: View {
 
     // 入口一：DeepTutor 课程
     private var coursesPanel: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
+        LearningFlatPanel {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "DeepTutor 课程",
                               trailing: learning == nil ? "状态未知"
                                   : (learning?.deeptutor == nil ? "状态未知"
@@ -699,8 +709,8 @@ struct LearningHomeView: View {
 
     // 入口二：学习类知识库文件（个人库不在此展示）
     private var kbPanel: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
+        LearningFlatPanel {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
                     Text(notice)
@@ -712,7 +722,7 @@ struct LearningHomeView: View {
                     kbSearchSection
                 } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
-                        VStack(alignment: .leading, spacing: 4) {
+                        LazyVStack(alignment: .leading, spacing: 4) {
                             Button {
                                 expandedLibrary = expandedLibrary == lib.name ? nil : lib.name
                             } label: {
@@ -809,10 +819,11 @@ struct LearningHomeView: View {
 
     private var kbLibraryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 ForEach(library.kbLibraries) { summary in
                     let selected = library.selectedKB == summary.name
                     Button {
+                        selectedKBName = summary.name
                         Task { await library.selectKB(summary.name) }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -843,18 +854,22 @@ struct LearningHomeView: View {
     }
 
     private var kbSelectedLibraryFiles: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let selected = library.selectedKB {
+        let selectedName = library.selectedKB
+        let selectedSummary = selectedName.flatMap { name in
+            library.kbLibraries.first(where: { $0.name == name })
+        }
+        return LazyVStack(alignment: .leading, spacing: 4) {
+            if let selected = selectedName {
                 HStack(spacing: 6) {
                     Text(selected)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
-                    if let summary = library.kbLibraries.first(where: { $0.name == selected }) {
+                    if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数未知")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                     Spacer(minLength: 0)
                 }
-                if let desc = library.kbLibraries.first(where: { $0.name == selected })?.description, !desc.isEmpty {
+                if let desc = selectedSummary?.description, !desc.isEmpty {
                     Text(desc)
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 }
@@ -869,7 +884,7 @@ struct LearningHomeView: View {
                 Text(err)
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 Button {
-                    if let selected = library.selectedKB {
+                    if let selected = selectedName {
                         Task { await library.selectKB(selected) }
                     }
                 } label: {
@@ -881,8 +896,7 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             } else if let files = library.selectedKBFiles {
                 if files.isEmpty {
-                    if let selected = library.selectedKB,
-                       let summary = library.kbLibraries.first(where: { $0.name == selected }),
+                    if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
                         Text("文件列表不完整：显示 0/\(total) 个文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -893,7 +907,7 @@ struct LearningHomeView: View {
                 } else {
                     ForEach(files) { file in
                         Button {
-                            if let selected = library.selectedKB {
+                            if let selected = selectedName {
                                 selectedKBFile = LearningKBFileRef(library: selected, name: file.name)
                             }
                         } label: {
@@ -914,8 +928,7 @@ struct LearningHomeView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    if let selected = library.selectedKB,
-                       let summary = library.kbLibraries.first(where: { $0.name == selected }),
+                    if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
                         Text("文件列表不完整：显示 \(files.count)/\(total) 个文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -929,9 +942,14 @@ struct LearningHomeView: View {
     }
 
     private var kbSearchSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                LuxuryTextField("搜索知识库内容", text: $kbSearchText, icon: "magnifyingglass")
+                TextField("搜索知识库内容", text: $kbSearchText)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
                     .submitLabel(.search)
                     .disabled(library.isSearchingKB)
                     .onSubmit {
@@ -945,11 +963,9 @@ struct LearningHomeView: View {
                         .foregroundStyle(Palette.cyan)
                         .frame(minWidth: 44, minHeight: 44)
                 }
-                .buttonStyle(LuxuryButtonStyle())
+                .buttonStyle(.plain)
                 .disabled(library.isSearchingKB)
             }
-            .luxuryCard()
-            .appearAnimation(delay: 0.05)
             if library.kbSearchQuery != nil || library.kbSearchError != nil || !library.kbSearchResults.isEmpty {
                 Button {
                     kbSearchText = ""
@@ -1026,7 +1042,7 @@ struct LearningHomeView: View {
 
     // 入口三：Anki
     private var ankiPanel: some View {
-        GlassPanel {
+        LearningFlatPanel {
             VStack(alignment: .leading, spacing: 8) {
                 let review = learning?.anki?.review
                 SectionHeader(title: "Anki 复习",
@@ -1071,7 +1087,7 @@ struct LearningHomeView: View {
     }
 
     private var languagePanel: some View {
-        GlassPanel {
+        LearningFlatPanel {
             VStack(alignment: .leading, spacing: 6) {
                 SectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
@@ -1196,5 +1212,17 @@ struct LearningKBFileViewer: View {
         } catch {
             errorMessage = "读取文件失败"
         }
+    }
+}
+
+private struct LearningFlatPanel<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
     }
 }

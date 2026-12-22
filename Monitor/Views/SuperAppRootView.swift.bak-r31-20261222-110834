@@ -1,0 +1,2242 @@
+import SwiftUI
+
+// MARK: - AllTime 五模块根导航（2026-12-21 她定版，整改步骤1）
+//
+// 底部固定五模块：0=计划总览, 1=学习, 2=健康, 3=服务器和AI资源, 4=设置（设置最右）。
+// 计划总览步骤2已重做（今日计划+勾选+日记，AI 手动生成）；健康先占位，服务器和AI资源步骤4只读合并页；
+// 旧 TeamModuleView/CloudModuleView 代码保留不删，云盘去留未定。
+// 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
+// 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
+
+struct SuperAppRootView: View {
+    @EnvironmentObject private var store: AppStore
+    @StateObject private var overview = SuperAppStore.shared
+    @State private var didInitialLoad = false
+
+    var body: some View {
+        TabView(selection: $store.selectedTab) {
+            PlanOverviewModuleView()
+                .tabItem { Label(SuperAppTab.plan.title, systemImage: SuperAppTab.plan.symbol) }
+                .tag(SuperAppTab.plan.rawValue)
+            LearningHomeView()
+                .tabItem { Label(SuperAppTab.learning.title, systemImage: SuperAppTab.learning.symbol) }
+                .tag(SuperAppTab.learning.rawValue)
+            HealthModuleView()
+                .tabItem { Label(SuperAppTab.health.title, systemImage: SuperAppTab.health.symbol) }
+                .tag(SuperAppTab.health.rawValue)
+            ServerAIModuleView()
+                .tabItem { Label(SuperAppTab.serverAI.shortTitle, systemImage: SuperAppTab.serverAI.symbol) }
+                .tag(SuperAppTab.serverAI.rawValue)
+            CloudDriveModuleView()
+                .tabItem { Label(SuperAppTab.cloud.title, systemImage: SuperAppTab.cloud.symbol) }
+                .tag(SuperAppTab.cloud.rawValue)
+            SettingsModuleView()
+                .tabItem { Label(SuperAppTab.settings.title, systemImage: SuperAppTab.settings.symbol) }
+                .badge(store.hasAppUpdate ? Text("新") : nil)
+                .tag(SuperAppTab.settings.rawValue)
+        }
+        .toolbarBackground(Palette.panel, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .task(id: "\(store.selectedTab)-\(store.isConfigured)") {
+            guard store.isConfigured else {
+                didInitialLoad = false
+                return
+            }
+            await overview.refresh(force: !didInitialLoad)
+            didInitialLoad = true
+        }
+    }
+}
+
+// MARK: - 模块内二级胶囊
+
+struct ModuleCapsuleBar: View {
+    let items: [(id: String, title: String)]
+    @Binding var selection: String
+
+    @Namespace private var capsuleNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(items.indices, id: \.self) { index in
+                    let item = items[index]
+                    let selected = selection == item.id
+                    Button {
+                        if reduceMotion {
+                            selection = item.id
+                        } else {
+                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                selection = item.id
+                            }
+                        }
+                    } label: {
+                        Text(item.title)
+                            .font(Typo.ui(12.5, .semibold))
+                            .foregroundStyle(selected ? Palette.bg : Palette.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                            .background {
+                                if selected {
+                                    Capsule()
+                                        .fill(Palette.cyan)
+                                        .matchedGeometryEffect(id: "capsuleSelection", in: capsuleNamespace)
+                                } else {
+                                    Capsule().fill(Palette.panel)
+                                }
+                            }
+                            .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// 统一概览状态条：加载 / 错误 / 降级提示。
+struct OverviewStatusBanner: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+
+    var body: some View {
+        if !store.isConfigured {
+            NotConfiguredView()
+        } else if let err = overview.error {
+            GlassPanel {
+                ErrorStateView(error: err.code == "HTTP_401" ? .unauthorized : APIError.offline(err.message)) {
+                    Task { await overview.refresh(force: true) }
+                }
+            }
+        } else if overview.overview == nil {
+            GlassPanel { LoadingRow(text: "读取统一概览…") }
+        } else if overview.meta?.degraded == true {
+            V22WriteError(text: "部分数据源降级：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
+        }
+    }
+}
+
+// MARK: - 0 计划总览（暂挂原 LifeOS 内容，步骤2重做）
+
+struct LifeOSModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @StateObject private var life = LifeOSStore()
+    @State private var sub = "home"
+
+    private var section: SuperAppLifeOSSection? { overview.overview?.lifeos }
+
+    /// 把统一 overview 的 lifeos 段映射为旧 LifeOSSummary 形状，注入设备端 Store（单一数据源）。
+    private func injectedSummary() -> LifeOSSummary? {
+        guard let sec = section else { return nil }
+        var s = LifeOSSummary()
+        if let a = sec.anki {
+            var part = LifeOSSummary.AnkiPart()
+            part.ok = a.ok
+            part.error = a.error?.displayText
+            part.source = a.source
+            part.stale = a.stale
+            part.ageS = a.ageSeconds
+            part.cardsTotal = a.cardsTotal
+            part.dueReview = a.dueReview
+            part.newCards = a.newCards
+            part.learning = a.learning
+            part.todayReviews = a.todayReviews
+            part.todayMinutes = a.todayMinutes
+            part.totalHours = a.totalHours
+            part.streakDays = a.streakDays
+            part.week = a.week?.map { w in
+                var d = LifeOSSummary.WeekDay(date: w.date ?? "", reviews: w.reviews, minutes: w.minutes)
+                return d
+            }
+            s.anki = part
+        }
+        if let n = sec.news {
+            var part = LifeOSSummary.NewsPart()
+            part.ok = n.ok
+            part.error = n.error?.displayText
+            part.todayPushes = n.items?.map { item in
+                LifeOSSummary.NewsPart.Push(title: item.title ?? "—", score: item.score, at: item.at)
+            }
+            s.news = part
+        }
+        if let p = sec.points {
+            var part = LifeOSSummary.PointsPart()
+            part.ok = p.ok
+            part.error = p.error?.displayText
+            part.todayUsed = p.todayUsed
+            part.teamBudget = p.teamBudget
+            part.babyBudget = p.babyBudget
+            part.babyUsed = p.babyUsed
+            part.balance = p.balance
+            part.note = p.note
+            s.points = part
+        }
+        if let d = sec.deeptutor {
+            var part = LifeOSSummary.DeepTutorPart()
+            part.ok = d.ok
+            part.status = d.status
+            part.error = d.error?.displayText
+            s.deeptutor = part
+        }
+        return s
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("home", "首页圆环"), ("health", "健康"), ("life", "生活"), ("todo", "待办")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "health": lifeHealthPage
+                        case "life": lifeLifePage
+                        case "todo": lifeTodoPage
+                        default: lifeHomePage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("计划总览")
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await overview.refresh()
+                if Task.isCancelled { return }
+                life.inject(summary: injectedSummary())
+                await life.refreshHealth()
+            }
+            .onChange(of: overview.lastLoadedAt) { _, _ in
+                life.inject(summary: injectedSummary())
+            }
+        }
+    }
+
+    private var lifeHomePage: some View {
+        Group {
+            let rings = section?.rings
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionHeader(title: "今日圆环", symbol: "circle.dashed")
+                    MetricRow(label: "学习时长（Anki）",
+                              value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                    MetricRow(label: "步数（HealthKit · 设备端）",
+                              value: life.steps.map { "\($0) 步" } ?? "暂无")
+                    MetricRow(label: "活动消耗（HealthKit · 设备端）",
+                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
+                    if let note = life.healthNote {
+                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                    if let err = section?.error {
+                        V22WriteError(text: err.displayText)
+                    }
+                }
+            }
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionHeader(title: "今日待办", symbol: "checklist")
+                    Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                    Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+            }
+        }
+    }
+
+    private var lifeHealthPage: some View {
+        Group {
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
+                    MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
+                    MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
+                    MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
+                    if let note = life.healthNote {
+                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                    Text(section?.health?.note ?? "健康数据仅设备端读取，不上传服务器。")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+            LifeOSHealthView(store: life)
+        }
+    }
+
+    private var lifeLifePage: some View {
+        Group {
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "今日新闻", symbol: "newspaper")
+                    if let news = section?.news, news.ok == true {
+                        if let items = news.items, !items.isEmpty {
+                            ForEach(items.prefix(5)) { item in
+                                Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                            }
+                        } else {
+                            Text("今日暂无新闻推送").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        }
+                    } else if let err = section?.news?.error {
+                        Text(err.displayText)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if overview.overview != nil {
+                        Text("今日暂无新闻数据")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if let err = overview.error {
+                        Text(err.message)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("新闻数据加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+            LifeOSLifeView(store: life)
+        }
+    }
+
+    private var lifeTodoPage: some View {
+        LifeOSHomeView(store: life)
+    }
+}
+
+// MARK: - 旧模型/团队（代码保留，步骤4并入服务器和AI资源）
+
+struct TeamModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "dispatch"
+
+    private var team: SuperAppTeamSection? { overview.overview?.team }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("dispatch", "调度"), ("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "monitor": teamMonitorPage
+                        case "members": teamMembersPage
+                        case "quota": teamQuotaPage
+                        case "resources": teamResourcesPage
+                        default: DispatchVizView()
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("模型/团队")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var teamMonitorPage: some View {
+        Group {
+            if let m = team?.monitor {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
+                                      trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
+                        MetricRow(label: "核心服务", value: m.coreOk.map { ok in m.coreTotal.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知")
+                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知"))
+                        MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
+                        MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
+                        MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
+                        MetricRow(label: "服务", value: m.services.map { s in s.okCount.map { ok in s.total.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知" } ?? "未知")
+                        ForEach(m.reasons ?? [], id: \.self) { r in
+                            Text("· \(r)").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            } else if overview.overview != nil {
+                GlassPanel { Text("暂无 monitor 数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+            } else if overview.error != nil {
+                GlassPanel { Text("monitor 总览加载失败").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+            } else {
+                GlassPanel { LoadingRow(text: "读取 monitor 总览…") }
+            }
+            if let err = team?.error { V22WriteError(text: err.displayText) }
+        }
+    }
+
+    private var teamMembersPage: some View {
+        Group {
+            if let c = team?.company {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "团队状态", trailing: c.online.map { online in c.total.map { total in "\(online)/\(total) 在线" } ?? "\(online) 在线（总数未知）" } ?? "在线数未知", symbol: "person.3.fill")
+                        ForEach(c.members ?? []) { m in
+                            HStack(spacing: 8) {
+                                Circle().fill(StatusPalette.teamColor(for: m.state)).frame(width: 8, height: 8)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(m.name ?? "—").font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.text)
+                                    Text(m.currentTask ?? m.ideaText ?? m.role ?? "—")
+                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                                }
+                                Spacer()
+                                Text(StatusPalette.teamLabel(for: m.state)).font(Typo.mono(9.5))
+                                    .foregroundStyle(StatusPalette.teamColor(for: m.state))
+                            }
+                        }
+                    }
+                }
+            }
+            if let t = team?.tasks {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "任务中心", trailing: t.count.map { "共 \($0)" } ?? "总数未知", symbol: "checklist")
+                        ForEach((t.byState ?? [:]).keys.sorted(), id: \.self) { k in
+                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "0")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var teamQuotaPage: some View {
+        Group {
+            if let r = team?.resources {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "模型与积分", symbol: "cpu.fill")
+                        MetricRow(label: "AI Provider", value: r.providers.map { "\($0.total ?? 0) 个（未知 \($0.unknownCount ?? 0)）" } ?? "未知")
+                        MetricRow(label: "New API 渠道", value: r.newApiChannels.map { "\($0.total ?? 0) 个（启用 \($0.enabledCount ?? 0)）" } ?? "未知")
+                        MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
+                        if let wb = r.wb2api {
+                            let src = wb.source ?? ""
+                            let updated = wb.updatedAt ?? ""
+                            let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            let parts: [String] = [
+                                hasSource ? "来源：\(src)" : nil,
+                                !updated.isEmpty ? "更新：\(updated)" : nil
+                            ].compactMap { $0 }
+                            if !parts.isEmpty {
+                                Text(parts.joined(separator: " · "))
+                                    .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                            }
+                        }
+                    }
+                }
+            }
+            if let p = overview.overview?.settings?.budget {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "今日积分", symbol: "creditcard")
+                        MetricRow(label: "今日已用", value: p.todayUsed.map { String(format: "%.2f / %d", $0, p.teamBudget ?? 300) } ?? "暂无")
+                        MetricRow(label: "宝宝额度", value: p.babyUsed.map { String(format: "%.2f / %d", $0, p.babyBudget ?? 50) } ?? "未单独记账 / \(p.babyBudget ?? 50)")
+                    }
+                }
+            }
+        }
+    }
+
+    private var teamResourcesPage: some View {
+        Group {
+            if let e = team?.events {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "事件", trailing: "\(e.count ?? 0) 条", symbol: "list.bullet.rectangle")
+                        ForEach((e.items ?? []).prefix(5)) { item in
+                            Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(2)
+                        }
+                    }
+                }
+            }
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionHeader(title: "资源", symbol: "server.rack")
+                    Text("服务注册表 / 定时任务 / 接口 / Bark / Key 管理入口：Phase 2 骨架版待接回既有视图。")
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 1 学习
+
+struct LearningModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "anki"
+
+    private var learning: SuperAppLearningSection? { overview.overview?.learning }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("anki", "Anki 复习"), ("deeptutor", "DeepTutor"), ("language", "语言频道")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "deeptutor": deeptutorPage
+                        case "language": languagePage
+                        default: ankiPage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("学习")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var ankiPage: some View {
+        Group {
+            let review = learning?.anki?.review
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil ? "加载中" : "不可用"), symbol: "book.fill")
+                    if let r = review, r.ok == true {
+                        MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "暂无")
+                        if let week = r.week, !week.isEmpty {
+                            HStack(alignment: .bottom, spacing: 8) {
+                                ForEach(week) { d in
+                                    VStack(spacing: 3) {
+                                        Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
+                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                        RoundedRectangle(cornerRadius: 3)
+                                            .fill(Palette.cyan.opacity(0.75))
+                                            .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
+                                        Text(String((d.date ?? "").suffix(5)))
+                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(review?.error?.displayText ?? (overview.overview == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                    if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
+                        Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    } else if overview.overview == nil {
+                        Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    }
+                }
+            }
+            let stats = learning?.anki?.stats
+            if stats?.ok != true {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SectionHeader(title: "Anki 统计（stats）", symbol: "chart.bar")
+                        Text(stats?.error?.displayText ?? (overview.overview == nil ? "统计加载中…" : "统计源不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+        }
+    }
+
+    private var deeptutorPage: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
+                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil ? "加载中…" : "不可用"))
+                if let err = learning?.deeptutor?.error {
+                    V22WriteError(text: err.displayText)
+                }
+                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
+                    Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else if overview.overview == nil {
+                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                } else {
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                }
+                NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(Palette.cyan)
+            }
+        }
+    }
+
+    private var languagePage: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "语言频道", symbol: "waveform")
+                if learning?.languageChannel?.available == true {
+                    Text("语言频道数据可用（详情待 Phase 3 接入）。").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                } else {
+                    Text(overview.overview == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                }
+                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
+                    Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                } else if overview.overview == nil {
+                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                } else {
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 旧云盘（代码保留，去留未定）
+
+struct CloudModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var source = "server"
+
+    private var sources: [SuperAppCloudSource] { overview.overview?.cloud?.sources ?? [] }
+    private var current: SuperAppCloudSource? { sources.first { $0.id == source } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    Picker("源", selection: $source) {
+                        ForEach(sources.isEmpty ? [SuperAppCloudSource(id: "server", label: "服务器", reachable: nil, lastSeenAt: nil, capabilities: nil, quota: nil, error: nil)] : sources) { s in
+                            Text(s.label ?? s.id).tag(s.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    if let s = current {
+                        GlassPanel {
+                            VStack(alignment: .leading, spacing: 8) {
+                                SectionHeader(title: s.label ?? s.id,
+                                              trailing: s.isReachable ? "在线" : "不可达",
+                                              trailingColor: s.isReachable ? Palette.green : Palette.red,
+                                              symbol: "externaldrive")
+                                if s.isReachable {
+                                    MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "未知")
+                                    MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "未知")
+                                } else {
+                                    V22WriteError(text: "不可达：\(s.error?.displayText ?? "未配置或离线")（不自动切换源，不展示缓存）")
+                                }
+                            }
+                        }
+                    }
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SectionHeader(title: "文件浏览", symbol: "folder")
+                            Text("Phase 2 骨架：目录浏览 / 预览 / L1-L3 确认 / 上传下载 / 传输任务 / 分享管理待接 /api/v1/superapp/cloud/*。")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("云盘")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+// MARK: - 4 设置
+
+struct SettingsModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @State private var sub = "account"
+
+    private var settings: SuperAppSettingsSection? { overview.overview?.settings }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ModuleCapsuleBar(items: [("account", "账号"), ("budget", "预算"), ("notify", "通知"), ("appearance", "外观")], selection: $sub)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        OverviewStatusBanner()
+                        switch sub {
+                        case "budget": budgetPage
+                        case "notify": notifyPage
+                        case "appearance": AppearanceSection()
+                        default: accountPage
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 92)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .task { await store.notifications.refreshPermission() }
+        }
+    }
+
+    private var accountPage: some View {
+        Group {
+            ConnectionSection()
+            TokenSection()
+            AboutSection()
+            DataAndAskSection()
+        }
+    }
+
+    private var budgetPage: some View {
+        Group {
+            if let b = settings?.budget {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
+                        MetricRow(label: "今日已用", value: b.todayUsed.map { used in
+                            if let total = b.teamBudget { return String(format: "%.2f / %d 分", used, total) }
+                            return String(format: "%.2f 分（团队预算未知）", used)
+                        } ?? "暂无")
+                        MetricRow(label: "团队预算", value: b.teamBudget.map { "\($0) 分" } ?? "未知")
+                        MetricRow(label: "宝宝额度", value: b.babyUsed.map { used in
+                            if let total = b.babyBudget { return String(format: "%.2f / %d 分", used, total) }
+                            return String(format: "%.2f 分（宝宝预算未知）", used)
+                        } ?? "未单独记账")
+                        MetricRow(label: "wb2api 余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "暂无")
+                        if let note = b.note {
+                            Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                        Text("只读展示；后端未提供预算写接口，不伪造可编辑控件。")
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    }
+                }
+            } else {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
+                        Text("尚未读取到 settings.budget：可能仍在加载，或后端未返回该字段。")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await overview.refresh(force: true) }
+                        } label: {
+                            Label("重新加载", systemImage: "arrow.clockwise")
+                                .font(Typo.ui(12, .medium))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Palette.cyan.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .foregroundStyle(Palette.cyan)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private var notifyPage: some View {
+        Group {
+            NotificationsSection()
+            QuietHoursSection()
+            AlertPolicySection()
+            GlassPanel {
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionHeader(title: "智能提醒", symbol: "bell.badge")
+                    Text("占位：尚未排程（Phase 3 后评估）。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 2 健康（占位，内容待她拍板，步骤5）
+
+struct HealthPlaceholderModuleView: View {
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 8) {
+                            SectionHeader(title: "健康", symbol: "heart.fill")
+                            Text("健康模块占位：放什么待定，定版后在此接入。")
+                                .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                            Text("For All Time. Always.")
+                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("健康")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+
+// MARK: - Agent 集群状态（GET /api/v1/superapp/team/cluster）
+//
+// 她 2026-12-21 硬要求：快速实时看集群有没有响应、有没有错误、在没在干活。
+// 合并 LangGraph 节点 + 现有团队三人；过期（stale）醒目标记，不假装在干活。
+// 页面打开后每 10 秒轮询，心跳年龄本地逐秒跳动。
+
+struct ClusterAgent: Decodable, Identifiable {
+    let name: String
+    let source: String?
+    let status: String
+    let rawStatus: String?
+    let stale: Bool?
+    let task: String?
+    let lastError: String?
+    let heartbeatAgeSeconds: Int?
+    let stage: String?
+    let stageLabel: String?
+    let workingSeconds: Int?
+    let idleSeconds: Int?
+    let progress: Double?
+    let hasTask: Bool?
+    var id: String { (source ?? "") + "/" + name }
+    enum CodingKeys: String, CodingKey {
+        case name, source, status, stale, task, stage, progress
+        case rawStatus = "raw_status"
+        case lastError = "last_error"
+        case heartbeatAgeSeconds = "heartbeat_age_seconds"
+        case stageLabel = "stage_label"
+        case workingSeconds = "working_seconds"
+        case idleSeconds = "idle_seconds"
+        case hasTask = "has_task"
+    }
+    var statusLabel: String {
+        switch status {
+        case "working": return "干活中"
+        case "waiting_human": return "等人工"
+        case "error": return "出错"
+        case "stale": return "⚠ 已过期/无响应"
+        default: return "待命 · 没干活"
+        }
+    }
+    var statusColor: Color {
+        switch status {
+        case "working": return Palette.green
+        case "waiting_human": return Palette.amber
+        case "error", "stale": return Palette.red
+        default: return Palette.dim
+        }
+    }
+}
+
+struct ClusterVerdict: Decodable {
+    let working: Int?
+    let idle: Int?
+    let stale: Int?
+    let error: Int?
+    let waitingHuman: Int?
+    let total: Int?
+    let headline: String?
+    enum CodingKeys: String, CodingKey {
+        case working, idle, stale, error, total, headline
+        case waitingHuman = "waiting_human"
+    }
+}
+
+struct ClusterQueueItem: Decodable, Identifiable {
+    let id: String
+    let to: String?
+    let title: String?
+    let ageSeconds: Int?
+    enum CodingKeys: String, CodingKey {
+        case id, to, title
+        case ageSeconds = "age_seconds"
+    }
+}
+
+struct ClusterStage: Decodable, Identifiable {
+    let key: String
+    let label: String?
+    let count: Int?
+    let names: [String]?
+    var id: String { key }
+}
+
+struct ClusterWorkflow: Decodable {
+    let stages: [ClusterStage]?
+    let queueCount: Int?
+    let queueItems: [ClusterQueueItem]?
+    enum CodingKeys: String, CodingKey {
+        case stages
+        case queueCount = "queue_count"
+        case queueItems = "queue_items"
+    }
+}
+
+struct ClusterConcurrency: Decodable {
+    let wb2apiEstablished: Int?
+    let calls5m: Int?
+    let calls1m: Int?
+    let lastCallAgeSeconds: Int?
+    let ok: Bool?
+    enum CodingKeys: String, CodingKey {
+        case ok
+        case wb2apiEstablished = "wb2api_established"
+        case calls5m = "calls_5m"
+        case calls1m = "calls_1m"
+        case lastCallAgeSeconds = "last_call_age_seconds"
+    }
+}
+
+struct ClusterStatus: Decodable {
+    let ok: Bool?
+    let agents: [ClusterAgent]?
+    let summary: [String: Int]?
+    let verdict: ClusterVerdict?
+    let workflow: ClusterWorkflow?
+    let concurrency: ClusterConcurrency?
+}
+
+@MainActor
+final class ClusterStore: ObservableObject {
+    @Published private(set) var agents: [ClusterAgent] = []
+    @Published private(set) var verdict: ClusterVerdict?
+    @Published private(set) var workflow: ClusterWorkflow?
+    @Published private(set) var concurrency: ClusterConcurrency?
+    @Published private(set) var fetchedAt: Date?
+    @Published private(set) var inFlight = false
+    @Published var error: String?
+
+    func load() async {
+        guard !Task.isCancelled, !inFlight else { return }
+        inFlight = true
+        defer { inFlight = false }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            agents = []
+            verdict = nil
+            workflow = nil
+            concurrency = nil
+            fetchedAt = nil
+            error = "尚未配置服务器"
+            return
+        }
+        do {
+            let r: (data: ClusterStatus, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.teamCluster)
+            if Task.isCancelled { return }
+            if r.data.ok == false {
+                error = "集群状态不可用"
+                return
+            }
+            agents = r.data.agents ?? []
+            verdict = r.data.verdict
+            workflow = r.data.workflow
+            concurrency = r.data.concurrency
+            fetchedAt = Date()
+            error = nil
+        } catch let e as SuperAppAPIError {
+            if Task.isCancelled { return }
+            if case .cancelled = e { return }
+            error = e.message
+        } catch {
+            if Task.isCancelled { return }
+            self.error = "读取集群状态失败"
+        }
+    }
+
+    func poll() async {
+        while !Task.isCancelled {
+            await load()
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+        }
+    }
+}
+
+struct ClusterStatusPanel: View {
+    @StateObject private var cluster = ClusterStore()
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
+    }()
+
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
+                    Spacer()
+                    Button {
+                        Task { await cluster.load() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.cyan)
+                            .opacity(cluster.inFlight ? 0.35 : 1)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(cluster.inFlight)
+                }
+                if let err = cluster.error, cluster.agents.isEmpty {
+                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
+                    LoadingRow(text: "读取集群状态…")
+                } else if cluster.agents.isEmpty {
+                    Text("暂无 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    if let err = cluster.error {
+                        Text("刷新失败：\(err)（显示上次数据）")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.red)
+                    }
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        VStack(alignment: .leading, spacing: 12) {
+                            verdictHeader
+                            concurrencyRow
+                            stagesView
+                            queueView
+                        }
+                    }
+                }
+                Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新 · 过期 = 心跳超时未更新" } ?? "尚未刷新 · 每 10 秒自动刷新 · 过期 = 心跳超时未更新")
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+            }
+        }
+        .task { await cluster.poll() }
+    }
+
+    @ViewBuilder
+    private var verdictHeader: some View {
+        let v = cluster.verdict
+        let working = v?.working ?? localCount("working")
+        let idle = v?.idle ?? localCount("idle")
+        let stale = v?.stale ?? localCount("stale")
+        let error = v?.error ?? localCount("error")
+        let waiting = v?.waitingHuman ?? localCount("waiting_human")
+        VStack(alignment: .leading, spacing: 6) {
+            Text(v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting))
+                .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+            HStack(spacing: 6) {
+                statusChip("干活", working, Palette.green)
+                statusChip("待命", idle, Palette.dim)
+                statusChip("过期", stale, Palette.red)
+                statusChip("出错", error, Palette.red)
+                statusChip("等人工", waiting, Palette.amber)
+            }
+        }
+    }
+
+    private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
+        Text("\(label) \(count)")
+            .font(Typo.mono(10.5)).foregroundStyle(color)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(color.opacity(0.12)).clipShape(Capsule())
+    }
+
+    @ViewBuilder
+    private var concurrencyRow: some View {
+        let c = cluster.concurrency
+        let missing = c?.ok == false ? "读取失败" : "未上报"
+        let established = c?.wb2apiEstablished.map { "\($0)" } ?? missing
+        let calls5 = c?.calls5m.map { "\($0)" } ?? missing
+        let last = c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing
+        Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
+            .font(Typo.mono(10.5))
+            .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
+    }
+
+    private var stages: [ClusterStage] {
+        if let s = cluster.workflow?.stages, !s.isEmpty { return s }
+        return localStages()
+    }
+
+    private func localStages() -> [ClusterStage] {
+        let keys: [(String, String)] = [
+            ("working", "干活中"),
+            ("waiting_human", "等人工"),
+            ("error", "出错"),
+            ("stale", "过期无响应"),
+            ("idle", "待命 · 没干活")
+        ]
+        return keys.map { key, label in
+            let members = cluster.agents.filter { normalizedStage($0) == key }
+            return ClusterStage(key: key, label: label, count: members.count, names: members.map(\.name))
+        }
+    }
+
+    @ViewBuilder
+    private var stagesView: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(stages) { stage in
+                let members = cluster.agents.filter { normalizedStage($0) == stage.key }
+                let count = stage.count ?? members.count
+                if count > 0 || !members.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text(stage.label ?? stageDefaultLabel(stage.key))
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(stage.key == "idle" ? Palette.dim : Palette.text)
+                            Text("\(count)人")
+                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        }
+                        ForEach(members) { agent in
+                            agentRow(agent)
+                        }
+                        if members.isEmpty, let names = stage.names, !names.isEmpty {
+                            Text(names.joined(separator: "、"))
+                                .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .opacity(stage.key == "idle" ? 0.65 : 1)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var queueView: some View {
+        let items = cluster.workflow?.queueItems ?? []
+        let q = cluster.workflow?.queueCount ?? items.count
+        if q > 0 {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("排队待派 \(q) 单")
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.amber)
+                ForEach(Array(items.prefix(3))) { item in
+                    HStack(spacing: 8) {
+                        Text(item.title ?? "未命名")
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
+                        Spacer()
+                        Text(item.to ?? "未指定")
+                            .font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
+                        Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
+                            .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func agentRow(_ agent: ClusterAgent) -> some View {
+        let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+        let heartbeatKnown = agent.heartbeatAgeSeconds != nil
+        let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
+        let stage = normalizedStage(agent)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Circle().fill(agent.statusColor).frame(width: 9, height: 9)
+                Text(agent.name)
+                    .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer()
+                Text(displayStatus(agent, stage))
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundStyle(stage == "stale" ? Palette.red : agent.statusColor)
+            }
+            HStack(spacing: 8) {
+                Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
+                    .font(Typo.mono(10.5))
+                    .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.red : Palette.dim)
+                if stage == "working" {
+                    Text(taskText(agent))
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                    if let ws = agent.workingSeconds {
+                        Text("已干 \(ageText(ws))")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else if stage == "idle" {
+                    if let isec = agent.idleSeconds {
+                        Text("已待命 \(ageText(isec))")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("已待命时长未上报")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else if let task = agent.task, !task.isEmpty {
+                    Text(task).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                }
+            }
+            if stage == "working" {
+                if let p = agent.progress {
+                    HStack(spacing: 6) {
+                        ProgressView(value: min(max(p, 0), 100), total: 100)
+                            .frame(width: 90).tint(Palette.green)
+                        Text("\(Int(p.rounded()))%")
+                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                    }
+                } else {
+                    Text("进度未上报")
+                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                }
+            }
+            if let err = agent.lastError, !err.isEmpty {
+                Text("最近错误：\(err)")
+                    .font(Typo.ui(11.5)).foregroundStyle(Palette.red)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func taskText(_ agent: ClusterAgent) -> String {
+        if let task = agent.task, !task.isEmpty { return task }
+        return "未上报任务"
+    }
+
+    private func displayStatus(_ agent: ClusterAgent, _ stage: String) -> String {
+        if stage == "stale" { return "⚠ 已过期/无响应" }
+        if stage == "idle" { return "待命 · 没干活" }
+        if let label = agent.stageLabel, !label.isEmpty { return label }
+        if !["working", "waiting_human", "error", "stale", "idle"].contains(stage) {
+            return stageDefaultLabel(stage)
+        }
+        return agent.statusLabel
+    }
+
+    private func normalizedStage(_ agent: ClusterAgent) -> String {
+        if agent.stale == true { return "stale" }
+        if let s = agent.stage?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { return normalizedKey(s) }
+        return normalizedKey(agent.status)
+    }
+
+    private func normalizedKey(_ raw: String) -> String {
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch key {
+        case "working", "waiting_human", "error", "stale", "idle": return key
+        default: return key
+        }
+    }
+
+    private func stageDefaultLabel(_ key: String) -> String {
+        switch key {
+        case "working": return "干活中"
+        case "waiting_human": return "等人工"
+        case "error": return "出错"
+        case "stale": return "过期无响应"
+        case "idle": return "待命 · 没干活"
+        default: return "未知阶段（\(key)）"
+        }
+    }
+
+    private func localCount(_ key: String) -> Int {
+        cluster.agents.filter { normalizedStage($0) == key }.count
+    }
+
+    private func fallbackHeadline(working: Int, idle: Int, stale: Int, error: Int, waiting: Int) -> String {
+        var parts: [String] = []
+        parts.append(working > 0 ? "\(working)人干活中" : "现在没人干活")
+        parts.append("\(idle)人待命(没干活)")
+        if stale > 0 { parts.append("\(stale)人过期无响应") }
+        if error > 0 { parts.append("\(error)人出错") }
+        if waiting > 0 { parts.append("\(waiting)人等人工") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func ageText(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds)秒" }
+        if seconds < 3600 { return "\(seconds / 60)分钟" }
+        return String(format: "%.1f小时", Double(seconds) / 3600)
+    }
+}
+
+// MARK: - 0 计划总览（AllTime 步骤2：今日计划+勾选+日记，AI 手动生成）
+//
+// 首屏即总览，不下滑找入口：日期/进度、今日计划勾选、手动添加、
+// AI 生成（手动触发，生成时机她未拍板，不做自动）、日记。
+// 数据走统一接口 plan/*，勾选与日记存服务器，重进保持。
+// 旧 LifeOSModuleView/LifeOSViews 代码保留，健康/生活子视图后续步骤再迁。
+
+struct PlanItem: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let category: String?
+    let done: Bool
+    let source: String?
+    let createdAt: String?
+    let reason: String?
+    enum CodingKeys: String, CodingKey {
+        case id, title, category, done, source, reason
+        case createdAt = "created_at"
+    }
+    var categoryLabel: String {
+        switch category {
+        case "study": return "学习"
+        case "life": return "生活"
+        case "health": return "健康"
+        default: return "其他"
+        }
+    }
+}
+
+struct PlanConfig: Decodable {
+    let autoEnabled: Bool?
+    let autoTime: String?
+    enum CodingKeys: String, CodingKey {
+        case autoEnabled = "auto_enabled"
+        case autoTime = "auto_time"
+    }
+}
+
+struct PlanToday: Decodable {
+    let ok: Bool?
+    let day: String?
+    let items: [PlanItem]?
+    let diary: String?
+    let diaryUpdatedAt: String?
+    let doneCount: Int?
+    let totalCount: Int?
+    let generatedCount: Int?
+    let contextBasis: [String]?
+    let contextNote: String?
+    let generatedAt: String?
+    let config: PlanConfig?
+    enum CodingKeys: String, CodingKey {
+        case ok, day, items, diary
+        case diaryUpdatedAt = "diary_updated_at"
+        case doneCount = "done_count"
+        case totalCount = "total_count"
+        case generatedCount = "generated_count"
+        case contextBasis = "context_basis"
+        case contextNote = "context_note"
+        case generatedAt = "generated_at"
+        case config
+    }
+}
+
+func planBasisLabel(_ code: String) -> String {
+    switch code {
+    case "anki": return "Anki"
+    case "news": return "新闻"
+    case "deeptutor": return "DeepTutor"
+    case "courses": return "DeepTutor 课程进度"
+    case "health_weight": return "体重"
+    case "week_completion": return "近7天完成率"
+    case "yesterday_checks": return "昨日勾选"
+    case "yesterday_diary": return "昨日日记"
+    case "goals": return "长中短期目标"
+    case "personal_kb": return "个人知识库（向量检索）"
+    case "personal_kb_empty": return "个人知识库为空"
+    case "personal_kb_degraded": return "个人知识库（降级取条目）"
+    case "personal_kb_unavailable": return "个人知识库读取失败"
+    default: return code
+    }
+}
+
+struct PlanGoal: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let horizon: String?
+    let note: String?
+    let source: String?
+    let confirmed: Bool?
+    var horizonKey: String {
+        guard let h = horizon else { return "mid" }
+        return ["long", "mid", "short"].contains(h) ? h : "other"
+    }
+    var horizonLabel: String {
+        switch horizonKey {
+        case "long": return "远期"
+        case "mid": return "中期"
+        case "short": return "短期"
+        default: return "其他"
+        }
+    }
+}
+
+struct PlanGoals: Decodable {
+    let ok: Bool?
+    let goals: [PlanGoal]?
+}
+
+struct KBEntry: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let content: String?
+    let category: String?
+    let embeddingStatus: String?
+    enum CodingKeys: String, CodingKey {
+        case id, title, content, category
+        case embeddingStatus = "embedding_status"
+    }
+    var categoryLabel: String {
+        switch category {
+        case "profile": return "画像"
+        case "preference": return "偏好"
+        case "study": return "学习"
+        case "life": return "生活"
+        case "health": return "健康"
+        default: return "其他"
+        }
+    }
+    var embeddingLabel: String {
+        guard let status = embeddingStatus else { return "向量状态未知" }
+        switch status {
+        case "ready": return "已向量化"
+        default: return "向量待补"
+        }
+    }
+}
+
+struct PlanKB: Decodable {
+    let ok: Bool?
+    let entries: [KBEntry]?
+    let count: Int?
+}
+
+@MainActor
+final class PlanStore: ObservableObject {
+    @Published private(set) var today: PlanToday?
+    @Published private(set) var goals: [PlanGoal] = []
+    @Published private(set) var kbEntries: [KBEntry] = []
+    @Published private(set) var goalsLoaded = false
+    @Published private(set) var kbLoaded = false
+    @Published private(set) var goalsError: String?
+    @Published private(set) var kbError: String?
+    @Published private(set) var isLoading = false
+    @Published private(set) var isGenerating = false
+    @Published private(set) var isAddingItem = false
+    @Published private(set) var isAddingGoal = false
+    @Published private(set) var isAddingKB = false
+    @Published private(set) var isSavingDiary = false
+    @Published private(set) var isUpdatingConfig = false
+    @Published private(set) var pendingItemIDs: Set<String> = []
+    @Published private(set) var pendingGoalIDs: Set<String> = []
+    @Published private(set) var pendingKBIDs: Set<String> = []
+    @Published var error: String?
+    @Published var notice: String?
+
+    private var dayKey: String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f.string(from: Date())
+    }
+
+    private var toggleChainTask: Task<Void, Never>?
+
+    private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    func load() async {
+        notice = nil
+        guard let api = api() else { today = nil; error = "尚未配置服务器"; return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planToday,
+                                  query: [URLQueryItem(name: "day", value: dayKey)])
+            if r.data.ok == false {
+                error = "读取计划失败"
+                return
+            }
+            today = r.data
+            error = nil
+        } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
+            error = e.message
+        } catch {
+            if Task.isCancelled { return }
+            self.error = "读取计划失败"
+        }
+    }
+
+    @discardableResult
+    private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 30) async -> Bool {
+        notice = nil
+        guard let api = api() else { error = "尚未配置服务器"; return false }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.post(path, body: body, timeout: timeout)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
+            today = r.data
+            error = nil
+            return true
+        } catch let e as SuperAppAPIError {
+            await load()  // 失败后重新校准，避免本地状态与服务器不一致
+            error = e.message
+            return false
+        } catch {
+            await load()
+            self.error = "操作失败"
+            return false
+        }
+    }
+
+    @discardableResult
+    func add(title: String, category: String = "other") async -> Bool {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !isAddingItem else { return false }
+        isAddingItem = true
+        defer { isAddingItem = false }
+        return await post(SuperAppEndpoint.planItems,
+                   ["day": dayKey, "title": t, "category": category])
+    }
+
+    func toggle(_ item: PlanItem) async {
+        guard !pendingItemIDs.contains(item.id) else { return }
+        pendingItemIDs.insert(item.id)
+        defer { pendingItemIDs.remove(item.id) }
+        let day = dayKey
+        let previous = toggleChainTask
+        let work = Task { @MainActor in
+            await previous?.value
+            _ = await self.post(SuperAppEndpoint.planItemToggle,
+                                ["day": day, "id": item.id, "done": !item.done])
+        }
+        toggleChainTask = work
+        await work.value
+    }
+
+    func delete(_ item: PlanItem) async {
+        guard !pendingItemIDs.contains(item.id) else { return }
+        pendingItemIDs.insert(item.id)
+        defer { pendingItemIDs.remove(item.id) }
+        await post(SuperAppEndpoint.planItemDelete, ["day": dayKey, "id": item.id])
+    }
+
+    func saveDiary(_ text: String) async {
+        guard !isSavingDiary else { return }
+        isSavingDiary = true
+        defer { isSavingDiary = false }
+        let ok = await post(SuperAppEndpoint.planDiary, ["day": dayKey, "text": text])
+        if ok { notice = "日记已保存" }
+    }
+
+    func loadGoalsAndKB() async {
+        notice = nil
+        guard let api = api() else {
+            goals = []
+            kbEntries = []
+            goalsError = "尚未配置服务器"
+            kbError = "尚未配置服务器"
+            goalsLoaded = true
+            kbLoaded = true
+            return
+        }
+        do {
+            let r: (data: PlanGoals, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planGoals)
+            if r.data.ok == false {
+                goalsError = "读取目标失败"
+                goalsLoaded = true
+            } else {
+                goals = r.data.goals ?? []
+                goalsLoaded = true
+                goalsError = nil
+            }
+        } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
+            goalsError = e.message
+        } catch {
+            if Task.isCancelled { return }
+            goalsError = "读取目标失败"
+        }
+        do {
+            let r: (data: PlanKB, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.planKB)
+            if r.data.ok == false {
+                kbError = "读取知识库失败"
+                kbLoaded = true
+            } else {
+                kbEntries = r.data.entries ?? []
+                kbLoaded = true
+                kbError = nil
+            }
+        } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
+            kbError = e.message
+        } catch {
+            if Task.isCancelled { return }
+            kbError = "读取知识库失败"
+        }
+    }
+
+    @discardableResult
+    private func postGoals(_ path: String, _ body: [String: Any]) async -> Bool {
+        notice = nil
+        guard let api = api() else { error = "尚未配置服务器"; return false }
+        do {
+            let r: (data: PlanGoals, meta: SuperAppMeta?) =
+                try await api.post(path, body: body)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
+            goals = r.data.goals ?? []
+            goalsLoaded = true
+            goalsError = nil
+            error = nil
+            return true
+        } catch let e as SuperAppAPIError {
+            await loadGoalsAndKB()
+            error = e.message
+            return false
+        } catch {
+            await loadGoalsAndKB()
+            self.error = "目标操作失败"
+            return false
+        }
+    }
+
+    @discardableResult
+    func addGoal(title: String, horizon: String) async -> Bool {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !isAddingGoal else { return false }
+        isAddingGoal = true
+        defer { isAddingGoal = false }
+        return await postGoals(SuperAppEndpoint.planGoals, ["title": t, "horizon": horizon])
+    }
+
+    func confirmGoal(_ goal: PlanGoal) async {
+        guard !pendingGoalIDs.contains(goal.id) else { return }
+        pendingGoalIDs.insert(goal.id)
+        defer { pendingGoalIDs.remove(goal.id) }
+        await postGoals(SuperAppEndpoint.planGoalUpdate,
+                        ["id": goal.id, "confirmed": true])
+    }
+
+    func deleteGoal(_ goal: PlanGoal) async {
+        guard !pendingGoalIDs.contains(goal.id) else { return }
+        pendingGoalIDs.insert(goal.id)
+        defer { pendingGoalIDs.remove(goal.id) }
+        await postGoals(SuperAppEndpoint.planGoalDelete, ["id": goal.id])
+    }
+
+    @discardableResult
+    private func postKB(_ path: String, _ body: [String: Any]) async -> Bool {
+        notice = nil
+        guard let api = api() else { error = "尚未配置服务器"; return false }
+        do {
+            let r: (data: PlanKB, meta: SuperAppMeta?) =
+                try await api.post(path, body: body, timeout: 60)
+            if r.data.ok == false {
+                error = "操作失败"
+                return false
+            }
+            kbEntries = r.data.entries ?? []
+            kbLoaded = true
+            kbError = nil
+            error = nil
+            return true
+        } catch let e as SuperAppAPIError {
+            await loadGoalsAndKB()
+            error = e.message
+            return false
+        } catch {
+            await loadGoalsAndKB()
+            self.error = "知识库操作失败"
+            return false
+        }
+    }
+
+    @discardableResult
+    func addKB(title: String, content: String, category: String) async -> Bool {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !c.isEmpty, !isAddingKB else { return false }
+        isAddingKB = true
+        defer { isAddingKB = false }
+        let ok = await postKB(SuperAppEndpoint.planKB,
+                              ["title": t, "content": c, "category": category])
+        if ok { notice = "已加入个人知识库" }
+        return ok
+    }
+
+    func deleteKB(_ entry: KBEntry) async {
+        guard !pendingKBIDs.contains(entry.id) else { return }
+        pendingKBIDs.insert(entry.id)
+        defer { pendingKBIDs.remove(entry.id) }
+        await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
+    }
+
+    func generate() async {
+        guard !isGenerating else { return }
+        isGenerating = true
+        defer { isGenerating = false }
+        let ok = await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
+        if ok {
+            let n = today?.generatedCount ?? 0
+            notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+        }
+    }
+
+    func generateTomorrow() async {
+        guard !isGenerating else { return }
+        isGenerating = true
+        defer { isGenerating = false }
+        notice = nil
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: PlanToday, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.planGenerate,
+                                   body: ["target": "tomorrow"], timeout: 120)
+            let n = r.data.generatedCount ?? 0
+            await load()
+            if error == nil {
+                notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
+            }
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "AI 生成明日计划失败"
+        }
+    }
+
+    func updateConfig(autoEnabled: Bool? = nil, autoTime: String? = nil) async {
+        notice = nil
+        guard !isUpdatingConfig else { return }
+        guard let api = api() else { error = "尚未配置服务器"; return }
+        isUpdatingConfig = true
+        defer { isUpdatingConfig = false }
+        var body: [String: Any] = [:]
+        if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
+        if let autoTime = autoTime { body["auto_time"] = autoTime }
+        do {
+            let _: (data: PlanConfig, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
+            await load()
+        } catch let e as SuperAppAPIError {
+            error = e.message
+        } catch {
+            self.error = "保存自动生成配置失败"
+        }
+    }
+}
+
+struct PlanOverviewModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+    @StateObject private var plan = PlanStore()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var observedDayKey = ""
+    @State private var newTitle = ""
+    @State private var newCategory = "other"
+    @State private var diaryDraft = ""
+    @State private var diaryLoadedDay = ""
+    @State private var newGoalTitle = ""
+    @State private var newGoalHorizon = "mid"
+    @State private var newKBTitle = ""
+    @State private var newKBContent = ""
+    @State private var newKBCategory = "other"
+
+    private var items: [PlanItem] { plan.today?.items ?? [] }
+    private var doneCount: Int { items.filter { $0.done }.count }
+    private var planConfig: PlanConfig? { plan.today?.config }
+
+    private func todayKey() -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f.string(from: Date())
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    OverviewStatusBanner()
+                    headerPanel
+                    planPanel
+                    diaryPanel
+                    goalsPanel
+                    kbPanel
+                    TrendingPanel()
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("计划总览")
+            .navigationBarTitleDisplayMode(.inline)
+            .refreshable {
+                await overview.refresh(force: true)
+                await plan.load()
+                await plan.loadGoalsAndKB()
+            }
+            .task {
+                observedDayKey = todayKey()
+                await overview.refresh()
+                await plan.load()
+                await plan.loadGoalsAndKB()
+                guard !Task.isCancelled else { return }
+                syncDiaryDraft()
+                while !Task.isCancelled {
+                    do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { break }
+                    let key = todayKey()
+                    if key != observedDayKey {
+                        observedDayKey = key
+                        await plan.load()
+                        await plan.loadGoalsAndKB()
+                        syncDiaryDraft()
+                    }
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task {
+                    observedDayKey = todayKey()
+                    await overview.refresh()
+                    await plan.load()
+                    await plan.loadGoalsAndKB()
+                    syncDiaryDraft()
+                }
+            }
+            .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
+        }
+    }
+
+    @State private var pendingDeleteItem: PlanItem?
+    @State private var pendingDeleteGoal: PlanGoal?
+    @State private var pendingDeleteKB: KBEntry?
+
+    private func syncDiaryDraft() {
+        guard let day = plan.today?.day, day != diaryLoadedDay else { return }
+        diaryLoadedDay = day
+        diaryDraft = plan.today?.diary ?? ""
+    }
+
+    private var headerPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "今日计划",
+                              trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
+                              symbol: "checklist")
+                if let day = plan.today?.day, !day.isEmpty {
+                    Text(day).font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                }
+                if !items.isEmpty {
+                    MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
+                             color: Palette.cyan)
+                }
+                let anki = overview.overview?.lifeos?.anki
+                let news = overview.overview?.lifeos?.news
+                HStack(spacing: 14) {
+                    Text("Anki 待复习 \(anki?.dueReview.map(String.init) ?? "—")")
+                    Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
+                }
+                .font(Typo.mono(11.5))
+                .foregroundStyle(Palette.dim)
+                if let err = plan.error {
+                    V22WriteError(text: err)
+                } else if let notice = plan.notice {
+                    Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.green)
+                }
+            }
+        }
+    }
+
+    private var planPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    SectionHeader(title: "计划条目", symbol: "list.bullet")
+                    Spacer()
+                    Button {
+                        Task { await plan.generate() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if plan.isGenerating {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "sparkles")
+                            }
+                            Text(plan.isGenerating ? "生成中…" : "AI 今日")
+                        }
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                    .disabled(plan.isGenerating)
+                    Button {
+                        Task { await plan.generateTomorrow() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sunrise")
+                            Text("AI 明日")
+                        }
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                    .disabled(plan.isGenerating)
+                }
+                HStack(spacing: 8) {
+                    Toggle("自动生成明日计划", isOn: Binding(
+                        get: { planConfig?.autoEnabled ?? false },
+                        set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
+                        .font(Typo.ui(12.5, .regular))
+                        .tint(Palette.cyan)
+                        .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
+                    Spacer()
+                    DatePicker("", selection: Binding(
+                        get: {
+                            let formatter = DateFormatter()
+                            formatter.dateFormat = "HH:mm"
+                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
+                            return formatter.date(from: planConfig?.autoTime ?? "23:30") ?? formatter.date(from: "23:30") ?? Date()
+                        },
+                        set: { date in
+                            let formatter = DateFormatter()
+                            formatter.dateFormat = "HH:mm"
+                            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
+                            let time = formatter.string(from: date)
+                            Task { await plan.updateConfig(autoTime: time) }
+                        }), displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .font(Typo.ui(12.5, .regular))
+                        .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
+                        .disabled(planConfig == nil || plan.isUpdatingConfig)
+                    Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
+                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                }
+                if plan.isLoading && items.isEmpty {
+                    LoadingRow(text: "读取今日计划…")
+                } else if items.isEmpty {
+                    Text("今天还没有计划。点「AI 今日」，或在下面手动加一条。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(items) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Button {
+                                Task { await plan.toggle(item) }
+                            } label: {
+                                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 19))
+                                    .foregroundStyle(item.done ? Palette.green : Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(plan.pendingItemIDs.contains(item.id))
+                            .accessibilityLabel(item.done ? "标记为未完成" : "标记为已完成")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(Typo.ui(13.5))
+                                    .foregroundStyle(item.done ? Palette.dim : Palette.text)
+                                    .strikethrough(item.done, color: Palette.dim)
+                                Text("\(item.categoryLabel)\(item.source == "ai" ? " · AI" : "")")
+                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                if let reason = item.reason, !reason.isEmpty {
+                                    Text(reason)
+                                        .font(Typo.mono(9.5))
+                                        .foregroundStyle(Palette.dim)
+                                        .lineLimit(2)
+                                }
+                            }
+                            Spacer()
+                            Button {
+                                pendingDeleteItem = item
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(plan.pendingItemIDs.contains(item.id))
+                            .accessibilityLabel("删除计划条目")
+                            .confirmationDialog("删除这条计划？", isPresented: Binding(
+                                get: { pendingDeleteItem?.id == item.id },
+                                set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
+                                titleVisibility: .visible) {
+                                Button("删除", role: .destructive) {
+                                    let target = item
+                                    pendingDeleteItem = nil
+                                    Task { await plan.delete(target) }
+                                }
+                                Button("取消", role: .cancel) { pendingDeleteItem = nil }
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Picker("分类", selection: $newCategory) {
+                        Text("学习").tag("study")
+                        Text("生活").tag("life")
+                        Text("健康").tag("health")
+                        Text("其他").tag("other")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    TextField("手动加一条计划", text: $newTitle)
+                        .font(Typo.ui(13))
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.done)
+                        .onSubmit { submitNew() }
+                    Button("添加") { submitNew() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
+                }
+                if let basis = plan.today?.contextBasis, !basis.isEmpty {
+                    Text("本次依据：" + basis.map(planBasisLabel).joined(separator: "、"))
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+                if let note = plan.today?.contextNote, !note.isEmpty {
+                    Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+
+    private func submitNew() {
+        let t = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        Task { @MainActor in
+            if await plan.add(title: t, category: newCategory), newTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
+                newTitle = ""
+            }
+        }
+    }
+
+    private var diaryPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "今日日记",
+                              trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
+                              symbol: "book.closed")
+                TextField("写几句…", text: $diaryDraft, axis: .vertical)
+                    .font(Typo.ui(13.5))
+                    .lineLimit(4...8)
+                    .padding(8)
+                    .background(Palette.panel.opacity(0.6),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                HStack {
+                    Text("就今天这些事写几句，保存后重进还在。")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                    Spacer()
+                    Button("保存日记") {
+                        Task { await plan.saveDiary(diaryDraft) }
+                    }
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.cyan)
+                    .disabled(plan.isSavingDiary || diaryDraft == (plan.today?.diary ?? ""))
+                }
+            }
+        }
+    }
+
+    private var goalsPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "目标",
+                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
+                              symbol: "target")
+                if let err = plan.goalsError, plan.goals.isEmpty {
+                    Text("目标加载失败：\(err)")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if plan.goals.isEmpty && !plan.goalsLoaded {
+                    Text("读取目标…")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else if plan.goals.isEmpty {
+                    Text("还没有目标，在下面加一个。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    if let err = plan.goalsError {
+                        V22WriteError(text: err)
+                    }
+                    ForEach(["long", "mid", "short", "other"], id: \.self) { horizon in
+                        let group = plan.goals.filter { $0.horizonKey == horizon }
+                        if !group.isEmpty {
+                            Text(group[0].horizonLabel)
+                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            ForEach(group) { goal in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(goal.title)
+                                        .font(Typo.ui(13.5))
+                                        .foregroundStyle(Palette.text)
+                                    if goal.confirmed != true {
+                                        Button("待确认") {
+                                            Task { await plan.confirmGoal(goal) }
+                                        }
+                                        .font(Typo.mono(10))
+                                        .foregroundStyle(Palette.amber)
+                                        .disabled(plan.pendingGoalIDs.contains(goal.id))
+                                    }
+                                    Spacer()
+                                    Button {
+                                        pendingDeleteGoal = goal
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(Palette.dim)
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(plan.pendingGoalIDs.contains(goal.id))
+                                    .accessibilityLabel("删除目标")
+                                    .confirmationDialog("删除这个目标？", isPresented: Binding(
+                                        get: { pendingDeleteGoal?.id == goal.id },
+                                        set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
+                                        titleVisibility: .visible) {
+                                        Button("删除", role: .destructive) {
+                                            let target = goal
+                                            pendingDeleteGoal = nil
+                                            Task { await plan.deleteGoal(target) }
+                                        }
+                                        Button("取消", role: .cancel) { pendingDeleteGoal = nil }
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                }
+                HStack(spacing: 8) {
+                    Picker("期限", selection: $newGoalHorizon) {
+                        Text("远期").tag("long")
+                        Text("中期").tag("mid")
+                        Text("短期").tag("short")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    TextField("加一个目标", text: $newGoalTitle)
+                        .font(Typo.ui(13))
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.done)
+                        .onSubmit { submitGoal() }
+                    Button("添加") { submitGoal() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingGoal)
+                }
+            }
+        }
+    }
+
+    private func submitGoal() {
+        let t = newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        Task { @MainActor in
+            if await plan.addGoal(title: t, horizon: newGoalHorizon), newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
+                newGoalTitle = ""
+            }
+        }
+    }
+
+    private var kbPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "个人知识库",
+                              trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
+                              symbol: "books.vertical")
+                if let err = plan.kbError, plan.kbEntries.isEmpty {
+                    Text("知识库加载失败：\(err)")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
+                    Text("读取知识库…")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else if plan.kbEntries.isEmpty {
+                    Text("知识库还是空的，往里加第一条，AI 生成计划时会检索引用。")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                } else {
+                    if let err = plan.kbError {
+                        V22WriteError(text: err)
+                    }
+                    ForEach(plan.kbEntries) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.title)
+                                    .font(Typo.ui(13.5))
+                                    .foregroundStyle(Palette.text)
+                                Text("\(entry.categoryLabel) · \(entry.embeddingLabel)")
+                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                if let content = entry.content, !content.isEmpty {
+                                    Text(content)
+                                        .font(Typo.ui(12))
+                                        .foregroundStyle(Palette.dim)
+                                        .lineLimit(2)
+                                }
+                            }
+                            Spacer()
+                            Button {
+                                pendingDeleteKB = entry
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Palette.dim)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(plan.pendingKBIDs.contains(entry.id))
+                            .accessibilityLabel("删除知识库条目")
+                            .confirmationDialog("删除这条知识库条目？", isPresented: Binding(
+                                get: { pendingDeleteKB?.id == entry.id },
+                                set: { shown in if !shown && pendingDeleteKB?.id == entry.id { pendingDeleteKB = nil } }),
+                                titleVisibility: .visible) {
+                                Button("删除", role: .destructive) {
+                                    let target = entry
+                                    pendingDeleteKB = nil
+                                    Task { await plan.deleteKB(target) }
+                                }
+                                Button("取消", role: .cancel) { pendingDeleteKB = nil }
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                TextField("标题", text: $newKBTitle)
+                    .font(Typo.ui(13))
+                    .textFieldStyle(.roundedBorder)
+                TextField("内容：关于你的事、偏好、在学什么…", text: $newKBContent, axis: .vertical)
+                    .font(Typo.ui(13))
+                    .lineLimit(2...4)
+                    .padding(8)
+                    .background(Palette.panel.opacity(0.6),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8))
+                HStack(spacing: 8) {
+                    Picker("分类", selection: $newKBCategory) {
+                        Text("画像").tag("profile")
+                        Text("偏好").tag("preference")
+                        Text("学习").tag("study")
+                        Text("生活").tag("life")
+                        Text("健康").tag("health")
+                        Text("其他").tag("other")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.ui(12.5))
+                    Spacer()
+                    Button("加入知识库") { submitKB() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || plan.isAddingKB)
+                }
+            }
+        }
+    }
+
+    private func submitKB() {
+        let t = newKBTitle
+        let c = newKBContent
+        Task { @MainActor in
+            if await plan.addKB(title: t, content: c, category: newKBCategory) {
+                if newKBTitle == t { newKBTitle = "" }
+                if newKBContent == c { newKBContent = "" }
+            }
+        }
+    }
+}

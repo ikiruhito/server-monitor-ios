@@ -1,0 +1,207 @@
+import Foundation
+
+// MARK: - 超级 App 统一接口数据层（/api/v1/superapp/*）
+//
+// 契约：{api_version, ok, data, error, meta}；所有字段可选解码，未知保持 nil，不补 0。
+// 错误只按 error.code 映射，不解析自由文本。时间为 RFC 3339 UTC。
+
+// MARK: Envelope
+
+struct SuperAppEnvelope<T: Decodable>: Decodable {
+    let apiVersion: String?
+    let ok: Bool?
+    let data: T?
+    let error: SuperAppErrorPayload?
+    let meta: SuperAppMeta?
+
+    enum CodingKeys: String, CodingKey {
+        case apiVersion = "api_version"
+        case ok, data, error, meta
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        apiVersion = try? c.decodeIfPresent(String.self, forKey: .apiVersion)
+        ok = try? c.decodeIfPresent(Bool.self, forKey: .ok)
+        let decodedMeta = (try? c.decodeIfPresent(SuperAppMeta.self, forKey: .meta)) ?? nil
+        meta = decodedMeta
+        let decodedData = (try? c.decodeIfPresent(T.self, forKey: .data)) ?? nil
+        if var list = decodedData as? SuperAppListPaginationProviding {
+            if let pagination = decodedMeta?.pagination { list.pagination = pagination }
+            data = list as? T
+        } else {
+            data = decodedData
+        }
+        error = (try? c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)) ?? nil
+    }
+}
+
+// MARK: 错误对象
+
+struct SuperAppErrorPayload: Decodable, Equatable {
+    let code: String?
+    let message: String?
+    let source: String?
+    let retryable: Bool?
+    let details: SuperAppFlexJSON?
+
+    enum CodingKeys: String, CodingKey { case code, message, source, retryable, details }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        code = try? c.decodeIfPresent(String.self, forKey: .code)
+        message = try? c.decodeIfPresent(String.self, forKey: .message)
+        source = try? c.decodeIfPresent(String.self, forKey: .source)
+        retryable = try? c.decodeIfPresent(Bool.self, forKey: .retryable)
+        details = (try? c.decodeIfPresent(SuperAppFlexJSON.self, forKey: .details)) ?? nil
+    }
+}
+
+/// 错误码表（统一接口回执 §3.3）。未知 code 不猜测，保留原始字符串。
+enum SuperAppErrorCode: String {
+    case authMissing = "AUTH_MISSING"
+    case authInvalid = "AUTH_INVALID"
+    case authScopeInsufficient = "AUTH_SCOPE_INSUFFICIENT"
+    case validationFailed = "VALIDATION_FAILED"
+    case invalidCursor = "INVALID_CURSOR"
+    case notFound = "NOT_FOUND"
+    case methodNotAllowed = "METHOD_NOT_ALLOWED"
+    case conflict = "CONFLICT"
+    case confirmationRequired = "CONFIRMATION_REQUIRED"
+    case confirmationInvalid = "CONFIRMATION_INVALID"
+    case confirmationExpired = "CONFIRMATION_EXPIRED"
+    case payloadTooLarge = "PAYLOAD_TOO_LARGE"
+    case unsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE"
+    case lengthRequired = "LENGTH_REQUIRED"
+    case rangeNotSatisfiable = "RANGE_NOT_SATISFIABLE"
+    case rateLimited = "RATE_LIMITED"
+    case versionUnsupported = "VERSION_UNSUPPORTED"
+    case pathForbidden = "PATH_FORBIDDEN"
+    case quotaExceeded = "QUOTA_EXCEEDED"
+    case sourceOffline = "SOURCE_OFFLINE"
+    case sourceUnavailable = "SOURCE_UNAVAILABLE"
+    case upstreamTimeout = "UPSTREAM_TIMEOUT"
+    case upstreamUnavailable = "UPSTREAM_UNAVAILABLE"
+    case serviceUnavailable = "SERVICE_UNAVAILABLE"
+    case shareGone = "SHARE_GONE"
+    case internalError = "INTERNAL_ERROR"
+    case notImplemented = "NOT_IMPLEMENTED"
+    case sourceDegraded = "SOURCE_DEGRADED"
+}
+
+extension SuperAppErrorPayload {
+    var knownCode: SuperAppErrorCode? { code.flatMap(SuperAppErrorCode.init(rawValue:)) }
+    var isRetryable: Bool { retryable ?? false }
+    var displayText: String {
+        let m = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !m.isEmpty { return m }
+        let c = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return c.isEmpty ? "未知错误" : c
+    }
+}
+
+// MARK: 分页
+
+struct SuperAppPagination: Decodable, Equatable {
+    let limit: Int?
+    let nextCursor: String?
+    let hasMore: Bool?
+    let total: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case limit
+        case nextCursor = "next_cursor"
+        case hasMore = "has_more"
+        case total
+    }
+}
+
+struct SuperAppMeta: Decodable, Equatable {
+    let requestId: String?
+    let generatedAt: String?
+    let timezone: String?
+    let durationMs: Int?
+    let degraded: Bool?
+    let warnings: [SuperAppErrorPayload]?
+    let pagination: SuperAppPagination?
+    let serverVersion: String?
+
+    enum CodingKeys: String, CodingKey {
+        case requestId = "request_id"
+        case generatedAt = "generated_at"
+        case timezone
+        case durationMs = "duration_ms"
+        case degraded, warnings, pagination
+        case serverVersion = "server_version"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        requestId = try? c.decodeIfPresent(String.self, forKey: .requestId)
+        generatedAt = try? c.decodeIfPresent(String.self, forKey: .generatedAt)
+        timezone = try? c.decodeIfPresent(String.self, forKey: .timezone)
+        durationMs = try? c.decodeIfPresent(Int.self, forKey: .durationMs)
+        degraded = try? c.decodeIfPresent(Bool.self, forKey: .degraded)
+        warnings = (try? c.decodeIfPresent([SuperAppErrorPayload].self, forKey: .warnings)) ?? nil
+        pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
+        serverVersion = try? c.decodeIfPresent(String.self, forKey: .serverVersion)
+    }
+}
+
+// MARK: 柔性 JSON（details 等未知形状，不因形状漂移炸整页）
+
+enum SuperAppFlexJSON: Decodable, Equatable {
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case object([String: SuperAppFlexJSON])
+    case array([SuperAppFlexJSON])
+    case null
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null; return }
+        if let b = try? c.decode(Bool.self) { self = .bool(b); return }
+        if let d = try? c.decode(Double.self) { self = .number(d); return }
+        if let s = try? c.decode(String.self) { self = .string(s); return }
+        if let a = try? c.decode([SuperAppFlexJSON].self) { self = .array(a); return }
+        if let o = try? c.decode([String: SuperAppFlexJSON].self) { self = .object(o); return }
+        self = .null
+    }
+}
+
+// MARK: RFC 3339 UTC 时间解码
+
+enum SuperAppTime {
+    /// 严格解析 RFC 3339 UTC（带 Z 或偏移）。失败返回 nil，绝不回退成本地时间或 0。
+    static func date(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        if let d = f.date(from: raw) { return d }
+        let normalized = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: normalized)
+    }
+
+    static func date(_ raw: String?, decoder: Decoder) -> Date? { date(raw) }
+}
+
+// MARK: 列表结果（data.items + meta.pagination）
+
+protocol SuperAppListPaginationProviding {
+    var pagination: SuperAppPagination? { get set }
+}
+
+struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
+    let items: [T]
+    var pagination: SuperAppPagination?
+
+    enum CodingKeys: String, CodingKey { case items, pagination }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = (try? c.decodeIfPresent([T].self, forKey: .items)) ?? []
+        pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
+    }
+}

@@ -28,10 +28,12 @@ struct CollaborationGraphView: View {
     @State private var loading = true
     @State private var loadError: String?
     @State private var loadedOnce = false
-    @State private var mode: CooperationMode = .all
-    @State private var showAllWatch = false
-    @State private var showAllEdges = false
-    @State private var focusedName: String?
+    @SceneStorage("perf3.collab.mode") private var modeRaw: String = CooperationMode.all.rawValue
+    @SceneStorage("perf3.collab.showAllWatch") private var showAllWatch = false
+    @SceneStorage("perf3.collab.showAllEdges") private var showAllEdges = false
+    @SceneStorage("perf3.collab.focusedName") private var focusedName: String? = nil
+
+    private var mode: CooperationMode { CooperationMode(rawValue: modeRaw) ?? .all }
 
     private var ordered: [Employee] {
         let fixed = ["Seraphine Veyr", "Isolde Thorne", "Nyx Valerius", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"]
@@ -41,7 +43,7 @@ struct CollaborationGraphView: View {
             return a == b ? ($0.name ?? "") < ($1.name ?? "") : a < b
         }
     }
-    private var knownNames: Set<String> { Set(ordered.compactMap { $0.name }) }
+    private var knownNames: Set<String> { Set(employees.compactMap { $0.name }) }
     private var realEdges: [V3CooperationEdge] {
         edges.filter { !$0.isWatch && knownNames.contains($0.fromName)
             && knownNames.contains($0.toName) }
@@ -102,7 +104,7 @@ struct CollaborationGraphView: View {
     private var showReal: Bool { mode != .watch }
     private var showWatch: Bool { mode != .real }
     private func isWorking(_ name: String) -> Bool {
-        ordered.first(where: { $0.name == name })?.isWorking == true
+        employees.first(where: { $0.name == name })?.isWorking == true
     }
 
     var body: some View {
@@ -122,9 +124,9 @@ struct CollaborationGraphView: View {
                     .font(Typo.mono(10, .semibold))
                     .foregroundStyle(liveChains.isEmpty ? Palette.dim : Palette.purple)
                     .padding(.horizontal, 4)
-                Picker("合作图模式", selection: $mode) {
+                Picker("合作图模式", selection: $modeRaw) {
                     ForEach(CooperationMode.allCases) { m in
-                        Text(m.rawValue).tag(m)
+                        Text(m.rawValue).tag(m.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -506,7 +508,6 @@ struct GraphNodeView: View {
                 .strokeBorder(focused ? Palette.cyan : color.opacity(employee.isWorking ? 0.95 : 0.4),
                               lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
         )
-        .shadow(color: employee.isWorking ? Palette.green.opacity(0.35) : .clear, radius: 8)
         .opacity(dimmed ? 0.45 : 1)
     }
 }
