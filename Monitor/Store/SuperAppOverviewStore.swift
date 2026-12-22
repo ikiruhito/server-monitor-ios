@@ -14,6 +14,21 @@ struct SuperAppOverview: Decodable {
     let settings: SuperAppSettingsSection?
 }
 
+extension SuperAppOverview {
+    private enum CodingKeys: String, CodingKey {
+        case lifeos, team, learning, cloud, settings
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lifeos = try? c.decodeIfPresent(SuperAppLifeOSSection.self, forKey: .lifeos)
+        team = try? c.decodeIfPresent(SuperAppTeamSection.self, forKey: .team)
+        learning = try? c.decodeIfPresent(SuperAppLearningSection.self, forKey: .learning)
+        cloud = try? c.decodeIfPresent(SuperAppCloudSection.self, forKey: .cloud)
+        settings = try? c.decodeIfPresent(SuperAppSettingsSection.self, forKey: .settings)
+    }
+}
+
 // MARK: LifeOS 段
 
 struct SuperAppLifeOSSection: Decodable {

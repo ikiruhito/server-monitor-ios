@@ -48,6 +48,15 @@ struct SuperAppErrorPayload: Decodable, Equatable {
     enum CodingKeys: String, CodingKey { case code, message, source, retryable, details }
 
     init(from decoder: Decoder) throws {
+        if let single = try? decoder.singleValueContainer(),
+           let str = try? single.decode(String.self) {
+            code = nil
+            message = str
+            source = nil
+            retryable = nil
+            details = nil
+            return
+        }
         let c = try decoder.container(keyedBy: CodingKeys.self)
         code = try? c.decodeIfPresent(String.self, forKey: .code)
         message = try? c.decodeIfPresent(String.self, forKey: .message)

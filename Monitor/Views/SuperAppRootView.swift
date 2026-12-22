@@ -114,7 +114,7 @@ struct OverviewStatusBanner: View {
             NotConfiguredView()
         } else if let err = overview.error {
             GlassPanel {
-                ErrorStateView(error: err.code == "HTTP_401" ? .unauthorized : APIError.offline(err.message)) {
+                ErrorStateView(error: err.apiError) {
                     Task { await overview.refresh(force: true) }
                 }
             }

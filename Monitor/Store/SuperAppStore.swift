@@ -225,6 +225,20 @@ enum SuperAppAPIError: LocalizedError, Equatable {
         default: return "exclamationmark.triangle"
         }
     }
+
+    var apiError: APIError {
+        if self.code == "HTTP_401" { return .unauthorized }
+        switch self {
+        case .notConfigured: return .invalidServerURL(self.message)
+        case .transport: return .offline(self.message)
+        case .http(let c): return .server(code: c, detail: self.message)
+        case .envelope(let e):
+            let suffix = e.code.map { "（\($0)）" } ?? ""
+            return .badResponse("\(self.message)\(suffix)")
+        case .decoding(let why): return .decoding(why)
+        case .cancelled: return .cancelled
+        }
+    }
 }
 
 private struct ErrorOnlyEnvelope: Decodable {
