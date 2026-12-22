@@ -71,7 +71,8 @@ struct Keychain {
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
         guard let data = item as? Data else { throw KeychainError.dataConversion }
-        return String(data: data, encoding: .utf8)
+        guard let string = String(data: data, encoding: .utf8) else { throw KeychainError.dataConversion }
+        return string
     }
 
     static func data(for key: Key) -> Data? {

@@ -45,6 +45,7 @@ struct SuperAppRootView: View {
             }
             let force = !didInitialLoad || loadedConfigRevision != store.configRevision
             await overview.refresh(force: force)
+            if Task.isCancelled { return }
             didInitialLoad = true
             loadedConfigRevision = store.configRevision
         }
@@ -121,6 +122,9 @@ struct OverviewStatusBanner: View {
             GlassPanel { LoadingRow(text: "读取统一概览…") }
         } else if overview.meta?.degraded == true {
             V22WriteError(text: "部分数据源降级：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
+        } else if let loadedAt = overview.lastLoadedAt {
+            Text("更新于 \(loadedAt, style: .time)")
+                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
         }
     }
 }
@@ -994,13 +998,14 @@ struct ClusterStatusPanel: View {
                     .buttonStyle(.plain)
                     .disabled(cluster.inFlight)
                 }
-                if let err = cluster.error, cluster.agents.isEmpty {
+                if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
                     Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.red)
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     LoadingRow(text: "读取集群状态…")
-                } else if cluster.agents.isEmpty {
-                    Text("暂无 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
+                    if cluster.agents.isEmpty {
+                        Text("暂无 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
                     if let err = cluster.error {
                         Text("刷新失败：\(err)（显示上次数据）")
                             .font(Typo.ui(12)).foregroundStyle(Palette.red)
@@ -1801,9 +1806,9 @@ struct PlanOverviewModuleView: View {
                     do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { break }
                     let key = todayKey()
                     if key != observedDayKey {
-                        observedDayKey = key
                         await plan.load()
                         await plan.loadGoalsAndKB()
+                        if plan.today?.day == key { observedDayKey = key }
                         syncDiaryDraft()
                     }
                 }
@@ -1811,10 +1816,11 @@ struct PlanOverviewModuleView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task {
-                    observedDayKey = todayKey()
+                    let key = todayKey()
                     await overview.refresh()
                     await plan.load()
                     await plan.loadGoalsAndKB()
+                    if plan.today?.day == key { observedDayKey = key }
                     syncDiaryDraft()
                 }
             }

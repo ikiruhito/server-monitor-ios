@@ -595,7 +595,9 @@ final class APIClient {
             do {
                 return try JSONDecoder().decode(T.self, from: data)
             } catch {
-                throw APIError.decoding(Self.describeDecoding(error))
+                if (200...299).contains(http.statusCode) {
+                    throw APIError.decoding(Self.describeDecoding(error))
+                }
             }
         }
 

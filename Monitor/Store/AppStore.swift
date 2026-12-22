@@ -218,7 +218,7 @@ final class AppStore: ObservableObject {
             await running.value
             return
         }
-        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil {
+        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil, summary.error == nil {
             return
         }
         refreshSeq += 1

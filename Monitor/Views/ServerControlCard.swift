@@ -206,6 +206,5 @@ private struct RebootConfirmationSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .preferredColorScheme(.dark)
     }
 }

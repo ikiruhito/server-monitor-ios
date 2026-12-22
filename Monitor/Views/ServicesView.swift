@@ -120,8 +120,8 @@ struct ServiceCard: View {
     private var statusColor: Color {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.green
-        case "down", "failed", "inactive": return Palette.red
-        case "disabled": return Palette.dim
+        case "down", "failed": return Palette.red
+        case "inactive", "disabled": return Palette.dim
         default: return Palette.amber
         }
     }
@@ -221,7 +221,8 @@ private func serviceActionAllowed(
 private func serviceStatusText(_ item: ServiceItem) -> String {
     switch (item.status ?? item.activeState ?? "unknown").lowercased() {
     case "ok", "active", "running": return "正常"
-    case "down", "failed", "inactive": return "异常"
+    case "down", "failed": return "异常"
+    case "inactive": return "已停止"
     case "disabled": return "已停用"
     case "unknown": return "未知"
     default:
@@ -504,6 +505,7 @@ struct ServiceActionSheet: View {
                 errorText = detail.isEmpty ? "操作未真正执行（模拟模式）" : "操作未真正执行：\(detail)"
                 return
             }
+            await store.loadServices()
             dismiss()
         } catch {
             errorText = AppStore.apiError(error).message

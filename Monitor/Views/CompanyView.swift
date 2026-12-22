@@ -954,6 +954,13 @@ enum TeamTextClean {
                 .filter { $0 != "—" }
             return lines.isEmpty ? "—" : lines.joined(separator: "\n")
         }
-        return oneLine(cleaned, limit: 120)
+        let rawLines = cleaned.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard let first = rawLines.first else { return "—" }
+        let line = oneLine(first, limit: 120)
+        if rawLines.count > 1, line != "—", !line.hasSuffix("…") {
+            return line + "…"
+        }
+        return line
     }
 }

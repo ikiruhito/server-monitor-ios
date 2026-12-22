@@ -283,6 +283,7 @@ final class LearningLibraryStore: ObservableObject {
     @Published private(set) var kbSearchError: String?
 
     private var kbSearchToken = 0
+    private var kbFilesToken = 0
     private var loadTask: Task<Void, Never>?
 
     func load() async {
@@ -408,16 +409,18 @@ final class LearningLibraryStore: ObservableObject {
     }
 
     private func loadKBFiles(for kb: String, api: SuperAppAPI) async {
+        kbFilesToken += 1
+        let token = kbFilesToken
         selectedKBFilesLoading = true
         selectedKBFilesError = nil
-        defer { if selectedKB == kb { selectedKBFilesLoading = false } }
+        defer { if token == kbFilesToken { selectedKBFilesLoading = false } }
         do {
             let r: (data: LearningKBFilesByKB, meta: SuperAppMeta?) =
                 try await api.get(
                     SuperAppEndpoint.learningKBFiles,
                     query: [URLQueryItem(name: "kb", value: kb)]
                 )
-            guard selectedKB == kb else { return }
+            guard token == kbFilesToken, selectedKB == kb else { return }
             if r.data.ok == false || r.data.error != nil {
                 let msg = r.data.error?.displayText ?? "读取知识库文件失败"
                 selectedKBFiles = nil
@@ -441,11 +444,11 @@ final class LearningLibraryStore: ObservableObject {
             selectedKBFiles = files
             selectedKBFilesError = nil
         } catch let e as SuperAppAPIError {
-            guard selectedKB == kb else { return }
+            guard token == kbFilesToken, selectedKB == kb else { return }
             selectedKBFiles = nil
             selectedKBFilesError = e.message
         } catch {
-            guard selectedKB == kb else { return }
+            guard token == kbFilesToken, selectedKB == kb else { return }
             selectedKBFiles = nil
             selectedKBFilesError = "读取知识库文件失败"
         }

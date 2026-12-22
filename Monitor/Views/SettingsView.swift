@@ -199,6 +199,12 @@ struct ConnectionSection: View {
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }
         }
+        .onChange(of: urlText) { _, _ in
+            if let current = result, case .failure = current { result = nil }
+        }
+        .onChange(of: tokenText) { _, _ in
+            if let current = result, case .failure = current { result = nil }
+        }
     }
 
     private func saveAndTest() async {
@@ -744,9 +750,9 @@ struct AboutSection: View {
             )
         } else {
             HStack(spacing: 6) {
-                Image(systemName: (latest != nil && store.version.error == nil) ? "checkmark.seal.fill" : "info.circle.fill")
+                Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle((latest != nil && store.version.error == nil) ? Palette.green : Palette.amber)
+                    .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.green : Palette.amber)
                 Text(checkText)
                     .font(Typo.mono(10))
                     .foregroundStyle(Palette.dim)
@@ -763,9 +769,11 @@ struct AboutSection: View {
     private var checkText: String {
         if let err = store.version.error { return "版本检查失败：\(err.message)" }
         if let checkResult { return checkResult }
-        if version != nil {
+        if let v = version {
             guard let latestVersion = latest?.latestVersion else { return "后端未返回版本信息" }
-            return "已是最新版本 \(latestVersion)"
+            if v.updateAvailable == true { return "有新版本 \(latestVersion)" }
+            if v.updateAvailable == false { return "已是最新版本 \(latestVersion)" }
+            return "后端未返回是否可更新"
         }
         return "版本检查中…"
     }

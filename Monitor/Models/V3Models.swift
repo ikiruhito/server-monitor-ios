@@ -44,7 +44,7 @@ struct V3Cockpit: Decodable {
     /// needs_you 形状未知，解不出当未下发，不拖垮总览其余计数。
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = try c.decodeIfPresent(Int64.self, forKey: .generatedTs)
+        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
         version = try c.decodeIfPresent(String.self, forKey: .version)
         health = try c.decodeIfPresent(Health.self, forKey: .health)
         pending = c.flexOpt(Pending.self, forKey: .pending)
@@ -412,7 +412,7 @@ struct V3Quality: Decodable {
         quality = try c.decodeIfPresent(String.self, forKey: .quality)
         source = try c.decodeIfPresent(String.self, forKey: .source)
         reason = try c.decodeIfPresent(String.self, forKey: .reason)
-        collectedTs = try c.decodeIfPresent(Int64.self, forKey: .collectedTs)
+        collectedTs = (try? c.decodeIfPresent(Int64.self, forKey: .collectedTs)) ?? nil
     }
     var label: String {
         ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
@@ -660,7 +660,8 @@ struct QuotaBarSpec: Equatable {
     }
 
     static func provider(_ p: V3Provider) -> QuotaBarSpec {
-        let unknown = p.remaining?.isUnknownValue ?? true
+        let quality = (p.remaining?.quality ?? "").lowercased()
+        let unknown = (p.remaining?.isUnknownValue ?? true) || quality == "unknown"
         let value = unknown ? nil : p.remaining?.value.double
         let total: Double?
         if p.perModel == true {
@@ -681,7 +682,8 @@ struct QuotaBarSpec: Equatable {
     static func channel(_ c: V3Channel) -> QuotaBarSpec {
         let reason = nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
             ?? (c.balanceUpdatedTs == nil ? "未刷新" : "后端未提供")
-        return make(remaining: c.balance, unknownReason: reason, total: nil)
+        let remaining = (c.balanceQuality ?? "").lowercased() == "unknown" ? nil : c.balance
+        return make(remaining: remaining, unknownReason: reason, total: nil)
     }
 
     static func make(remaining: Double?, unknownReason: String?,

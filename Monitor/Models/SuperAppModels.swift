@@ -179,8 +179,9 @@ enum SuperAppTime {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
         if let d = f.date(from: raw) { return d }
+        let normalized = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: raw)
+        return f.date(from: normalized)
     }
 
     static func date(_ raw: String?, decoder: Decoder) -> Date? { date(raw) }

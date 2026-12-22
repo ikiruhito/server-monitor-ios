@@ -412,7 +412,7 @@ struct PriorityProgressView: View {
                                         .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            Text("完成/取消后后端会补消耗差值；当前只有开始前快照。")
+                            Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "完成/取消后后端会补消耗差值；当前只有开始前快照。" : "后端未返回消耗差值；当前只有开始前快照。")
                                 .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(current.quotaReport) { q in
