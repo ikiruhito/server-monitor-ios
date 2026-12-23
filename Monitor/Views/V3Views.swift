@@ -1658,13 +1658,16 @@ struct TaskDetailView: View {
         let index = taskIndex
         var seen = Set<String>()
         return (task.dependsOn ?? []).compactMap { id in
-            guard seen.insert(id).inserted else { return nil }
-            return index[id]
+            guard let key = v3Key(id), seen.insert(key).inserted else { return nil }
+            return index[key]
         }
     }
     private var unresolvedDepIds: [String] {
         let index = taskIndex
-        return Set(task.dependsOn ?? []).filter { index[$0] == nil }.sorted()
+        return Set(task.dependsOn ?? []).filter { id in
+            guard let key = v3Key(id) else { return true }
+            return index[key] == nil
+        }.sorted()
     }
     private var unresolvedDepCount: Int { unresolvedDepIds.count }
 

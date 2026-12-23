@@ -1822,24 +1822,40 @@ final class PlanStore: ObservableObject {
         }
     }
 
+    private var kbWriteTail: Task<Bool, Never>?
+
     @discardableResult
     func addKB(title: String, content: String, category: String) async -> Bool {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !c.isEmpty, !isAddingKB, pendingKBIDs.isEmpty else { return false }
+        guard !t.isEmpty, !c.isEmpty, !isAddingKB else { return false }
         isAddingKB = true
         defer { isAddingKB = false }
-        let ok = await postKB(SuperAppEndpoint.planKB,
-                              ["title": t, "content": c, "category": category])
+        let previous = kbWriteTail
+        let task = Task { @MainActor [weak self] in
+            _ = await previous?.value
+            guard let self else { return false }
+            return await self.postKB(SuperAppEndpoint.planKB,
+                                     ["title": t, "content": c, "category": category])
+        }
+        kbWriteTail = task
+        let ok = await task.value
         if ok { notice = "已加入个人知识库" }
         return ok
     }
 
     func deleteKB(_ entry: KBEntry) async {
-        guard !isAddingKB, pendingKBIDs.isEmpty else { return }
+        guard !pendingKBIDs.contains(entry.id) else { return }
         pendingKBIDs.insert(entry.id)
         defer { pendingKBIDs.remove(entry.id) }
-        await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
+        let previous = kbWriteTail
+        let task = Task { @MainActor [weak self] in
+            _ = await previous?.value
+            guard let self else { return false }
+            return await self.postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
+        }
+        kbWriteTail = task
+        _ = await task.value
     }
 
     @Published private(set) var generatingTarget: String?

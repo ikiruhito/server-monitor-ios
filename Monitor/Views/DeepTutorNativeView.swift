@@ -3265,6 +3265,7 @@ struct DTNewChatView: View {
     @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String?
     @State private var isLoadingCourses = false
     @State private var didLoadCourses = false
+    @State private var didApplyInitialCourse = false
     @State private var courseLoadError: String?
     private let knowledgePointID: String?
     private let initialCourseID: String?
@@ -3282,6 +3283,8 @@ struct DTNewChatView: View {
     }
 
     private func applyInitialCourseIfNeeded() {
+        guard !didApplyInitialCourse else { return }
+        didApplyInitialCourse = true
         if let initialCourseID {
             selectedCourseID = initialCourseID
             selectedCourseTitle = initialCourseTitle
