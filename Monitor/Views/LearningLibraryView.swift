@@ -432,7 +432,7 @@ final class LearningLibraryStore: ObservableObject {
             let files: [LearningKBFile]?
             var libraryError: String? = nil
             if let libraries = r.data.libraries, !libraries.isEmpty {
-                if let lib = libraries.first(where: { $0.name == kb }) ?? (libraries.count == 1 ? libraries.first : nil) {
+                if let lib = libraries.first(where: { $0.name == kb }) {
                     if lib.ok == false || lib.error != nil {
                         libraryError = lib.error?.displayText ?? "读取知识库文件失败"
                         files = nil

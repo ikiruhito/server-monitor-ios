@@ -1649,7 +1649,14 @@ final class PlanStore: ObservableObject {
         guard !pendingItemIDs.contains(item.id) else { return }
         pendingItemIDs.insert(item.id)
         defer { pendingItemIDs.remove(item.id) }
-        await post(SuperAppEndpoint.planItemDelete, ["day": today?.day ?? dayKey, "id": item.id])
+        let day = today?.day ?? dayKey
+        let previous = toggleChainTask
+        let work = Task { @MainActor in
+            await previous?.value
+            _ = await self.post(SuperAppEndpoint.planItemDelete, ["day": day, "id": item.id])
+        }
+        toggleChainTask = work
+        await work.value
     }
 
     func saveDiary(_ text: String) async {
