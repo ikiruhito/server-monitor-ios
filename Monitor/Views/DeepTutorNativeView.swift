@@ -672,13 +672,15 @@ final class DeepTutorStore: ObservableObject {
         do {
             let r: (data: DTOverview, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtOverview)
-            overview = r.data
-            if courses.isEmpty, let items = r.data.courseItems { courses = items }
-            if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
             } else if r.data.ok == false {
                 error = "读取 DeepTutor 概览失败"
+            } else {
+                overview = r.data
+                if courses.isEmpty, let items = r.data.courseItems { courses = items }
+                if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
+                error = nil
             }
         } catch is CancellationError {
             return
