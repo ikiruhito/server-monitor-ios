@@ -2299,6 +2299,7 @@ struct DTQuestionPracticeView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .disabled(isSubmitting)
 
                 if hasKnowledgePointContext {
                     if let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines), !kpName.isEmpty {

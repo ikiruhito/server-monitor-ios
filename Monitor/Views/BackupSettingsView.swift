@@ -158,6 +158,8 @@ final class LocalBackupManager: ObservableObject {
     @Published private(set) var conflictWarning: String?
     /// 已拉取、待二次确认的恢复预览（键数/版本时间先展示，确认后才写）。
     @Published private(set) var pendingRestore: LocalBackupLatest?
+    /// 二次确认期间占用 isBusy 的归属标记，取消时必须释放，避免永久卡死。
+    private var restoreConfirmArmed = false
 
     /// 缓存已解码的恢复前快照，避免 body 每次求值都做 JSON 解码。
     private var cachedPreRestore: LocalBackupSnapshot?
@@ -560,7 +562,13 @@ final class LocalBackupManager: ObservableObject {
         }
     }
 
-    func cancelPendingRestore() { pendingRestore = nil }
+    func cancelPendingRestore() {
+        pendingRestore = nil
+        if restoreConfirmArmed {
+            restoreConfirmArmed = false
+            isBusy = false
+        }
+    }
 
     func beginConfirmRestore() -> LocalBackupLatest? {
         guard let pending = pendingRestore else { return nil }
@@ -569,12 +577,14 @@ final class LocalBackupManager: ObservableObject {
             return nil
         }
         isBusy = true
+        restoreConfirmArmed = true
         pendingRestore = nil
         return pending
     }
 
     func confirmRestore(_ pending: LocalBackupLatest) async {
         guard isBusy else { return }
+        restoreConfirmArmed = false
         defer { isBusy = false }
 
         let writableCount = pending.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
