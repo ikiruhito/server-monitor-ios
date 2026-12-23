@@ -193,9 +193,6 @@ struct ConnectionSection: View {
             } else if newValue.isEmpty, result != nil {
                 result = nil
             }
-            if newValue.isEmpty, urlText != store.config.baseURLString {
-                urlText = store.config.baseURLString
-            }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }

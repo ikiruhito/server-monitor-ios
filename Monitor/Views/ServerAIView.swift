@@ -828,7 +828,7 @@ struct ServerAIModuleView: View {
                 if store.processes?.ok == false {
                     Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
-                    ForEach(top.prefix(5)) { proc in
+                    ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: 8) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
