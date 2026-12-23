@@ -188,6 +188,11 @@ struct CompanyView: View {
             await agentCards.loadIfNeeded(store)
             await store.loadCompany()
             await store.loadPriority()
+            if let name = store.focusAgentName,
+               let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) {
+                selected = emp
+                store.focusAgentName = nil
+            }
         }
         .task(id: tabActive) {
             guard tabActive else { return }
@@ -202,8 +207,8 @@ struct CompanyView: View {
             guard let name else { return }
             if let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) {
                 selected = emp
+                store.focusAgentName = nil
             }
-            store.focusAgentName = nil
         }
     }
 }

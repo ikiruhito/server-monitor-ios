@@ -3989,8 +3989,10 @@ struct DTBooksSection: View {
                 try await api.get(SuperAppEndpoint.dtBooks)
             if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
-                if !r.data.books.isEmpty || !r.data.reading.isEmpty {
+                if !r.data.books.isEmpty {
                     books = r.data.books
+                }
+                if !r.data.reading.isEmpty {
                     reading = r.data.reading
                 }
             } else if let err = r.data.error, !err.isEmpty {
