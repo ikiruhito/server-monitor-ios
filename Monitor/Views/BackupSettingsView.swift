@@ -219,6 +219,10 @@ final class LocalBackupManager: ObservableObject {
         lastNoticeIsWarning = false
         conflictWarning = nil
         pendingRestore = nil
+        if restoreConfirmArmed {
+            restoreConfirmArmed = false
+            isBusy = false
+        }
         let defaults = UserDefaults.standard
         defaults.removeObject(forKey: lastAtKey)
         defaults.removeObject(forKey: lastErrorKey)

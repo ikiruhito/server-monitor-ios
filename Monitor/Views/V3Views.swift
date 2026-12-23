@@ -1743,7 +1743,9 @@ struct TaskDetailView: View {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
-                                    Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
+                                    TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                        Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
+                                    }
                                 }
                                 Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs.map { Fmt.dayTime($0) } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
                                     .font(.caption2).foregroundStyle(Palette.dim)
