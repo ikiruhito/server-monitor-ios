@@ -48,7 +48,7 @@ final class AgentCardStore: ObservableObject {
             }
             backendWatchEdges = filtered
         }
-        if !backendCards.isEmpty || backendWatchEdges != nil {
+        if !backendCards.isEmpty || backendWatchEdges?.isEmpty == false {
             loadAttempted = true
         }
     }

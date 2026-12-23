@@ -207,10 +207,20 @@ enum SuperAppTime {
     static func date(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
         if let d = internetFormatter.date(from: raw) { return d }
-        // 仅带小数秒时才做 3 位归一化，避免无小数时白跑正则。
+        // 仅带小数秒时归一化到 3 位，避免无小数时白跑解析。
         let normalized: String
-        if raw.contains(".") {
-            normalized = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
+        if let dot = raw.firstIndex(of: ".") {
+            let fracStart = raw.index(after: dot)
+            let fracEnd = raw[fracStart...].firstIndex(where: { !$0.isNumber }) ?? raw.endIndex
+            let frac = raw[fracStart..<fracEnd]
+            guard !frac.isEmpty else { return nil }
+            let padded: String
+            if frac.count >= 3 {
+                padded = String(frac.prefix(3))
+            } else {
+                padded = String(frac) + String(repeating: "0", count: 3 - frac.count)
+            }
+            normalized = String(raw[..<dot]) + "." + padded + String(raw[fracEnd...])
         } else {
             normalized = raw
         }
