@@ -550,9 +550,18 @@ struct HealthModuleView: View {
         return f
     }()
 
+    private static let iso8601Micro: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXXXX"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        return f
+    }()
+
     private static func parseISO8601(_ s: String) -> Date? {
         if let d = iso8601WithFraction.date(from: s) { return d }
-        return iso8601Plain.date(from: s)
+        if let d = iso8601Plain.date(from: s) { return d }
+        return iso8601Micro.date(from: s)
     }
 
     private static func glucoseContextLabel(_ context: String) -> String {

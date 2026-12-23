@@ -770,8 +770,8 @@ final class DeepTutorStore: ObservableObject {
                 createCourseError = "新建课程失败"
                 return false
             }
-            await loadCourses()
             await loadOverview()
+            await loadCourses()
             return true
         } catch is CancellationError {
             return false
@@ -3989,6 +3989,10 @@ struct DTBooksSection: View {
                 try await api.get(SuperAppEndpoint.dtBooks)
             if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
+                if !r.data.books.isEmpty || !r.data.reading.isEmpty {
+                    books = r.data.books
+                    reading = r.data.reading
+                }
             } else if let err = r.data.error, !err.isEmpty {
                 errorText = err
             } else if r.data.ok == false {

@@ -1567,7 +1567,7 @@ final class PlanStore: ObservableObject {
         Self.dayFormatter.string(from: Date())
     }
 
-    private var toggleChainTask: Task<Void, Never>?
+    private var toggleChainTask: Task<Bool, Never>?
 
     private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -1626,8 +1626,15 @@ final class PlanStore: ObservableObject {
         guard !t.isEmpty, !isAddingItem else { return false }
         isAddingItem = true
         defer { isAddingItem = false }
-        return await post(SuperAppEndpoint.planItems,
-                   ["day": today?.day ?? dayKey, "title": t, "category": category])
+        let day = today?.day ?? dayKey
+        let previous = toggleChainTask
+        let work = Task { @MainActor in
+            _ = await previous?.value
+            return await self.post(SuperAppEndpoint.planItems,
+                       ["day": day, "title": t, "category": category])
+        }
+        toggleChainTask = work
+        return await work.value
     }
 
     func toggle(_ item: PlanItem) async {
@@ -1637,12 +1644,12 @@ final class PlanStore: ObservableObject {
         let day = today?.day ?? dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
-            await previous?.value
-            _ = await self.post(SuperAppEndpoint.planItemToggle,
+            _ = await previous?.value
+            return await self.post(SuperAppEndpoint.planItemToggle,
                                 ["day": day, "id": item.id, "done": !item.done])
         }
         toggleChainTask = work
-        await work.value
+        _ = await work.value
     }
 
     func delete(_ item: PlanItem) async {
@@ -1652,11 +1659,11 @@ final class PlanStore: ObservableObject {
         let day = today?.day ?? dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
-            await previous?.value
-            _ = await self.post(SuperAppEndpoint.planItemDelete, ["day": day, "id": item.id])
+            _ = await previous?.value
+            return await self.post(SuperAppEndpoint.planItemDelete, ["day": day, "id": item.id])
         }
         toggleChainTask = work
-        await work.value
+        _ = await work.value
     }
 
     func saveDiary(_ text: String) async {
@@ -1666,13 +1673,15 @@ final class PlanStore: ObservableObject {
         let day = today?.day ?? dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
-            await previous?.value
-            if await self.post(SuperAppEndpoint.planDiary, ["day": day, "text": text]) {
+            _ = await previous?.value
+            let ok = await self.post(SuperAppEndpoint.planDiary, ["day": day, "text": text])
+            if ok {
                 self.notice = "日记已保存"
             }
+            return ok
         }
         toggleChainTask = work
-        await work.value
+        _ = await work.value
     }
 
     func loadGoalsAndKB() async {
