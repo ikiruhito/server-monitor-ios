@@ -986,13 +986,15 @@ struct CloudDriveModuleView: View {
             }
             .fileImporter(
                 isPresented: $showImporter,
-                allowedContentTypes: [.item],
-                allowsMultipleSelection: false
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: true
             ) { result in
                 switch result {
                 case .success(let urls):
-                    if let url = urls.first {
-                        Task { await store.uploadPicked(url: url) }
+                    Task {
+                        for url in urls {
+                            await store.uploadPicked(url: url)
+                        }
                     }
                 case .failure(let error):
                     let message = error.localizedDescription
