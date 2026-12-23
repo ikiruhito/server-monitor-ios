@@ -778,6 +778,7 @@ struct AboutSection: View {
     }
 
     private var checkText: String {
+        if !store.isConfigured { return "未配置服务器，无法检查更新" }
         if let err = store.version.error { return "版本检查失败：\(err.message)" }
         if let checkResult { return checkResult }
         if let v = version {

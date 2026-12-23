@@ -249,7 +249,7 @@ enum HealthPhotoFormat {
         } else if t.contains(",") {
             let parts = t.split(separator: ",", omittingEmptySubsequences: false)
             let integerPart = String(parts.first ?? "")
-            if parts.count > 1 && parts.dropFirst().allSatisfy({ $0.count == 3 }) && integerPart != "0" && integerPart != "-0" {
+            if parts.count > 1 && parts.dropFirst().allSatisfy({ $0.count == 3 }) && !integerPart.isEmpty && integerPart != "-" && integerPart != "+" && integerPart != "0" && integerPart != "-0" && integerPart != "+0" {
                 t = t.replacingOccurrences(of: ",", with: "")
             } else {
                 t = t.replacingOccurrences(of: ",", with: ".")
