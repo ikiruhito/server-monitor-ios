@@ -1611,7 +1611,7 @@ struct IPADownload: Decodable {
     var notes: String?
 
     enum CodingKeys: String, CodingKey {
-        case filename, url, sha256, available, notes
+        case filename, url, sha256, available, notes, ok
         case sizeBytes = "size_bytes"
     }
 
@@ -1621,7 +1621,7 @@ struct IPADownload: Decodable {
         url = c.flexOpt(String.self, forKey: .url)
         sha256 = c.flexOpt(String.self, forKey: .sha256)
         sizeBytes = Flex.decodeOrNone(c, .sizeBytes)
-        available = try c.decodeIfPresent(Bool.self, forKey: .available)
+        available = c.flexOpt(Bool.self, forKey: .available) ?? c.flexOpt(Bool.self, forKey: .ok)
         notes = c.flexOpt(String.self, forKey: .notes)
     }
 }
