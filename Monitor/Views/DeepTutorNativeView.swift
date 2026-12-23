@@ -2408,8 +2408,9 @@ struct DTQuestionPracticeView: View {
             knowledgePointName: knowledgePointName
         )
         if store.error == nil {
+            let previousTotal = totalQuestionCount
             totalQuestionCount = store.questions.count
-            if index >= store.questions.count {
+            if index >= store.questions.count || (index > 0 && previousTotal != store.questions.count) {
                 index = 0
                 scoredCount = 0
                 correctCount = 0
