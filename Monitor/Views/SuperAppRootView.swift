@@ -2278,7 +2278,20 @@ struct PlanOverviewModuleView: View {
                 SectionHeader(title: "今日日记",
                               trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
                               symbol: "book.closed")
-                LuxuryTextEditor("写几句…", text: $diaryDraft, minHeight: 88)
+                LuxuryTextEditor("写几句…", text: Binding(
+                    get: { diaryDraft },
+                    set: { newValue in
+                        let currentDay = plan.today?.day ?? todayKey()
+                        if diaryDraftDay != currentDay {
+                            var drafts = loadDiaryDrafts()
+                            if !diaryDraftDay.isEmpty {
+                                drafts[diaryDraftDay] = diaryDraft
+                                saveDiaryDrafts(drafts)
+                            }
+                            diaryDraftDay = currentDay
+                        }
+                        diaryDraft = newValue
+                    }), minHeight: 88)
                 HStack {
 
                     Spacer()
@@ -2286,7 +2299,7 @@ struct PlanOverviewModuleView: View {
                         Task { await plan.saveDiary(diaryDraft) }
                     }
                     .buttonStyle(LuxuryButtonStyle())
-                    .disabled(plan.isSavingDiary || diaryDraft == (plan.today?.diary ?? ""))
+                    .disabled(plan.isSavingDiary || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? ""))
                 }
             }
         }
