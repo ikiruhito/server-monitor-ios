@@ -858,6 +858,11 @@ final class DTPendingStore: ObservableObject {
             return
         }
 
+        guard masteryCourseID == cid else {
+            skipNotice = "课程已切换，请重新加载当前题目。"
+            return
+        }
+
         guard let question = pending,
               let questionID = dtClean(question.questionID) else {
             skipNotice = "跳过失败：题目缺少标识。当前题目仍保留，请重新加载后重试。"
@@ -902,6 +907,7 @@ final class DTPendingStore: ObservableObject {
             clearHintState()
             attemptToken += 1
             await load(courseID: cid)
+            guard masteryCourseID == cid else { return }
 
             if case let .failed(message, _) = phase {
                 skipNotice = "已跳过，但刷新当前题目失败：\(message)。请重试加载。"
@@ -989,6 +995,7 @@ struct DTPendingQuestionCard: View {
                 .stroke(Palette.stroke, lineWidth: 1)
         )
         .task(id: courseID) {
+            showSkipConfirmation = false
             guard !trimmedCourseID.isEmpty else { return }
             await store.load(courseID: trimmedCourseID)
         }

@@ -636,7 +636,7 @@ struct HealthPhotoView: View {
     private struct BatchPhotoItem: Identifiable {
         let id = UUID()
         let preview: UIImage?
-        let form: PhotoForm
+        var form: PhotoForm
         var error: String? = nil
     }
 
@@ -669,6 +669,9 @@ struct HealthPhotoView: View {
                         if currentBatchIndex != nil {
                             VStack(alignment: .leading, spacing: 10) {
                                 Button("返回批量列表") {
+                                    if let idx = currentBatchIndex, idx < batchItems.count {
+                                        batchItems[idx].form = form
+                                    }
                                     currentBatchIndex = nil
                                     form = PhotoForm()
                                     preview = nil

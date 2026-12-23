@@ -510,7 +510,7 @@ struct ServiceActionSheet: View {
                 currentItem,
                 action: request.action,
                 dangerConfirmed: extraDanger ? dangerAcknowledged : true,
-                confirmText: expectedConfirmText
+                confirmText: expectedConfirmText == nil ? nil : confirmText.trimmingCharacters(in: .whitespacesAndNewlines)
             )
             if response.simulated == true || response.simulate == true {
                 let detail = [response.note, response.result, response.detail]
