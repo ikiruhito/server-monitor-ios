@@ -909,6 +909,7 @@ struct ServerAIModuleView: View {
                         metricText("今日积分", String(format: "— / %.0f", budget))
                     }
                     HStack(spacing: 14) {
+                        metricText("路由", d.routing?.ok.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }

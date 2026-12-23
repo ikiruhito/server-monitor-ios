@@ -108,7 +108,7 @@ struct HighestPrioritySheet: View {
     private var runningOptions: [RunningTaskOption] {
         var out: [RunningTaskOption] = []
         var seen = Set<String>()
-        for event in (store.company.value?.events ?? []).reversed() {
+        for event in (store.company.value?.events ?? []) {
             guard let id = event.taskId, !id.isEmpty, !seen.contains(id) else { continue }
             seen.insert(id)
             let status = (event.status ?? "").lowercased()
