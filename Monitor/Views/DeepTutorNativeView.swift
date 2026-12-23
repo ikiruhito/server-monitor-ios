@@ -2380,7 +2380,7 @@ struct DTQuestionPracticeView: View {
     @MainActor
     private func loadInitial() async {
         let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
-        if !didInitialPracticeLoad || practiceContextKey != context {
+        if practiceContextKey != context {
             didInitialPracticeLoad = true
             practiceContextKey = context
             index = 0
