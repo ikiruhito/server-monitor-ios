@@ -548,9 +548,9 @@ struct V3Quality: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         value = Flex.decodeOrNone(c, .value)
-        quality = try c.decodeIfPresent(String.self, forKey: .quality)
-        source = try c.decodeIfPresent(String.self, forKey: .source)
-        reason = try c.decodeIfPresent(String.self, forKey: .reason)
+        quality = c.flexOpt(String.self, forKey: .quality)
+        source = c.flexOpt(String.self, forKey: .source)
+        reason = c.flexOpt(String.self, forKey: .reason)
         collectedTs = (try? c.decodeIfPresent(Int64.self, forKey: .collectedTs)) ?? nil
     }
     var label: String {
