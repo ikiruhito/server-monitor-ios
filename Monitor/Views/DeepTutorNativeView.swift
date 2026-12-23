@@ -905,9 +905,7 @@ final class DeepTutorStore: ObservableObject {
         let token = messageRequestID
         isLoadingEarlierMessages = true
         defer {
-            if token == messageRequestID, activeSessionID == sessionID {
-                isLoadingEarlierMessages = false
-            }
+            isLoadingEarlierMessages = false
         }
         do {
             let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
@@ -2397,6 +2395,10 @@ struct DTQuestionPracticeView: View {
             finished = false
             didRefreshSummary = false
             totalQuestionCount = 0
+        }
+        if finished {
+            questionShownAt = Date()
+            return
         }
         await store.loadQuestions(
             filter: filter.rawValue,

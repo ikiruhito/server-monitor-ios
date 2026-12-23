@@ -858,7 +858,7 @@ final class SuperAppStore: ObservableObject {
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
     func refresh(force: Bool = false) async {
-        if let task = refreshTask {
+        if let task = refreshTask, !force {
             await task.value
             return
         }

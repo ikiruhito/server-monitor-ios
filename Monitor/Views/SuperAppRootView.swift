@@ -1826,7 +1826,7 @@ final class PlanStore: ObservableObject {
     func addKB(title: String, content: String, category: String) async -> Bool {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let c = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !c.isEmpty, !isAddingKB else { return false }
+        guard !t.isEmpty, !c.isEmpty, !isAddingKB, pendingKBIDs.isEmpty else { return false }
         isAddingKB = true
         defer { isAddingKB = false }
         let ok = await postKB(SuperAppEndpoint.planKB,
@@ -1836,7 +1836,7 @@ final class PlanStore: ObservableObject {
     }
 
     func deleteKB(_ entry: KBEntry) async {
-        guard !pendingKBIDs.contains(entry.id) else { return }
+        guard !isAddingKB, pendingKBIDs.isEmpty else { return }
         pendingKBIDs.insert(entry.id)
         defer { pendingKBIDs.remove(entry.id) }
         await postKB(SuperAppEndpoint.planKBDelete, ["id": entry.id])
