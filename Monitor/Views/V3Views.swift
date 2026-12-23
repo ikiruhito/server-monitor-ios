@@ -104,9 +104,13 @@ final class V3Store: ObservableObject {
         b.inputAuthCount = b.otherNeeds.filter { $0.state != "awaiting_acceptance" }.count
         b.archivedInTasksCount = tasks.filter { $0.archived == true }.count
         buckets = b
-        if !archivedFailures.isEmpty { archivedCount = archivedFailures.count }
-        else if let n = failureSummary?.historicalArchivedCount { archivedCount = n }
-        else { archivedCount = b.archivedInTasksCount }
+        if let n = failureSummary?.historicalArchivedCount, n >= archivedFailures.count {
+            archivedCount = n
+        } else if !archivedFailures.isEmpty {
+            archivedCount = archivedFailures.count
+        } else {
+            archivedCount = b.archivedInTasksCount
+        }
         pendingApprovals = approvals.filter { $0.state == "pending" }
         var tIdx: [String: V3Task] = [:]
         for t in archivedFailures {

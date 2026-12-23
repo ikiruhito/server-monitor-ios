@@ -108,9 +108,10 @@ struct HighestPrioritySheet: View {
             guard let id = event.taskId, !id.isEmpty else { continue }
             let normalizedStatus = (event.status ?? "").lowercased()
             if !normalizedStatus.isEmpty { latestStatus[id] = normalizedStatus }
-            if firstContent[id] == nil {
-                firstContent[id] = (title: event.title ?? "", summary: event.summary ?? "")
-            }
+            var content = firstContent[id] ?? (title: "", summary: "")
+            if content.title.isEmpty { content.title = event.title ?? "" }
+            if content.summary.isEmpty { content.summary = event.summary ?? "" }
+            firstContent[id] = content
         }
         return latestStatus.compactMap { entry -> RunningTaskOption? in
             guard ["in_progress", "working", "running", "started"].contains(entry.value),

@@ -324,6 +324,7 @@ struct VitalsCard: View {
                     title: "CPU",
                     value: v?.cpuPct.display ?? "—",
                     unit: "%",
+                    caption: loadText,
                     color: cpuColor,
                     fraction: fraction(v?.cpuPct),
                     meterColor: cpuColor
