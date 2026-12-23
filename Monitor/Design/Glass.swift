@@ -158,7 +158,7 @@ struct LuxuryTextEditor: View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 Text(placeholder)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(Typo.ui(16, .regular))
                     .foregroundStyle(Palette.dim.opacity(0.85))
                     .padding(.top, 8)
                     .padding(.leading, 5)
@@ -166,7 +166,7 @@ struct LuxuryTextEditor: View {
             }
 
             TextEditor(text: $text)
-                .font(.system(size: 16, weight: .medium))
+                .font(Typo.ui(16, .medium))
                 .foregroundStyle(Palette.text)
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)
@@ -189,7 +189,7 @@ struct LuxuryTextEditor: View {
 struct LuxuryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold))
+            .font(Typo.ui(16, .semibold))
             .foregroundStyle(Palette.onCyan)
             .padding(.horizontal, 18)
             .padding(.vertical, 13)

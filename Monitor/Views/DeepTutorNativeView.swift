@@ -3280,9 +3280,13 @@ struct DTNewChatView: View {
     }
 
     private func applyInitialCourseIfNeeded() {
-        guard let initialCourseID else { return }
-        selectedCourseID = initialCourseID
-        selectedCourseTitle = initialCourseTitle
+        if let initialCourseID {
+            selectedCourseID = initialCourseID
+            selectedCourseTitle = initialCourseTitle
+        } else if knowledgePointID != nil {
+            selectedCourseID = nil
+            selectedCourseTitle = nil
+        }
     }
 
     var body: some View {

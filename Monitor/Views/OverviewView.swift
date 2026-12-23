@@ -456,6 +456,9 @@ struct ChartCard: View {
                 }
             }
             .pickerStyle(.segmented)
+            .onChange(of: store.historyMetric) { _, _ in
+                Task { await store.loadHistory() }
+            }
 
             HStack(spacing: 7) {
                 ForEach(HistoryRange.allCases) { r in
