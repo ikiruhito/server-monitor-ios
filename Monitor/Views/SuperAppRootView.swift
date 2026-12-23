@@ -847,7 +847,7 @@ struct SettingsModuleView: View {
 
     private var notifyPage: some View {
         Group {
-            NotificationsSection()
+            NotificationsSection(notifications: store.notifications)
             QuietHoursSection()
             AlertPolicySection()
             GlassPanel {

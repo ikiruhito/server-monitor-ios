@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -832,6 +833,31 @@ final class CloudDriveStore: ObservableObject {
         return fileURL
     }
 
+    private func uploadData(data: Data, name: String) async -> String? {
+        let limit: Int64 = 50 * 1024 * 1024
+        defer { busyText = nil }
+        do {
+            guard Int64(data.count) <= limit else {
+                throw CDError.message("文件超过 50MiB 上限，暂不支持上传")
+            }
+            busyText = "准备上传 \(name)…"
+            let plan = try await planAction(
+                operation: "cloud.upload",
+                target: ["source": source, "path": path, "name": name, "size_bytes": data.count],
+                params: [:]
+            )
+            busyText = "上传中 \(name)（\(Fmt.bytes(Int64(data.count)))）…"
+            try await uploadContent(data: data, name: name, source: source, path: path, confirmToken: plan.confirmToken)
+            actionInfo = "已上传「\(name)」"
+            await loadFiles()
+            return nil
+        } catch {
+            let message = describeError(error)
+            actionError = message
+            return message
+        }
+    }
+
     func uploadPicked(url: URL) async {
         actionError = nil
         actionInfo = nil
@@ -851,23 +877,54 @@ final class CloudDriveStore: ObservableObject {
             let data = try await Task.detached(priority: .userInitiated) {
                 try Data(contentsOf: url)
             }.value
-            guard Int64(data.count) <= limit else {
-                throw CDError.message("文件超过 50MiB 上限，暂不支持上传")
-            }
-            busyText = "准备上传 \(name)…"
-            let plan = try await planAction(
-                operation: "cloud.upload",
-                target: ["source": source, "path": path, "name": name, "size_bytes": data.count],
-                params: [:]
-            )
-            busyText = "上传中 \(name)（\(Fmt.bytes(Int64(data.count)))）…"
-            try await uploadContent(data: data, name: name, source: source, path: path, confirmToken: plan.confirmToken)
-            actionInfo = "已上传「\(name)」"
-            await loadFiles()
+            _ = await uploadData(data: data, name: name)
         } catch {
             actionError = describeError(error)
+            busyText = nil
+        }
+    }
+
+    func uploadPickedPhotos(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
+        actionError = nil
+        actionInfo = nil
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd_HHmmss"
+        let stamp = formatter.string(from: Date())
+
+        var failures: [String] = []
+        var successCount = 0
+        for (index, item) in items.enumerated() {
+            busyText = "读取照片 \(index + 1)/\(items.count)…"
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    throw CDError.message("无法读取所选照片")
+                }
+                let rawExt = item.supportedContentTypes.first?.preferredFilenameExtension
+                let ext: String
+                if let rawExt, !rawExt.isEmpty {
+                    ext = rawExt
+                } else {
+                    ext = "jpg"
+                }
+                let name = "IMG_\(stamp)_\(index + 1).\(ext)"
+                if let err = await uploadData(data: data, name: name) {
+                    failures.append("\(name)：\(err)")
+                } else {
+                    successCount += 1
+                }
+            } catch {
+                failures.append("第 \(index + 1) 张：\(describeError(error))")
+            }
         }
         busyText = nil
+        if !failures.isEmpty {
+            actionError = "部分照片上传失败：" + failures.joined(separator: "；")
+        }
+        if successCount > 0 {
+            actionInfo = "已上传 \(successCount) 张照片"
+        }
     }
 }
 
@@ -882,6 +939,8 @@ struct CloudDriveModuleView: View {
     @State private var showNewFolderAlert = false
     @State private var newFolderName = ""
     @State private var showImporter = false
+    @State private var showPhotoPicker = false
+    @State private var pickedPhotoItems: [PhotosPickerItem] = []
     @State private var detailItem: CDFileItem?
 
     var body: some View {
@@ -940,6 +999,21 @@ struct CloudDriveModuleView: View {
                     Task { @MainActor in
                         store.actionError = message
                     }
+                }
+            }
+            .photosPicker(
+                isPresented: $showPhotoPicker,
+                selection: $pickedPhotoItems,
+                maxSelectionCount: 9,
+                matching: .images,
+                preferredItemEncoding: .current
+            )
+            .onChange(of: pickedPhotoItems) { _, items in
+                guard !items.isEmpty else { return }
+                let selected = items
+                pickedPhotoItems = []
+                Task { @MainActor in
+                    await store.uploadPickedPhotos(selected)
                 }
             }
             .alert("新建文件夹", isPresented: $showNewFolderAlert) {
@@ -1106,9 +1180,40 @@ struct CloudDriveModuleView: View {
                         }
                     }
                 }
+                if let e = store.actionError, !e.isEmpty {
+                    Text(e)
+                        .font(Typo.ui(12))
+                        .foregroundColor(Palette.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 actionButtons
+                if let reason = uploadDisabledReason {
+                    Text(reason)
+                        .font(Typo.ui(12))
+                        .foregroundColor(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
+    }
+
+    private var uploadDisabledReason: String? {
+        guard !store.canUpload else { return nil }
+        if store.sourceOffline {
+            return "当前源离线或不可达，无法上传"
+        }
+        if store.source != "server" && store.source != "muse" && store.source != "personal_pc" {
+            return "当前源不支持上传"
+        }
+        if let caps = store.currentSource?.capabilities {
+            if caps.upload != true {
+                if caps.delete != true {
+                    return "该源为只读，无法上传"
+                }
+                return "当前源不支持上传"
+            }
+        }
+        return "当前源不支持上传"
     }
 
     private var breadcrumbRow: some View {
@@ -1188,35 +1293,54 @@ struct CloudDriveModuleView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 12) {
-            Button {
-                newFolderName = ""
-                showNewFolderAlert = true
-            } label: {
-                Label("新建文件夹", systemImage: "folder.badge.plus")
-                    .font(Typo.ui(13, .medium))
-                    .foregroundColor(store.canModify ? Palette.green : Palette.dim)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Button {
+                    newFolderName = ""
+                    showNewFolderAlert = true
+                } label: {
+                    Label("新建文件夹", systemImage: "folder.badge.plus")
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(store.canModify ? Palette.green : Palette.dim)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.canModify || store.busyText != nil)
+
+                Button {
+                    showImporter = true
+                } label: {
+                    Label("上传文件", systemImage: "arrow.up.doc")
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.canUpload || store.busyText != nil)
             }
-            .buttonStyle(.plain)
-            .disabled(!store.canModify || store.busyText != nil)
+            HStack(spacing: 12) {
+                Button {
+                    showPhotoPicker = true
+                } label: {
+                    Label("上传照片", systemImage: "photo.on.rectangle")
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.canUpload || store.busyText != nil)
 
-            Button {
-                showImporter = true
-            } label: {
-                Label("上传", systemImage: "arrow.up.doc")
-                    .font(Typo.ui(13, .medium))
-                    .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
-            }
-            .buttonStyle(.plain)
-            .disabled(!store.canUpload || store.busyText != nil)
+                Spacer(minLength: 0)
 
-            Spacer()
-
-            if let busy = store.busyText {
-                Text(busy)
-                    .font(Typo.mono(11))
-                    .foregroundColor(Palette.amber)
-                    .lineLimit(1)
+                if let busy = store.busyText {
+                    Text(busy)
+                        .font(Typo.mono(11))
+                        .foregroundColor(Palette.amber)
+                        .lineLimit(1)
+                }
             }
         }
     }
@@ -1327,12 +1451,6 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if let e = store.actionError, !e.isEmpty {
-            Text(e)
-                .font(Typo.ui(12))
-                .foregroundColor(Palette.red)
-                .fixedSize(horizontal: false, vertical: true)
-        }
         if let i = store.actionInfo, !i.isEmpty {
             Text(i)
                 .font(Typo.ui(12))
