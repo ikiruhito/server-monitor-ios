@@ -3978,14 +3978,15 @@ struct DTBooksSection: View {
         do {
             let r: (data: DTBooksResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtBooks)
-            books = r.data.books
-            reading = r.data.reading
             if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
             } else if let err = r.data.error, !err.isEmpty {
                 errorText = err
             } else if r.data.ok == false {
                 errorText = "读取学习资料失败"
+            } else {
+                books = r.data.books
+                reading = r.data.reading
             }
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"

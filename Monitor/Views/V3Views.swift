@@ -456,7 +456,7 @@ struct TasksView: View {
         }
     }
     func transition(_ t: V3Task, _ s: String) {
-        guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+        guard !v3.loading, let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
         transitioningTaskIds.insert(taskId)
         Task {
             defer { transitioningTaskIds.remove(taskId) }

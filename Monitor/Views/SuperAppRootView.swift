@@ -2003,6 +2003,9 @@ struct PlanOverviewModuleView: View {
         if !diaryLoadedDay.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
             saveDiaryDrafts(drafts)
+        } else if !diaryDraftDay.isEmpty && diaryDraftDay != day && !diaryDraft.isEmpty {
+            drafts[diaryDraftDay] = diaryDraft
+            saveDiaryDrafts(drafts)
         }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
