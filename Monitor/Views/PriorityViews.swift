@@ -106,16 +106,20 @@ struct HighestPrioritySheet: View {
     }
 
     private var runningOptions: [RunningTaskOption] {
-        var out: [RunningTaskOption] = []
-        var seen = Set<String>()
-        for event in (store.company.value?.events ?? []).reversed() {
-            guard let id = event.taskId, !id.isEmpty, !seen.contains(id) else { continue }
-            seen.insert(id)
-            let status = (event.status ?? "").lowercased()
-            guard ["in_progress", "working", "running", "started"].contains(status) else { continue }
-            out.append(RunningTaskOption(id: id, title: event.title ?? "", text: event.summary ?? ""))
+        var latestStatus: [String: String] = [:]
+        var firstContent: [String: (title: String, summary: String)] = [:]
+        for event in (store.company.value?.events ?? []) {
+            guard let id = event.taskId, !id.isEmpty else { continue }
+            latestStatus[id] = (event.status ?? "").lowercased()
+            if firstContent[id] == nil {
+                firstContent[id] = (title: event.title ?? "", summary: event.summary ?? "")
+            }
         }
-        return out.sorted { $0.id < $1.id }
+        return latestStatus.compactMap { entry -> RunningTaskOption? in
+            guard ["in_progress", "working", "running", "started"].contains(entry.value),
+                  let content = firstContent[entry.key] else { return nil }
+            return RunningTaskOption(id: entry.key, title: content.title, text: content.summary)
+        }.sorted { $0.id < $1.id }
     }
 
     var body: some View {

@@ -892,7 +892,7 @@ struct V3CooperationEdge: Decodable, Identifiable {
         default: return (on ?? "").isEmpty ? nil : (on ?? "")
         }
     }
-    var id: String { "\(fromName)->\(toName):\(kind ?? "")" }
+    var id: String { "\(fromName)->\(toName):\(kind ?? ""):\(task ?? ""):\(on ?? ""):\(action ?? ""):\(label ?? "")" }
     var fromName: String { TeamAgentCards.card(for: from)?.displayName ?? (from ?? "").capitalized }
     var toName: String { TeamAgentCards.card(for: to)?.displayName ?? (to ?? "").capitalized }
     var isValid: Bool {
