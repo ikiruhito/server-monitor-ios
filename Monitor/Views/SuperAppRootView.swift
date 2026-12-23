@@ -2056,16 +2056,16 @@ struct PlanOverviewModuleView: View {
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         var drafts = loadDiaryDrafts()
-        if !diaryLoadedDay.isEmpty {
-            drafts[diaryLoadedDay] = diaryDraft
-            saveDiaryDrafts(drafts)
-        } else if !diaryDraftDay.isEmpty && diaryDraftDay != day {
+        if !diaryDraftDay.isEmpty && diaryDraftDay != day {
             drafts[diaryDraftDay] = diaryDraft
+            saveDiaryDrafts(drafts)
+        } else if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty {
+            drafts[diaryLoadedDay] = diaryDraft
             saveDiaryDrafts(drafts)
         }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
-        if isFirstLoad && diaryDraftDay == day {
+        if diaryDraftDay == day {
             return
         }
         if let draft = drafts[day] {

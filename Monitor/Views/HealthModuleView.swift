@@ -755,13 +755,14 @@ struct HealthModuleView: View {
                         LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
                         Button("记录血糖") {
                             let submittedText = glucoseText
+                            let submittedContext = glucoseContext
                             let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
                             guard let value = Double(normalized), (1.0...33.3).contains(value) else {
                                 glucose.error = "请输入 1.0–33.3 之间的血糖值"
                                 return
                             }
                             Task {
-                                if await glucose.add(value: value, context: glucoseContext), glucoseText == submittedText {
+                                if await glucose.add(value: value, context: submittedContext), glucoseText == submittedText {
                                     glucoseText = ""
                                 }
                             }

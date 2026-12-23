@@ -1456,7 +1456,7 @@ struct PendingOverviewCard: View {
     /// 数据加载后计算一次写入 topItems，避免 body 内每次渲染重复过滤。
     private func computeTopItems() -> [LaneItem] {
         var items: [LaneItem] = []
-        if let backend = needsYou?.items, !backend.isEmpty {
+        if let backend = needsYou?.items {
             for it in backend.prefix(3) {
                 let kind = (it.kind ?? "").lowercased()
                 let isFail = kind.contains("fail")
