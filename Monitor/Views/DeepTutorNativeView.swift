@@ -2116,7 +2116,7 @@ struct DTChatView: View {
             sendNotice = "消息加载中，请稍候"
             return
         }
-        guard loadedSessionID == sessionID else {
+        guard loadedSessionID == sessionID, store.error == nil || !messages.isEmpty else {
             sendNotice = "消息尚未加载，请先重试"
             return
         }

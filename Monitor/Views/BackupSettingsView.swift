@@ -383,7 +383,10 @@ final class LocalBackupManager: ObservableObject {
             let r: (data: LocalBackupStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupStatus)
             status = r.data
-            clearFailure()
+            if lastError?.hasPrefix("读取备份状态失败") == true
+                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true {
+                clearFailure()
+            }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("读取备份状态失败：\(e.message)")
