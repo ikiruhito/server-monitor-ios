@@ -679,7 +679,7 @@ struct HistoryPoint: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = (try? c.decode(Int64.self, forKey: .ts)) ?? 0
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) } ?? 0
         value = c.flexOpt(Double.self, forKey: .value)
         rx = c.flexOpt(Double.self, forKey: .rx)
         tx = c.flexOpt(Double.self, forKey: .tx)

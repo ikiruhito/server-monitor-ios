@@ -368,6 +368,17 @@ struct V3Approval: Decodable, Identifiable {
     let risk: String?; let state: String?; let result: String?; let rollback: String?
     var id: String { approvalId.isEmpty ? "\(kind ?? "")-\(title ?? "")-\(state ?? "")" : approvalId }
     enum CodingKeys: String, CodingKey { case approvalId = "approval_id"; case kind, title, detail, risk, state, result, rollback }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        approvalId = c.flexOpt(String.self, forKey: .approvalId) ?? ""
+        kind = c.flexOpt(String.self, forKey: .kind)
+        title = c.flexOpt(String.self, forKey: .title)
+        detail = c.flexOpt(String.self, forKey: .detail)
+        risk = c.flexOpt(String.self, forKey: .risk)
+        state = c.flexOpt(String.self, forKey: .state)
+        result = c.flexOpt(String.self, forKey: .result)
+        rollback = c.flexOpt(String.self, forKey: .rollback)
+    }
 }
 struct V3ApprovalsResponse: Decodable {
     let items: [V3Approval]; let emergencyStop: Bool?

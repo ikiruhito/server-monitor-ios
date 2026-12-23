@@ -436,8 +436,15 @@ final class LearningLibraryStore: ObservableObject {
                     if lib.ok == false || lib.error != nil {
                         libraryError = lib.error?.displayText ?? "读取知识库文件失败"
                         files = nil
+                    } else if let libFiles = lib.files {
+                        files = libFiles
+                    } else if let directFiles = r.data.files {
+                        files = directFiles
+                    } else if lib.fileCount == 0 {
+                        files = []
                     } else {
-                        files = lib.files ?? (lib.fileCount == 0 ? [] : nil)
+                        libraryError = "知识库文件响应缺少文件列表"
+                        files = nil
                     }
                 } else {
                     libraryError = "响应中未找到知识库「\(kb)」的文件列表"
@@ -449,8 +456,13 @@ final class LearningLibraryStore: ObservableObject {
                 if single.ok == false || single.error != nil {
                     libraryError = single.error?.displayText ?? "读取知识库文件失败"
                     files = nil
+                } else if let singleFiles = single.files {
+                    files = singleFiles
+                } else if single.fileCount == 0 {
+                    files = []
                 } else {
-                    files = single.files ?? (single.fileCount == 0 ? [] : nil)
+                    libraryError = "知识库文件响应缺少文件列表"
+                    files = nil
                 }
             } else {
                 libraryError = "知识库文件响应缺少文件列表"
