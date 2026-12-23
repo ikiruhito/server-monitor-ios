@@ -3248,7 +3248,7 @@ struct DTNewChatView: View {
     @State private var isSending = false
     @State private var errorText: String?
     @State private var sendTask: Task<Void, Never>?
-    @SceneStorage("perf3.deeptutor.newchat.sessionId") private var sessionId: String?
+    @State private var sessionId: String?
     @SceneStorage("perf3.deeptutor.newchat.selectedCourseID") private var selectedCourseID: String?
     @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String?
     @State private var isLoadingCourses = false
