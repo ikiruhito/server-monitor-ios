@@ -64,6 +64,11 @@ struct V3Cockpit: Decodable {
                 approvalId = c.flexOpt(String.self, forKey: .approvalId)
                 ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
             }
+            init(kind: String? = nil, title: String? = nil, detail: String? = nil,
+                 taskId: String? = nil, approvalId: String? = nil, ts: Int64? = nil) {
+                self.kind = kind; self.title = title; self.detail = detail
+                self.taskId = taskId; self.approvalId = approvalId; self.ts = ts
+            }
         }
         let total: Int?; let approvals: Int?; let failedTasks: Int?
         let awaitingAcceptance: Int?; let unackedAlerts: Int?
@@ -82,6 +87,12 @@ struct V3Cockpit: Decodable {
             awaitingAcceptance = c.flexOpt(Flex.self, forKey: .awaitingAcceptance)?.int
             unackedAlerts = c.flexOpt(Flex.self, forKey: .unackedAlerts)?.int
             items = c.flexOpt([Item].self, forKey: .items)
+        }
+        init(total: Int? = nil, approvals: Int? = nil, failedTasks: Int? = nil,
+             awaitingAcceptance: Int? = nil, unackedAlerts: Int? = nil, items: [Item]? = nil) {
+            self.total = total; self.approvals = approvals; self.failedTasks = failedTasks
+            self.awaitingAcceptance = awaitingAcceptance; self.unackedAlerts = unackedAlerts
+            self.items = items
         }
     }
     let generatedTs: Int64?; let version: String?; let health: Health?; let pending: Pending?

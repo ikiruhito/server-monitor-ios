@@ -1703,9 +1703,11 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("依赖 \(Set(task.dependsOn ?? []).count) 项").font(.subheadline.bold())
-                        if (task.dependsOn ?? []).isEmpty {
+                        Text("依赖 " + (task.dependsOn.map { "\(Set($0).count) 项" } ?? "未知")).font(.subheadline.bold())
+                        if let depIds = task.dependsOn, depIds.isEmpty {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
+                        } else if task.dependsOn == nil {
+                            Text("后端未下发依赖").font(.caption).foregroundStyle(Palette.dim)
                         }
                         if unresolvedDepCount > 0 {
                             Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.amber)
@@ -1734,9 +1736,11 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("执行记录 Run \((task.runs?.count ?? 0)) 次").font(.subheadline.bold())
-                        if (task.runs ?? []).isEmpty {
+                        Text("执行记录 Run " + (task.runs.map { "\($0.count) 次" } ?? "未知")).font(.subheadline.bold())
+                        if let runs = task.runs, runs.isEmpty {
                             Text("尚未执行").font(.caption).foregroundStyle(Palette.dim)
+                        } else if task.runs == nil {
+                            Text("后端未下发执行记录").font(.caption).foregroundStyle(Palette.dim)
                         }
                         ForEach(task.runs ?? []) { run in
                             VStack(alignment: .leading, spacing: 2) {
@@ -1750,7 +1754,7 @@ struct TaskDetailView: View {
                                     Spacer()
                                     Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
                                 }
-                                Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs == nil ? "进行中" : Fmt.dayTime(run.endedTs))")
+                                Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs.map { Fmt.dayTime($0) } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
                                     Text(sum).font(.caption).lineLimit(3)
@@ -1763,9 +1767,11 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("产物 \((task.artifacts?.count ?? 0)) 个").font(.subheadline.bold())
-                        if (task.artifacts ?? []).isEmpty {
+                        Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(.subheadline.bold())
+                        if let arts = task.artifacts, arts.isEmpty {
                             Text("暂无产物").font(.caption).foregroundStyle(Palette.dim)
+                        } else if task.artifacts == nil {
+                            Text("后端未下发产物").font(.caption).foregroundStyle(Palette.dim)
                         }
                         ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
                             HStack {
@@ -1812,7 +1818,8 @@ struct TaskDetailView: View {
 
     private func runDuration(_ run: V3Task.Run) -> String {
         guard let s = run.startedTs else { return "时长未知" }
-        let end = run.endedTs ?? Int64(Date().timeIntervalSince1970)
+        let end: Int64? = run.endedTs ?? ((run.state == "completed" || run.state == "failed") ? nil : Int64(Date().timeIntervalSince1970))
+        guard let end = end else { return "时长未知" }
         let mins = max(0, Int(end - s) / 60)
         return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
     }
