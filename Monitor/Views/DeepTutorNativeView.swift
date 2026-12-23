@@ -1284,7 +1284,7 @@ struct DeepTutorNativeView: View {
         .task { await store.loadHome() }
         .refreshable { await store.loadHome() }
         .sheet(isPresented: $showCreateCourse, onDismiss: {
-            Task { await store.loadCourses() }
+            Task { await store.loadHome() }
         }) {
             DTCreateCourseSheet(store: store)
         }
