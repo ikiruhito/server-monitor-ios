@@ -1244,7 +1244,9 @@ struct QuotaCaliberDisclosure: View {
     var body: some View {
         DisclosureGroup("口径与来源", isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 4) {
-
+                if let caliber, !caliber.isEmpty {
+                    Text(caliber)
+                }
                 SourcesNote()
             }
             .padding(.top, 3)

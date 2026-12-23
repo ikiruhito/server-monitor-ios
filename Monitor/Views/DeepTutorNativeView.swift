@@ -2405,23 +2405,25 @@ struct DTQuestionPracticeView: View {
             knowledgePointID: knowledgePointID,
             knowledgePointName: knowledgePointName
         )
-        totalQuestionCount = store.questions.count
-        if index >= store.questions.count {
-            index = 0
-            scoredCount = 0
-            correctCount = 0
-            unscoredCount = 0
-            finished = false
-            didRefreshSummary = false
-            resetQuestionState()
-        }
-        if scoredCount + unscoredCount > index {
-            if index + 1 >= store.questions.count {
-                finished = true
-            } else {
-                index += 1
+        if store.error == nil {
+            totalQuestionCount = store.questions.count
+            if index >= store.questions.count {
+                index = 0
+                scoredCount = 0
+                correctCount = 0
+                unscoredCount = 0
                 finished = false
+                didRefreshSummary = false
                 resetQuestionState()
+            }
+            if scoredCount + unscoredCount > index {
+                if index + 1 >= store.questions.count {
+                    finished = true
+                } else {
+                    index += 1
+                    finished = false
+                    resetQuestionState()
+                }
             }
         }
         questionShownAt = Date()
@@ -2535,7 +2537,7 @@ struct DTQuestionPracticeView: View {
 
                 if !store.isLoading {
                     Button("重试") {
-                        Task { await reload() }
+                        Task { await loadInitial() }
                     }
                     .font(Typo.ui(13, .medium))
                     .foregroundStyle(Palette.cyan)
