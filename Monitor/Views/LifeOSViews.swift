@@ -316,7 +316,7 @@ final class LifeOSStore: ObservableObject {
         let start = cal.startOfDay(for: Date())
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
         let energyRes = await sumQuantity(energyType, unit: .kilocalorie(), from: start)
-        let sleepRes = await sleepDuration(from: cal.date(byAdding: .hour, value: -18, to: start) ?? start)
+        let sleepRes = await sleepDuration(from: cal.date(byAdding: .hour, value: -6, to: start) ?? start)
         steps = stepRes.value
         activeKcal = energyRes.value
         sleepMinutes = sleepRes.value
@@ -426,6 +426,7 @@ final class LifeOSStore: ObservableObject {
                     || $0.value == HKCategoryValueSleepAnalysis.asleepDeep.rawValue
                     || $0.value == HKCategoryValueSleepAnalysis.asleepREM.rawValue
                     || $0.value == HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue
+                    || $0.value == HKCategoryValueSleepAnalysis.asleep.rawValue
                 }
                 guard !asleep.isEmpty else { cont.resume(returning: (nil, nil)); return }
                 // 多来源（Watch/iPhone）同一晚睡眠样本会重叠，先按开始时间排序并合并重叠区间再累加

@@ -707,6 +707,7 @@ struct MonitorTokenRow: Decodable, Identifiable {
 
 struct NewAPIKeyRow: Decodable, Identifiable {
     private var rawID: Flex
+    var sourceTag: String?
     var id: String { stableID }
     var name: String?
     var disabled: Bool?
@@ -721,12 +722,13 @@ struct NewAPIKeyRow: Decodable, Identifiable {
     private let fallbackID = UUID().uuidString
 
     var stableID: String {
+        let prefix = sourceTag.map { "\($0)-" } ?? ""
         let idPart = rawID.isUnknown ? "" : rawID.display.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !idPart.isEmpty { return idPart }
+        if !idPart.isEmpty { return prefix + idPart }
         let namePart = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let tailPart = [masked, keySuffix, suffix, tail].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first(where: { !$0.isEmpty }) ?? ""
         let parts = [idPart, namePart, tailPart].filter { !$0.isEmpty }
-        return parts.isEmpty ? fallbackID : parts.joined(separator: "-")
+        return parts.isEmpty ? fallbackID : prefix + parts.joined(separator: "-")
     }
 
     enum CodingKeys: String, CodingKey {
@@ -782,8 +784,16 @@ struct KeysResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         monitorTokens = c.flexOpt([MonitorTokenRow].self, forKey: .monitorTokens) ?? []
-        externalKeys = c.flexOpt([NewAPIKeyRow].self, forKey: .externalKeys) ?? []
-        newapiTokens = c.flexOpt([NewAPIKeyRow].self, forKey: .newapiTokens) ?? []
+        externalKeys = (c.flexOpt([NewAPIKeyRow].self, forKey: .externalKeys) ?? []).map { row in
+            var copy = row
+            copy.sourceTag = "external"
+            return copy
+        }
+        newapiTokens = (c.flexOpt([NewAPIKeyRow].self, forKey: .newapiTokens) ?? []).map { row in
+            var copy = row
+            copy.sourceTag = "newapi"
+            return copy
+        }
         externalReadonly = c.flexOpt(Bool.self, forKey: .externalReadonly)
         externalError = c.flexOpt(String.self, forKey: .externalError)
         newapiError = c.flexOpt(String.self, forKey: .newapiError)

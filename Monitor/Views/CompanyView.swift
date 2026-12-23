@@ -59,7 +59,8 @@ final class AgentCardStore: ObservableObject {
         guard !loadAttempted, store.isConfigured else { return }
         loadAttempted = true
         if let resp = try? await store.client.v3AgentCards(config: store.config) {
-            if !resp.cards.isEmpty { backendCards = resp.cards }
+            let validCards = resp.cards.filter(\.isValid)
+            if !validCards.isEmpty { backendCards = validCards }
             // 只保留六人之间的触发边（* / Liliana / Etherea 不是图节点）。
             let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
             let edges = resp.watchEdges.filter {

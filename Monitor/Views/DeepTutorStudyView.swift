@@ -879,9 +879,7 @@ final class DTPendingStore: ObservableObject {
         skipNotice = nil
         let seq = requestSeq
         defer {
-            if seq == requestSeq {
-                isSkipping = false
-            }
+            isSkipping = false
         }
 
         do {

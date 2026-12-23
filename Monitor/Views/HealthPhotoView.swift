@@ -1290,7 +1290,7 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
-                    if batchItems.isEmpty {
+                    if batchItems.allSatisfy({ $0.error != nil }) {
                         stage = .done
                     } else {
                         form = PhotoForm()

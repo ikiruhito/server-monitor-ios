@@ -110,7 +110,8 @@ struct HighestPrioritySheet: View {
         var firstContent: [String: (title: String, summary: String)] = [:]
         for event in (store.company.value?.events ?? []) {
             guard let id = event.taskId, !id.isEmpty else { continue }
-            latestStatus[id] = (event.status ?? "").lowercased()
+            let normalizedStatus = (event.status ?? "").lowercased()
+            if !normalizedStatus.isEmpty { latestStatus[id] = normalizedStatus }
             if firstContent[id] == nil {
                 firstContent[id] = (title: event.title ?? "", summary: event.summary ?? "")
             }
