@@ -689,7 +689,8 @@ struct HealthModuleView: View {
                 Chart(points) { p in
                     LineMark(
                         x: .value("时间", p.date),
-                        y: .value("血糖", p.value)
+                        y: .value("血糖", p.value),
+                        series: .value("类型", p.contextLabel)
                     )
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(by: .value("类型", p.contextLabel))
