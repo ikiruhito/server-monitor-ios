@@ -439,7 +439,7 @@ final class HealthPhotoStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.healthPhotoExtract,
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
             if r.data.ok == false {
-                let msg = r.data.error?.message ?? "识别失败，请重试"
+                let msg = r.data.error?.message ?? "请重试"
                 error = "识别失败：\(msg)"
                 retryTitle = Self.retryTitle(for: msg)
                 return nil
@@ -759,10 +759,7 @@ struct HealthPhotoView: View {
     private var pickPanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "拍照识别", trailing: "只识别 · 确认才入库", symbol: "camera.viewfinder")
-                Text("拍体重秤 / 血糖仪 / 血压计 / 食物照片，AI 提取结构化数据，你确认后才写入健康记录与个人知识库。")
-                    .font(Typo.ui(12.5))
-                    .foregroundStyle(Palette.dim)
+                SectionHeader(title: "拍照识别", trailing: "", symbol: "camera.viewfinder")
 
                 Button {
                     localError = nil
@@ -786,11 +783,11 @@ struct HealthPhotoView: View {
                 .controlSize(.large)
 
                 if !cameraAvailable {
-                    Text("当前设备没有可用相机（模拟器），请从相册选择。")
+                    Text("当前设备没有可用相机，请从相册选择。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                 }
-                Text("图片压缩到长边 4096px 的 JPEG 后上传（base64 ≤ 100MB），仅用于本次识别。")
+                Text("图片仅用于本次识别。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim)
 
@@ -805,9 +802,7 @@ struct HealthPhotoView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "批量识别结果", trailing: "共 \(batchItems.count) 张", symbol: "photo.stack")
-                Text("逐张确认后写入健康记录；失败项可重新选择。")
-                    .font(Typo.ui(12.5))
-                    .foregroundStyle(Palette.dim)
+
                 ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
                     HStack(spacing: 10) {
                         if let image = item.preview {
@@ -857,7 +852,7 @@ struct HealthPhotoView: View {
                         .font(Typo.ui(12.5))
                         .foregroundStyle(Palette.dim)
                 }
-                Text("通常几秒完成，请不要关闭页面。")
+                Text("请不要关闭页面。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim)
             }
@@ -869,7 +864,7 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
-                Text(localError ?? "识别失败，请重试")
+                Text(localError ?? "请重试")
                     .font(Typo.ui(12.5))
                     .foregroundStyle(.orange)
                 HStack(spacing: 10) {
@@ -989,7 +984,7 @@ struct HealthPhotoView: View {
     private var donePanel: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "已入库", trailing: "source=photo", symbol: "checkmark.seal.fill")
+                SectionHeader(title: "已入库", trailing: "", symbol: "checkmark.seal.fill")
                 Text(form.summaryText)
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.text)
@@ -1003,8 +998,8 @@ struct HealthPhotoView: View {
                         Image(systemName: kb ? "books.vertical.fill" : "exclamationmark.triangle.fill")
                             .font(.caption)
                             .foregroundStyle(kb ? Color.green : Color.orange)
-                        Text(kb ? "已写入个人知识库（category=health）"
-                                 : "健康记录已写入，但知识库写入失败（kb_written=false）")
+                        Text(kb ? "已写入个人知识库"
+                                 : "健康记录已写入，但知识库写入失败")
                             .font(Typo.ui(11.5))
                             .foregroundStyle(kb ? Palette.dim : Color.orange)
                     }
@@ -1168,7 +1163,7 @@ struct HealthPhotoView: View {
                 if let draft {
                     batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft)))
                 } else {
-                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "识别失败，请重试"))
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "请重试"))
                 }
             } catch {
                 batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
@@ -1248,7 +1243,7 @@ struct HealthPhotoView: View {
                 localError = nil
                 stage = .editing
             } else {
-                localError = store.error ?? "识别失败，请重试"
+                localError = store.error ?? "请重试"
                 stage = .failed
             }
         }
@@ -1420,9 +1415,7 @@ struct HealthPhotoEntryButton: View {
                         Text("拍照识别")
                             .font(Typo.ui(13.5))
                             .foregroundStyle(Palette.text)
-                        Text("拍体重秤 / 血糖仪 / 血压计 / 食物，确认后入库")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
+
                     }
                     Spacer()
                     Image(systemName: "chevron.right")

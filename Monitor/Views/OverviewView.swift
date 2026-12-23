@@ -73,9 +73,7 @@ struct HistoryTrendEntryCard: View {
                     Text("24h 趋势")
                         .font(Typo.ui(16, .bold))
                         .foregroundStyle(Palette.text)
-                    Text("CPU / 内存 / 磁盘 / Swap · 缺口断开")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
+
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -132,7 +130,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(Palette.red)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !items.isEmpty {
-                    Text("注册表动态驱动；点开看每项状态与启停")
+                    Text("点开看每项状态与启停")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                 }
@@ -927,13 +925,13 @@ struct QuotaSummaryCard: View {
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("额度统计暂不可用（摘要未返回或为未知）。不做推测。")
+                Text("还没拿到额度统计")
                     .font(Typo.ui(12.5))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if store.summary.value?.llm?.stale.bool == true {
-                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")（非今日）：今日调用量未知，不显示 0")
+                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")，不是今天；今日调用量未知")
                     .font(Typo.mono(10, .medium))
                     .foregroundStyle(Palette.amber)
                     .fixedSize(horizontal: false, vertical: true)
@@ -973,10 +971,7 @@ struct FooterStamp: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 9))
-            Text("概览只读 · TLS 1.2+ · token 存 Keychain")
-                .font(Typo.mono(9.5))
+
             Spacer()
             Text("app \(AppVersion.display)").font(Typo.mono(9.5))
             if let v = store.summary.value?.selfInfo?.version {
@@ -993,9 +988,7 @@ struct OverviewSkeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             LoadingRow(text: "等待配置服务器…")
-            Text("配置完成后这里会显示状态结论、DeepTutor 健康与四项体征。")
-                .font(Typo.ui(12.5))
-                .foregroundStyle(Palette.dim)
+
         }
         .luxuryCard()
     }

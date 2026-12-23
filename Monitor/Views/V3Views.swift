@@ -284,7 +284,7 @@ struct TasksView: View {
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
                     if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
-                        V3Card { DataStateView(kind: .empty, text: "暂无任务") }
+                        V3Card { DataStateView(kind: .empty, text: "还没有任务") }
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
@@ -332,14 +332,8 @@ struct TasksView: View {
                                 }
                             }
                         }
-                        if let caliber = v3.failureSummary?.caliber,
-                           !caliber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text("口径：\(caliber)")
-                                .font(.caption2).foregroundStyle(Palette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                         if v3.archivedFailures.isEmpty {
-                            Text("后端未下发归档明细（仅有汇总计数）")
+                            Text("还没有归档明细")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(v3.archivedFailures) { t in archivedRow(t) }
@@ -509,10 +503,10 @@ struct EventsView: View {
                                 Task {
                                     do {
                                         v3.analysis = try await store.client.v3Analysis(config: store.config, q: query).answer
-                                        v3.analysisError = v3.analysis == nil ? "AI 分析暂无结论" : nil
+                                        v3.analysisError = v3.analysis == nil ? "AI 还没有结论" : nil
                                     } catch {
                                         v3.analysis = nil
-                                        v3.analysisError = "AI 分析暂不可用，不影响事件查看"
+                                        v3.analysisError = "AI 分析暂时用不了，不影响事件查看"
                                     }
                                 }
                             }
@@ -919,7 +913,7 @@ struct ProviderQuotaCard: View {
                 DisclosureGroup("详情", isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
                         detailRow("口径", "\(caliberText) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
-                        detailRow("指标口径", caliberDetail)
+
                         detailRow("今日调用", "\(callsValue) · \(callsSub)")
                         detailRow("Token", "\(tokenSub)")
                         detailRow("缓存", cacheDetail)
@@ -930,7 +924,7 @@ struct ProviderQuotaCard: View {
                         if let y = yesterdayLine { detailRow("昨日", y) }
                         if let la = lastActiveLine { detailRow("上次活动", la) }
                         if let m = modelsLine { detailRow("models", m) }
-                        if let src = p.source, !src.isEmpty { detailRow("source", src) }
+
                         detailRow("响应", latencyDetail)
                         if let n = p.note, !n.isEmpty { detailRow("note", n) }
                     }
@@ -1090,8 +1084,8 @@ struct ChannelQuotaCard: View {
                 DisclosureGroup("详情", isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
                         detailRow("口径", QuotaFmt.qualityLabel(c.quality))
-                        detailRow("指标口径", caliberDetail)
-                        detailRow("状态", statusText + (unverified ? " · 从未测试成功，启用不等于可用（额度/credits 未验证）" : ""))
+
+                        detailRow("状态", statusText + (unverified ? " · 从未测试成功" : ""))
                         detailRow("采集时间", "\(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
                         detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
                         detailRow("今日 Token", tokensValue)
@@ -1109,8 +1103,7 @@ struct ChannelQuotaCard: View {
                         detailRow("最近测试", c.lastTestTs.map { "\(Fmt.dayTime($0)) · \(Fmt.ago($0))" } ?? "从未")
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
                         if let m = modelsLine { detailRow("models", m) }
-                        if let src = c.source, !src.isEmpty { detailRow("source", src) }
-                        if let b = c.baseURL, !b.isEmpty { detailRow("base_url", b) }
+
                         if let n = c.note, !n.isEmpty { detailRow("note", n) }
                         detailRow("响应", latencyDetail)
                     }
@@ -1251,9 +1244,7 @@ struct QuotaCaliberDisclosure: View {
     var body: some View {
         DisclosureGroup("口径与来源", isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(caliber.flatMap { $0.isEmpty ? nil : $0 } ?? "口径: 精确=官方快照 · 本地=本地统计 · 估算=推算 · 未知=无法确认+原因。真实 0 与未知严格区分。")
-                    .font(.caption2).foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+
                 SourcesNote()
             }
             .padding(.top, 3)
@@ -1300,10 +1291,7 @@ struct ResourceView: View {
                             Text("正在消耗什么").font(.headline)
                             Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
                                 .font(.caption).foregroundStyle(Palette.dim)
-                            Text("口径与来源见折叠 · 真实 0 与未知严格区分 · 刷新 \(Fmt.clock(res?.generatedTs)) · 定时 \(store.timers.value?.timers == nil ? "—" : "\(sortedTimers.count) 个")")
-                                .font(.caption2).foregroundStyle(Palette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                            QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
+
                         }
                     }
                     if loading && res == nil {
@@ -1316,7 +1304,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (resError != nil && res == nil ? "Provider 读取失败" : "暂无 Provider 数据")).foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider")).foregroundStyle(Palette.dim).font(.caption) }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
@@ -1329,7 +1317,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "服务数据未知" : "暂无服务数据")).foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
@@ -1348,7 +1336,7 @@ struct ResourceView: View {
                                     }
                                 }
                                 if services.count > 3 {
-                                    Text("还有 \(services.count - 3) 个，点下方查看全部")
+                                    Text("还有 \(services.count - 3) 个")
                                         .font(.caption2).foregroundStyle(Palette.dim)
                                 }
                             }
@@ -1358,7 +1346,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
                     if sortedTimers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "定时任务数据未知" : "暂无定时任务")).foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "还没拿到定时任务" : "还没有定时任务")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
@@ -1710,7 +1698,7 @@ struct TaskDetailView: View {
                         if let depIds = task.dependsOn, depIds.isEmpty {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.dependsOn == nil {
-                            Text("后端未下发依赖").font(.caption).foregroundStyle(Palette.dim)
+                            Text("还没拿到依赖信息").font(.caption).foregroundStyle(Palette.dim)
                         }
                         if unresolvedDepCount > 0 {
                             Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.amber)
@@ -1732,7 +1720,7 @@ struct TaskDetailView: View {
                         }
                         if unresolvedDepCount > 0 {
                             DataStateView(kind: .unknown,
-                                          text: "另有 \(unresolvedDepCount) 项依赖不在当前任务列表，状态未知")
+                                          text: "还有 \(unresolvedDepCount) 项依赖不在当前任务列表，状态未知")
                         }
                     }
                 }
@@ -1743,7 +1731,7 @@ struct TaskDetailView: View {
                         if let runs = task.runs, runs.isEmpty {
                             Text("尚未执行").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.runs == nil {
-                            Text("后端未下发执行记录").font(.caption).foregroundStyle(Palette.dim)
+                            Text("还没拿到执行记录").font(.caption).foregroundStyle(Palette.dim)
                         }
                         ForEach(task.runs ?? []) { run in
                             VStack(alignment: .leading, spacing: 2) {
@@ -1772,9 +1760,9 @@ struct TaskDetailView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(.subheadline.bold())
                         if let arts = task.artifacts, arts.isEmpty {
-                            Text("暂无产物").font(.caption).foregroundStyle(Palette.dim)
+                            Text("还没有产物").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.artifacts == nil {
-                            Text("后端未下发产物").font(.caption).foregroundStyle(Palette.dim)
+                            Text("还没拿到产物").font(.caption).foregroundStyle(Palette.dim)
                         }
                         ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
                             HStack {
@@ -1957,7 +1945,7 @@ struct BackupRestoreView: View {
             V3Card {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(conclusion).font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
-                    Text("备份不含 Token 和密钥。恢复前会自动备份当前状态，恢复错了还能再恢复回来。")
+                    Text("备份不含 Token 和密钥，恢复前会自动备份当前状态。")
                         .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     UpdatedStamp(ts: generatedTs)
                 }
@@ -1991,7 +1979,7 @@ struct BackupRestoreView: View {
                 HStack(spacing: 8) { ProgressView().controlSize(.small)
                     Text("正在读取备份…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else if backups.isEmpty && loadedOnce && error == nil {
-                Text("还没有备份，点上面「现在备份一份」。")
+                Text("还没有备份。")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             }
             ForEach(backups) { backup in
@@ -2029,7 +2017,7 @@ struct BackupRestoreView: View {
             Button("取消", role: .cancel) { pendingRestore = nil }
         } message: {
             if let backup = pendingRestore {
-                Text("将恢复到 \(Fmt.dayTime(backup.mtime))（\(Fmt.ago(backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份现在的状态，之后还能恢复回来。")
+                Text("将恢复到 \(Fmt.dayTime(backup.mtime))（\(Fmt.ago(backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
             }
         }
     }
@@ -2122,8 +2110,6 @@ struct AIAskView: View {
                     Text("只看不做")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Palette.text)
-                    Text("AI 只读最近的事件、任务和告警来回答，不会执行任何操作。回答会标出依据的证据。")
-                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     HStack(spacing: 10) {
                         LuxuryTextField("问点什么…", text: $question, icon: "questionmark.circle")
                             .submitLabel(.send)
@@ -2192,7 +2178,7 @@ struct AIAskView: View {
                 if let fb = a.fallbackLabel {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.amber)
                 }
-                Text(a.answer ?? "暂无结论").font(Typo.ui(13)).foregroundStyle(Palette.text)
+                Text(a.answer ?? "没有结论").font(Typo.ui(13)).foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
                 let all = a.evidence ?? []
@@ -2241,11 +2227,11 @@ struct AIAskView: View {
                 showAllEvidence = false
             } else {
                 answer = nil
-                error = "AI 暂无结论，不影响其他页面。换个问法或稍后再试。"
+                error = "AI 暂无结论，换个问法或稍后再试。"
             }
         } catch {
             answer = nil
-            self.error = "问答失败：\((error as? APIError)?.message ?? "请稍后重试")。不影响其他页面。"
+            self.error = "问答失败：\((error as? APIError)?.message ?? "请稍后重试")。"
         }
     }
 }

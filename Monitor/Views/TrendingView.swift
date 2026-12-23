@@ -163,12 +163,12 @@ struct TrendingPanel: View {
                     }
                     if let s = current {
                         if !s.ok {
-                            Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用（后端未返回原因）")
+                            Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
                                 .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                         }
                         if s.items.isEmpty {
                             if s.ok {
-                                Text("暂无数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                                Text("还没有数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                             }
                         } else {
                             ForEach(s.items.prefix(10)) { item in
@@ -186,7 +186,7 @@ struct TrendingPanel: View {
                                                 .foregroundStyle(Palette.text)
                                                 .multilineTextAlignment(.leading)
                                             if item.urlFallback == true {
-                                                Text("回退搜索链接")
+                                                Text("搜索链接")
                                                     .font(Typo.mono(9))
                                                     .foregroundStyle(Palette.dim)
                                             }
@@ -209,16 +209,14 @@ struct TrendingPanel: View {
                             }
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {
-                            Text(s.ok ? "数据较旧，显示缓存数据" : "源不可用，以上为缓存数据")
+                            Text(s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
                                 .font(Typo.ui(11)).foregroundStyle(Palette.amber)
                         }
                     }
                     if sections.isEmpty {
-                        Text("暂无热榜数据")
+                        Text("还没有热榜数据")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
-                    Text(store.payload?.sourceNote ?? "国内热榜 newsnow · 国际大事 news-radar · X 热门 FxTwitter/getdaytrends")
-                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                 }
             }
         }

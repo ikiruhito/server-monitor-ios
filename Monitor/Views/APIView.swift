@@ -25,7 +25,7 @@ struct APIView: View {
 
                 SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, 2)
-                QuotaCaliberDisclosure(caliber: res?.dataQuality?.caliber)
+
                 if let e = resError, res != nil {
                     Text("刷新失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
                 }
@@ -41,7 +41,7 @@ struct APIView: View {
                 } else if providers.isEmpty {
                     GlassPanel {
                         EmptyStateView(symbol: "server.rack", title: "没有平台数据",
-                                       detail: "后端 v3/resources 未返回 Provider，不推测。")
+                                       detail: "")
                     }
                 } else {
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
@@ -59,8 +59,8 @@ struct APIView: View {
                     }
                 } else if channels.isEmpty {
                     GlassPanel {
-                        EmptyStateView(symbol: "link.badge.plus", title: "暂无渠道数据",
-                                       detail: "后端未返回渠道数据（可能未配置或不可读）。")
+                        EmptyStateView(symbol: "link.badge.plus", title: "还没有渠道数据",
+                                       detail: "")
                     }
                 } else {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
@@ -150,13 +150,7 @@ struct SourcesNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("数据来源")
-                .font(Typo.mono(9.5, .semibold))
-                .foregroundStyle(Palette.dim)
-            bullet("与资源页同一接口 v3/resources、同一卡组件，数值不打架")
-            bullet("WorkBuddy 剩余为积分官方快照；Gemini/Groq 为每模型上限")
-            bullet("New API 渠道额度（只读，不含密钥）")
-            bullet("接口不写回、不预测额度耗尽")
+
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)

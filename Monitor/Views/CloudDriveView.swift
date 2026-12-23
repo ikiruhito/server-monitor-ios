@@ -1064,8 +1064,8 @@ struct CloudDriveModuleView: View {
                     symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
                 Text(store.source == "muse"
-                     ? "Muse 云盘当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认云电脑文件服务已上线后重试。"
-                     : "个人电脑当前离线，无法浏览其文件。此处不会回退显示服务器数据，请确认电脑端已上线后重试。")
+                     ? "Muse 云盘当前离线，请确认云电脑文件服务已上线后重试。"
+                     : "个人电脑当前离线，请确认电脑端已上线后重试。")
                     .font(Typo.ui(13))
                     .foregroundColor(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1113,7 +1113,7 @@ struct CloudDriveModuleView: View {
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                     } else {
-                        Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没有容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 } else {
                     SectionHeader(
@@ -1129,7 +1129,7 @@ struct CloudDriveModuleView: View {
                         if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                         if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                     } else {
-                        Text("暂无容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没有容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 }
             }
@@ -1392,7 +1392,7 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                     }
                 } else if store.shares.isEmpty {
-                    Text("暂无分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    Text("还没有分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(store.shares) { share in
@@ -1639,7 +1639,7 @@ private struct FileDetailSheet: View {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
-                    Text(item.canPreview ? "点击「预览」查看文件内容。" : "该文件不支持在线预览。")
+                    Text(item.canPreview ? "点「预览」查看。" : "该文件不支持在线预览。")
                         .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                 case .loading:
@@ -1754,7 +1754,7 @@ private struct FileDetailSheet: View {
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    Text("分享已创建，但服务器未返回链接或提取码。")
+                    Text("分享已创建，但没拿到链接或提取码。")
                         .font(Typo.ui(12))
                         .foregroundColor(Palette.dim)
                 }

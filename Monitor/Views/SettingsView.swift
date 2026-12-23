@@ -29,7 +29,6 @@ struct SettingsView: View {
     }
 }
 
-
 // MARK: 外观（跟随系统 / 白天 / 夜间）
 
 struct AppearanceSection: View {
@@ -286,12 +285,7 @@ struct TokenSection: View {
                 MetricRow(label: "存储位置", value: "Keychain · GenericPassword").equatable()
                 MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly").equatable()
                 MetricRow(label: "客户端", value: "ios（与 web 分离）").equatable()
-                MetricRow(label: "读写权限", value: "可读可写（写操作走统一接口）", valueColor: Palette.dim).equatable()
-
-                Text("轮换：在服务器更新 tokens.json 的 ios 条目后，回到这里重新保存即可，无需重装。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
+                MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim).equatable()
 
                 HStack(spacing: 8) {
                     Button(role: .destructive) {
@@ -367,16 +361,13 @@ struct NotificationsSection: View {
 
                 switch notifications.permission {
                 case .authorized, .provisional:
-                    Text("新的严重告警会在刷新时以本地通知提醒。")
-                        .font(Typo.ui(11.5))
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                    EmptyView()
                 case .denied:
                     ResultBanner(
                         symbol: "bell.slash.fill",
                         color: Palette.amber,
                         title: "通知权限已拒绝",
-                        detail: "状态与日志仍正常刷新。到 系统设置 → 通知 → AllTime 打开即可。"
+                        detail: "到 系统设置 → 通知 → AllTime 打开即可。"
                     )
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -403,9 +394,7 @@ struct NotificationsSection: View {
                             .foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(.plain)
-                    Text("拒绝也不会影响主流程；通知只用于新告警提醒。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
+
                 }
             }
         }
@@ -436,13 +425,13 @@ struct QuietHoursSection: View {
                               valueColor: q.inQuiet == true ? Palette.purple : Palette.green).equatable()
                     MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : "不在窗口内").equatable()
                 } else {
-                    MetricRow(label: "静默时段", value: "后端未提供（旧版本）", valueColor: Palette.dim).equatable()
+                    MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim).equatable()
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("静默期间仍然推送（不可静默）")
+                    Text("静默期间仍会推送")
                         .font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.amber)
                     ForEach(neverSilenced, id: \.self) { item in
@@ -461,7 +450,7 @@ struct QuietHoursSection: View {
 
                 if !silencedKinds.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("静默但照常落库（silenced=1）")
+                        Text("静默但仍会记录")
                             .font(Typo.mono(10, .semibold))
                             .foregroundStyle(Palette.dim)
                         ForEach(silencedKinds, id: \.self) { item in
@@ -480,10 +469,6 @@ struct QuietHoursSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text("其余告警静默但照常落库并标 silenced；维护窗口内的异常标 maintenance，窗口结束仍异常再升级推送。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
                 Text(policyFooter)
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim.opacity(0.7))
@@ -494,7 +479,7 @@ struct QuietHoursSection: View {
 
     /// 只认后端返回的名单（T09/A10）。后端没给就明说「后端未提供」，不拿本地硬编码冒充。
     private var neverSilenced: [String] {
-        guard let q = quiet else { return ["后端未提供策略字段（旧版本），请升级 server-monitor"] }
+        guard let q = quiet else { return ["旧版本服务器没有这项策略，请升级 server-monitor"] }
         if !q.neverSilenced.isEmpty {
             let labels = Dictionary(q.silencedKinds.compactMap { k -> (String, String)? in
                 guard let kind = k.kind, let label = k.label else { return nil }
@@ -530,7 +515,7 @@ struct QuietHoursSection: View {
     private var policyFooter: String {
         guard let q = quiet else { return "静默时段由服务器 config.json 控制。" }
         let src = q.policySource ?? "后端 API"
-        return "策略来源：\(src)（实时读取，不在此页硬编码）。"
+        return "策略来源：\(src)（实时读取）。"
     }
 
     private var statusText: String? {
@@ -580,10 +565,10 @@ struct AlertPolicySection: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 MetricRow(label: "去重窗口", value: dedupeText).equatable()
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅对确实推送过的触发发一条（静态默认）").equatable()
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅推送过的触发发一条").equatable()
                 MetricRow(label: "推送失败", value: "只记日志，不重试轰炸").equatable()
                 MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送").equatable()
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15（静态默认）").equatable()
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").equatable()
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
                 if policy == nil {
                     Text("后端未返回 policy 字段，以上为静态说明（非实时配置）。")
@@ -741,17 +726,17 @@ struct AboutSection: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("下载后在 Mac/Windows 用自签工具重签，再覆盖安装；安装前请确认来源是服务器 tailnet 入口。")
+                    Text("安装前请确认来源可靠。")
                         .font(Typo.mono(9))
                         .foregroundStyle(Palette.dim.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let note = ipa?.notes, !(ipa?.available ?? false) {
-                    Text("IPA 暂不可下载：\(note)")
+                    Text("还不能下载：\(note)")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("后端未提供下载地址。")
+                    Text("还没有下载地址。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber.opacity(0.9))
                 }
@@ -840,7 +825,6 @@ struct AboutSection: View {
     }
 }
 
-
 // MARK: 数据与问答入口（3.0.5：备份恢复 / AI 只读问答，不加新 tab）
 
 struct DataAndAskSection: View {
@@ -849,10 +833,10 @@ struct DataAndAskSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "数据与问答", symbol: "externaldrive").equatable()
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
-                      subtitle: "看备份 · 一键恢复到某一份") { BackupRestoreView() }
+                      subtitle: "") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke)
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
-                      subtitle: "手机数据每日同步到服务器 · 不含 Token") { BackupSettingsView() }
+                      subtitle: "不含 Token") { BackupSettingsView() }
                     .task {
                         try? await Task.sleep(for: .milliseconds(350))
                         await Task.detached(priority: .utility) {
@@ -861,7 +845,7 @@ struct DataAndAskSection: View {
                     }
                 Divider().overlay(Palette.stroke)
                 entry(symbol: "sparkles", title: "AI 问答",
-                      subtitle: "只读分析 · 回答带证据引用") { AIAskView() }
+                      subtitle: "只读分析") { AIAskView() }
             }
         }
     }

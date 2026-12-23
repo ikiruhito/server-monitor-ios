@@ -16,7 +16,7 @@ struct HistoryDetailView: View {
     private var data: HistoryBatchResponse? { store.historyBatch.value }
 
     var body: some View {
-        V22Page(title: "24h 趋势", subtitle: "四指标来自 /history 批量接口；空桶保持缺口，不连线、不插值。") {
+        V22Page(title: "24h 趋势", subtitle: "") {
             if let err = store.historyBatch.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadHistoryBatch24h() } } }
             }
@@ -50,12 +50,12 @@ struct HistoryDetailView: View {
                                 .font(Typo.mono(10))
                                 .foregroundStyle(Palette.text)
                         } else {
-                            Text("覆盖信息未下发")
+                            Text("还没有覆盖数据")
                                 .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                         }
                         if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
-                            Text("存在缺口：曲线按连续段绘制，缺口处断开。coverage 与后端原值一致，不做补齐。")
+                            Text("部分时段没有数据，曲线在缺口处断开。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.amber)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -144,7 +144,7 @@ struct MetricChartCard: View {
                 }
 
                 if segs.isEmpty {
-                    Text("没有可绘制数据；缺口不补线。")
+                    Text("还没有数据")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                         .frame(height: 100)

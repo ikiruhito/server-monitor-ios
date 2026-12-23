@@ -542,8 +542,6 @@ private struct AnimatableRing: View, Animatable {
     }
 }
 
-
-
 private struct LifeOSCardSizeKey: PreferenceKey {
     static let defaultValue: CGSize = .zero
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
@@ -557,8 +555,6 @@ private struct LifeOSCardPressModifier: ViewModifier {
     var enabled: Bool = true
     func body(content: Content) -> some View { content }
 }
-
-
 
 struct LifeOSCard<Content: View>: View {
     /// 内容卡片默认带按压弹性/倾斜视差；内嵌按钮的卡片如不需要可传 false。
@@ -692,12 +688,12 @@ struct LifeOSHomeView: View {
         VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("LifeOS").font(.largeTitle.bold()).foregroundStyle(Palette.text)
-                        Text("Better You, Every Day").font(.subheadline).foregroundStyle(Palette.dim)
+
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(dateText).font(.headline).foregroundStyle(Palette.text)
-                            Text("持续学习，健康生活 💜").font(.subheadline).foregroundStyle(Palette.dim)
+
                         }
                     }
                     if let err = store.loadError, !err.isEmpty {
@@ -762,9 +758,9 @@ struct LifeOSHomeView: View {
                                 }
                             }
                         } else if news.ok == true {
-                            LifeOSCard { LifeOSEmpty(text: "今日暂无新闻推送") }
+                            LifeOSCard { LifeOSEmpty(text: "今天还没有新闻推送") }
                         } else {
-                            LifeOSCard { LifeOSEmpty(text: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂不可用") }
+                            LifeOSCard { LifeOSEmpty(text: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂时用不了") }
                         }
                     }
         }
@@ -831,14 +827,14 @@ struct LifeOSStudyView: View {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
-                        Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                        Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                             .font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
-                        Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今日复习：暂无")
+                        Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
                             .font(.footnote).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
                             weekChart(week)
                         } else {
-                            LifeOSEmpty(text: "暂无一周学习数据")
+                            LifeOSEmpty(text: "这一周还没有学习记录")
                         }
                         if let age = a.ageS {
                             Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
@@ -849,24 +845,24 @@ struct LifeOSStudyView: View {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Anki 牌组状态").font(.headline).foregroundStyle(Palette.text)
-                        row("待复习", a.dueReview.map { "\($0) 张" } ?? "暂无")
-                        row("学习中", a.learning.map { "\($0) 张" } ?? "暂无")
-                        row("新卡", a.newCards.map { "\($0) 张" } ?? "暂无")
-                        row("总卡片", a.cardsTotal.map { "\($0) 张" } ?? "暂无")
+                        row("待复习", a.dueReview.map { "\($0) 张" } ?? "—")
+                        row("学习中", a.learning.map { "\($0) 张" } ?? "—")
+                        row("新卡", a.newCards.map { "\($0) 张" } ?? "—")
+                        row("总卡片", a.cardsTotal.map { "\($0) 张" } ?? "—")
                     }
                 }
                 HStack(spacing: 16) {
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("总学习时长").font(.caption).foregroundStyle(Palette.dim)
-                            Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "暂无")
+                            Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "—")
                                 .font(.title2.bold()).foregroundStyle(Palette.text)
                         }
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("连续学习").font(.caption).foregroundStyle(Palette.dim)
-                            Text(a.streakDays.map { "\($0) 天" } ?? "暂无")
+                            Text(a.streakDays.map { "\($0) 天" } ?? "—")
                                 .font(.title2.bold()).foregroundStyle(Palette.text)
                         }
                     }
@@ -876,7 +872,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
-                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "学习数据加载中…" : "该模块暂无数据"))
+                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载学习数据…" : "还没有数据"))
                     }
                 }
             }
@@ -918,7 +914,7 @@ struct LifeOSStudyView: View {
                         LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"))
                     }
                 } else {
-                    LifeOSEmpty(text: (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "DeepTutor 状态加载中…" : "该模块暂无数据"))
+                    LifeOSEmpty(text: (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载 DeepTutor…" : "还没有数据"))
                 }
             }
         }
@@ -972,12 +968,12 @@ struct LifeOSHealthView: View {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(.green)
                     }
-                    Text("目标 \(dietGoalKcal.formatted()) kcal（生活页手动记录）")
+                    Text("目标 \(dietGoalKcal.formatted()) kcal")
                         .font(.caption).foregroundStyle(Palette.dim)
                 }
             }
             LifeOSCard {
-                LifeOSEmpty(text: "健康评分/心率/压力趋势：第一期不做，数据来源确认后再上")
+                LifeOSEmpty(text: "健康评分、心率、压力趋势还没上线")
             }
         }
     }
@@ -986,7 +982,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: 6) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3)
                 Text(title).font(.caption).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(.headline).foregroundStyle(Palette.text)
+                Text(value ?? "还没有").font(.headline).foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1082,8 +1078,7 @@ private struct LifeOSStepTrend: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            Text("数据来自 HealthKit 步数；— 表示当天无数据（未补 0）")
-                .font(.caption2).foregroundStyle(Palette.dim)
+
         }
     }
 }
@@ -1159,7 +1154,7 @@ struct LifeOSLifeView: View {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
-                            LifeOSEmpty(text: "本周学习数据字段缺失（暂无）")
+                            LifeOSEmpty(text: "本周还没有学习数据")
                         } else {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
                             let minsComplete = week.allSatisfy { $0.minutes != nil }
@@ -1170,14 +1165,14 @@ struct LifeOSLifeView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                     } else {
-                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "学习数据加载中…" : "暂无本周学习数据"))
+                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "学习数据加载中…" : "本周还没有学习数据"))
                     }
                 }
             }
             LifeOSCard {
                 HStack(spacing: 10) {
                     Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
-                    Text("睡前一小时远离屏幕，帮助提升睡眠质量～")
+                    Text("睡前一小时远离屏幕，睡眠更好")
                         .foregroundStyle(Palette.dim)
                     Spacer()
                 }
@@ -1203,7 +1198,7 @@ struct LifeOSMeView: View {
                     Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("妈妈").font(.headline).foregroundStyle(Palette.text)
-                        Text("持续成长的学习者 ✨").font(.caption).foregroundStyle(Palette.dim)
+
                     }
                     Spacer()
                 }
@@ -1212,14 +1207,12 @@ struct LifeOSMeView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 14) {
                     menuButton(.goals, icon: "target", title: "我的目标", sub: "学习 · 健康 · 生活")
-                    menuButton(.report, icon: "chart.bar.doc.horizontal", title: "数据报告", sub: "第二期，尚未上线")
-                    menuButton(.reminders, icon: "bell.fill", title: "智能提醒", sub: "待妈妈定，尚未排程")
-                    menuButton(.settings, icon: "gearshape.fill", title: "更多设置", sub: "服务器配置在 AllTime 设置页")
+                    menuButton(.report, icon: "chart.bar.doc.horizontal", title: "数据报告", sub: "尚未上线")
+                    menuButton(.reminders, icon: "bell.fill", title: "智能提醒", sub: "尚未排程")
+                    menuButton(.settings, icon: "gearshape.fill", title: "更多设置", sub: "")
                 }
             }
-            Text("更好的你，正在路上 ✨")
-                .font(.footnote).foregroundStyle(Palette.dim)
-                .frame(maxWidth: .infinity, alignment: .center)
+
         }
         .sheet(item: $sheet) { which in
             meDetail(which)
@@ -1280,7 +1273,7 @@ struct LifeOSMeView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("积分预算").font(.headline).foregroundStyle(Palette.text)
-                    Text("今日已用：暂无").foregroundStyle(Palette.text)
+                    Text("今日已用：还没有").foregroundStyle(Palette.text)
                     Text(store.summary == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
                     LifeOSEmpty(text: (store.summary?.points?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "积分数据加载中…" : "该模块暂无数据"))
                 }
@@ -1346,7 +1339,7 @@ private struct LifeOSMeDetailView: View {
                     }
                 case .reminders:
                     Section("智能提醒") {
-                        Text("尚未启用、尚未排程。")
+
                         Text("晨报/晚复盘时间待妈妈确定；确定前不发送任何 LifeOS 提醒。")
                     }
                 case .settings:

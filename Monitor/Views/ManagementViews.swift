@@ -8,7 +8,7 @@ struct InterfacesView: View {
     private var data: InterfacesResponse? { store.interfaces.value }
 
     var body: some View {
-        V22Page(title: "统一接口", subtitle: "服务入口、鉴权、负责人与 Bark 调用方；只读展示，密钥值永不返回 app。") {
+        V22Page(title: "统一接口", subtitle: "只读展示，密钥值永不返回 app。") {
             if let err = store.interfaces.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
             } else if let err = store.interfaces.error {
@@ -63,7 +63,7 @@ struct InterfacesView: View {
                             line("测试推送", entry.testPushEndpoint ?? "未下发")
                             line("限流", entry.testPushLimit ?? "未下发")
                         }
-                        Text("Bark key 只在服务端 root 进程内，接口和 app 都不显示明文。")
+                        Text("Bark key 不会显示明文。")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -132,7 +132,7 @@ struct TimersView: View {
     private var data: TimersResponse? { store.timers.value }
 
     var body: some View {
-        V22Page(title: "定时任务", subtitle: "systemd timer 与 cron 只读清单；控制意图不等于已开放写操作。") {
+        V22Page(title: "定时任务", subtitle: "") {
             if let err = store.timers.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadTimers() } } }
             } else if let err = store.timers.error {
@@ -150,7 +150,7 @@ struct TimersView: View {
             }
 
             if let data = data, data.writeEnabled != true {
-                V22WriteError(text: data.note ?? "后端未开放定时任务写操作；本页只展示状态与下次运行时间。")
+                V22WriteError(text: data.note ?? "定时任务目前只能查看，不能修改。")
             }
 
             SectionHeader(title: "Systemd Timer", trailing: "\(data?.timers.count ?? 0) 项", symbol: "timer")
@@ -246,7 +246,7 @@ struct KeyManagementView: View {
     private var externalRows: [NewAPIKeyRow] { data?.externalRows ?? [] }
 
     var body: some View {
-        V22Page(title: "Key 管理", subtitle: "仅管理 AllTime 客户端 Token；外部服务 Key 只读。列表只显示掩码尾号。") {
+        V22Page(title: "Key 管理", subtitle: "仅管理 AllTime 客户端 Token；列表只显示掩码尾号。") {
             if let err = store.keys.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
@@ -258,7 +258,7 @@ struct KeyManagementView: View {
                     Label("审计提示", systemImage: "doc.badge.clock")
                         .font(Typo.ui(12.5, .semibold))
                         .foregroundStyle(Palette.amber)
-                    Text("新增、停用、软删除都会记录操作者、动作与结果，并要求 Face ID。完整 Key 仅新增时返回一次，之后只显示尾号。")
+                    Text("操作需 Face ID；完整 Key 仅显示一次，之后只显示尾号。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -295,7 +295,7 @@ struct KeyManagementView: View {
                         Text("admin").tag("admin")
                     }
                     .pickerStyle(.segmented)
-                    Text("默认 write；admin 可执行 Key 管理与服务器重启，只在确有需要时选择。")
+                    Text("admin 可管理 Key 并重启服务器")
                         .font(Typo.mono(8.8))
                         .foregroundStyle(Palette.dim)
                     Button {
@@ -379,7 +379,7 @@ struct KeyManagementView: View {
             } else if store.keys.isLoading {
                 GlassPanel { LoadingRow(text: "读取外部 Key…") }
             } else if data != nil {
-                Text("后端未返回外部 Key；外部服务 Key 一律只读，不提供新增、停用或删除。")
+                Text("还没有外部服务 Key")
                     .font(Typo.mono(9))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -409,7 +409,7 @@ struct KeyManagementView: View {
             Button("取消", role: .cancel) { pendingDelete = nil }
             Button("软删除", role: .destructive) { Task { await delete(row) } }
         } message: { row in
-            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。只标记删除，不物理清空数据库；操作写入审计。")
+            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。")
         }
     }
 

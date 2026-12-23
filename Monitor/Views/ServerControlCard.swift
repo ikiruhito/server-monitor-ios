@@ -107,7 +107,7 @@ struct ServerControlCard: View {
 
     private var reconnectText: String {
         let elapsed = Int(Date().timeIntervalSince(rebootStartedAt ?? Date()))
-        return "重启中，等待服务器回来并自动重连（\(elapsed)s）…"
+        return "重启中（\(elapsed)s）…"
     }
 
     private func reboot(confirmText typed: String) async {
@@ -125,7 +125,7 @@ struct ServerControlCard: View {
             let result = try await store.rebootServer(confirmText: confirmation)
             if result.simulated == true || result.rebooted == false || result.rebootEnabled == false {
                 isRebooting = false
-                note = result.rebootEnabled == false ? "后端未启用重启，未执行重启。" : (result.note ?? "未执行重启")
+                note = result.rebootEnabled == false ? "服务器未开启重启功能，未执行。" : (result.note ?? "未执行重启")
                 await store.refreshAll(force: true)
                 return
             }
@@ -159,7 +159,7 @@ private struct RebootConfirmationSheet: View {
                         Text("重启整台服务器？")
                             .font(Typo.ui(22, .bold))
                             .foregroundStyle(Palette.text)
-                        Text("所有服务会短暂中断，5 秒后执行。该动作会写入审计。")
+                        Text("所有服务会短暂中断，5 秒后执行。")
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)

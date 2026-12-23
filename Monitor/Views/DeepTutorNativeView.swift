@@ -1312,7 +1312,7 @@ struct DeepTutorNativeView: View {
             if store.courses.isEmpty {
                 GlassPanel {
                     Text(store.isLoading ? "课程加载中…"
-                         : (store.error != nil ? "课程加载失败，下拉刷新重试" : "暂无课程数据"))
+                         : (store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
             } else {
@@ -1384,7 +1384,7 @@ struct DeepTutorNativeView: View {
                             .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                         Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
                              + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")"
-                             + "，点选判对错、翻面看解析")
+                             + "")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
@@ -1406,7 +1406,7 @@ struct DeepTutorNativeView: View {
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
                 GlassPanel {
-                    Text(store.isLoading ? "对话加载中…" : (store.error != nil ? "对话加载失败，下拉刷新重试" : "暂无对话记录"))
+                    Text(store.isLoading ? "对话加载中…" : (store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
             } else {
@@ -1489,10 +1489,7 @@ struct DTCourseDetailView: View {
                                 Text("练本课题目")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
-                                Text("提交后由服务端计分并更新掌握度")
-                                    .font(Typo.ui(11.5))
-                                    .foregroundStyle(Palette.dim)
-                                    .fixedSize(horizontal: false, vertical: true)
+
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
@@ -1519,7 +1516,7 @@ struct DTCourseDetailView: View {
                                 Text(courseID.isEmpty ? "和 DeepTutor 聊聊" : "和 DeepTutor 聊本课")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
-                                Text(courseID.isEmpty ? "课程标识缺失，将开启通用对话" : "带上本课上下文向 DeepTutor 提问")
+                                Text(courseID.isEmpty ? "课程信息不完整，将开启通用对话" : "")
                                     .font(Typo.ui(11.5))
                                     .foregroundStyle(Palette.dim)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -1544,7 +1541,7 @@ struct DTCourseDetailView: View {
                     }
                 } else {
                     GlassPanel {
-                        Text(store.error ?? "暂无模块数据")
+                        Text(store.error ?? "还没有模块数据")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1612,7 +1609,7 @@ struct DTCourseDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if module.points.isEmpty {
-                    Text("暂无知识点")
+                    Text("还没有知识点")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(module.points, id: \.stableID) { point in
@@ -1791,7 +1788,7 @@ private struct DTKnowledgePointDetailSheet: View {
                     }
 
                     if pointIDValue == nil {
-                        Text("知识点标识缺失，练习将按知识点名称筛选本课题目。")
+                        Text("未拿到知识点编号，将按名称筛选本课题目。")
                             .font(Typo.ui(12))
                             .foregroundStyle(Palette.amber)
                             .padding(10)
@@ -1895,7 +1892,7 @@ struct DTChatView: View {
                     }
                     if messages.isEmpty {
                         VStack(spacing: 8) {
-                            Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "暂无消息" : "对话加载中…")))
+                            Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…")))
                                 .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                             if !store.isLoading && store.error != nil {
                                 Button("重试") {
@@ -2098,7 +2095,7 @@ struct DTChatView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
         guard text.count <= 4000 else {
-            sendNotice = "消息过长（最多 4000 字）"
+            sendNotice = "消息太长，最多 4000 字"
             return
         }
         let sessionID = session.id?.value ?? ""
@@ -2170,7 +2167,7 @@ struct DTChatView: View {
             } else {
                 store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
                 draft = originalDraft
-                sendNotice = "未收到回复，请重试"
+                sendNotice = "没收到回复，请重试"
             }
         } catch {
             if Task.isCancelled {
@@ -2319,7 +2316,7 @@ struct DTQuestionPracticeView: View {
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(Palette.green.opacity(0.12), in: Capsule())
                         } else {
-                            Text((courseID ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "后端未返回该知识点专属题，以下为全部题目" : "后端未返回该知识点专属题，以下为本课题目")
+                            Text((courseID ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "这个知识点还没有专属题，下面是全部题目" : "这个知识点还没有专属题，下面是本课题目")
                                 .font(Typo.ui(12, .medium))
                                 .foregroundStyle(Palette.amber)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
@@ -2535,12 +2532,7 @@ struct DTQuestionPracticeView: View {
                      : (store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。"))
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.dim)
-                if let err = store.error, !store.isLoading {
-                    Text(err)
-                        .font(Typo.mono(10))
-                        .foregroundStyle(Palette.amber)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+
                 if !store.isLoading {
                     Button("重试") {
                         Task { await reload() }
@@ -2721,9 +2713,7 @@ struct DTQuestionPracticeView: View {
 
     private func shortAnswerInput(_ question: DTQuestion) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("写下你的答案，再对照参考答案自评。")
-                .font(Typo.ui(12))
-                .foregroundStyle(Palette.dim)
+
             LuxuryTextEditor("写下你的答案…", text: $draftAnswer, minHeight: 110)
                 .disabled(isSubmitting || resultResponse != nil)
                 .onChange(of: draftAnswer) { _, _ in
@@ -2764,7 +2754,7 @@ struct DTQuestionPracticeView: View {
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("暂无参考答案")
+                Text("还没有参考答案")
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.amber)
             }
@@ -2774,7 +2764,7 @@ struct DTQuestionPracticeView: View {
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("暂无解析。")
+                Text("还没有解析。")
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.dim)
             }
@@ -2810,13 +2800,11 @@ struct DTQuestionPracticeView: View {
     private func missingEntryPanel() -> some View {
         GlassPanel(tint: Palette.amber) {
             VStack(alignment: .leading, spacing: 10) {
-                Label("缺少题目标识，无法服务端计分",
+                Label("缺少题目标识，无法计分",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.ui(14, .semibold))
                     .foregroundStyle(Palette.amber)
-                Text("本题不会计入已计分或答对，可以直接跳过。")
-                    .font(Typo.ui(12))
-                    .foregroundStyle(Palette.dim)
+
                 actionButton(title: "跳过",
                              systemImage: "forward.end.fill",
                              color: Palette.amber) {
@@ -2840,14 +2828,14 @@ struct DTQuestionPracticeView: View {
     @ViewBuilder
     private func selfAssessArea(_ question: DTQuestion) -> some View {
         if !revealedReference {
-            Text("查看参考答案后，再选择掌握程度提交。")
+            Text("先看参考答案。")
                 .font(Typo.ui(12))
                 .foregroundStyle(Palette.dim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 if draftAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text("还没写下答案，建议先填写再自评。")
+                    Text("还没写答案。")
                         .font(Typo.ui(12))
                         .foregroundStyle(Palette.amber)
                 }
@@ -2986,7 +2974,7 @@ struct DTQuestionPracticeView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
             return s
         }
-        return "暂无解析。"
+        return "还没有解析。"
     }
 
     private func practiceSchedule(_ practice: DTPracticeState) -> some View {
@@ -3422,7 +3410,7 @@ struct DTNewChatView: View {
                     .disabled(isLoadingCourses)
                 }
             } else if didLoadCourses && courseStore.courses.isEmpty {
-                Text("暂无可选课程")
+                Text("还没有可选课程")
                     .font(Typo.ui(11.5))
                     .foregroundStyle(Palette.dim)
             }
@@ -3465,10 +3453,7 @@ struct DTNewChatView: View {
             Text("开始和 DeepTutor 对话")
                 .font(Typo.ui(13, .medium))
                 .foregroundStyle(.secondary)
-            Text("可以问学习计划、题目讲解或资料推荐")
-                .font(Typo.ui(12, .regular))
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
+
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
@@ -3573,7 +3558,7 @@ struct DTNewChatView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
         guard text.count <= 4000 else {
-            errorText = "消息过长（最多 4000 字）"
+            errorText = "消息太长，最多 4000 字"
             return
         }
         guard let api else {
@@ -3629,7 +3614,7 @@ struct DTNewChatView: View {
                 if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {
-                rollback(text: text, error: "未收到回复，请重试")
+                rollback(text: text, error: "没收到回复，请重试")
             }
         } catch {
             if Task.isCancelled {
@@ -3902,9 +3887,7 @@ struct DTBooksSection: View {
                     group(title: "全部资料", items: books)
                 }
                 if !reading.isEmpty || !books.isEmpty {
-                    Text("点开阅读")
-                        .font(Typo.ui(11, .regular))
-                        .foregroundStyle(.tertiary)
+
                 }
             }
             .padding(.horizontal, 16)
@@ -3916,7 +3899,7 @@ struct DTBooksSection: View {
             Image(systemName: "book.closed")
                 .font(.system(size: 28))
                 .foregroundStyle(.tertiary)
-            Text("暂无学习资料")
+            Text("还没有学习资料")
                 .font(Typo.ui(13, .medium))
                 .foregroundStyle(.secondary)
         }
@@ -4135,7 +4118,7 @@ struct DTBookReaderView: View {
             Image(systemName: "doc.text")
                 .font(.system(size: 26))
                 .foregroundStyle(.tertiary)
-            Text("该资料暂无可读文本")
+            Text("这份资料没有可读文本")
                 .font(Typo.ui(13, .medium))
                 .foregroundStyle(.secondary)
         }
@@ -4201,7 +4184,7 @@ struct DTBookReaderView: View {
         pendingAppend = append
         guard let name = bookName else {
             hasLoaded = true
-            errorText = "资料标识缺失，无法打开阅读。"
+            errorText = "打不开这份资料，请返回重试"
             return
         }
         guard let api else {
@@ -4277,9 +4260,7 @@ struct DTChatEntryCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI 对话")
                         .font(Typo.ui(15, .semibold))
-                    Text("向 DeepTutor 提问")
-                        .font(Typo.ui(12, .regular))
-                        .foregroundStyle(.secondary)
+
                 }
                 Spacer()
                 Image(systemName: "chevron.right")

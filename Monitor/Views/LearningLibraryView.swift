@@ -302,11 +302,11 @@ final class LearningLibraryStore: ObservableObject {
 
     private func performLoad() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "尚未配置服务器"
-            coursesError = "尚未配置服务器"
-            kbError = "尚未配置服务器"
-            kbListNotice = "尚未配置服务器"
-            selectedKBFilesError = "尚未配置服务器"
+            error = "还没配置服务器"
+            coursesError = "还没配置服务器"
+            kbError = "还没配置服务器"
+            kbListNotice = "还没配置服务器"
+            selectedKBFilesError = "还没配置服务器"
             return
         }
         isLoading = true
@@ -404,7 +404,7 @@ final class LearningLibraryStore: ObservableObject {
         selectedKBFilesError = nil
         clearKBSearch()
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            selectedKBFilesError = "尚未配置服务器"
+            selectedKBFilesError = "还没配置服务器"
             return
         }
         await loadKBFiles(for: name, api: api)
@@ -493,7 +493,7 @@ final class LearningLibraryStore: ObservableObject {
             isSearchingKB = false
             kbSearchQuery = q
             kbSearchResults = []
-            kbSearchError = "尚未配置服务器"
+            kbSearchError = "还没配置服务器"
             return
         }
         isSearchingKB = true
@@ -628,7 +628,7 @@ struct LearningHomeView: View {
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                 } else if items.isEmpty {
-                    Text("今日还没有学习类计划条目，去计划总览添加或 AI 生成。")
+                    Text("今天还没有学习计划，去计划总览添加或让 AI 生成。")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(items) { item in
@@ -679,7 +679,7 @@ struct LearningHomeView: View {
                                     Text(course.title)
                                         .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数未知"))
+                                    Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                 }
                                 Spacer(minLength: 0)
@@ -700,7 +700,7 @@ struct LearningHomeView: View {
                     Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError
-                         ?? (library.courses?.items == nil ? "课程列表未知" : "暂无课程数据"))
+                         ?? (library.courses?.items == nil ? "课程列表未知" : "还没有课程"))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     if !library.isLoading, library.coursesError != nil || library.courses?.error != nil {
                         Button {
@@ -721,8 +721,8 @@ struct LearningHomeView: View {
                     Link("打开 DeepTutor 继续学习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text(learning == nil ? "DeepTutor 入口状态未知：概览未加载"
-                         : (learning?.links?.deeptutor == nil ? "DeepTutor 入口未配置" : "DeepTutor 入口链接无效"))
+                    Text(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
+                         : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"))
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
             }
@@ -753,7 +753,7 @@ struct LearningHomeView: View {
                                         .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                                     Text(lib.fileCount.map { "\($0) 个文件" }
                                          ?? lib.files.map { "\($0.count) 个文件" }
-                                         ?? "文件数未知")
+                                         ?? "文件数没拿到")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
@@ -792,17 +792,17 @@ struct LearningHomeView: View {
                                     EmptyView()
                                 } else if let files = lib.files {
                                     if let total = lib.fileCount, files.count < total {
-                                        Text("文件列表不完整：显示 \(files.count)/\(total) 个文件")
+                                        Text("只显示了 \(files.count)/\(total) 个文件")
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                                     } else if files.isEmpty {
-                                        Text("该库暂无文件")
+                                        Text("这个库还没有文件")
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                     }
                                 } else if lib.fileCount == 0 {
-                                    Text("该库暂无文件")
+                                    Text("这个库还没有文件")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                 } else {
-                                    Text("文件列表未知")
+                                    Text("文件列表没拿到")
                                         .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                                 }
                                 if let updated = lib.lastUpdated {
@@ -821,7 +821,7 @@ struct LearningHomeView: View {
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError
                          ?? (library.kbFiles == nil ? "知识库状态未知"
-                             : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "暂无知识库文件")))
+                             : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "还没有知识库文件")))
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     if library.kbError != nil || library.kbFiles?.error != nil {
                         Button {
@@ -886,7 +886,7 @@ struct LearningHomeView: View {
                     Text(selected)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
                     if let summary = selectedSummary {
-                        Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数未知")
+                        Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                     Spacer(minLength: 0)
@@ -920,10 +920,10 @@ struct LearningHomeView: View {
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
-                        Text("文件列表不完整：显示 0/\(total) 个文件")
+                        Text("文件列表不全，只显示 0/\(total) 个文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     } else {
-                        Text("该库暂无文件")
+                        Text("这个库还没有文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
@@ -952,12 +952,12 @@ struct LearningHomeView: View {
                     }
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
-                        Text("文件列表不完整：显示 \(files.count)/\(total) 个文件")
+                        Text("只显示了 \(files.count)/\(total) 个文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
                 }
             } else {
-                Text("文件列表未知")
+                Text("文件列表没拿到")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
@@ -1056,7 +1056,7 @@ struct LearningHomeView: View {
                     }
                 }
             } else {
-                Text("输入关键词搜索知识库文件内容")
+                Text("输入关键词搜索")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             }
         }
@@ -1082,7 +1082,7 @@ struct LearningHomeView: View {
                     Text(r.error?.displayText ?? "Anki 不可用")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
-                    Text(learning == nil ? "Anki 状态未知：概览未加载" : "Anki 未接入")
+                    Text(learning == nil ? "Anki 状态还没加载" : "Anki 未接入")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 let stats = learning?.anki?.stats
@@ -1092,15 +1092,15 @@ struct LearningHomeView: View {
                     MetricRow(label: "保持率",
                               value: stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "不可用")
                 } else if learning != nil {
-                    Text(stats == nil ? "统计状态未知：anki.stats 未返回"
-                         : "统计不可用：\(stats?.error?.displayText ?? "anki.stats 降级")")
+                    Text(stats == nil ? "还没拿到统计数据"
+                         : "统计不可用：\(stats?.error?.displayText ?? "加载失败")")
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
                 } else {
-                    Text(learning == nil ? "Anki 入口状态未知：概览未加载"
+                    Text(learning == nil ? "Anki 入口还没加载"
                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 }
@@ -1113,10 +1113,10 @@ struct LearningHomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 SectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
-                    Text("语言频道状态未知：概览未加载")
+                    Text("语言频道还没加载")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else if learning?.languageChannel?.available != true {
-                    Text("暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                    Text("语言频道还没数据：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
@@ -1178,7 +1178,7 @@ struct LearningKBFileViewer: View {
     private func contentBody(_ content: LearningKBFileContent) -> some View {
         if content.ok == false || content.error != nil {
             Text(content.error?.code == "UNSUPPORTED_TYPE"
-                 ? "该文件类型不支持预览"
+                 ? "这种文件不能预览"
                  : (content.error?.message ?? "读取文件失败"))
                 .font(Typo.ui(12)).foregroundStyle(Palette.amber)
             if content.error?.retryable == true {
@@ -1194,7 +1194,7 @@ struct LearningKBFileViewer: View {
             }
         } else {
             if content.truncated == true {
-                Text("文件过大，仅显示部分内容")
+                Text("文件太大，只显示一部分")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
             }
             if let text = content.content, !text.isEmpty {
@@ -1204,7 +1204,7 @@ struct LearningKBFileViewer: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Text("文件内容为空")
+                Text("这个文件是空的")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             }
         }
@@ -1213,7 +1213,7 @@ struct LearningKBFileViewer: View {
     private func load() async {
         guard !isLoading else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            errorMessage = "尚未配置服务器"
+            errorMessage = "还没配置服务器"
             return
         }
         isLoading = true

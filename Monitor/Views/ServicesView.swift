@@ -13,7 +13,7 @@ struct ServicesView: View {
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
     var body: some View {
-        V22Page(title: "服务注册表", subtitle: "列表完全来自后端注册表；新服务登记后自动出现，不在 app 内写死。") {
+        V22Page(title: "服务注册表", subtitle: "") {
             if let err = store.services.error {
                 if items.isEmpty {
                     GlassPanel { ErrorStateView(error: err) { Task { await store.loadServices() } } }
@@ -49,8 +49,8 @@ struct ServicesView: View {
                 .padding(.horizontal, 4)
             } else if response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
-                    ? ((policy?.note?.isEmpty ?? true) ? "后端写网关未启用，启停按钮保持禁用；不伪造可操作状态。" : policy?.note ?? "")
-                    : "写网关状态未知，启停按钮保持禁用；不伪造可操作状态。")
+                    ? ((policy?.note?.isEmpty ?? true) ? "后端未开启写操作，按钮暂不可用" : policy?.note ?? "")
+                    : "没拿到写操作状态，按钮暂不可用")
             }
 
             SectionHeader(title: "已登记服务", trailing: (items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项", symbol: "server.rack")
@@ -78,7 +78,7 @@ struct ServicesView: View {
                                 Spacer()
                                 V22ReadonlyBadge(text: "未登记 · 只读")
                             }
-                            Text(extra.note ?? "未在注册表登记，AllTime 不允许操作。")
+                            Text(extra.note ?? "未登记，不可操作。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -162,7 +162,7 @@ struct ServiceCard: View {
                                 .lineLimit(2)
                         }
                         HStack(spacing: 8) {
-                            Text(item.unit ?? "unit 未下发")
+                            Text(item.unit ?? "未知单元")
                             if !item.memoryMb.isUnknown { Text("内存 \(Fmt.mb(item.memoryMb))") }
                             if let up = item.uptimeS.double, up > 0 { Text("运行 \(Fmt.uptime(item.uptimeS))") }
                         }
@@ -266,7 +266,7 @@ struct ServiceDetailView: View {
                             Text("危险服务")
                                 .font(Typo.ui(12.5, .semibold))
                                 .foregroundStyle(Palette.text)
-                            Text("重启或停止可能影响监控、入口或依赖链；操作前会要求额外勾选确认。")
+                            Text("重启或停止可能影响监控、入口或依赖链。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -337,15 +337,12 @@ struct ServiceDetailView: View {
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
                     if item.core == true, policy?.coreOpsBlocked == true,
                        !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {
-                        Text("核心服务本阶段禁止启停；按钮只读，避免误停监控与 DeepTutor。")
+                        Text("核心服务暂不允许启停。")
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.amber)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("启停/重启统一走 ops prepare + execute；Face ID、危险服务额外确认、审计均由后端记录。")
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
+
                 }
             }
         }
@@ -424,7 +421,7 @@ struct ServiceActionSheet: View {
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.85)
-                            Text(currentItem.unit ?? "unit 未下发")
+                            Text(currentItem.unit ?? "未知单元")
                                 .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                                 .padding(.bottom, 2)
@@ -453,11 +450,7 @@ struct ServiceActionSheet: View {
                                         .disabled(working)
                                 }
                             }
-                            Text("下一步会弹出 Face ID；确认后后端生成一次性确认码并执行，结果写入审计日志。")
-                                .font(Typo.mono(10))
-                                .foregroundStyle(Palette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 2)
+
                         }
                     }
 
@@ -517,12 +510,12 @@ struct ServiceActionSheet: View {
                     .compactMap { $0 }
                     .filter { !$0.isEmpty }
                     .joined(separator: " / ")
-                errorText = detail.isEmpty ? "操作未真正执行（模拟模式）" : "操作未真正执行：\(detail)"
+                errorText = detail.isEmpty ? "操作未真正执行，当前是模拟模式" : "操作未真正执行：\(detail)"
                 return
             }
             await store.loadServices()
             if let err = store.services.error {
-                errorText = "操作已提交，但状态回读失败：\(err)"
+                errorText = "操作已提交，但刷新状态失败：\(err)"
                 return
             }
             dismiss()

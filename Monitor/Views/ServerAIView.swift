@@ -475,8 +475,7 @@ struct ServerAIModuleView: View {
                     ClusterStatusPanel()
                     dispatchPanel
                     resourcesPanel
-                    Text("只读合并页 · 本页每 30 秒刷新，集群每 10 秒 · For All Time. Always.")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 92)
@@ -514,8 +513,6 @@ struct ServerAIModuleView: View {
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
-
-
 
     private var topErrorAndRefresh: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -591,7 +588,7 @@ struct ServerAIModuleView: View {
                               trailingColor: store.overview?.ok == true ? Palette.green : (store.overview?.ok == false ? Palette.amber : Palette.dim),
                               symbol: "waveform.path.ecg")
                 if store.errors["overview"] != nil && store.overview != nil {
-                    Text("服务器概览刷新失败，以下为上次数据")
+                    Text("服务器状态刷新失败，显示的是上次数据")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                 }
                 if let ov = store.overview {
@@ -601,7 +598,7 @@ struct ServerAIModuleView: View {
                         vitalBar("磁盘", v.diskPct)
                         vitalBar("Swap", v.swapPct)
                     } else {
-                        Text("资源采样不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                        Text("没拿到资源数据").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                     }
                     HStack(spacing: 8) {
                         metricText("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
@@ -621,7 +618,7 @@ struct ServerAIModuleView: View {
                         Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
-                    Text("服务器概览不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("没拿到服务器状态").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else {
                     LoadingRow(text: "读取服务器状态…")
                 }
@@ -668,8 +665,6 @@ struct ServerAIModuleView: View {
         }
     }
 
-
-
     private var servicesPanel: some View {
         let stats = store.servicesStats ?? store.overview?.services
         let sorted = store.sortedServices
@@ -687,16 +682,16 @@ struct ServerAIModuleView: View {
                 trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.amber : Palette.dim,
                               symbol: "list.bullet.rectangle")
                 if store.errors["services"] != nil && !store.services.isEmpty {
-                    Text("服务列表刷新失败，以下为上次数据")
+                    Text("服务列表刷新失败，显示的是上次数据")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
-                    Text("服务列表不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
                     LoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
-                        Text("有 \(total) 个服务（列表未返回）")
+                        Text("有 \(total) 个服务，但没拿到列表")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                     } else {
                         Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -728,7 +723,7 @@ struct ServerAIModuleView: View {
                     }
                     }
                     if sorted.count > visible.count || showAllServices {
-                        Button(showAllServices ? "收起" : "显示全部已加载的 \(sorted.count) 个服务") {
+                        Button(showAllServices ? "收起" : "显示全部 \(sorted.count) 个服务") {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
@@ -767,7 +762,7 @@ struct ServerAIModuleView: View {
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.red : Palette.dim,
                               symbol: "bell.badge")
                 if store.errors["alerts"] != nil {
-                    Text(store.alerts == nil ? "告警不可用" : "告警刷新失败，数据可能过期")
+                    Text(store.alerts == nil ? "没拿到告警" : "告警刷新失败，数据可能过期")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 }
                 if store.alerts == nil {
@@ -775,14 +770,14 @@ struct ServerAIModuleView: View {
                         LoadingRow(text: "读取告警…")
                     }
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
-                    Text("有 \(store.alerts?.active ?? 0) 条活跃告警（列表未返回）")
+                    Text("有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
                 } else if active.isEmpty && store.alerts?.active == nil {
-                    Text("活跃告警数未知（数据不完整）").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else if active.isEmpty {
                     Text("无活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.green)
                     if let total = store.alerts?.items?.count, total > 0 {
-                        Text("共 \(total) 条告警记录（历史）").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        Text("共 \(total) 条历史告警").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
                     if let total = store.alerts?.active, active.count < total {
@@ -849,7 +844,7 @@ struct ServerAIModuleView: View {
                 } else if store.processes == nil {
                     LoadingRow(text: "读取进程列表…")
                 } else {
-                    Text("无进程数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    Text("还没有进程数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -918,7 +913,7 @@ struct ServerAIModuleView: View {
                             .font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     }
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
-                        Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        Text("还没有排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
@@ -946,8 +941,7 @@ struct ServerAIModuleView: View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
-                Text("来源：resources 汇总（adapt_resources）；与 API 页 v3/resources 分开刷新")
-                    .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
@@ -979,15 +973,15 @@ struct ServerAIModuleView: View {
                         }
                     }
                     if let unknown = r.providers?.unknownCount, unknown > 0 {
-                        Text("\(unknown) 个 provider 用量未知（数据源未给，不当 0）")
+                        Text("\(unknown) 个 provider 用量未知")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
                     if let unknown = r.newApiChannels?.unknownCount, unknown > 0 {
-                        Text("\(unknown) 个 NewAPI 渠道状态未知（数据源未给，不当 0）")
+                        Text("\(unknown) 个 NewAPI 渠道状态未知")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
                     if let wb = r.wb2api, wb.ok == false {
-                        Text("wb2api 余额不可读").font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                        Text("wb2api 余额读取失败").font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
                     }
                 } else if store.resources?.ok == false {
                     Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)

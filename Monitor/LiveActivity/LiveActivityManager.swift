@@ -70,7 +70,7 @@ final class LiveActivityManager: ObservableObject {
 
     func update(statusText: String, subtitle: String? = nil) async {
         guard var newState = currentState else {
-            lastError = "当前没有正在运行的灵动岛活动，无法更新。"
+            lastError = "灵动岛现在没有在运行，没法更新。"
             isActive = false
             return
         }
@@ -85,7 +85,7 @@ final class LiveActivityManager: ObservableObject {
             currentState = nil
             currentActivityID = nil
             isActive = false
-            lastError = "灵动岛活动已被系统结束，无法更新，请重新上岛。"
+            lastError = "灵动岛活动被系统结束了，请重新上岛。"
             return
         }
 

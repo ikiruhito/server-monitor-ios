@@ -45,10 +45,6 @@ struct LiveActivitySection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text("本地启动更新，App 关闭后倒计时由系统走字，状态不会自动刷新。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

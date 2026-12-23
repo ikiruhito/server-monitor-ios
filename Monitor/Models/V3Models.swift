@@ -482,7 +482,7 @@ struct V3Analysis: Decodable {
         let r = (fallbackReason ?? "").lowercased()
         if r.contains("rate") { return "问得太频繁了，先给你证据汇总，稍后再问" }
         if r.contains("timeout") { return "AI 回答超时，先给你证据汇总" }
-        return "AI 暂时没答上来，先给你证据汇总，不影响其他页面"
+        return "AI 暂时没答上来，先给你证据汇总"
     }
     /// 被引用的证据优先；无引用时不硬凑。
     var citedEvidence: [V3Evidence] {

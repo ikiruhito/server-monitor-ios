@@ -376,7 +376,7 @@ final class LocalBackupManager: ObservableObject {
 
     func refreshStatus() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            recordFailure("尚未配置服务器，无法读取备份状态")
+            recordFailure("还没配置服务器，读不了备份状态")
             return
         }
         do {
@@ -384,7 +384,7 @@ final class LocalBackupManager: ObservableObject {
                 try await api.get(SuperAppEndpoint.backupStatus)
             status = r.data
             if lastError?.hasPrefix("读取备份状态失败") == true
-                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true {
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true {
                 clearFailure()
             }
         } catch let e as SuperAppAPIError {
@@ -401,7 +401,7 @@ final class LocalBackupManager: ObservableObject {
     func backupNow() async {
         guard !isBusy else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            recordFailure("尚未配置服务器，备份未执行")
+            recordFailure("还没配置服务器，没法备份")
             return
         }
         isBusy = true
@@ -411,11 +411,11 @@ final class LocalBackupManager: ObservableObject {
         if !hasBusinessData(entries) {
             await refreshStatus()
             if lastError?.hasPrefix("读取备份状态失败") == true
-                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true { return }
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true { return }
             if status?.latest != nil {
-                recordFailure("本机暂无待办/健康等业务数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
+                recordFailure("本机没什么可备份的，服务器上已有备份，不会上传空数据。请先点「恢复最新」把数据恢复到本机。")
             } else {
-                recordFailure("本机暂无待办/健康等业务数据，未上传。")
+                recordFailure("本机没什么可备份的")
             }
             return
         }
@@ -438,11 +438,11 @@ final class LocalBackupManager: ObservableObject {
             let result = r.data
 
             if result.conflict == true || result.isLatest == false {
-                conflictWarning = "服务器报告冲突：已有更新的备份版本，本次上传不是最新版"
-                    + (result.revision?.value.map { "（revision \($0)）" } ?? "")
+                conflictWarning = "服务器上已有更新的备份，这次上传的不是最新版"
+                    + (result.revision?.value.map { "（版本 \($0)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
                 await refreshStatus()
-                recordFailure("备份冲突：服务器已有更新版本，本次不是最新")
+                recordFailure("服务器上已有更新的备份，这次不是最新版")
                 return
             }
 
@@ -451,9 +451,9 @@ final class LocalBackupManager: ObservableObject {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastAtKey)
                 objectWillChange.send()
                 clearFailure()
-                var notice = "内容与服务器最新版相同，已去重，无需重复保存"
-                if let revision = result.revision?.value { notice += " · revision \(revision)" }
-                if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+                var notice = "内容和服务器上的一样，不用重复备份"
+                if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
+                if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
                 await refreshStatus()
                 if lastError == nil {
                     lastNotice = notice
@@ -478,8 +478,8 @@ final class LocalBackupManager: ObservableObject {
             objectWillChange.send()
             clearFailure()
             var notice = "备份成功：\(entries.count) 项"
-            if let revision = result.revision?.value { notice += " · revision \(revision)" }
-            if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+            if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
+            if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
             await refreshStatus()
             guard !Task.isCancelled else { return }
             if lastError == nil {
@@ -511,9 +511,9 @@ final class LocalBackupManager: ObservableObject {
             await refreshStatus()
             guard !Task.isCancelled else { return }
             let refreshFailed = lastError?.hasPrefix("读取备份状态失败") == true
-                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
             if !refreshFailed, status?.latest != nil {
-                lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
+                lastNotice = "本机没什么可备份的，服务器上已有备份，已跳过自动备份，免得空数据覆盖。请到「本地备份」点「恢复最新」。"
                 lastNoticeIsWarning = true
                 objectWillChange.send()
             }
@@ -528,7 +528,7 @@ final class LocalBackupManager: ObservableObject {
         guard !isBusy else { return }
         pendingRestore = nil
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            recordFailure("尚未配置服务器，恢复未执行")
+            recordFailure("还没配置服务器，没法恢复")
             return
         }
         isBusy = true
@@ -537,12 +537,12 @@ final class LocalBackupManager: ObservableObject {
             let r: (data: LocalBackupLatest, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupLatest)
             guard !r.data.resolvedEntries.isEmpty else {
-                recordFailure("服务器最新备份为空（entries 为空），未恢复任何数据")
+                recordFailure("服务器上的最新备份是空的，没有恢复任何数据")
                 return
             }
             let writableEntries = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }
             guard !writableEntries.isEmpty else {
-                recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
+                recordFailure("服务器最新备份里没有能恢复的数据（\(r.data.resolvedEntries.count) 项不支持），没有恢复任何数据")
                 return
             }
             pendingRestore = r.data
@@ -550,7 +550,7 @@ final class LocalBackupManager: ObservableObject {
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             if Self.isNotFound(e) {
-                recordFailure("服务器暂无备份（404），无可恢复")
+                recordFailure("服务器上还没有备份")
             } else {
                 recordFailure("读取最新备份失败：\(e.message)")
             }
@@ -565,7 +565,7 @@ final class LocalBackupManager: ObservableObject {
     func beginConfirmRestore() -> LocalBackupLatest? {
         guard let pending = pendingRestore else { return nil }
         guard !isBusy else {
-            recordFailure("当前有备份任务进行中，恢复未执行，请稍后重试")
+            recordFailure("有备份任务正在进行，先等它完成再恢复")
             return nil
         }
         isBusy = true
@@ -583,13 +583,13 @@ final class LocalBackupManager: ObservableObject {
             lastNotice = nil
             lastNoticeIsWarning = false
             let total = pending.resolvedEntries.count
-            let detail = total == 0 ? "备份中没有任何可恢复条目" : "\(total) 项非白名单或类型不支持"
-            recordFailure("恢复失败：没有可写入项（\(detail)），未改动任何业务数据")
+            let detail = total == 0 ? "备份里没有可恢复的内容" : "\(total) 项无法恢复"
+            recordFailure("恢复失败：\(detail)，数据没有改动")
             return
         }
 
         guard savePreRestoreSnapshot() else {
-            recordFailure("恢复前快照保存失败，未执行恢复")
+            recordFailure("恢复前快照保存失败，已取消恢复")
             return
         }
         let (restored, skipped) = applyEntries(pending.resolvedEntries)
@@ -598,14 +598,14 @@ final class LocalBackupManager: ObservableObject {
             conflictWarning = nil
             lastNotice = nil
             lastNoticeIsWarning = false
-            recordFailure("恢复失败：没有可写入项（\(skipped) 项非白名单或类型不支持），未改动任何业务数据")
+            recordFailure("恢复失败：\(skipped) 项无法恢复，数据没有改动")
             return
         }
 
         conflictWarning = nil
         clearFailure()
         var notice = "恢复完成：写入 \(restored) 项"
-        if skipped > 0 { notice += "，跳过 \(skipped) 项（非白名单或类型不支持）" }
+        if skipped > 0 { notice += "，跳过 \(skipped) 项" }
         notice += "。恢复前的数据已存本地快照，可在本页回退。待办/健康等数据可能需要重启 App 后生效"
         lastNotice = notice
         lastNoticeIsWarning = false
@@ -614,17 +614,17 @@ final class LocalBackupManager: ObservableObject {
 
     func rollbackToPreRestore() {
         guard let snapshot = preRestoreSnapshot else {
-            recordFailure("没有可回退的恢复前快照")
+            recordFailure("没有可回退的快照")
             return
         }
         guard let entries = snapshot.entries else {
-            recordFailure("恢复前快照格式不完整，未回退")
+            recordFailure("恢复前快照不完整，没有回退")
             return
         }
         if !entries.isEmpty {
             let writable = entries.filter { Self.canApply($0.value, to: $0.key) }
             guard !writable.isEmpty else {
-                recordFailure("恢复前快照中没有可写入项，未回退")
+                recordFailure("恢复前快照里没有可恢复的内容，没有回退")
                 return
             }
         }
@@ -942,9 +942,9 @@ struct BackupSettingsView: View {
                         MetricRow(label: "备份条目数", value: "\(entryCount)")
                     }
                 } else if manager.status != nil {
-                    MetricRow(label: "服务器最新版本", value: "暂无备份", valueColor: Palette.amber)
+                    MetricRow(label: "服务器最新版本", value: "还没有备份", valueColor: Palette.amber)
                 } else if manager.lastError != nil {
-                    MetricRow(label: "服务器最新版本", value: "未读取", valueColor: Palette.red)
+                    MetricRow(label: "服务器最新版本", value: "读取失败", valueColor: Palette.red)
                 } else {
                     MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
                 }
@@ -1045,10 +1045,7 @@ struct BackupSettingsView: View {
                         Text("自动备份（每日最多一次）")
                             .font(Typo.ui(12.5, .medium))
                             .foregroundStyle(Palette.text)
-                        Text("默认开。不做后台定时：打开设置或本页时检查，距上次成功备份超过 24 小时才自动备份一次。")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+
                     }
                 }
                 .tint(Palette.cyan)
@@ -1060,18 +1057,12 @@ struct BackupSettingsView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
-                Text("只备份显式白名单：待办、按天的喝水/饮食/睡眠、外观，以及语言/主题/通知/自动备份开关等设置项。")
+
+                Text("Token 与服务器地址不会备份。")
                     .font(Typo.ui(11.5))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("不包含：Token 与服务器地址（在 Keychain 里，绝不备份）；日记草稿未持久化，暂不在备份内。")
-                    .font(Typo.ui(11.5))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("恢复前会先展示将恢复的项数与版本时间并二次确认，恢复前自动存本地快照可回退；恢复时只写白名单数据。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
+
             }
         }
     }

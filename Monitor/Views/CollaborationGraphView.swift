@@ -150,7 +150,7 @@ struct CollaborationGraphView: View {
                 .padding(.horizontal, 4)
 
                 if ordered.isEmpty {
-                    DataStateView(kind: .unknown, text: "成员数据未知，合作图暂不可画")
+                    DataStateView(kind: .unknown, text: "成员数据还没拿到")
                 } else {
                     GeometryReader { geo in
                         ZStack(alignment: .topLeading) {
@@ -189,10 +189,10 @@ struct CollaborationGraphView: View {
                                   retry: { Task { await load() } })
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
-                    DataStateView(kind: .empty, text: "暂无真实协作记录（任务依赖与事件关联里还没有成员间协作）")
+                    DataStateView(kind: .empty, text: "暂无真实协作记录")
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
-                    DataStateView(kind: .empty, text: "暂无协作记录（真实合作与触发链均为空）")
+                    DataStateView(kind: .empty, text: "暂无协作记录")
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
                     DataStateView(kind: .empty, text: "暂无触发链记录（后端未下发 Watch 触发边）")
@@ -229,11 +229,7 @@ struct CollaborationGraphView: View {
             }
             .font(Typo.mono(9))
             .foregroundStyle(Palette.dim)
-            Text(agentCards.watchIsBackend
-                 ? "触发边来自后端 Agent Card；淡线为弱边，点成员只高亮他的边。"
-                 : "触发边为静态 Watch 定义（后端未下发）；淡线为弱边，点成员只高亮他的边。")
-                .font(Typo.mono(9))
-                .foregroundStyle(Palette.dim)
+
         }
     }
 
@@ -241,7 +237,7 @@ struct CollaborationGraphView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
-                Text("活着的在前").font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+
                 Spacer()
                 if dedupedWatch.count > 6 {
                     Button(showAllWatch ? "收起" : "全部 \(dedupedWatch.count) 条") { showAllWatch.toggle() }

@@ -855,7 +855,7 @@ final class DTPendingStore: ObservableObject {
 
         let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cid.isEmpty else {
-            skipNotice = "跳过失败：课程标识缺失。当前题目仍保留，请检查课程后重试。"
+            skipNotice = "跳过失败：课程标识缺失，请检查课程后重试。"
             return
         }
 
@@ -866,12 +866,12 @@ final class DTPendingStore: ObservableObject {
 
         guard let question = pending,
               let questionID = dtClean(question.questionID) else {
-            skipNotice = "跳过失败：题目缺少标识。当前题目仍保留，请重新加载后重试。"
+            skipNotice = "跳过失败：题目缺少标识，请重新加载后重试。"
             return
         }
 
         guard let client = api else {
-            skipNotice = "跳过失败：服务配置不可用。当前题目仍保留，请检查后重试。"
+            skipNotice = "跳过失败：服务配置不可用，请检查后重试。"
             return
         }
 
@@ -892,18 +892,18 @@ final class DTPendingStore: ObservableObject {
             )
             guard seq == requestSeq else { return }
             if Task.isCancelled {
-                skipNotice = "跳过已取消，当前题目仍保留，请重试。"
+                skipNotice = "跳过已取消，请重试。"
                 return
             }
 
             let response = result.data
             if response.ok == false || (response.ok == nil && response.error != nil) {
                 let message = response.error?.displayText ?? "服务端未确认跳过"
-                skipNotice = "跳过失败：\(message)。当前题目仍保留，请重试。"
+                skipNotice = "跳过失败：\(message)。请重试。"
                 return
             }
             if response.skipped != true {
-                skipNotice = "跳过失败：服务端未确认跳过。当前题目仍保留，请重试。"
+                skipNotice = "跳过失败：服务端未确认跳过，请重试。"
                 return
             }
 
@@ -913,13 +913,13 @@ final class DTPendingStore: ObservableObject {
             guard masteryCourseID == cid else { return }
 
             if case let .failed(message, _) = phase {
-                skipNotice = "已跳过，但刷新当前题目失败：\(message)。请重试加载。"
+                skipNotice = "已跳过，但刷新当前题目失败：\(message)。请重新加载。"
             } else if let newPending = pending {
                 let newID = dtClean(newPending.questionID)
                 if newID == questionID {
-                    skipNotice = "已跳过，但服务端仍返回同一道题（题目未更换）。"
+                    skipNotice = "已跳过，但服务端仍返回同一道题。"
                 } else {
-                    skipNotice = "已跳过，已为你换一题。"
+                    skipNotice = "已跳过，已换一题。"
                 }
             } else {
                 skipNotice = "已跳过，暂无下一题。"
@@ -927,10 +927,10 @@ final class DTPendingStore: ObservableObject {
         } catch {
             guard seq == requestSeq else { return }
             if dtIsCancellation(error) {
-                skipNotice = "跳过已取消，当前题目仍保留，请重试。"
+                skipNotice = "跳过已取消，请重试。"
                 return
             }
-            skipNotice = "跳过失败：\(dtAPIMessage(error))。当前题目仍保留，请重试。"
+            skipNotice = "跳过失败：\(dtAPIMessage(error))。请重试。"
         }
     }
 
@@ -1070,7 +1070,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyCourseView: some View {
-        Text("课程标识缺失，无法加载当前题目")
+        Text("缺少课程信息，无法加载题目")
             .font(Typo.ui(size: 15, weight: .regular))
             .foregroundStyle(Palette.dim)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1250,7 +1250,7 @@ struct DTPendingQuestionCard: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("跳过后本题不再作答，将为你刷新下一题。")
+            Text("跳过后本题不再作答，将刷新下一题。")
         }
     }
 
@@ -1264,7 +1264,7 @@ struct DTPendingQuestionCard: View {
                         .font(Typo.ui(size: 12, weight: .medium))
                         .foregroundStyle(Palette.cyan)
                 } else if !store.displayedHints.isEmpty {
-                    Text("已展示 \(store.displayedHints.count) 条提示（服务端未返回使用次数，以服务端计数为准）")
+                    Text("已展示 \(store.displayedHints.count) 条提示")
                         .font(Typo.ui(size: 12, weight: .regular))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1460,7 +1460,7 @@ struct DTPendingQuestionCard: View {
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             } else if response.graded == true {
-                Text("暂无解析")
+                Text("还没有解析")
                     .font(Typo.ui(size: 14, weight: .regular))
                     .foregroundStyle(Palette.dim)
             }

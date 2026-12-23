@@ -13,9 +13,7 @@ struct PriorityEntryButton: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("最高优先级")
                         .font(Typo.ui(15, .semibold))
-                    Text("全员 + 全可用额度集中做一件事")
-                        .font(Typo.mono(9))
-                        .opacity(0.82)
+
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -53,9 +51,7 @@ struct PriorityStatusCard: View {
                         Spacer()
                         TagChip(text: statusText, color: task.isRunning ? Palette.amber : Palette.dim)
                     }
-                    Text(statusText == "排队中" ? "排队中 · 点开看分配表与每人进度" : (task.isRunning ? "集中加速中 · 点开看分配表与每人进度" : (statusText == "已完成" || statusText == "已取消" ? "任务已结束 · 点开看额度消耗与恢复清单" : "当前状态 \(statusText) · 点开看分配表与每人进度")))
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
+
                     if !task.allocation.isEmpty {
                         Text(task.allocation.map { "\($0.member ?? "?")/\($0.model ?? "模型未知")" }.joined(separator: " · "))
                             .font(Typo.mono(8.8))
@@ -153,11 +149,11 @@ struct HighestPrioritySheet: View {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
-                                            Text("进行中任务加载中或加载失败；可切回「新任务」直接输入。")
+                                            Text("任务还没加载出来，可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))
                                                 .foregroundStyle(Palette.dim)
                                         } else if options.isEmpty {
-                                            Text("后端没有进行中任务；可切回「新任务」直接输入。")
+                                            Text("还没有进行中的任务，可切回「新任务」直接输入。")
                                                 .font(Typo.mono(10))
                                                 .foregroundStyle(Palette.dim)
                                         } else {
@@ -190,9 +186,7 @@ struct HighestPrioritySheet: View {
 
                             GlassPanel {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("Seraphine Veyr 先读额度，再自动分配模型；app 不让你手选模型。")
-                                        .font(Typo.mono(9.5))
-                                        .foregroundStyle(Palette.dim)
+
                                     Text("提交会暂停非必要任务、调动全员与可用额度；DeepTutor 保底不中断。完成后自动恢复并显示消耗报告。")
                                         .font(Typo.mono(9.5))
                                         .foregroundStyle(Palette.dim)
@@ -282,7 +276,7 @@ struct HighestPrioritySheet: View {
                 created = task
                 await store.loadPriority()
             }
-            else { errorText = "后端未返回任务详情" }
+            else { errorText = "没拿到任务详情，请重试" }
         } catch {
             errorText = AppStore.apiError(error).message
         }
@@ -343,7 +337,7 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        Text("后端未返回分配表。").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        Text("还没有分配表。").font(Typo.mono(10)).foregroundStyle(Palette.dim)
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
@@ -401,7 +395,7 @@ struct PriorityProgressView: View {
                         .padding(.vertical, 2)
                     }
                     if current.allocation.isEmpty {
-                        Text("进度未上报；不伪造百分比。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text("还没有进度上报。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -433,7 +427,7 @@ struct PriorityProgressView: View {
                                         .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "完成/取消后后端会补消耗差值；当前只有开始前快照。" : "后端未返回消耗差值；当前只有开始前快照。")
+                            Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "结束后会补上消耗差值；当前只有开始前快照。" : "还没有消耗差值；当前只有开始前快照。")
                                 .font(Typo.mono(9)).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(current.quotaReport) { q in
@@ -532,7 +526,7 @@ struct PriorityProgressView: View {
             _ = try await store.cancelPriority(current)
             await store.loadPriority()
             if let err = store.priority.error {
-                errorText = "取消已提交，但状态回读失败：\(err)"
+                errorText = "取消已提交，但状态没刷新出来：\(err)"
                 return
             }
             if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) { current = updated }

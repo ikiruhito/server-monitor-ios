@@ -403,7 +403,7 @@ struct HealthModuleView: View {
                             Text("读取中…").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                         }
                     } else {
-                        Text(life.trendNote ?? "暂无近 7 日步数数据")
+                        Text(life.trendNote ?? "还没有近 7 日步数数据")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
@@ -412,8 +412,7 @@ struct HealthModuleView: View {
                                   value: day.value.map { "\($0) 步" } ?? "—")
                             .font(Typo.mono(13))
                     }
-                    Text("— 表示当天无数据（未补 0）")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                 }
             }
         }
@@ -440,7 +439,7 @@ struct HealthModuleView: View {
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else if weight.list != nil && weight.error == nil {
-                    Text("还没有体重记录，录入第一条开始追踪增肌进度。")
+                    Text("还没有体重记录，录入第一条开始追踪。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 }
                 HStack(spacing: 10) {
@@ -621,7 +620,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("近 30 天暂无足够数据（至少 2 条体重记录）")
+                Text("近 30 天还不到 2 条体重记录")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             } else {
                 Chart(points) { p in
@@ -684,7 +683,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("近 30 天暂无足够数据（至少 2 条血糖记录）")
+                Text("近 30 天还不到 2 条血糖记录")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             } else {
                 Chart(points) { p in

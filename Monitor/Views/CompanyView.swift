@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-
-
 // MARK: - Agent Card 数据源（3.0.7）
 // 优先后端：合作接口 agent_cards / watch_edges，或 GET /api/v1/v3/agent-cards。
 // 后端未下发时用静态定义兜底，UI 标注「静态定义」，不冒充后端数据。
@@ -401,7 +399,6 @@ struct TeamMemberCard: View {
     }
 }
 
-
 // MARK: - 团队一屏结论（3.0.8：谁在工作/谁空闲/谁需关注，先结论后卡片）
 struct TeamConclusionStrip: View {
     let employees: [Employee]
@@ -627,9 +624,6 @@ struct TeamMemberDetailView: View {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
                             HStack(spacing: 8) {
-                                Text("异步执行；Face ID 确认后发送，回复在下方查看。")
-                                    .font(Typo.mono(8.8))
-                                    .foregroundStyle(Palette.dim)
                                 Spacer()
                                 Button {
                                     showSendConfirm = true
@@ -736,7 +730,7 @@ struct TeamMemberDetailView: View {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
-                                    Text("24 小时内暂无事件")
+                                    Text("24 小时内没有事件")
                                         .font(Typo.ui(11.5))
                                         .foregroundStyle(Palette.dim)
                                 } else {

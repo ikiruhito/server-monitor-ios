@@ -213,7 +213,7 @@ struct OverviewStatusBanner: View {
         } else if overview.overview == nil {
             GlassPanel { LoadingRow(text: "读取统一概览…") }
         } else if overview.meta?.degraded == true {
-            V22WriteError(text: "部分数据源降级：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
+            V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
             Text("更新于 \(loadedAt, style: .time)")
                 .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -384,13 +384,13 @@ struct LifeOSModuleView: View {
                                 Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text)
                             }
                         } else {
-                            Text("今日暂无新闻推送").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            Text("今天还没有新闻").font(Typo.ui(12)).foregroundStyle(Palette.dim)
                         }
                     } else if let err = section?.news?.error {
                         Text(err.displayText)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else if overview.overview != nil {
-                        Text("今日暂无新闻数据")
+                        Text("今天还没有新闻")
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else if let err = overview.error {
                         Text(err.message)
@@ -464,11 +464,11 @@ struct TeamModuleView: View {
                     }
                 }
             } else if overview.overview != nil {
-                GlassPanel { Text("暂无 monitor 数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                GlassPanel { Text("还没有监控数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else if overview.error != nil {
-                GlassPanel { Text("monitor 总览加载失败").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                GlassPanel { Text("监控总览没加载出来").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else {
-                GlassPanel { LoadingRow(text: "读取 monitor 总览…") }
+                GlassPanel { LoadingRow(text: "读取监控总览…") }
             }
             if let err = team?.error { V22WriteError(text: err.displayText) }
         }
@@ -561,8 +561,7 @@ struct TeamModuleView: View {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 6) {
                     SectionHeader(title: "资源", symbol: "server.rack")
-                    Text("服务注册表 / 定时任务 / 接口 / Bark / Key 管理入口：Phase 2 骨架版待接回既有视图。")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                 }
             }
         }
@@ -646,8 +645,8 @@ struct LearningModuleView: View {
             if stats?.ok != true {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 4) {
-                        SectionHeader(title: "Anki 统计（stats）", symbol: "chart.bar")
-                        Text(stats?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "统计加载中…" : "统计源不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        SectionHeader(title: "Anki 统计", symbol: "chart.bar")
+                        Text(stats?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "统计加载中…" : "统计暂时不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -681,9 +680,9 @@ struct LearningModuleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "语言频道", symbol: "waveform")
                 if learning?.languageChannel?.available == true {
-                    Text("语言频道数据可用（详情待 Phase 3 接入）。").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                    Text("语言频道数据可用").font(Typo.ui(12)).foregroundStyle(Palette.text)
                 } else {
-                    Text(overview.overview == nil && overview.error == nil ? "语言频道加载中…" : "暂无真实只读数据源：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                    Text(overview.overview == nil && overview.error == nil ? "语言频道加载中…" : "语言频道暂时不可用：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
@@ -738,8 +737,7 @@ struct CloudModuleView: View {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 6) {
                             SectionHeader(title: "文件浏览", symbol: "folder")
-                            Text("Phase 2 骨架：目录浏览 / 预览 / L1-L3 确认 / 上传下载 / 传输任务 / 分享管理待接 /api/v1/superapp/cloud/*。")
-                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                         }
                     }
                 }
@@ -803,7 +801,7 @@ struct SettingsModuleView: View {
             if let b = settings?.budget {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
+                        SectionHeader(title: "预算", symbol: "creditcard.fill")
                         MetricRow(label: "今日已用", value: b.todayUsed.map { used in
                             if let total = b.teamBudget { return String(format: "%.2f / %d 分", used, total) }
                             return String(format: "%.2f 分（团队预算未知）", used)
@@ -817,15 +815,14 @@ struct SettingsModuleView: View {
                         if let note = b.note {
                             Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                         }
-                        Text("只读展示；后端未提供预算写接口，不伪造可编辑控件。")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                     }
                 }
             } else {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "预算口径", symbol: "creditcard.fill")
-                        Text(!store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "尚未读取到 settings.budget：可能仍在加载，或后端未返回该字段。"))
+                        SectionHeader(title: "预算", symbol: "creditcard.fill")
+                        Text(!store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
                             .font(Typo.mono(9.5))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -853,7 +850,7 @@ struct SettingsModuleView: View {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionHeader(title: "智能提醒", symbol: "bell.badge")
-                    Text("占位：尚未排程（Phase 3 后评估）。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+
                 }
             }
         }
@@ -871,8 +868,7 @@ struct HealthPlaceholderModuleView: View {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "健康", symbol: "heart.fill")
-                            Text("健康模块占位：放什么待定，定版后在此接入。")
-                                .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+
                             Text("For All Time. Always.")
                                 .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                         }
@@ -888,7 +884,6 @@ struct HealthPlaceholderModuleView: View {
         }
     }
 }
-
 
 // MARK: - Agent 集群状态（GET /api/v1/superapp/team/cluster）
 //
@@ -1097,10 +1092,10 @@ struct ClusterStatusPanel: View {
                     LoadingRow(text: "读取集群状态…")
                 } else {
                     if cluster.agents.isEmpty {
-                        Text("暂无 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        Text("还没有 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     if let err = cluster.error {
-                        Text("刷新失败：\(err)（显示上次数据）")
+                        Text("刷新失败：\(err) · 显示上次数据")
                             .font(Typo.ui(12)).foregroundStyle(Palette.red)
                     }
                     VStack(alignment: .leading, spacing: 12) {
@@ -1313,7 +1308,7 @@ struct ClusterStatusPanel: View {
                             .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Text("进度未上报")
+                    Text("还没有进度")
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
             }
@@ -2276,8 +2271,7 @@ struct PlanOverviewModuleView: View {
                               symbol: "book.closed")
                 LuxuryTextEditor("写几句…", text: $diaryDraft, minHeight: 88)
                 HStack {
-                    Text("就今天这些事写几句，保存后重进还在。")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+
                     Spacer()
                     Button("保存日记") {
                         Task { await plan.saveDiary(diaryDraft) }
@@ -2404,7 +2398,7 @@ struct PlanOverviewModuleView: View {
                     Text("读取知识库…")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else if plan.kbEntries.isEmpty {
-                    Text("知识库还是空的，往里加第一条，AI 生成计划时会检索引用。")
+                    Text("知识库还是空的，往里加第一条。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                 } else {
                     if let err = plan.kbError {

@@ -569,7 +569,7 @@ struct DispatchVizView: View {
         LazyVStack(alignment: .leading, spacing: 14) {
             header(p)
             if p.ok == false {
-                Text("后端报告调度数据不完整（ok=false），以下为已返回部分。")
+                Text("调度数据不完整，以下是已返回的部分。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.amber)
                     .fixedSize(horizontal: false, vertical: true)
@@ -591,7 +591,7 @@ struct DispatchVizView: View {
                 }
             } else if let count = p.queue?.count, count > 0 {
                 GlassPanel {
-                    Text("队列中有 \(count) 项积压，明细未返回。")
+                    Text("队列中有 \(count) 项积压，明细还没拿到。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
@@ -605,7 +605,7 @@ struct DispatchVizView: View {
                 }
             } else {
                 GlassPanel {
-                    Text("队列数据未返回。")
+                    Text("还没拿到队列数据。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.amber)
                         .fixedSize(horizontal: false, vertical: true)
@@ -809,7 +809,7 @@ struct DispatchVizView: View {
                 Text("已工作")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim)
-                Text(DispatchFmt.duration(m.workingSeconds) ?? "暂无")
+                Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
                     .font(Typo.mono(12, .semibold))
                     .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
             }
@@ -818,7 +818,7 @@ struct DispatchVizView: View {
 
     private func memberTaskText(_ m: DispatchPayload.Member) -> String {
         if let task = m.task, !task.isEmpty { return task }
-        return m.isWorking ? "当前任务未上报" : "暂无当前任务"
+        return m.isWorking ? "还没上报当前任务" : "还没有当前任务"
     }
 
     private func memberMeta(_ m: DispatchPayload.Member) -> String? {
@@ -863,7 +863,7 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    emptyText("暂无任务记录")
+                    emptyText("还没有任务记录")
                 }
             }
         }
@@ -966,7 +966,7 @@ struct DispatchVizView: View {
                         healthItem(name: "dispatch", ok: routing.dispatchOk)
                         Spacer(minLength: 0)
                     }
-                    MetricRow(label: "Router 默认", value: routing.routerDefault ?? "暂无")
+                    MetricRow(label: "Router 默认", value: routing.routerDefault ?? "—")
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(routes.enumerated()), id: \.element.rowId) { pair in
@@ -977,7 +977,7 @@ struct DispatchVizView: View {
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 9, weight: .semibold))
                                     .foregroundStyle(Palette.dim)
-                                Text(pair.element.target ?? "暂无")
+                                Text(pair.element.target ?? "—")
                                     .font(Typo.mono(11.5, .medium))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
@@ -985,7 +985,7 @@ struct DispatchVizView: View {
                             }
                         }
                     } else {
-                        emptyText("暂无路由表")
+                        emptyText("还没有路由表")
                     }
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
@@ -995,7 +995,7 @@ struct DispatchVizView: View {
                                     .font(Typo.ui(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(pair.element.models.isEmpty
-                                     ? "暂无模型列表"
+                                     ? "还没有模型列表"
                                      : pair.element.models.joined(separator: "、"))
                                     .font(Typo.mono(10))
                                     .foregroundStyle(Palette.dim)
@@ -1004,7 +1004,7 @@ struct DispatchVizView: View {
                             }
                         }
                     } else {
-                        emptyText("暂无 provider 数据")
+                        emptyText("还没有 provider 数据")
                     }
                 } else {
                     emptyText("暂无路由数据")
