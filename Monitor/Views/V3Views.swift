@@ -611,7 +611,7 @@ struct EventsView: View {
             Button {
                 switch r.kind {
                 case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
-                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.company.rawValue
+                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "event": store.selectedTab = SuperAppTab.serverAI.rawValue
                 default: store.selectedTab = SuperAppTab.settings.rawValue
@@ -1871,7 +1871,7 @@ struct EventDetailView: View {
                         if let a = event.agentId, !a.isEmpty {
                             Button {
                                 store.focusAgentName = a
-                                store.selectedTab = SuperAppTab.company.rawValue
+                                store.selectedTab = SuperAppTab.serverAI.rawValue
                             } label: {
                                 HStack(spacing: 8) {
                                     TeamAvatarView(name: a, size: 26, resting: false)

@@ -442,6 +442,12 @@ struct TeamModuleView: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("模型/团队")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if let name = store.focusAgentName, !name.isEmpty { sub = "members" }
+            }
+            .onChange(of: store.focusAgentName) { newValue in
+                if let name = newValue, !name.isEmpty { sub = "members" }
+            }
         }
     }
 

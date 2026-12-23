@@ -443,7 +443,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.isRunning || (current.status ?? "").lowercased() == "queued" {
+            if current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) {
                 Button {
                     showCancelConfirm = true
                 } label: {
@@ -471,7 +471,7 @@ struct PriorityProgressView: View {
                 if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) {
                     current = updated
                 }
-                if !current.isRunning && (current.status ?? "").lowercased() != "queued" { break }
+                if !current.isRunning && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
             }
         }
         .alert("取消最高优先级？", isPresented: $showCancelConfirm) {

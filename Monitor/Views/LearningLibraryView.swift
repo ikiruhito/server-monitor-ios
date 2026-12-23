@@ -1007,7 +1007,7 @@ struct LearningHomeView: View {
                 Text(err)
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                 Button {
-                    Task { await library.searchKB(query: library.kbSearchQuery ?? kbSearchText) }
+                    Task { await library.searchKB(query: kbSearchText) }
                 } label: {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))

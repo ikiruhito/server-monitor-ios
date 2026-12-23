@@ -1071,7 +1071,11 @@ final class DeepTutorStore: ObservableObject {
                 let all = r.data.list
                 let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let hasKP = !(kpName?.isEmpty ?? true)
-                if hasKP {
+                let hasKPID = !(trimmedKPID?.isEmpty ?? true)
+                if hasKPID {
+                    questions = all
+                    questionsKPFiltered = true
+                } else if hasKP {
                     let matched = all.filter { question in
                         guard let targetName = kpName, !targetName.isEmpty,
                               let qName = question.knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -2410,7 +2414,7 @@ struct DTQuestionPracticeView: View {
         if store.error == nil {
             let previousTotal = totalQuestionCount
             totalQuestionCount = store.questions.count
-            if index >= store.questions.count || (index > 0 && previousTotal != store.questions.count) {
+            if index >= store.questions.count || (index > 0 && store.questions.count < previousTotal) {
                 index = 0
                 scoredCount = 0
                 correctCount = 0

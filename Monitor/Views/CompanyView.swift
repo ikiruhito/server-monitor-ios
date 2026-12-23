@@ -207,6 +207,14 @@ struct CompanyView: View {
             if let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) {
                 selected = emp
                 store.focusAgentName = nil
+            } else {
+                Task { @MainActor in
+                    await store.loadCompany()
+                    if let emp = (store.company.value?.employees ?? []).first(where: { $0.name?.lowercased() == name.lowercased() }) {
+                        selected = emp
+                        store.focusAgentName = nil
+                    }
+                }
             }
         }
     }

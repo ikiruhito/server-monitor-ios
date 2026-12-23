@@ -10,6 +10,7 @@ struct SettingsView: View {
     var body: some View {
         ScreenScaffold(title: "设置") {
             await store.notifications.refreshPermission()
+            await store.refreshAll(force: true)
         } content: {
             AppearanceSection()
             DataAndAskSection()
