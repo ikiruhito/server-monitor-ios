@@ -2070,7 +2070,7 @@ struct BackupRestoreView: View {
                 result = (false, "备份结果未知：\(r.error ?? "服务器未返回结果")，请查看列表确认。")
             }
         } catch {
-            result = (false, "备份失败：\((error as? APIError)?.message ?? "请稍后重试")")
+            result = (false, "备份结果未知：\((error as? APIError)?.message ?? "请稍后重试")，请查看列表确认。")
         }
         await load()
     }
