@@ -363,7 +363,7 @@ final class LocalBackupManager: ObservableObject {
             if objCType == "f" || objCType == "d" {
                 return ["type": "double", "value": num.doubleValue]
             }
-            return ["type": "int", "value": num.intValue]
+            return ["type": "int", "value": num.integerValue]
         }
         if JSONSerialization.isValidJSONObject(raw),
            let data = try? JSONSerialization.data(withJSONObject: raw) {

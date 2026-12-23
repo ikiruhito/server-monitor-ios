@@ -2395,6 +2395,7 @@ struct DTQuestionPracticeView: View {
             correctCount = 0
             unscoredCount = 0
             finished = false
+            didRefreshSummary = false
             totalQuestionCount = 0
         }
         await store.loadQuestions(

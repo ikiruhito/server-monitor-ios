@@ -171,6 +171,7 @@ final class AppStore: ObservableObject {
 
     private func resetSections() {
         configRevision += 1
+        SuperAppStore.shared.clear()
         refreshSeq += 1
         refreshTask?.cancel()
         refreshTask = nil

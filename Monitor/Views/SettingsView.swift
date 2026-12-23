@@ -15,7 +15,7 @@ struct SettingsView: View {
             DataAndAskSection()
             ConnectionSection()
             TokenSection()
-            NotificationsSection()
+            NotificationsSection(notifications: store.notifications)
             QuietHoursSection()
             AlertPolicySection()
             LiveActivitySection()
@@ -348,20 +348,24 @@ struct TokenSection: View {
 // MARK: 通知
 
 struct NotificationsSection: View {
-    @EnvironmentObject private var store: AppStore
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var notifications: NotificationManager
+
+    init(notifications: NotificationManager) {
+        self.notifications = notifications
+    }
 
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "本地通知",
-                    trailing: store.notifications.permission.label,
-                    trailingColor: store.notifications.permission.isUsable ? Palette.green : Palette.amber,
+                    trailing: notifications.permission.label,
+                    trailingColor: notifications.permission.isUsable ? Palette.green : Palette.amber,
                     symbol: "bell.badge.fill"
                 ).equatable()
 
-                switch store.notifications.permission {
+                switch notifications.permission {
                 case .authorized, .provisional:
                     Text("新的严重告警会在刷新时以本地通知提醒。")
                         .font(Typo.ui(11.5))
@@ -388,7 +392,7 @@ struct NotificationsSection: View {
                     .buttonStyle(.plain)
                 case .notDetermined, .unknown:
                     Button {
-                        Task { await store.notifications.requestAuthorization() }
+                        Task { await notifications.requestAuthorization() }
                     } label: {
                         Label("允许通知", systemImage: "bell.fill")
                             .font(Typo.ui(12, .medium))
