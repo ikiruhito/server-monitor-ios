@@ -919,7 +919,7 @@ struct ServerAIModuleView: View {
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
                         Text("暂无排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
-                    ForEach(Array((d.queue?.items ?? []).prefix(5)), id: \.rowId) { item in
+                    ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
                             Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
                             Text(item.titleText)

@@ -566,7 +566,7 @@ struct EventsView: View {
                                         Image(systemName: "chevron.right").font(.caption2)
                                             .foregroundStyle(Palette.dim)
                                     }
-                                    Text("\(e.sourceLabel ?? "系统")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
+                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
                                         .font(.caption).foregroundStyle(Palette.dim)
                                 }
                             }

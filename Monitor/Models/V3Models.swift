@@ -146,6 +146,13 @@ struct V3Task: Decodable, Identifiable {
     let category: String?
     let reason: String?
     struct Artifact: Decodable { let name: String?; let path: String?; let ts: Int64?
+        enum CodingKeys: String, CodingKey { case name, path, ts }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = c.flexOpt(String.self, forKey: .name)
+            path = c.flexOpt(String.self, forKey: .path)
+            ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+        }
         var display: String { [name, path].compactMap { $0 }.first { !$0.isEmpty } ?? "产物" } }
     var id: String { taskId.isEmpty ? "\(title)-\(createdTs ?? 0)-\(goal ?? "")" : taskId }
     enum CodingKeys: String, CodingKey { case taskId = "task_id"; case title, goal, priority, state, assignee

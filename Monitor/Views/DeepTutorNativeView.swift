@@ -1562,11 +1562,11 @@ struct DTCourseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await store.loadCourse(id: courseID)
-            if store.error == nil { loadedCourseID = courseID }
+            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
         }
         .refreshable {
             await store.loadCourse(id: courseID)
-            if store.error == nil { loadedCourseID = courseID }
+            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
         }
     }
 
@@ -1942,7 +1942,7 @@ struct DTChatView: View {
         .safeAreaInset(edge: .bottom) { inputBar }
         .task {
             await store.loadMessages(sessionID: sessionID)
-            if store.error == nil { loadedSessionID = sessionID }
+            if !Task.isCancelled, store.error == nil { loadedSessionID = sessionID }
         }
     }
 
@@ -2414,6 +2414,15 @@ struct DTQuestionPracticeView: View {
             finished = false
             didRefreshSummary = false
             resetQuestionState()
+        }
+        if scoredCount + unscoredCount > index {
+            if index + 1 >= store.questions.count {
+                finished = true
+            } else {
+                index += 1
+                finished = false
+                resetQuestionState()
+            }
         }
         questionShownAt = Date()
     }
