@@ -26,9 +26,10 @@ final class AgentCardStore: ObservableObject {
 
     /// 生效的 Watch 触发边：后端边 > 后端 Card 的 watches 反推 > 静态定义。
     var watchEdges: [V3CooperationEdge] {
-        if let backendWatchEdges { return backendWatchEdges }
+        if let backendWatchEdges, !backendWatchEdges.isEmpty { return backendWatchEdges }
         let derived = TeamAgentCards.watchEdges(fromCards: backendCards)
         if !derived.isEmpty { return derived }
+        if backendWatchEdges != nil { return [] }
         return TeamAgentCards.watchEdges
     }
     var watchIsBackend: Bool {

@@ -55,6 +55,15 @@ struct V3Cockpit: Decodable {
                 case kind, title, detail, ts
                 case taskId = "task_id"; case approvalId = "approval_id"
             }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                kind = c.flexOpt(String.self, forKey: .kind)
+                title = c.flexOpt(String.self, forKey: .title)
+                detail = c.flexOpt(String.self, forKey: .detail)
+                taskId = c.flexOpt(String.self, forKey: .taskId)
+                approvalId = c.flexOpt(String.self, forKey: .approvalId)
+                ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+            }
         }
         let total: Int?; let approvals: Int?; let failedTasks: Int?
         let awaitingAcceptance: Int?; let unackedAlerts: Int?
@@ -64,6 +73,15 @@ struct V3Cockpit: Decodable {
             case failedTasks = "failed_tasks"
             case awaitingAcceptance = "awaiting_acceptance"
             case unackedAlerts = "unacked_alerts"
+        }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            total = c.flexOpt(Flex.self, forKey: .total)?.int
+            approvals = c.flexOpt(Flex.self, forKey: .approvals)?.int
+            failedTasks = c.flexOpt(Flex.self, forKey: .failedTasks)?.int
+            awaitingAcceptance = c.flexOpt(Flex.self, forKey: .awaitingAcceptance)?.int
+            unackedAlerts = c.flexOpt(Flex.self, forKey: .unackedAlerts)?.int
+            items = c.flexOpt([Item].self, forKey: .items)
         }
     }
     let generatedTs: Int64?; let version: String?; let health: Health?; let pending: Pending?

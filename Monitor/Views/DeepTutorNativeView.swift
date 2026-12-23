@@ -884,10 +884,10 @@ final class DeepTutorStore: ObservableObject {
 
     private func mergeMessages(existing: [DTMessage], incoming: [DTMessage], prepend: Bool) -> [DTMessage] {
         var merged = existing
-        var seen = Set(existing.compactMap { $0.id?.value })
+        var seen = Set(existing.compactMap { $0.id?.value }.filter { !$0.isEmpty })
         var unique: [DTMessage] = []
         for message in incoming {
-            if let id = message.id?.value {
+            if let id = message.id?.value, !id.isEmpty {
                 if seen.contains(id) { continue }
                 seen.insert(id)
             }
