@@ -2020,7 +2020,8 @@ struct DTChatView: View {
                     if !isSending && !trimmedDraft.isEmpty {
                         Button("重试") {
                             Task {
-                                if loadedSessionID == sessionID {
+                                if loadedSessionID == sessionID,
+                                   store.error == nil || !messages.isEmpty {
                                     await send()
                                 } else if !sessionID.isEmpty, !store.isLoading {
                                     await store.loadMessages(sessionID: sessionID)

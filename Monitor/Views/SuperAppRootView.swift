@@ -423,21 +423,24 @@ struct TeamModuleView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 ModuleCapsuleBar(items: [("dispatch", "调度"), ("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        OverviewStatusBanner()
-                        switch sub {
-                        case "monitor": teamMonitorPage
-                        case "members": teamMembersPage
-                        case "quota": teamQuotaPage
-                        case "resources": teamResourcesPage
-                        default: DispatchVizView()
+                if sub == "members" {
+                    CompanyView()
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            OverviewStatusBanner()
+                            switch sub {
+                            case "monitor": teamMonitorPage
+                            case "quota": teamQuotaPage
+                            case "resources": teamResourcesPage
+                            default: DispatchVizView()
+                            }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 92)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 92)
+                    .scrollIndicators(.hidden)
                 }
-                .scrollIndicators(.hidden)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("模型/团队")

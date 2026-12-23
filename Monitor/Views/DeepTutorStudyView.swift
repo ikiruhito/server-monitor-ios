@@ -908,6 +908,7 @@ final class DTPendingStore: ObservableObject {
             }
 
             clearHintState()
+            pending = nil
             attemptToken += 1
             await load(courseID: cid)
             guard masteryCourseID == cid else { return }
