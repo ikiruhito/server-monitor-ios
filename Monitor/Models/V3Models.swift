@@ -330,6 +330,25 @@ struct V3Event: Decodable, Identifiable {
         case correlationId = "correlation_id"; case message, title, count
         case sourceLabel = "source_label"; case serviceId = "service_id"; case runId = "run_id"
         case firstTs = "first_ts"; case lastTs = "last_ts" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        eventId = c.flexOpt(String.self, forKey: .eventId) ?? ""
+        eventType = c.flexOpt(String.self, forKey: .eventType)
+        severity = c.flexOpt(String.self, forKey: .severity)
+        source = c.flexOpt(String.self, forKey: .source)
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+        agentId = c.flexOpt(String.self, forKey: .agentId)
+        taskId = c.flexOpt(String.self, forKey: .taskId)
+        correlationId = c.flexOpt(String.self, forKey: .correlationId)
+        message = c.flexOpt(String.self, forKey: .message)
+        title = c.flexOpt(String.self, forKey: .title)
+        count = c.flexOpt(Flex.self, forKey: .count)?.int
+        sourceLabel = c.flexOpt(String.self, forKey: .sourceLabel)
+        serviceId = c.flexOpt(String.self, forKey: .serviceId)
+        runId = c.flexOpt(String.self, forKey: .runId)
+        firstTs = c.flexOpt(Flex.self, forKey: .firstTs)?.int.map { Int64($0) }
+        lastTs = c.flexOpt(Flex.self, forKey: .lastTs)?.int.map { Int64($0) }
+    }
 }
 struct V3EventsResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Event]
