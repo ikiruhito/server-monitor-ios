@@ -597,7 +597,7 @@ struct EventsView: View {
         }
         if r.kind == "task", let taskKey = v3Key(r.id), let t = v3.taskIndex[taskKey] {
             NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
-                guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+                guard !v3.loading, let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
                 transitioningTaskIds.insert(taskId)
                 Task {
                     defer { transitioningTaskIds.remove(taskId) }
