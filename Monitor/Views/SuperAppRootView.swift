@@ -1568,6 +1568,7 @@ final class PlanStore: ObservableObject {
     }
 
     private var toggleChainTask: Task<Bool, Never>?
+    private var goalChainTask: Task<Bool, Never>?
 
     private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -1741,27 +1742,33 @@ final class PlanStore: ObservableObject {
     private func postGoals(_ path: String, _ body: [String: Any]) async -> Bool {
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return false }
-        do {
-            let r: (data: PlanGoals, meta: SuperAppMeta?) =
-                try await api.post(path, body: body)
-            if r.data.ok == false {
-                error = "操作失败"
+        let previous = goalChainTask
+        let work = Task { @MainActor in
+            _ = await previous?.value
+            do {
+                let r: (data: PlanGoals, meta: SuperAppMeta?) =
+                    try await api.post(path, body: body)
+                if r.data.ok == false {
+                    self.error = "操作失败"
+                    return false
+                }
+                self.goals = r.data.goals ?? []
+                self.goalsLoaded = true
+                self.goalsError = nil
+                self.error = nil
+                return true
+            } catch let e as SuperAppAPIError {
+                await self.loadGoalsAndKB()
+                self.error = e.message
+                return false
+            } catch {
+                await self.loadGoalsAndKB()
+                self.error = "目标操作失败"
                 return false
             }
-            goals = r.data.goals ?? []
-            goalsLoaded = true
-            goalsError = nil
-            error = nil
-            return true
-        } catch let e as SuperAppAPIError {
-            await loadGoalsAndKB()
-            error = e.message
-            return false
-        } catch {
-            await loadGoalsAndKB()
-            self.error = "目标操作失败"
-            return false
         }
+        goalChainTask = work
+        return await work.value
     }
 
     @discardableResult
@@ -1882,31 +1889,37 @@ final class PlanStore: ObservableObject {
         }
     }
 
+    private var configUpdateTail: Task<Void, Never>?
+
     func updateConfig(autoEnabled: Bool? = nil, autoTime: String? = nil) async {
         notice = nil
-        while isUpdatingConfig {
-            do { try await Task.sleep(nanoseconds: 50_000_000) } catch { return }
-        }
-        guard let api = api() else { error = "尚未配置服务器"; return }
-        isUpdatingConfig = true
-        defer { isUpdatingConfig = false }
-        var body: [String: Any] = [:]
-        if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
-        if let autoTime = autoTime { body["auto_time"] = autoTime }
-        do {
-            struct ConfigAck: Decodable { let ok: Bool? }
-            let r: (data: ConfigAck, meta: SuperAppMeta?) =
-                try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
-            if r.data.ok == false {
-                error = "保存自动生成配置失败"
-                return
+        let previous = configUpdateTail
+        let task = Task { @MainActor [weak self] in
+            _ = await previous?.value
+            guard let self else { return }
+            guard let api = self.api() else { self.error = "尚未配置服务器"; return }
+            self.isUpdatingConfig = true
+            defer { self.isUpdatingConfig = false }
+            var body: [String: Any] = [:]
+            if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
+            if let autoTime = autoTime { body["auto_time"] = autoTime }
+            do {
+                struct ConfigAck: Decodable { let ok: Bool? }
+                let r: (data: ConfigAck, meta: SuperAppMeta?) =
+                    try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
+                if r.data.ok == false {
+                    self.error = "保存自动生成配置失败"
+                    return
+                }
+                await self.load()
+            } catch let e as SuperAppAPIError {
+                self.error = e.message
+            } catch {
+                self.error = "保存自动生成配置失败"
             }
-            await load()
-        } catch let e as SuperAppAPIError {
-            error = e.message
-        } catch {
-            self.error = "保存自动生成配置失败"
         }
+        configUpdateTail = task
+        await task.value
     }
 }
 

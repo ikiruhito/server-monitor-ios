@@ -234,7 +234,21 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        items = (try? c.decodeIfPresent([T].self, forKey: .items)) ?? []
+        if var arr = try? c.nestedUnkeyedContainer(forKey: .items) {
+            var decoded: [T] = []
+            while !arr.isAtEnd {
+                let idx = arr.currentIndex
+                if let item = try? arr.decode(T.self) {
+                    decoded.append(item)
+                }
+                if arr.currentIndex == idx {
+                    _ = try? arr.decode(SuperAppFlexJSON.self)
+                }
+            }
+            items = decoded
+        } else {
+            items = []
+        }
         pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
     }
 }

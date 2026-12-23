@@ -396,6 +396,14 @@ struct V3SearchItem: Decodable, Identifiable { let kind: String; let rawId: Stri
     var id: String { stableId }
     var stableId: String { kind + ([rawId, title].compactMap { $0 }.first { !$0.isEmpty } ?? "") }
     enum CodingKeys: String, CodingKey { case kind, title, subtitle, ts; case rawId = "id" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.flexOpt(String.self, forKey: .kind) ?? ""
+        rawId = c.flexOpt(String.self, forKey: .rawId) ?? c.flexOpt(Flex.self, forKey: .rawId)?.int.map { String($0) }
+        title = c.flexOpt(String.self, forKey: .title)
+        subtitle = c.flexOpt(String.self, forKey: .subtitle)
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+    }
     var kindLabel: String {
         ["task":"任务","event":"事件","agent":"成员","service":"服务"][kind] ?? (kind.isEmpty ? "未知" : kind)
     } }
@@ -925,10 +933,10 @@ struct V3CooperationEdge: Decodable, Identifiable {
         weight = (try? c.decodeIfPresent(Int.self, forKey: .weight)) ?? (try? c.decodeIfPresent(String.self, forKey: .weight)).flatMap { Int($0) }
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? nil
         task = (try? c.decodeIfPresent(String.self, forKey: .task)) ?? nil
-        ts = (try? c.decodeIfPresent(Int64.self, forKey: .ts)) ?? (try? c.decodeIfPresent(String.self, forKey: .ts)).flatMap { Int64($0) }
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
         label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? nil
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? (try? c.decodeIfPresent(String.self, forKey: .count)).flatMap { Int($0) }
-        lastTs = (try? c.decodeIfPresent(Int64.self, forKey: .lastTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .lastTs)).flatMap { Int64($0) }
+        lastTs = c.flexOpt(Flex.self, forKey: .lastTs)?.int.map { Int64($0) }
         active = (try? c.decodeIfPresent(Bool.self, forKey: .active)) ?? nil
         on = (try? c.decodeIfPresent(String.self, forKey: .on)) ?? nil
         action = (try? c.decodeIfPresent(String.self, forKey: .action)) ?? nil

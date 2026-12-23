@@ -94,7 +94,7 @@ struct LuxuryTextField: View {
         HStack(spacing: 10) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Typo.ui(15, .semibold))
                     .foregroundStyle(isFocused ? Palette.cyan : Palette.dim)
                     .frame(width: 18)
             }
@@ -102,14 +102,14 @@ struct LuxuryTextField: View {
             ZStack(alignment: .leading) {
                 if text.isEmpty {
                     Text(placeholder)
-                        .font(.system(size: 16, weight: .regular))
+                        .font(Typo.ui(16, .regular))
                         .foregroundStyle(Palette.dim.opacity(0.85))
                         .lineLimit(1)
                         .allowsHitTesting(false)
                 }
 
                 TextField("", text: $text)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(Typo.ui(16, .medium))
                     .foregroundStyle(Palette.text)
                     .keyboardType(keyboard)
                     .focused($isFocused)
@@ -121,7 +121,7 @@ struct LuxuryTextField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(Typo.ui(16, .semibold))
                         .foregroundStyle(Palette.dim.opacity(0.75))
                         .contentShape(Circle())
                 }
@@ -190,7 +190,7 @@ struct LuxuryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(Palette.onCyan)
             .padding(.horizontal, 18)
             .padding(.vertical, 13)
             .background(
