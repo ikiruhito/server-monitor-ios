@@ -2453,7 +2453,6 @@ struct DTQuestionPracticeView: View {
         unscoredCount = 0
         finished = false
         didRefreshSummary = false
-        totalQuestionCount = 0
         questionShownAt = Date()
         await store.loadQuestions(
             filter: filter.rawValue,
