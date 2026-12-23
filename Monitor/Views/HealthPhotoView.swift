@@ -388,15 +388,9 @@ enum HealthPhotoImage {
     }
 
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
-        let swapsAxes: Bool
-        switch image.imageOrientation {
-        case .left, .leftMirrored, .right, .rightMirrored:
-            swapsAxes = true
-        default:
-            swapsAxes = false
-        }
-        let w = swapsAxes ? image.size.height : image.size.width
-        let h = swapsAxes ? image.size.width : image.size.height
+        // UIImage.size 已按 imageOrientation 反映显示方向，无需再交换宽高
+        let w = image.size.width
+        let h = image.size.height
         guard w > 0, h > 0 else { return image }
         let longest = max(w, h)
         guard longest > maxLongEdge else { return image }
@@ -1293,7 +1287,7 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
-                    if batchItems.allSatisfy({ $0.error != nil }) {
+                    if batchItems.isEmpty {
                         stage = .done
                     } else {
                         form = PhotoForm()

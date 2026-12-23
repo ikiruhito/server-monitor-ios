@@ -410,7 +410,8 @@ final class LocalBackupManager: ObservableObject {
         let (entries, skipped) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
-            if lastError != nil { return }
+            if lastError?.hasPrefix("读取备份状态失败") == true
+                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true { return }
             if status?.latest != nil {
                 recordFailure("本机暂无待办/健康等业务数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
             } else {
@@ -509,7 +510,9 @@ final class LocalBackupManager: ObservableObject {
         if !hasBusinessData(entries) {
             await refreshStatus()
             guard !Task.isCancelled else { return }
-            if lastError == nil, status?.latest != nil {
+            let refreshFailed = lastError?.hasPrefix("读取备份状态失败") == true
+                || lastError?.hasPrefix("尚未配置服务器，无法读取备份状态") == true
+            if !refreshFailed, status?.latest != nil {
                 lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
                 lastNoticeIsWarning = true
                 objectWillChange.send()

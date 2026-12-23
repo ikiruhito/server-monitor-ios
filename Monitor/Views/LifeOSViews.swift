@@ -1318,6 +1318,14 @@ private struct LifeOSMeDetailView: View {
     private var sleepGoalText: String {
         sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
     }
+    private var navTitle: String {
+        switch which {
+        case .goals: return "我的目标"
+        case .report: return "数据报告"
+        case .reminders: return "智能提醒"
+        case .settings: return "更多设置"
+        }
+    }
     var body: some View {
         NavigationStack {
             List {
@@ -1348,7 +1356,7 @@ private struct LifeOSMeDetailView: View {
                     }
                 }
             }
-            .navigationTitle("我的")
+            .navigationTitle(navTitle)
             .navigationBarTitleDisplayMode(.inline)
         }
     }
