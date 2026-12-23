@@ -768,7 +768,7 @@ struct LearningHomeView: View {
                                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                             }
                             if expandedLibrary == lib.name {
-                                ForEach(lib.files ?? []) { file in
+                                ForEach((lib.ok == false || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
                                     } label: {

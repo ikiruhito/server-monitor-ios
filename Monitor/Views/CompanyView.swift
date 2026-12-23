@@ -511,15 +511,17 @@ struct WorkDurationText: View {
 
     var body: some View {
         if tabActive {
-            HStack(spacing: 3) {
-                Image(systemName: "clock.fill")
-                    .font(.system(size: 8))
-                Text("连续工作 \(Fmt.workDuration(since: startTs, now: Date()))")
-                    .font(Typo.mono(8.5))
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                HStack(spacing: 3) {
+                    Image(systemName: "clock.fill")
+                        .font(.system(size: 8))
+                    Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
+                        .font(Typo.mono(8.5))
+                }
+                .foregroundStyle(Palette.green.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(Palette.green.opacity(0.9))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
         }
     }
 }

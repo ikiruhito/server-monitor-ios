@@ -422,9 +422,9 @@ struct QuietHoursSection: View {
                 if let q = quiet {
                     MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").equatable()
                     MetricRow(label: "当前状态",
-                              value: q.inQuiet == true ? "静默中" : "未静默",
-                              valueColor: q.inQuiet == true ? Palette.purple : Palette.green).equatable()
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : "不在窗口内").equatable()
+                              value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
+                              valueColor: q.inQuiet == true ? Palette.purple : (q.inQuiet == false ? Palette.green : Palette.dim)).equatable()
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).equatable()
                 } else {
                     MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim).equatable()
                 }
