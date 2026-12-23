@@ -1884,7 +1884,9 @@ final class PlanStore: ObservableObject {
 
     func updateConfig(autoEnabled: Bool? = nil, autoTime: String? = nil) async {
         notice = nil
-        guard !isUpdatingConfig else { return }
+        while isUpdatingConfig {
+            do { try await Task.sleep(nanoseconds: 50_000_000) } catch { return }
+        }
         guard let api = api() else { error = "尚未配置服务器"; return }
         isUpdatingConfig = true
         defer { isUpdatingConfig = false }

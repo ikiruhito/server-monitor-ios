@@ -388,10 +388,9 @@ enum HealthPhotoImage {
     }
 
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
-        // UIImage.size 不随 imageOrientation 交换宽高，左右方向需按显示方向交换
-        let rotated = image.imageOrientation == .left || image.imageOrientation == .right || image.imageOrientation == .leftMirrored || image.imageOrientation == .rightMirrored
-        let w = rotated ? image.size.height : image.size.width
-        let h = rotated ? image.size.width : image.size.height
+        // UIImage.size 已按 imageOrientation 反映显示方向，无需再交换宽高
+        let w = image.size.width
+        let h = image.size.height
         guard w > 0, h > 0 else { return image }
         let longest = max(w, h)
         guard longest > maxLongEdge else { return image }
