@@ -1166,10 +1166,11 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var concurrencyRow: some View {
         let c = cluster.concurrency
-        let missing = c?.ok == false ? "读取失败" : "未上报"
-        let established = c?.wb2apiEstablished.map { "\($0)" } ?? missing
-        let calls5 = c?.calls5m.map { "\($0)" } ?? missing
-        let last = c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing
+        let failed = c?.ok == false
+        let missing = failed ? "读取失败" : "未上报"
+        let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
+        let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
+        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
             .font(Typo.mono(10.5))
             .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
