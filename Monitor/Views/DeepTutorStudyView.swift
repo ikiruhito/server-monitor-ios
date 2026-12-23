@@ -565,6 +565,7 @@ final class DTPendingStore: ObservableObject {
 
         phase = .loading
         skipNotice = nil
+        isSkipping = false
         pending = nil
         masteryBefore = nil
         submittedAnswer = nil
@@ -877,7 +878,11 @@ final class DTPendingStore: ObservableObject {
         isSkipping = true
         skipNotice = nil
         let seq = requestSeq
-        defer { isSkipping = false }
+        defer {
+            if seq == requestSeq {
+                isSkipping = false
+            }
+        }
 
         do {
             let result: (data: DTSkipResponse, meta: SuperAppMeta?) = try await client.post(

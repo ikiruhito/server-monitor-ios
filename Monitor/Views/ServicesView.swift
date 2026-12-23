@@ -396,7 +396,7 @@ struct ServiceActionSheet: View {
     }
 
     private var confirmName: String {
-        let candidates = [currentItem.label, currentItem.serviceId, currentItem.unit]
+        let candidates = [currentItem.serviceId, currentItem.unit, currentItem.label]
         return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? "服务"
     }
 

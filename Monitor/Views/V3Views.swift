@@ -1522,7 +1522,7 @@ struct PendingOverviewCard: View {
                 }
                 if loading && cockpit == nil {
                     DataStateView(kind: .loading, text: "读取需处理事项…")
-                } else if let loadError, cockpit == nil {
+                } else if let loadError, cockpit == nil, topItems.isEmpty {
                     DataStateView(kind: .offline, text: "需处理事项读取失败：\(loadError)",
                                   retry: { Task { await load() } })
                 } else {
