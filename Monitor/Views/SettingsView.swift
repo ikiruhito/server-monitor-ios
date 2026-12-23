@@ -677,6 +677,16 @@ struct AboutSection: View {
                 downloadURL = nil
             }
         }
+        .onChange(of: store.config.baseURLString) { _, _ in
+            guard store.isConfigured else { return }
+            checkResult = nil
+            Task { await checkUpdate(force: true) }
+        }
+        .onChange(of: store.config.token) { _, _ in
+            guard store.isConfigured else { return }
+            checkResult = nil
+            Task { await checkUpdate(force: true) }
+        }
     }
 
     @ViewBuilder

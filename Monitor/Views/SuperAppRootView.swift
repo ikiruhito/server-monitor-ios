@@ -2021,6 +2021,7 @@ struct PlanOverviewModuleView: View {
                     if key != observedDayKey {
                         await plan.load()
                         await plan.loadGoalsAndKB()
+                        await overview.refresh(force: true)
                         if plan.today?.day == key { observedDayKey = key }
                         syncDiaryDraft()
                     }
