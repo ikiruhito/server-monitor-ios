@@ -916,7 +916,7 @@ struct ProviderQuotaCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup("详情", isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
-                        detailRow("口径", "\(caliberText) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
+                        detailRow("口径", "\(caliberDetail) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
 
                         detailRow("今日调用", "\(callsValue) · \(callsSub)")
                         detailRow("Token", "\(tokenSub)")
@@ -1087,7 +1087,7 @@ struct ChannelQuotaCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup("详情", isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
-                        detailRow("口径", QuotaFmt.qualityLabel(c.quality))
+                        detailRow("口径", "\(QuotaFmt.qualityLabel(c.quality)) · \(caliberDetail)")
 
                         detailRow("状态", statusText + (unverified ? " · 从未测试成功" : ""))
                         detailRow("采集时间", "\(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
