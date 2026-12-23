@@ -242,9 +242,19 @@ enum HealthPhotoFormat {
 
     /// 数字输入：兼容中英文逗号小数点
     static func parseNumber(_ s: String) -> Double? {
-        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-            .replacingOccurrences(of: "，", with: ".")
+        var t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 英文逗号既可能是小数点也可能是千分位：同时存在点号或逗号后恰好 3 位时按千分位处理
+        if t.contains(",") && t.contains(".") {
+            t = t.replacingOccurrences(of: ",", with: "")
+        } else if t.contains(",") {
+            let parts = t.split(separator: ",", omittingEmptySubsequences: false)
+            if parts.count > 1 && parts.dropFirst().allSatisfy({ $0.count == 3 }) {
+                t = t.replacingOccurrences(of: ",", with: "")
+            } else {
+                t = t.replacingOccurrences(of: ",", with: ".")
+            }
+        }
+        t = t.replacingOccurrences(of: "，", with: ".")
         guard !t.isEmpty else { return nil }
         return Double(t)
     }

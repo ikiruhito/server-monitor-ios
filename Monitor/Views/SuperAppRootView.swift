@@ -2050,7 +2050,7 @@ struct PlanOverviewModuleView: View {
         if !diaryLoadedDay.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
             saveDiaryDrafts(drafts)
-        } else if !diaryDraftDay.isEmpty && diaryDraftDay != day && !diaryDraft.isEmpty {
+        } else if !diaryDraftDay.isEmpty && diaryDraftDay != day {
             drafts[diaryDraftDay] = diaryDraft
             saveDiaryDrafts(drafts)
         }
