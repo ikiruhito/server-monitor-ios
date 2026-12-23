@@ -752,7 +752,7 @@ struct HealthPhotoView: View {
                     batchItems.remove(at: idx)
                 }
                 currentBatchIndex = nil
-                if !batchItems.isEmpty {
+                if batchItems.contains(where: { $0.error == nil }) {
                     form = PhotoForm()
                     preview = nil
                     stage = .editing

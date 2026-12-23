@@ -2463,7 +2463,9 @@ struct DTQuestionPracticeView: View {
             knowledgePointID: knowledgePointID,
             knowledgePointName: knowledgePointName
         )
-        totalQuestionCount = store.questions.count
+        if store.error == nil {
+            totalQuestionCount = store.questions.count
+        }
         questionShownAt = Date()
     }
 
