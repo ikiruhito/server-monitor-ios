@@ -817,9 +817,19 @@ struct LearningHomeView: View {
                         .buttonStyle(.plain)
                     }
                     if let err = library.coursesError {
-                        Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
-                            .font(Typo.auxText).foregroundStyle(Palette.warn)
-                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: Space.sm) {
+                            Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
+                                .font(Typo.auxText).foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Button(library.isLoading ? "刷新中" : "重试") {
+                                Task { await library.load() }
+                            }
+                            .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .buttonStyle(.plain)
+                            .disabled(library.isLoading)
+                        }
                     }
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")

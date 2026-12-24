@@ -992,7 +992,7 @@ struct BackupSettingsView: View {
                           manager.lastError?.hasPrefix("读取备份状态失败") != true,
                           manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
-                } else if let error = manager.lastError,
+                } else if manager.status == nil, let error = manager.lastError,
                           error.hasPrefix("读取备份状态失败") || error.hasPrefix("还没配置服务器，读不了备份状态") {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法获取服务器备份状态", detail: "未确认是否已有备份，不会把读取失败当作没有备份。")
