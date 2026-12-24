@@ -171,6 +171,7 @@ private struct TabPressStyle: ButtonStyle {
 struct DashboardModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
+    @State private var isRetrying = false
 
     private var lifeos: SuperAppLifeOSSection? { overview.overview?.lifeos }
     private var anki: SuperAppAnkiReview? { lifeos?.anki }
@@ -245,11 +246,19 @@ struct DashboardModuleView: View {
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.text)
                                 Spacer(minLength: Space.xs)
-                                Button("重试") {
-                                    Task { await overview.refresh(force: true) }
+                                Button {
+                                    guard !isRetrying else { return }
+                                    isRetrying = true
+                                    Task {
+                                        await overview.refresh(force: true)
+                                        isRetrying = false
+                                    }
+                                } label: {
+                                    Text(isRetrying ? "重试中" : "重试")
                                 }
                                 .font(Typo.ui(13, .semibold))
-                                .foregroundStyle(Palette.accent)
+                                .foregroundStyle(isRetrying ? Palette.dim : Palette.accent)
+                                .disabled(isRetrying)
                             }
                             .padding(.horizontal, Space.sm)
                             .frame(minHeight: 44)
@@ -318,7 +327,7 @@ struct DashboardModuleView: View {
                     title: "步数",
                     value: intText(rings?.steps),
                     unit: "步",
-                    note: rings?.steps == nil ? "暂未获取" : "今日累计",
+                    note: rings?.steps == nil ? unavailableNote : "今日累计",
                     tab: .health
                 )
             }
@@ -507,6 +516,11 @@ struct DashboardModuleView: View {
     private var newsCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ATSectionHeader(title: "今日资讯", symbol: "newspaper")
+            if news?.error != nil, !(news?.items ?? []).isEmpty {
+                Text("内容可能不是最新")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+            }
             if let items = news?.items, !items.isEmpty {
                 ForEach(Array(items.prefix(3))) { item in
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -573,7 +587,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text("记录满 3 天后生成趋势")
+                Text(week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -612,7 +626,12 @@ struct DashboardModuleView: View {
 
     private func decimalText(_ value: Double?) -> String {
         guard let value else { return "—" }
-        return value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 1
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     private func barHeight(_ value: Int?, maxReviews: Int) -> CGFloat {
@@ -1152,7 +1171,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : "连接异常"), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil && overview.error == nil ? "未配置" : "连接异常")), symbol: "book.fill")
                     if let r = review, r.ok == true {
                         MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
@@ -1192,7 +1211,7 @@ struct LearningModuleView: View {
                         .padding(.vertical, Space.xs)
                         .accessibilityLabel("Anki 数据加载中")
                     } else {
-                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? "Anki 未配置或不可用")
+                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (overview.error != nil || review != nil ? "Anki 数据暂时不可用" : "Anki 尚未配置"))
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                         Link("打开 Anki 入口", destination: url)
@@ -1244,7 +1263,7 @@ struct LearningModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: Palette.warn, text: "连接异常")
+                    ATStatusDot(color: learning?.deeptutor?.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : "状态未知")
                 }
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -1751,6 +1770,8 @@ struct ClusterStatusPanel: View {
                         Spacer(minLength: Space.xs)
                         Button("重试") { Task { await cluster.load() } }
                             .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                     }
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
@@ -1871,7 +1892,8 @@ struct ClusterStatusPanel: View {
         let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0) 秒前" } ?? missing)
         let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
-        return Text("当前执行任务 \(workingCount) · 并发连接 \(established) · 近 5 分钟调用 \(calls5) 次 · 最近调用 \(last)\(note)")
+        let callsPart = failed ? "近 5 分钟调用 \(missing)" : "近 5 分钟调用 \(calls5) 次"
+        return Text("当前执行任务 \(workingCount) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -1954,6 +1976,7 @@ struct ClusterStatusPanel: View {
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(Palette.dim)
                                 }
+                                .frame(maxWidth: .infinity, minHeight: 44)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -1980,8 +2003,8 @@ struct ClusterStatusPanel: View {
                             if stage.key == "stale" {
                                 let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
                                 let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
-                                let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
-                                Text("\(count) 人已过期\(agePart)")
+                                let agePart = maxAge.map { " · 最长已超时 \(ageText($0))" } ?? ""
+                                Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                             } else {
                                 ForEach(members) { agent in
@@ -2077,7 +2100,7 @@ struct ClusterStatusPanel: View {
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Text("还没有进度")
+                    Text("进度未上报")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
@@ -3003,7 +3026,9 @@ struct PlanOverviewModuleView: View {
                     if let due = overview.overview?.lifeos?.anki?.dueReview {
                         Text("Anki 待复习 \(due)")
                     }
-                    Text("今日新闻 \(overview.overview?.lifeos?.news?.todayCount.map(String.init) ?? "—") 条")
+                    if let newsCount = overview.overview?.lifeos?.news?.todayCount {
+                        Text("今日新闻 \(newsCount) 条")
+                    }
                 }
                 .font(Typo.ui(12))
                 .monospacedDigit()
@@ -3085,7 +3110,7 @@ struct PlanOverviewModuleView: View {
                                     Image(systemName: "ellipsis")
                                         .font(Typo.ui(14, .medium))
                                         .foregroundStyle(Palette.dim)
-                                        .frame(width: 32, height: 32)
+                                        .frame(width: 44, height: 44)
                                         .contentShape(Rectangle())
                                 }
                                 .disabled(plan.pendingItemIDs.contains(item.id))
@@ -3153,7 +3178,7 @@ struct PlanOverviewModuleView: View {
                     Button(plan.isAddingItem ? "添加中…" : "＋ 添加计划") { submitNew() }
                         .font(Typo.ui(13, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 40)
+                        .frame(minWidth: 44, minHeight: 44)
                         .buttonStyle(.plain)
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
@@ -3169,7 +3194,7 @@ struct PlanOverviewModuleView: View {
                 Text("明日计划")
                     .font(Typo.ui(14, .medium))
                     .foregroundStyle(Palette.text)
-                Text(enabled ? "每天 \(timeText) 自动生成" : "不会自动生成")
+                Text(enabled ? "每天 \(timeText) 自动生成" : (planConfig == nil ? "设置暂未读取" : "不会自动生成"))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -3363,7 +3388,7 @@ struct PlanOverviewModuleView: View {
                                         }
                                         .font(Typo.ui(12, .semibold))
                                         .foregroundStyle(Palette.accent)
-                                        .frame(minHeight: 32)
+                                        .frame(minWidth: 44, minHeight: 44)
                                         .buttonStyle(.plain)
                                         .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     }
@@ -3375,7 +3400,7 @@ struct PlanOverviewModuleView: View {
                                         Image(systemName: "ellipsis")
                                             .font(Typo.ui(14, .medium))
                                             .foregroundStyle(Palette.dim)
-                                            .frame(width: 28, height: 32)
+                                            .frame(width: 44, height: 44)
                                             .contentShape(Rectangle())
                                     }
                                     .disabled(plan.pendingGoalIDs.contains(goal.id))

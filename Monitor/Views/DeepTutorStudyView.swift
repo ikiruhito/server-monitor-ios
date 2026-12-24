@@ -262,13 +262,7 @@ struct DTPendingQuestion: Decodable {
     }
 
     var displayKnowledgePoint: String? {
-        if let name = dtClean(knowledgePointName) {
-            return name
-        }
-        guard let id = dtClean(knowledgePointID), !id.hasPrefix("topic_") else {
-            return nil
-        }
-        return id
+        dtClean(knowledgePointName)
     }
 
     var displayDifficulty: String? {
@@ -277,7 +271,8 @@ struct DTPendingQuestion: Decodable {
         case "easy": return "简单"
         case "medium": return "中等"
         case "hard": return "困难"
-        default: return rawDifficulty
+        default:
+            return rawDifficulty.range(of: "^[A-Za-z _-]+$", options: .regularExpression) == nil ? rawDifficulty : nil
         }
     }
 }

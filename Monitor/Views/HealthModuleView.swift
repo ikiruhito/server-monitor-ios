@@ -595,7 +595,7 @@ struct HealthModuleView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                         }
-                        HStack(alignment: .bottom, spacing: Space.xs) {
+                        HStack(alignment: .bottom, spacing: 0) {
                             ForEach(items) { day in
                                 Button {
                                     selectedTrendDate = day.date
@@ -629,6 +629,7 @@ struct HealthModuleView: View {
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.6)
                                     }
+                                    .padding(.horizontal, 3)
                                     .frame(maxWidth: .infinity)
                                     .contentShape(Rectangle())
                                 }
@@ -772,26 +773,26 @@ struct HealthModuleView: View {
         let normalized = kgText.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
             .replacingOccurrences(of: "，", with: ".")
-        guard let value = Double(normalized), (30...300).contains(value) else { return nil }
+        guard let value = Double(normalized), value.isFinite, value > 0 else { return nil }
         return value
     }
 
     private var weightInputHint: String? {
         guard !kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, weightInputValue == nil else { return nil }
-        return "请输入 30–300 之间的有效数值"
+        return "请输入大于 0 的有效数值"
     }
 
     private var glucoseInputValue: Double? {
         let normalized = glucoseText.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
             .replacingOccurrences(of: "，", with: ".")
-        guard let value = Double(normalized), (1.0...33.3).contains(value) else { return nil }
+        guard let value = Double(normalized), value.isFinite, value > 0 else { return nil }
         return value
     }
 
     private var glucoseInputHint: String? {
         guard !glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, glucoseInputValue == nil else { return nil }
-        return "请输入 1.0–33.3 之间的数值"
+        return "请输入大于 0 的有效数值"
     }
 
     /// 体重列表按 date（yyyy-MM-dd）降序取最近 10 条，不依赖服务器返回顺序

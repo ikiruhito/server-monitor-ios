@@ -1840,7 +1840,7 @@ private struct DTKnowledgePointDetailSheet: View {
                     }
 
                     if pointIDValue == nil {
-                        Text("未拿到知识点编号，将按名称筛选本课题目。")
+                        Text("知识点信息不完整，将按名称练习相关题目")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .padding(Space.sm)
@@ -1949,7 +1949,7 @@ struct DTChatView: View {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
-                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error ?? (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
+                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，请重试" : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
                                     if store.error == nil { loadedSessionID = sessionID }

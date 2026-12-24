@@ -203,22 +203,24 @@ struct ConnectionSection: View {
 
                 VStack(alignment: .leading, spacing: Space.xs) {
                     HStack {
-                        Text("Token")
+                        Text("访问令牌")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Spacer()
-                        Button {
-                            revealToken.toggle()
-                        } label: {
-                            Label(revealToken ? "隐藏" : "显示", systemImage: revealToken ? "eye.slash" : "eye")
-                                .font(Typo.ui(12, .medium))
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                        if !tokenText.isEmpty {
+                            Button {
+                                revealToken.toggle()
+                            } label: {
+                                Label(revealToken ? "隐藏" : "显示", systemImage: revealToken ? "eye.slash" : "eye")
+                                    .font(Typo.ui(12, .medium))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
+                            .accessibilityLabel(revealToken ? "隐藏令牌输入" : "显示令牌输入")
+                            .accessibilityHint("切换令牌输入内容的可见性")
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
-                        .accessibilityLabel(revealToken ? "隐藏 Token" : "显示 Token")
-                        .accessibilityHint("切换 Token 输入内容的可见性")
                     }
                     HStack(spacing: Space.xs) {
                         if revealToken {
@@ -633,7 +635,8 @@ struct QuietHoursSection: View {
     }
 
     private var neverSilenced: [String] {
-        guard let q = quiet, !q.neverSilenced.isEmpty else { return ["暂未获取夜间通知名单"] }
+        guard let q = quiet else { return ["暂未获取夜间通知名单"] }
+        if q.neverSilenced.isEmpty { return ["无"] }
         var seen = Set<String>()
         return q.neverSilenced.compactMap { kind in
             guard seen.insert(kind).inserted else { return nil }
@@ -889,8 +892,8 @@ struct AboutSection: View {
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(.white)
                     }
-                    if let size = ipa?.sizeBytes, !size.isUnknown {
-                        Text("安装包大小 \(Fmt.bytes(Int64(size.double ?? 0)))")
+                    if let size = ipa?.sizeBytes, !size.isUnknown, let bytes = size.double {
+                        Text("安装包大小 \(Fmt.bytes(Int64(bytes)))")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)

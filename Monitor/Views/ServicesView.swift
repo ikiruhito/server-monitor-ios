@@ -70,7 +70,7 @@ struct ServicesView: View {
 
             if !writeEnabled, response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
-                    ? ((policy?.note?.isEmpty ?? true) ? "后端未开启写操作，按钮暂不可用" : policy?.note ?? "")
+                    ? "后端未开启写操作，按钮暂不可用"
                     : "没拿到写操作状态，按钮暂不可用")
             }
 
@@ -108,11 +108,12 @@ struct ServicesView: View {
                                         .font(Typo.ui(12, .medium))
                                         .foregroundStyle(selected ? Palette.accent : Palette.text)
                                         .padding(.horizontal, Space.sm)
-                                        .frame(minHeight: 32)
+                                        .frame(minHeight: 44)
                                         .background(selected ? Palette.accent.opacity(0.12) : Palette.bg, in: Capsule())
                                         .contentShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits(selected ? .isSelected : [])
                                 }
                             }
                         }
@@ -183,11 +184,18 @@ struct ServicesView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
-                        ForEach(problems, id: \.self) { p in
-                            Text(p)
+                        DisclosureGroup {
+                            ForEach(problems, id: \.self) { p in
+                                Text(p)
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } label: {
+                            Text("查看技术详情")
                                 .font(Typo.auxText)
-                                .foregroundStyle(Palette.text)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .foregroundStyle(Palette.dim)
+                                .frame(minHeight: 44, alignment: .leading)
                         }
                     }
                 }
@@ -397,6 +405,9 @@ struct ServiceDetailView: View {
     private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     private func statusColor(for item: ServiceItem) -> Color {
+        if (item.status ?? item.activeState ?? "").lowercased() == "degraded" {
+            return Palette.warn
+        }
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger

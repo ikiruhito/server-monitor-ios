@@ -682,6 +682,7 @@ struct HealthPhotoView: View {
     @State private var cameraPermissionDenied = false
     @State private var showDiscardConfirm = false
     @State private var showClearConfirm = false
+    @State private var showReselectConfirm = false
     @State private var isBatchSaving = false
     @State private var batchSaveProgress = 0
     @State private var batchSaveTotal = 0
@@ -737,6 +738,12 @@ struct HealthPhotoView: View {
                 Button("取消", role: .cancel) {}
             } message: {
                 Text("只会移除本次待识别图片和未保存结果，不会删除相册原图。")
+            }
+            .confirmationDialog("重新选图？", isPresented: $showReselectConfirm, titleVisibility: .visible) {
+                Button("重新选图") { resetToPick() }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("将清除当前未保存的识别结果并返回选图，已保存记录不受影响。")
             }
             .photosPicker(isPresented: $showLibrary,
                           selection: $pickedItems,
@@ -974,8 +981,7 @@ struct HealthPhotoView: View {
     private var batchPanel: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             batchSaveBar
-            ForEach(batchItems.indices, id: \.self) { index in
-                let item = batchItems[index]
+            ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         HStack(alignment: .top, spacing: Space.sm) {
@@ -1055,7 +1061,7 @@ struct HealthPhotoView: View {
                     .disabled(store.isExtracting)
             }
             if !sessionSaved.isEmpty { savedSessionCard }
-            Button("返回选图（未保存结果需先处理）") { requestClose() }
+            Button("关闭（未保存结果需先处理）") { requestClose() }
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .frame(minHeight: 44)
@@ -1203,7 +1209,7 @@ struct HealthPhotoView: View {
 
             HStack(spacing: Space.sm) {
                 Button {
-                    resetToPick()
+                    showReselectConfirm = true
                 } label: {
                     Text("重新选图").frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -1898,7 +1904,7 @@ struct HealthPhotoView: View {
         if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : "可保存 \(savableBatchCount) 条记录")
+                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : "待保存 \(savableBatchCount) 条")
                         .font(Typo.bodyText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.text)

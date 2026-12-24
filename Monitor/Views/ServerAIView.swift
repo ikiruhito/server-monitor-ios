@@ -172,7 +172,6 @@ struct DispatchQueueItem: Decodable, Identifiable {
     }
     var titleText: String {
         if let title, !title.isEmpty { return title }
-        if let id, !id.isEmpty { return id }
         return "排队任务"
     }
     enum CodingKeys: String, CodingKey {
@@ -551,7 +550,7 @@ struct ServerAIModuleView: View {
     private var vitalsPanel: some View {
         luxuryPanel(delay: 0.08) {
             VStack(alignment: .leading, spacing: Space.md) {
-                if let ov = store.overview {
+                if let ov = store.overview, store.errors["overview"] == nil {
                     let health = healthState(for: ov)
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
@@ -605,8 +604,9 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        if let alerts = store.alerts {
-            return max(alerts.active ?? 0, store.activeAlerts.count)
+        if store.errors["alerts"] == nil, let alerts = store.alerts {
+            if let active = alerts.active { return max(active, store.activeAlerts.count) }
+            return store.activeAlerts.isEmpty ? nil : store.activeAlerts.count
         }
         return ov.alerts?.active
     }
@@ -822,7 +822,7 @@ struct ServerAIModuleView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 }
-                if store.errors["services"] != nil && store.services.isEmpty {
+                if store.errors["services"] != nil {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
                         Text("服务列表暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)
@@ -966,7 +966,19 @@ struct ServerAIModuleView: View {
         let reportedActive = max(store.alerts?.active ?? 0, active.count)
         let shouldShow = store.alerts != nil && reportedActive > 0
         return Group {
-            if shouldShow {
+            if store.errors["alerts"] != nil {
+                luxuryPanel(delay: 0.16) {
+                    HStack(spacing: Space.sm) {
+                        Circle().fill(Palette.warn).frame(width: 8, height: 8)
+                        Text("告警暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await store.load() } }
+                            .font(Typo.bodyText).foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .disabled(store.inFlight)
+                    }
+                }
+            } else if shouldShow {
                 luxuryPanel(delay: 0.16) {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         SectionHeader(title: "告警",
@@ -1043,9 +1055,6 @@ struct ServerAIModuleView: View {
                         HStack(spacing: Space.xs) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
-                            if let pid = proc.pid {
-                                Text(String(pid)).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
-                            }
                             Spacer(minLength: 8)
                             if let cpu = proc.cpuPct {
                                 Text(String(format: "CPU %.1f%%", cpu))

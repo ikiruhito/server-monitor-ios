@@ -323,7 +323,7 @@ struct TrendingPanel: View {
                         }
                     }
                 } else {
-                    compactRetryRow(message: "该来源暂时没有热榜内容")
+                    compactRetryRow(message: "暂时没有可用热榜来源")
                 }
             }
         }

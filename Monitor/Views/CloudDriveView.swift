@@ -984,6 +984,7 @@ struct CloudDriveModuleView: View {
     @State private var pickedPhotoItems: [PhotosPickerItem] = []
     @State private var detailItem: CDFileItem?
     @State private var uploadFailures: [CDUploadFailure] = []
+    @State private var shareToRevoke: CDShareItem?
 
     var body: some View {
         NavigationStack {
@@ -1565,7 +1566,7 @@ struct CloudDriveModuleView: View {
             if share.isActive {
                 ATStatusDot(color: Palette.ok, text: "有效")
                 Button {
-                    Task { await store.revokeShare(share) }
+                    shareToRevoke = share
                 } label: {
                     Text("撤销")
                         .font(Typo.ui(13, .medium))

@@ -998,7 +998,9 @@ struct BackupSettingsView: View {
                         detail: notice
                     )
                 }
-                if let error = manager.lastError {
+                if let error = manager.lastError,
+                   !error.hasPrefix("读取备份状态失败"),
+                   !error.hasPrefix("还没配置服务器，读不了备份状态") {
                     let isEmptyBackup = error == "服务器上还没有备份"
                     ResultBanner(symbol: isEmptyBackup ? "tray" : "exclamationmark.triangle.fill",
                                  color: isEmptyBackup ? Palette.warn : Palette.danger,

@@ -46,9 +46,9 @@ enum Palette {
     static let dim = dyn(light: 0x858C86, dark: 0x9BA59E)
 
     static let green = dyn(light: 0x4B9973, dark: 0x69B58E)
-    static let amber = dyn(light: 0xA8741F, dark: 0xE3B766)
+    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B766)
     static let red = dyn(light: 0xD36B68, dark: 0xE58380)
-    static let cyan = dyn(light: 0x527868, dark: 0x82AC97)
+    static let cyan = dyn(light: 0x648A78, dark: 0x82AC97)
     /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。
     static let onCyan = dyn(light: 0xFFFFFF, dark: 0x111513)
     static let teal = dyn(light: 0x4B9973, dark: 0x69B58E)
@@ -235,7 +235,7 @@ enum StatusPalette {
         case "completed": return "已完成"
         case "error": return "错误"
         case "": return "未知"
-        default: return raw ?? "未知"
+        default: return "未知"
         }
     }
 

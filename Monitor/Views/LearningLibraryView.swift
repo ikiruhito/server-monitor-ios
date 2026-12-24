@@ -768,8 +768,8 @@ struct LearningHomeView: View {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "知识库", symbol: "folder.fill")
                     .accessibilityAddTraits(.isHeader)
-                if let notice = library.kbListNotice {
-                    Label(notice, systemImage: "exclamationmark.triangle")
+                if library.kbListNotice != nil {
+                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : "知识库分类暂时没加载出来，下面显示全部资料", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -850,8 +850,8 @@ struct LearningHomeView: View {
                                 } else {
                                     ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
                                 }
-                                if let updated = lib.lastUpdated {
-                                    Text("更新于 \(updated)")
+                                if let updated = lib.lastUpdated, let text = kbUpdatedText(updated) {
+                                    Text(text)
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
@@ -1004,6 +1004,17 @@ struct LearningHomeView: View {
 
     private func kbFileTitle(_ raw: String) -> String {
         "未命名资料"
+    }
+
+    private func kbUpdatedText(_ raw: String) -> String? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var date = formatter.date(from: raw)
+        if date == nil {
+            formatter.formatOptions = [.withInternetDateTime]
+            date = formatter.date(from: raw)
+        }
+        return date.map { "更新于 " + $0.formatted(date: .abbreviated, time: .shortened) }
     }
 
     private var showingKBSearchResults: Bool {
@@ -1302,7 +1313,10 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             } else if learning == nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
-            } else if learning?.languageChannel?.available == false || (languageChannelURL != nil && learning?.languageChannel == nil) {
+            } else if learning?.languageChannel?.available == false
+                        || (learning?.links?.languageChannel != nil && languageChannelURL == nil)
+                        || (languageChannelURL != nil && learning?.languageChannel == nil)
+                        || learning?.languageChannel?.available == true {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
             } else if learning?.languageChannel != nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "暂无语言频道内容", detail: "当前还没有可展示的内容")

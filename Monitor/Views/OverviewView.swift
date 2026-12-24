@@ -80,6 +80,14 @@ private struct OverviewPressButtonStyle: ButtonStyle {
 struct HistoryTrendEntryCard: View {
     @EnvironmentObject private var store: AppStore
 
+    private var pointCountText: String {
+        if let history = store.history.value {
+            return "\(history.points.count) 个采样点"
+        }
+        if store.history.error != nil { return "暂未获取" }
+        return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"
+    }
+
     var body: some View {
         NavigationLink {
             HistoryDetailView()
@@ -92,7 +100,7 @@ struct HistoryTrendEntryCard: View {
                     Text("\(store.historyRange.title) 趋势")
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
-                    Text("\(store.history.value?.points.count ?? 0) 个采样点")
+                    Text(pointCountText)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
@@ -106,7 +114,7 @@ struct HistoryTrendEntryCard: View {
             .lightGlassCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
-        .accessibilityHint("查看 24 小时趋势详情")
+        .accessibilityHint("查看\(store.historyRange.title)趋势详情")
     }
 }
 

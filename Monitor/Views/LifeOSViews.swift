@@ -764,6 +764,8 @@ struct LifeOSHomeView: View {
                                     }
                                     .font(Typo.ui(13, .semibold))
                                     .foregroundStyle(Palette.accent)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                                 }
                             }
                             VStack(alignment: .leading, spacing: Space.sm) {

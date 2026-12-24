@@ -566,10 +566,11 @@ struct DispatchVizView: View {
                             Task { await store.refresh() }
                         }
                         .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 36)
+                        .foregroundStyle(store.loading ? Palette.dim : Palette.accent)
+                        .frame(minHeight: 44)
                         .buttonStyle(.plain)
-                        .accessibilityHint(error.message)
+                        .disabled(store.loading)
+                        .accessibilityHint(store.loading ? "正在重新读取" : error.message)
                     }
                     .frame(minHeight: 36)
                 }
@@ -842,7 +843,7 @@ struct DispatchVizView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: Space.xs)
                             }
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .tint(Palette.accent)
@@ -951,7 +952,7 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Label("暂时没有任务记录", systemImage: "timeline.selection")
+                    Label(orders == nil ? "任务记录暂未获取" : "暂时没有任务记录", systemImage: "timeline.selection")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -995,7 +996,6 @@ struct DispatchVizView: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44, alignment: .top)
-        .accessibilityElement(children: .combine)
     }
 
     private func orderMeta(_ o: DispatchPayload.Order) -> String {
@@ -1307,7 +1307,7 @@ struct DispatchVizView: View {
             }
             .frame(height: 120)
             .accessibilityLabel("近 7 天积分柱状图")
-            .accessibilityValue("共 \(series.count) 天数据，今日 \(DispatchFmt.points(series.last?.used))")
+            .accessibilityValue("共 \(series.count) 天数据，最近一日 \(DispatchFmt.points(series.last?.used))")
         }
     }
 
