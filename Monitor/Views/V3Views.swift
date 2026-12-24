@@ -20,7 +20,11 @@ struct V3TaskBuckets {
 }
 
 struct V3Card<Content: View>: View {
-    @ViewBuilder var content: Content
+    var content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
     var body: some View {
         ATCard { content }
     }
@@ -2299,7 +2303,7 @@ struct AIAskView: View {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !asking else { return }
         asking = true; defer { asking = false }
-        error = nil; showAllEvidence = false
+        error = nil; answer = nil; showAllEvidence = false
         do {
             let r = try await store.client.v3Ask(config: store.config, q: q)
             if let text = r.answer, !text.isEmpty {

@@ -365,7 +365,7 @@ struct UpdatedStamp: View {
             guard ts != nil else { return }
             refresh()
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
                 refresh()
             }
         }

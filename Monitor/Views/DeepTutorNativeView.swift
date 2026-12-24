@@ -3717,7 +3717,17 @@ struct DTBooksResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
-        error = try c.decodeIfPresent(String.self, forKey: .error)
+        if let errorValue = try? c.decodeIfPresent(DTJSONValue.self, forKey: .error) {
+            if let text = errorValue.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                error = text
+            } else if case .object(let object) = errorValue {
+                error = object["message"]?.stringValue ?? object["detail"]?.stringValue
+            } else {
+                error = nil
+            }
+        } else {
+            error = nil
+        }
         let b = Self.decodeBooks(from: c, key: .books)
         let r = Self.decodeBooks(from: c, key: .reading)
         books = b.items
@@ -3987,6 +3997,10 @@ struct DTBooksSection: View {
                 books = r.data.books
                 reading = r.data.reading
             }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"
         }
@@ -4191,6 +4205,10 @@ struct DTBookReaderView: View {
             }
             truncated = data.truncated
             nextOffset = data.nextOffset
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取资料失败"
         }

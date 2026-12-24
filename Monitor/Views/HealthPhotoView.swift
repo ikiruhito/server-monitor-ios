@@ -1173,6 +1173,10 @@ struct HealthPhotoView: View {
         batchProgress = 0
         batchTotal = items.count
         currentBatchIndex = nil
+        preview = nil
+        pendingBase64 = nil
+        pendingMime = "image/jpeg"
+        result = nil
         localError = nil
         stage = .extracting
         for (index, item) in items.enumerated() {
@@ -1322,7 +1326,7 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
-                    if batchItems.allSatisfy({ $0.error != nil }) {
+                                if batchItems.isEmpty {
                         stage = .done
                     } else {
                         form = PhotoForm()

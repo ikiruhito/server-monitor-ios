@@ -2101,8 +2101,10 @@ final class PlanStore: ObservableObject {
                 notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
             }
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
             error = e.message
         } catch {
+            if Task.isCancelled { return }
             self.error = "AI 生成明日计划失败"
         }
     }

@@ -584,6 +584,9 @@ struct LearningHomeView: View {
             .navigationTitle("学习")
             .navigationBarTitleDisplayMode(.inline)
             .task {
+                if overview.overview == nil {
+                    await overview.refresh(force: true)
+                }
                 await library.load()
                 if !selectedKBName.isEmpty,
                    library.kbLibraries.contains(where: { $0.name == selectedKBName }),
@@ -841,6 +844,7 @@ struct LearningHomeView: View {
                     let selected = library.selectedKB == summary.name
                     Button {
                         selectedKBName = summary.name
+                        kbSearchText = ""
                         Task { await library.selectKB(summary.name) }
                     } label: {
                         VStack(alignment: .leading, spacing: Space.xxs) {

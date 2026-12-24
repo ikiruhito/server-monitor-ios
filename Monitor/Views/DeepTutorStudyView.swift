@@ -1167,7 +1167,7 @@ struct DTPendingQuestionCard: View {
                             .tint(Palette.dim)
                     }
                     Text(submitting ? "提交中…" : "提交答案")
-                        .font(Typo.ui(size: 16, weight: .semibold))
+                        .font(Typo.ui(16, .semibold))
                 }
                 .foregroundStyle(canSubmit ? Palette.bg : Palette.dim)
                 .frame(maxWidth: .infinity, minHeight: 48)
@@ -1222,11 +1222,11 @@ struct DTPendingQuestionCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let used = store.hintsUsed {
                     Text("已用提示 \(used) 次")
-                        .font(Typo.mono(size: 12, weight: .medium))
+                        .font(Typo.mono(12, .medium))
                         .foregroundStyle(Palette.accent)
                 } else if !store.displayedHints.isEmpty {
                     Text("已展示 \(store.displayedHints.count) 条提示")
-                        .font(Typo.mono(size: 12, weight: .regular))
+                        .font(Typo.mono(12, .regular))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1282,7 +1282,7 @@ struct DTPendingQuestionCard: View {
                             Image(systemName: "arrow.clockwise")
                                 .font(.system(size: 13, weight: .semibold))
                             Text("重试提示")
-                                .font(Typo.ui(size: 13, weight: .semibold))
+                                .font(Typo.ui(13, .semibold))
                         }
                         .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
@@ -1304,7 +1304,7 @@ struct DTPendingQuestionCard: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Text(option.label)
-                    .font(Typo.mono(size: 14, weight: .semibold))
+                    .font(Typo.mono(14, .semibold))
                     .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
                     .frame(minWidth: 24, alignment: .leading)
 
@@ -1410,25 +1410,25 @@ struct DTPendingQuestionCard: View {
 
             if let correctAnswer = dtClean(response.correctAnswer) {
                 Text("正确答案：\(correctAnswer)")
-                    .font(Typo.ui(size: 14, weight: .semibold))
+                    .font(Typo.ui(14, .semibold))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let explanation = dtClean(response.explanation) {
                 Text("解析：\(explanation)")
-                    .font(Typo.ui(size: 14, weight: .regular))
+                    .font(Typo.ui(14, .regular))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             } else if response.graded == true {
                 Text("还没有解析")
-                    .font(Typo.ui(size: 14, weight: .regular))
+                    .font(Typo.ui(14, .regular))
                     .foregroundStyle(Palette.dim)
             }
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
                 Text(mastery)
-                    .font(Typo.mono(size: 14, weight: .medium))
+                    .font(Typo.mono(14, .medium))
                     .foregroundStyle(Palette.accent)
             }
 
@@ -1508,7 +1508,7 @@ struct DTPendingQuestionCard: View {
                         .font(.system(size: 15, weight: .semibold))
                 }
                 Text(title)
-                    .font(Typo.ui(size: 16, weight: .semibold))
+                    .font(Typo.ui(16, .semibold))
             }
             .foregroundStyle(disabled ? Palette.dim : Palette.bg)
             .frame(maxWidth: .infinity, minHeight: 48)
@@ -1539,7 +1539,7 @@ struct DTPendingQuestionCard: View {
                         .font(.system(size: 14, weight: .semibold))
                 }
                 Text(loading ? "\(title)中…" : title)
-                    .font(Typo.ui(size: 15, weight: .semibold))
+                    .font(Typo.ui(15, .semibold))
             }
             .foregroundStyle(disabled || loading ? Palette.dim : Palette.text)
             .frame(maxWidth: .infinity, minHeight: 44)

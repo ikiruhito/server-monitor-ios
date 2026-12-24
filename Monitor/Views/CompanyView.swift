@@ -872,6 +872,7 @@ struct TeamMemberDetailView: View {
         do {
             _ = try await store.sendTeamMessage(to: name, text: text)
             if messageText.trimmingCharacters(in: .whitespacesAndNewlines) == text { messageText = "" }
+            await store.loadTeamMessages()
         } catch {
             messageError = AppStore.apiError(error).message
         }

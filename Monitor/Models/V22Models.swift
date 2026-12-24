@@ -1189,7 +1189,7 @@ struct HistoryBatchResponse: Decodable {
         bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
         requestedStartTs = c.flexOpt(Int64.self, forKey: .requestedStartTs)
         requestedEndTs = c.flexOpt(Int64.self, forKey: .requestedEndTs)
-        series = c.flexOpt([String: [HistoryPoint]].self, forKey: .series) ?? [:]
+        series = (c.flexOpt([String: [HistoryPoint]].self, forKey: .series) ?? [:]).mapValues { $0.filter { $0.ts > 0 } }
         seriesMeta = c.flexOpt([String: HistorySeriesMeta].self, forKey: .seriesMeta) ?? [:]
         coverage = c.flexOpt(HistoryCoverage.self, forKey: .coverage)
         interpolated = c.flexOpt(Bool.self, forKey: .interpolated)

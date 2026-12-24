@@ -627,7 +627,13 @@ private struct LifeOSFlowingBackground: View {
 private struct LifeOSScreen<Content: View>: View {
     var title: String
     var icon: String
-    @ViewBuilder var content: Content
+    var content: Content
+
+    init(title: String, icon: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.icon = icon
+        self.content = content()
+    }
     var body: some View {
         // 单层滚动：外层模块 ScrollView 负责滚动，此处不再嵌套同向 ScrollView
         // （嵌套曾导致健康/生活屏滑不动、内容横向溢出，2026-12-21 真机反馈）。
