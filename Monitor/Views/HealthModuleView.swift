@@ -806,6 +806,7 @@ struct HealthModuleView: View {
                                     .frame(maxWidth: .infinity)
                                     .contentShape(Rectangle())
                                 }
+                                .frame(minWidth: 44, maxWidth: .infinity)
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("\(Self.dayLabel(day.date))，\(day.value.map { "\(Self.groupedInt($0)) 步" } ?? "无数据")")
                                 .accessibilityAddTraits(day.date == selected.date ? [.isSelected] : [])

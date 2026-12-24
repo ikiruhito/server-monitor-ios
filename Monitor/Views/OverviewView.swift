@@ -226,6 +226,9 @@ struct StatusHeroCard: View {
     private var status: String { store.summary.value == nil ? "unknown" : store.overallStatus }
 
     private var headline: String {
+        if store.summary.value == nil, store.summary.error == nil, store.summary.isLoading || !store.summary.hasLoadedOnce {
+            return "读取中"
+        }
         switch status {
         case "green": return "全部正常"
         case "yellow": return "需要关注"

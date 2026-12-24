@@ -1527,7 +1527,7 @@ struct HealthPhotoView: View {
         let itemID = batchItems[index].id
         retryingBatchIndex = index
         localError = nil
-        Task { @MainActor in
+        recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: "image/jpeg")
             if let currentIndex = batchItems.firstIndex(where: { $0.id == itemID }) {
                 if let draft {
@@ -1538,6 +1538,7 @@ struct HealthPhotoView: View {
                     batchItems[currentIndex].error = store.error ?? "请重试"
                 }
             }
+            recognitionTask = nil
             retryingBatchIndex = nil
         }
     }

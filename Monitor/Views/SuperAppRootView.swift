@@ -3327,6 +3327,7 @@ struct PlanOverviewModuleView: View {
                     }
                     .pickerStyle(.menu)
                     .font(Typo.ui(12.5))
+                    .frame(minHeight: 44)
                     Spacer()
                     Button(plan.isAddingItem ? "添加中…" : "＋ 添加计划") { submitNew() }
                         .font(Typo.ui(13, .semibold))
@@ -3537,10 +3538,11 @@ struct PlanOverviewModuleView: View {
                     }
                     Spacer()
                     Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
+                        let submitted = diaryDraft
                         diarySaveAttempted = true
                         Task {
-                            await plan.saveDiary(diaryDraft)
-                            if plan.error == nil { diarySaveAttempted = false }
+                            await plan.saveDiary(submitted)
+                            if plan.today?.diary == submitted { diarySaveAttempted = false }
                         }
                     }
                     .font(Typo.ui(13, .semibold))
