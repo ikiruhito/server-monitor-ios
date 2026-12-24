@@ -1237,7 +1237,7 @@ struct LearningModuleView: View {
                         if overview.overview == nil && overview.error == nil && stats?.error == nil {
                             ATLoadingRow(text: "统计加载中…")
                         } else {
-                            ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? (overview.error != nil ? "统计刷新失败，暂无可用数据" : (stats == nil ? "统计暂未上报" : (stats?.ok == false ? "统计服务暂不可用" : "统计状态未知"))))
+                            ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? (stats?.ok == false ? "统计服务暂不可用" : (stats == nil ? (overview.error != nil ? "统计读取失败" : "统计暂未上报") : "统计状态未知")))
                         }
                     }
                 }
@@ -2691,6 +2691,7 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: 60)
             guard r.data.ok == true else {
+                await loadGoalsAndKB()
                 error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                 return false
             }
@@ -2797,6 +2798,7 @@ final class PlanStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.planGenerate,
                                    body: ["target": "tomorrow"], timeout: 120)
             guard r.data.ok == true else {
+                await load(force: true)
                 error = r.data.ok == nil ? "生成结果未确认，请刷新后核对计划" : "操作失败"
                 return
             }
@@ -2819,9 +2821,11 @@ final class PlanStore: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
+            await load(force: true)
             error = e.message
         } catch {
             if Task.isCancelled { return }
+            await load(force: true)
             self.error = "AI 生成明日计划失败"
         }
     }
@@ -2889,8 +2893,12 @@ final class PlanStore: ObservableObject {
                 }
                 await self.load(force: true)
             } catch let e as SuperAppAPIError {
+                if case .cancelled = e { return }
+                await self.load(force: true)
                 self.error = e.message
             } catch {
+                if Task.isCancelled { return }
+                await self.load(force: true)
                 self.error = "保存自动生成配置失败"
             }
         }
@@ -3130,10 +3138,16 @@ struct PlanOverviewModuleView: View {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         diarySaveAttempted = false
         var drafts = loadDiaryDrafts()
-        if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty && !diaryDraft.isEmpty {
+        if !diaryDraftDay.isEmpty, diaryDraftDay != day {
+            if diaryDraft.isEmpty {
+                drafts.removeValue(forKey: diaryDraftDay)
+            } else {
+                drafts[diaryDraftDay] = diaryDraft
+            }
+        } else if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty && !diaryDraft.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
-            saveDiaryDrafts(drafts)
         }
+        saveDiaryDrafts(drafts)
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
         if diaryDraftDay == day {
@@ -3226,7 +3240,7 @@ struct PlanOverviewModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
-                        Button("刷新") { Task { await plan.load() } }
+                        Button("刷新") { Task { await plan.load(force: true) } }
                             .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.accent)
                             .frame(minHeight: 44)
@@ -3250,7 +3264,7 @@ struct PlanOverviewModuleView: View {
                                 .font(Typo.ui(14, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
-                            Button("重试") { Task { await plan.load() } }
+                            Button("重试") { Task { await plan.load(force: true) } }
                                 .font(Typo.ui(13, .semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)

@@ -1581,6 +1581,7 @@ struct DTCourseDetailView: View {
         }
         guard !isLoadingDetail else { return }
         isLoadingDetail = true
+        detailLoadFailed = false
         defer { isLoadingDetail = false }
         await store.loadCourse(id: courseID)
         guard !Task.isCancelled else { return }
@@ -1676,7 +1677,7 @@ struct DTCourseDetailView: View {
                     ForEach(modules, id: \.stableID) { module in
                         modulePanel(module)
                     }
-                } else if detail == nil && store.isLoading {
+                } else if detail == nil && !courseID.isEmpty && (isLoadingDetail || store.isLoading) {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
                     ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : "还没有模块数据", actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
@@ -1718,9 +1719,9 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(courseID.isEmpty ? "课程信息不完整" : (store.isLoading ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取")))
+                        Text(courseID.isEmpty ? "课程信息不完整" : (isLoadingDetail || store.isLoading ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取")))
                             .font(Typo.auxText)
-                            .foregroundStyle(detailLoadFailed && !store.isLoading ? Palette.warn : Palette.dim)
+                            .foregroundStyle(detailLoadFailed && !isLoadingDetail && !store.isLoading ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let count = detail?.interactions?.value {

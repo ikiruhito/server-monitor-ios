@@ -1616,6 +1616,9 @@ struct DTPendingQuestionCard: View {
             }
 
             primaryButton(title: "下一题", symbol: "arrow.right", disabled: isGeneratingNext) {
+                selectedOptionIndex = nil
+                textAnswer = ""
+                draftQuestionID = ""
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         }

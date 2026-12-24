@@ -19,7 +19,11 @@ private func cdBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Boo
     if let b = try? c.decode(Bool.self, forKey: k) { return b }
     if let i = try? c.decode(Int.self, forKey: k) { return i != 0 }
     if let s = try? c.decode(String.self, forKey: k) {
-        return ["true", "1", "yes", "ok"].contains(s.lowercased())
+        switch s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "true", "1", "yes", "ok": return true
+        case "false", "0", "no": return false
+        default: return nil
+        }
     }
     return nil
 }

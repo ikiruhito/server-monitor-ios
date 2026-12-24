@@ -397,6 +397,8 @@ struct ConnectionSection: View {
 
     private func saveAndTest() async {
         guard !isTesting else { return }
+        let originalBaseURL = store.config.baseURLString
+        let originalToken = store.config.token
         focus = nil
         isTesting = true
         result = nil
@@ -419,12 +421,18 @@ struct ConnectionSection: View {
 
         do {
             let v = try await store.client.validate(baseURL: url, token: token)
+            guard !Task.isCancelled,
+                  store.config.baseURLString == originalBaseURL,
+                  store.config.token == originalToken else { return }
             validatedURL = url.absoluteString
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
             if urlText != url.absoluteString { urlText = url.absoluteString }
             let version = v.version.map { "v\($0)" } ?? "版本未知"
             let status = v.status.map { StatusPalette.label(for: $0) } ?? "未知"
             await store.refreshAll(force: true)
+            guard !Task.isCancelled,
+                  store.config.baseURLString == url.absoluteString,
+                  store.config.token == token else { return }
             result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
         } catch {
             result = .failure(AppStore.apiError(error))

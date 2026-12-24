@@ -1463,7 +1463,7 @@ struct LifeOSMeView: View {
                     Text("宝宝额度").font(Typo.bodyText).foregroundStyle(Palette.dim)
                     Spacer()
                     if let used = p.babyUsed {
-                        Text(p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) } ?? String(format: "已用 %.2f 分", used))
+                        Text(p.babyBudget.map { String(format: "%.2f", used) + " / \($0) 分" } ?? String(format: "已用 %.2f 分", used))
                             .font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
                         Text(p.babyBudget == nil ? "未单独记账" : "暂未获取")

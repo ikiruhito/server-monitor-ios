@@ -185,6 +185,7 @@ final class LocalBackupManager: ObservableObject {
     private var restoreConfirmArmed = false
     private var isStatusRefreshing = false
     private var statusRefreshQueued = false
+    private var statusGeneration = 0
 
     /// 缓存已解码的恢复前快照，避免 body 每次求值都做 JSON 解码。
     private var cachedPreRestore: LocalBackupSnapshot?
@@ -238,6 +239,8 @@ final class LocalBackupManager: ObservableObject {
 
     /// 清除 Token / 重置全部时调用：清理旧服务器的内存态与本地备份元数据，避免残留。
     func resetForLogout() {
+        statusGeneration &+= 1
+        statusRefreshQueued = false
         status = nil
         lastError = nil
         lastNotice = nil
@@ -406,19 +409,25 @@ final class LocalBackupManager: ObservableObject {
     // MARK: 状态
 
     func refreshStatus() async {
+        statusGeneration &+= 1
         if isStatusRefreshing {
             statusRefreshQueued = true
+            while isStatusRefreshing {
+                if Task.isCancelled { return }
+                try? await Task.sleep(nanoseconds: 20_000_000)
+            }
             return
         }
         isStatusRefreshing = true
         defer { isStatusRefreshing = false }
         repeat {
             statusRefreshQueued = false
-            await performStatusRefresh()
+            let generation = statusGeneration
+            await performStatusRefresh(generation: generation)
         } while statusRefreshQueued
     }
 
-    private func performStatusRefresh() async {
+    private func performStatusRefresh(generation: Int) async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             recordFailure("还没配置服务器，读不了备份状态")
             return
@@ -426,6 +435,7 @@ final class LocalBackupManager: ObservableObject {
         do {
             let r: (data: LocalBackupStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupStatus)
+            guard generation == statusGeneration else { return }
             status = r.data
             if lastError?.hasPrefix("读取备份状态失败") == true
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
@@ -433,10 +443,10 @@ final class LocalBackupManager: ObservableObject {
                 clearFailure()
             }
         } catch let e as SuperAppAPIError {
-            if Self.isCancellation(e) { return }
+            if Self.isCancellation(e) || generation != statusGeneration { return }
             recordFailure("读取备份状态失败：服务器响应异常，请稍后重试")
         } catch {
-            if Self.isCancellation(error) { return }
+            if Self.isCancellation(error) || generation != statusGeneration { return }
             recordFailure("读取备份状态失败：未能连接服务器，请稍后重试")
         }
     }

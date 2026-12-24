@@ -1050,9 +1050,7 @@ struct LearningHomeView: View {
                     message: err,
                     actionTitle: "重试",
                     action: {
-                        if let selected = selectedName {
-                            Task { await library.selectKB(selected) }
-                        }
+                        Task { await library.retrySelectedKBFiles() }
                     }
                 )
             } else if let files = library.selectedKBFiles {
@@ -1592,6 +1590,11 @@ struct LearningKBFileViewer: View {
                     URLQueryItem(name: "name", value: name)
                 ]
             )
+            if r.data.error?.code == "UNSUPPORTED_TYPE" {
+                content = r.data
+                errorMessage = nil
+                return
+            }
             if r.data.ok != true || r.data.error != nil {
                 errorMessage = r.data.error?.message ?? (r.data.ok == nil ? "文件读取状态未确认" : "读取文件失败")
                 return
