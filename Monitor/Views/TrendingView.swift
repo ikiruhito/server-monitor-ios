@@ -104,19 +104,21 @@ final class TrendingStore: ObservableObject {
         }
         isLoading = true
         error = nil
-        defer {
-            isLoading = false
-            hasLoadedOnce = true
-        }
+        defer { isLoading = false }
         do {
             let r: (data: TrendingPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.lifeosTrending,
                                   query: [URLQueryItem(name: "limit", value: "10")])
             payload = r.data
             error = nil
+            hasLoadedOnce = true
         } catch let e as SuperAppAPIError {
+            if Task.isCancelled { return }
+            hasLoadedOnce = true
             error = e.message
         } catch {
+            if Task.isCancelled || error is CancellationError { return }
+            hasLoadedOnce = true
             self.error = "读取热榜失败"
         }
     }

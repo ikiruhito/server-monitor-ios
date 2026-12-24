@@ -2941,7 +2941,7 @@ struct PlanOverviewModuleView: View {
         let saved = plan.today?.diary ?? ""
         let day = plan.today?.day ?? todayKey()
         if diaryDraftDay == day, diaryDraft != saved { return "有未保存草稿" }
-        return (saved.isEmpty && diaryDraft.isEmpty) ? "写几句" : "已写"
+        return saved.isEmpty ? "写几句" : "已写"
     }
 
     private func diaryTimeText(_ raw: String?) -> String? {

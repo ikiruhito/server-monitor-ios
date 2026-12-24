@@ -326,8 +326,14 @@ struct CDShareResult: Decodable, Sendable {
     }
 
     var link: String? {
-        if let shareUrl, !shareUrl.isEmpty { return shareUrl }
-        if let url, !url.isEmpty { return url }
+        if let shareUrl {
+            let value = shareUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty { return value }
+        }
+        if let url {
+            let value = url.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty { return value }
+        }
         return nil
     }
 }

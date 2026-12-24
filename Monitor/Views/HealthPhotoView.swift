@@ -1848,6 +1848,7 @@ struct HealthPhotoView: View {
         }
         var failedCount = 0
         for item in items {
+            guard generation == queueGeneration else { return }
             guard queue.count < 9 else {
                 queueNotice = "最多 9 张，超出的照片未加入"
                 break
@@ -1874,6 +1875,7 @@ struct HealthPhotoView: View {
                 failedCount += 1
             }
         }
+        guard generation == queueGeneration else { return }
         if failedCount > 0 {
             localError = "\(failedCount) 张图片无法读取，未加入本次识别"
         }
@@ -1913,6 +1915,7 @@ struct HealthPhotoView: View {
         batchProgress = 0
         currentBatchIndex = nil
         localError = nil
+        queueNotice = nil
         result = nil
         batchSaveMessage = nil
         cancelRequested = false
