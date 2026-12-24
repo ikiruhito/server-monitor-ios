@@ -1,10 +1,11 @@
 import SwiftUI
 
-// MARK: - AllTime 五模块根导航（2026-12-21 她定版，整改步骤1）
+// MARK: - AllTime 六模块根导航（Phase3 基础框架）
 //
-// 底部固定五模块：0=计划总览, 1=学习, 2=健康, 3=服务器和AI资源, 4=设置（设置最右）。
-// 计划总览步骤2已重做（今日计划+勾选+日记，AI 手动生成）；健康先占位，服务器和AI资源步骤4只读合并页；
-// 旧 TeamModuleView/CloudModuleView 代码保留不删，云盘去留未定。
+// 底部固定六模块：总览, 计划, 学习, 健康, 基础设施, 设置（设置最右）。
+// 总览是首页：日期问候 + 今日摘要 + 计划/学习/健康/基础设施四个入口。
+// 基础设施把服务器与AI、云盘收进同一页，顶部胶囊二选一，只渲染选中的那个；
+// 旧 TeamModuleView/CloudModuleView 代码保留不删，原有功能不丢。
 // 每个模块只拥有一个 NavigationStack；模块内二级页用顶部胶囊切换，
 // 三级详情在同一栈内 push。首屏数据来自 /api/v1/superapp/overview。
 
@@ -39,6 +40,9 @@ struct SuperAppRootView: View {
     @ViewBuilder
     private var selectedModule: some View {
         switch store.selectedTab {
+        case SuperAppTab.dashboard.rawValue:
+            DashboardModuleView()
+                .environment(\.superAppTabActive, true)
         case SuperAppTab.plan.rawValue:
             PlanOverviewModuleView()
                 .environment(\.superAppTabActive, true)
@@ -48,17 +52,14 @@ struct SuperAppRootView: View {
         case SuperAppTab.health.rawValue:
             HealthModuleView()
                 .environment(\.superAppTabActive, true)
-        case SuperAppTab.serverAI.rawValue:
-            ServerAIModuleView()
-                .environment(\.superAppTabActive, true)
-        case SuperAppTab.cloud.rawValue:
-            CloudDriveModuleView()
+        case SuperAppTab.infrastructure.rawValue:
+            InfrastructureModuleView()
                 .environment(\.superAppTabActive, true)
         case SuperAppTab.settings.rawValue:
             SettingsModuleView()
                 .environment(\.superAppTabActive, true)
         default:
-            PlanOverviewModuleView()
+            DashboardModuleView()
                 .environment(\.superAppTabActive, true)
         }
     }
@@ -87,11 +88,11 @@ private struct SuperAppTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            item(.dashboard, badge: false)
             item(.plan, badge: false)
             item(.learning, badge: false)
             item(.health, badge: false)
-            item(.serverAI, badge: false)
-            item(.cloud, badge: false)
+            item(.infrastructure, badge: false)
             item(.settings, badge: hasUpdate)
         }
         .padding(.horizontal, 6)
@@ -152,6 +153,148 @@ private struct TabPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
+    }
+}
+
+// MARK: - 总览
+
+struct DashboardModuleView: View {
+    @EnvironmentObject private var store: AppStore
+    @ObservedObject private var overview = SuperAppStore.shared
+
+    private var dateText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M月d日 EEEE"
+        return formatter.string(from: Date())
+    }
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 5..<11: return "早上好"
+        case 11..<14: return "中午好"
+        case 14..<18: return "下午好"
+        case 18..<23: return "晚上好"
+        default: return "夜深了"
+        }
+    }
+
+    private var dueText: String {
+        if let value = overview.overview?.lifeos?.anki?.dueReview { return "\(value)" }
+        return "—"
+    }
+
+    private var newsText: String {
+        if let value = overview.overview?.lifeos?.news?.todayCount { return "\(value)" }
+        return "—"
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(greeting)
+                            .font(Typo.ui(22, .bold))
+                            .foregroundStyle(Palette.text)
+                        Text(dateText)
+                            .font(Typo.ui(13, .medium))
+                            .foregroundStyle(Palette.dim)
+                    }
+
+                    OverviewStatusBanner()
+                    summaryCard
+                    entryGrid
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 24)
+            }
+            .background(Palette.bg)
+            .navigationTitle("总览")
+            .navigationBarTitleDisplayMode(.large)
+        }
+    }
+
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("今日摘要")
+                .font(Typo.ui(15, .semibold))
+                .foregroundStyle(Palette.text)
+            HStack(spacing: 12) {
+                summaryValue(title: "待复习", value: dueText)
+                summaryValue(title: "今日资讯", value: newsText)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+    }
+
+    private func summaryValue(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(Typo.mono(26))
+                .foregroundStyle(Palette.text)
+            Text(title)
+                .font(Typo.ui(12.5, .medium))
+                .foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var entryGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            entryCard(title: "计划", symbol: "checklist", tab: .plan)
+            entryCard(title: "学习", symbol: "book.closed", tab: .learning)
+            entryCard(title: "健康", symbol: "heart.text.square", tab: .health)
+            entryCard(title: "基础设施", symbol: "externaldrive.connected.to.line.below", tab: .infrastructure)
+        }
+    }
+
+    private func entryCard(title: String, symbol: String, tab: SuperAppTab) -> some View {
+        Button {
+            store.selectedTab = tab.rawValue
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.cyan)
+                Text(title)
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 基础设施（服务器与AI + 云盘）
+
+struct InfrastructureModuleView: View {
+    @SceneStorage("phase3.infrastructure.sub") private var sub = "server"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ModuleCapsuleBar(
+                items: [(id: "server", title: "服务器与AI"), (id: "cloud", title: "云盘")],
+                selection: $sub
+            )
+            if sub == "cloud" {
+                CloudDriveModuleView()
+            } else {
+                ServerAIModuleView()
+            }
+        }
     }
 }
 
@@ -2001,7 +2144,7 @@ struct PlanOverviewModuleView: View {
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("计划总览")
+            .navigationTitle("计划")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
                 await overview.refresh(force: true)

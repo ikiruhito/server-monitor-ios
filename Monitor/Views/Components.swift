@@ -411,3 +411,117 @@ struct UpdatedStamp: View {
         (ts ?? 0) <= 0 ? "更新时间未知" : "更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(stale ? " · 已过期" : "")"
     }
 }
+
+// MARK: - 统一组件
+
+/// 二级卡片：面板底色、中圆角、大内边距、1pt 描边。
+struct ATCard<Content: View>: View {
+    private let content: Content
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+    var body: some View {
+        content
+            .padding(Space.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.panel)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .strokeBorder(Palette.dim.opacity(0.25), lineWidth: 1)
+            )
+    }
+}
+
+/// 区块标题：标题加可选图标，统一模块字阶。
+struct ATSectionHeader: View {
+    let title: String
+    var symbol: String? = nil
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(Typo.ui(17, .semibold))
+                    .foregroundStyle(Palette.dim)
+            }
+            Text(title)
+                .font(Typo.moduleTitle)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// 空状态：图标、一句现状、可选操作。
+struct ATEmptyState: View {
+    let symbol: String
+    let message: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+    var body: some View {
+        VStack(spacing: Space.md) {
+            Image(systemName: symbol)
+                .font(Typo.ui(24))
+                .foregroundStyle(Palette.dim)
+            Text(message)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(LuxuryButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.lg)
+    }
+}
+
+/// 加载一行：小号转圈加文字。
+struct ATLoadingRow: View {
+    var text: String = "正在加载"
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            ProgressView()
+                .controlSize(.small)
+            Text(text)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// 状态：语义色圆点加文字，状态不只靠颜色表达。
+struct ATStatusDot: View {
+    let color: Color
+    let text: String
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            Circle()
+                .fill(color)
+                .frame(width: Space.sm, height: Space.sm)
+            Text(text)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 指标：灰色标签加等宽核心数字。
+struct ATMetric: View {
+    let label: String
+    let value: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text(label)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+            Text(value)
+                .font(Typo.coreNumber)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+    }
+}

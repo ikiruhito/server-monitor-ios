@@ -82,44 +82,74 @@ enum SuperAppEndpoint {
     static let backupLatest = base + "/backup/latest"
 }
 
-/// AllTime 五模块（2026-12-21 她定版）：计划总览/学习/健康/服务器和AI资源/设置，设置最右。
-/// 旧模型团队/云盘视图代码保留不删，云盘去留未定，本步不挂入口。
+/// 五大领域：统一数据接口的领域层，模块只是入口，数据按领域归口。
+enum AllTimeDomain: String, CaseIterable, Identifiable {
+    case infrastructure
+    case aiResources
+    case learning
+    case health
+    case lifeManagement
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .infrastructure: return "基础设施"
+        case .aiResources: return "AI 资源"
+        case .learning: return "学习"
+        case .health: return "健康"
+        case .lifeManagement: return "生活管理"
+        }
+    }
+}
+
+/// AllTime 六模块：总览/计划/学习/健康/基础设施/设置，设置最右。
+/// 服务器和AI资源、云盘合并进基础设施，旧枚举名保留为别名，旧视图代码不删。
 enum SuperAppTab: Int, CaseIterable, Identifiable {
-    case plan = 0
-    case learning = 1
-    case health = 2
-    case serverAI = 3
-    case cloud = 4
+    case dashboard = 0
+    case plan = 1
+    case learning = 2
+    case health = 3
+    case infrastructure = 4
     case settings = 5
+
+    static let serverAI: SuperAppTab = .infrastructure
+    static let cloud: SuperAppTab = .infrastructure
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
-        case .plan: return "计划总览"
+        case .dashboard: return "总览"
+        case .plan: return "计划"
         case .learning: return "学习"
         case .health: return "健康"
-        case .serverAI: return "服务器和AI资源"
-        case .cloud: return "云盘"
+        case .infrastructure: return "基础设施"
         case .settings: return "设置"
         }
     }
 
-    var shortTitle: String {
-        switch self {
-        case .serverAI: return "服务器"
-        default: return title
-        }
-    }
+    var shortTitle: String { title }
 
     var symbol: String {
         switch self {
+        case .dashboard: return "square.grid.2x2.fill"
         case .plan: return "checklist"
         case .learning: return "book.fill"
         case .health: return "heart.fill"
-        case .serverAI: return "server.rack"
-        case .cloud: return "externaldrive.fill"
+        case .infrastructure: return "server.rack"
         case .settings: return "gearshape.fill"
+        }
+    }
+
+    var domain: AllTimeDomain {
+        switch self {
+        case .dashboard: return .lifeManagement
+        case .plan: return .lifeManagement
+        case .learning: return .learning
+        case .health: return .health
+        case .infrastructure: return .infrastructure
+        case .settings: return .lifeManagement
         }
     }
 }
@@ -127,12 +157,15 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
 /// 统一深链路由：从任意模块跳到目标模块的指定子页。
 struct SuperAppRoute: Equatable {
     var tab: SuperAppTab
-    /// 模块内二级页标识（plan: home/health/life/todo；learning: anki/deeptutor/language；
-    /// health: home；serverAI: dispatch/monitor/members/quota/resources；settings: account/budget/notify/appearance）。
+    /// 模块内二级页标识（dashboard: home；plan: home/health/life/todo；learning: anki/deeptutor/language；
+    /// health: home；infrastructure: dispatch/monitor/members/quota/resources/cloud；settings: account/budget/notify/appearance）。
     var subpage: String
     /// 可选三级详情 ID（任务/成员/服务/事件/文件）。
     var detailId: String?
 
+    static func dashboard(_ subpage: String = "home") -> SuperAppRoute {
+        SuperAppRoute(tab: .dashboard, subpage: subpage)
+    }
     static func plan(_ subpage: String = "home") -> SuperAppRoute {
         SuperAppRoute(tab: .plan, subpage: subpage)
     }
@@ -142,18 +175,19 @@ struct SuperAppRoute: Equatable {
     static func health(_ subpage: String = "home") -> SuperAppRoute {
         SuperAppRoute(tab: .health, subpage: subpage)
     }
-    static func serverAI(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
-        SuperAppRoute(tab: .serverAI, subpage: subpage, detailId: detailId)
-    }
-    static func cloud(_ subpage: String = "home") -> SuperAppRoute {
-        SuperAppRoute(tab: .cloud, subpage: subpage)
+    static func infrastructure(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
+        SuperAppRoute(tab: .infrastructure, subpage: subpage, detailId: detailId)
     }
     static func settings(_ subpage: String = "account") -> SuperAppRoute {
         SuperAppRoute(tab: .settings, subpage: subpage)
     }
-    // 兼容旧深链命名：LifeOS 位即计划总览（她已定）。模型/团队与云盘的合并/去留未定，
-    // 不预设映射，旧 team/cloud 工厂随旧枚举一并移除（无调用方，视图代码保留）。
-    static func lifeos(_ subpage: String = "home") -> SuperAppRoute { plan(subpage) }
+    static func serverAI(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
+        infrastructure(subpage, detailId: detailId)
+    }
+    static func cloud(_ subpage: String = "home") -> SuperAppRoute {
+        infrastructure(subpage: "cloud")
+    }
+    static func lifeos(_ subpage: String = "home") -> SuperAppRoute { dashboard(subpage) }
 }
 
 /// 统一错误：按 error.code 映射，不解析自由文本。

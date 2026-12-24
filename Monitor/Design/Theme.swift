@@ -38,20 +38,20 @@ enum Palette {
         })
     }
 
-    static let bg = dyn(light: 0xF2F4F7, dark: 0x07090C)
-    static let bgRaised = dyn(light: 0xE9EDF2, dark: 0x0B1016)
-    static let panel = dyn(light: 0xFFFFFF, dark: 0x0E131A)
-    static let stroke = dyn(light: 0xD6DEE7, dark: 0x1E2731)
-    static let text = dyn(light: 0x14202B, dark: 0xDCE6EF)
-    static let dim = dyn(light: 0x3F5468, dark: 0xA8BCD0)  // 3.0.4 对比度提升（卡片次级文字）
+    static let bg = dyn(light: 0xF5F6F3, dark: 0x141816)
+    static let bgRaised = dyn(light: 0xEDEFEA, dark: 0x1A1F1C)
+    static let panel = dyn(light: 0xFFFFFF, dark: 0x1E2421)
+    static let stroke = dyn(light: 0xE1E4DE, dark: 0x2C332E)
+    static let text = dyn(light: 0x202522, dark: 0xE8ECE9)
+    static let dim = dyn(light: 0x858C86, dark: 0x9AA39C)
 
-    static let green = dyn(light: 0x0E9F6E, dark: 0x3DDC97)
-    static let amber = dyn(light: 0x946012, dark: 0xF5B84C)
-    static let red = dyn(light: 0xD92D20, dark: 0xFF5D5D)
-    static let cyan = dyn(light: 0x0E7C86, dark: 0x4FD1C5)
-    /// 与 cyan 背景搭配的前景色：浅色模式白字，深色模式深色字，保证对比度。
-    static let onCyan = dyn(light: 0xFFFFFF, dark: 0x061416)
-    static let teal = dyn(light: 0x0F766E, dark: 0x2DD4BF)
+    static let green = dyn(light: 0x4B9973, dark: 0x6FBF92)
+    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B96A)
+    static let red = dyn(light: 0xD36B68, dark: 0xE08A86)
+    static let cyan = dyn(light: 0x648A78, dark: 0x8FB3A1)
+    /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。
+    static let onCyan = dyn(light: 0xFFFFFF, dark: 0x141816)
+    static let teal = dyn(light: 0x4B9973, dark: 0x6FBF92)
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
 
@@ -62,7 +62,7 @@ enum Palette {
     static let danger = red
     static let inactive = dim
 
-    // MARK: 华丽层（Liquid Glass / 深邃青蓝）
+    // MARK: 兼容层（渐变与玻璃 token 保留，不新增使用）
     /// 主渐变工厂：cyan → blue → purple。
     static func primaryGradient(opacity: Double = 1.0, start: UnitPoint = .topLeading, end: UnitPoint = .bottomTrailing) -> LinearGradient {
         LinearGradient(
@@ -72,22 +72,22 @@ enum Palette {
         )
     }
 
-    /// 辉光色（使用时叠加低透明度与 blur）。
-    static let glowCyan = dyn(light: 0x2CB8C7, dark: 0x7FF3E8)
+    /// 辉光色（保留 token，仅做轻微色相统一）。
+    static let glowCyan = dyn(light: 0x7FA392, dark: 0xA8C7B6)
     static let glowBlue = dyn(light: 0x4C8DF6, dark: 0x8CC4FF)
     static let glowPurple = dyn(light: 0x9B6CF0, dark: 0xD0B0FF)
 
-    /// 玻璃高光/描边色。
-    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xE6F4FF)
-    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9FC4E8)
-    static let glassFill = dyn(light: 0xFFFFFF, dark: 0x101822)
-    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2A3A4A)
+    /// 高光/描边色，跟随新文字与描边色。
+    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xE8ECE9)
+    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9AA39C)
+    static let glassFill = dyn(light: 0xFFFFFF, dark: 0x1E2421)
+    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2C332E)
 
     /// 输入框背景/边框/聚焦边框（深浅双模式）。
-    static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x0A0F15)
-    static let fieldBorder = dyn(light: 0xC9D4E0, dark: 0x22303D)
-    static let fieldFocusBorder = dyn(light: 0x0E7C86, dark: 0x5AE6DA)
-    static let fieldFocusGlow = dyn(light: 0x2CB8C7, dark: 0x7FF3E8)
+    static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x181D1A)
+    static let fieldBorder = dyn(light: 0xDDE1DA, dark: 0x2C332E)
+    static let fieldFocusBorder = cyan
+    static let fieldFocusGlow = glowCyan
 }
 
 extension Color {
