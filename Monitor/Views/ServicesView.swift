@@ -6,33 +6,69 @@ struct ServicesView: View {
     @EnvironmentObject private var store: AppStore
     @State private var request: ServiceActionRequest?
     @State private var lastRefreshTs: Int64?
+    @State private var filter = "all"
+    @State private var searchText = ""
+    @State private var expanded = false
 
     private var response: ServicesResponse? { store.services.value }
     private var items: [ServiceItem] { response?.items ?? [] }
     private var writeEnabled: Bool { store.services.error == nil && response?.registry?.policy?.writeGatewayEnabled == true }
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
+    private var filterOptions: [(key: String, title: String)] {
+        let keys = ["normal", "stopped", "disabled", "abnormal", "other"]
+        let extras = keys.filter { key in
+            key != "normal" && items.contains { servicePrimaryStatus($0) == key }
+        }
+        return [("all", "全部"), ("normal", "正常")] + extras.map { key in
+            let title: String
+            switch key {
+            case "stopped": title = "已停"
+            case "disabled": title = "停用"
+            case "abnormal": title = "异常"
+            default: title = "其它"
+            }
+            return (key, title)
+        }
+    }
+
+    private var filteredItems: [ServiceItem] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return items.filter { item in
+            let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
+            let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
+            let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
+            return matchesFilter && matchesSearch
+        }
+        .sorted { lhs, rhs in
+            let l = serviceSortRank(lhs)
+            let r = serviceSortRank(rhs)
+            if l != r { return l < r }
+            return (lhs.label ?? lhs.serviceId ?? "") .localizedCompare(rhs.label ?? rhs.serviceId ?? "") == .orderedAscending
+        }
+    }
+
+    private var visibleItems: [ServiceItem] {
+        expanded ? filteredItems : Array(filteredItems.prefix(7))
+    }
+
     var body: some View {
         V22Page(title: "基础设施", subtitle: "") {
             if let err = store.services.error {
-                if items.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: "服务列表读取失败：\(err)", actionTitle: "重试", action: { Task { await store.loadServices() } })
-                } else {
-                    ATCard {
-                        HStack(spacing: Space.sm) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(Palette.warn)
-                            Text("刷新失败，以下为上次成功读取的数据。")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 2)
-                            Button("重试") { Task { await store.loadServices() } }
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
+                ATCard {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Palette.warn)
+                        Text(items.isEmpty ? "服务列表暂时读不到" : "刷新失败，以下为上次成功读取的数据。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 2)
+                        Button("重试") { Task { await store.loadServices() } }
+                            .font(Typo.ui(12, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -41,37 +77,81 @@ struct ServicesView: View {
                 UpdatedStamp(ts: lastRefreshTs)
             }
 
-            if writeEnabled {
-                HStack(spacing: Space.xs) {
-                    Image(systemName: "lock.open.fill").foregroundStyle(Palette.ok)
-                    Text("写网关已启用：敏感操作需 Face ID + 二次确认，并写入审计。")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                }
-                .padding(.horizontal, Space.xs)
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .combine)
-            } else if response != nil {
+            if !writeEnabled, response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
                     ? ((policy?.note?.isEmpty ?? true) ? "后端未开启写操作，按钮暂不可用" : policy?.note ?? "")
                     : "没拿到写操作状态，按钮暂不可用")
             }
 
-            HStack(spacing: Space.sm) {
-                ATSectionHeader(title: "已登记服务", symbol: "server.rack")
-                Spacer()
-                Text((items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项")
-                    .font(Typo.mono(12, .medium))
-                    .foregroundStyle(Palette.dim)
-            }
-
             if items.isEmpty && store.services.isLoading {
-                ATLoadingRow(text: "读取服务列表…")
+                ATCard { ATLoadingRow(text: "读取服务列表…") }
             } else if items.isEmpty && store.services.error == nil {
-                ATEmptyState(symbol: "server.rack", message: "还没有已登记的服务", actionTitle: nil, action: nil)
-            } else {
-                ForEach(items) { item in
-                    ServiceCard(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
+                ATCard { ATEemptyInline(message: "还没有已登记的服务") }
+            } else if !items.isEmpty {
+                ATCard {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        HStack(spacing: Space.sm) {
+                            ATSectionHeader(title: "服务", symbol: "server.rack")
+                            Spacer()
+                            Text("\(items.count) 个")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                        }
+
+                        LuxuryTextField("搜索服务", text: $searchText)
+                            .accessibilityLabel("搜索服务")
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Space.xs) {
+                                ForEach(filterOptions, id: \.key) { option in
+                                    let count = option.key == "all" ? items.count : items.filter { servicePrimaryStatus($0) == option.key }.count
+                                    let selected = filter == option.key
+                                    Button {
+                                        filter = option.key
+                                        expanded = false
+                                    } label: {
+                                        HStack(spacing: Space.xxs) {
+                                            Text(option.title)
+                                            Text("\(count)").monospacedDigit()
+                                        }
+                                        .font(Typo.ui(12, .medium))
+                                        .foregroundStyle(selected ? Palette.accent : Palette.text)
+                                        .padding(.horizontal, Space.sm)
+                                        .frame(minHeight: 32)
+                                        .background(selected ? Palette.accent.opacity(0.12) : Palette.bg, in: Capsule())
+                                        .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
+                        if filteredItems.isEmpty {
+                            Text(searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "这个筛选下没有服务" : "没有找到匹配的服务")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
+                        } else {
+                            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+                                if index > 0 {
+                                    Divider().overlay(Palette.stroke.opacity(0.6))
+                                }
+                                ServiceCard(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
+                            }
+                            if filteredItems.count > 7 {
+                                Button {
+                                    withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() }
+                                } label: {
+                                    Text(expanded ? "收起" : "展开全部 \(filteredItems.count) 个")
+                                        .font(Typo.ui(13, .semibold))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -108,7 +188,10 @@ struct ServicesView: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
-                            Text("警告：\(p)").font(Typo.auxText).foregroundStyle(Palette.warn).fixedSize(horizontal: false, vertical: true)
+                            Text(p)
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -133,68 +216,93 @@ struct ServiceActionRequest: Identifiable {
     var id: String { "\(item.id)-\(action)" }
 }
 
+private struct ATEemptyInline: View {
+    let message: String
+
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            Image(systemName: "server.rack").foregroundStyle(Palette.dim)
+            Text(message).font(Typo.auxText).foregroundStyle(Palette.dim)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 52)
+    }
+}
+
+private func servicePrimaryStatus(_ item: ServiceItem) -> String {
+    switch (item.status ?? item.activeState ?? "").lowercased() {
+    case "ok", "active", "running": return "normal"
+    case "inactive", "stopped": return "stopped"
+    case "disabled": return "disabled"
+    case "down", "failed", "degraded": return "abnormal"
+    default: return "other"
+    }
+}
+
+private func serviceSortRank(_ item: ServiceItem) -> Int {
+    switch servicePrimaryStatus(item) {
+    case "abnormal": return 0
+    case "normal": return item.core == true ? 1 : 2
+    case "stopped": return 3
+    case "disabled": return 4
+    default: return 2
+    }
+}
+
 struct ServiceCard: View {
     let item: ServiceItem
     let writeEnabled: Bool
     let policy: ServiceRegistryPolicy?
     @Binding var request: ServiceActionRequest?
 
-    private var statusText: String {
-        serviceStatusText(item)
-    }
+    private var statusText: String { serviceStatusText(item) }
 
     private var statusColor: Color {
-        switch (item.status ?? item.activeState ?? "").lowercased() {
-        case "ok", "active", "running": return Palette.ok
-        case "down", "failed": return Palette.danger
-        case "inactive": return Palette.warn
-        case "disabled": return Palette.inactive
-        default: return Palette.warn
+        switch servicePrimaryStatus(item) {
+        case "normal": return Palette.ok
+        case "abnormal": return Palette.danger
+        default: return Palette.inactive
         }
     }
 
     var body: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                NavigationLink {
-                    ServiceDetailView(item: item)
-                } label: {
-                    VStack(alignment: .leading, spacing: Space.sm) {
-                        HStack(spacing: Space.xs) {
-                            Text(item.label ?? item.serviceId ?? item.unit ?? "服务")
-                                .font(Typo.moduleTitle)
-                                .foregroundStyle(Palette.text)
-                                .lineLimit(1)
-                            if item.core == true { TagChip(text: "核心", color: Palette.accent) }
-                            if item.isDangerous { TagChip(text: "危险", color: Palette.danger) }
-                            Spacer(minLength: 2)
-                            ATStatusDot(color: statusColor, text: statusText)
+        NavigationLink {
+            ServiceDetailView(item: item)
+        } label: {
+            HStack(spacing: Space.sm) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    HStack(spacing: Space.xs) {
+                        Text(item.label ?? item.serviceId ?? "服务")
+                            .font(Typo.ui(16, .medium))
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                        if item.core == true {
+                            Text("核心")
+                                .font(Typo.ui(10, .medium))
+                                .foregroundStyle(Palette.accent)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                         }
-                        if let purpose = item.purpose, !purpose.isEmpty {
-                            Text(purpose)
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                                .lineLimit(2)
-                        }
-                        HStack(spacing: Space.sm) {
-                            Text(item.unit ?? "未知单元")
-                            if !item.memoryMb.isUnknown { Text("内存 \(Fmt.mb(item.memoryMb))") }
-                            if let up = item.uptimeS.double, up > 0 { Text("运行 \(Fmt.uptime(item.uptimeS))") }
-                        }
-                        .font(Typo.auxText)
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.dim)
-                        .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    if !item.memoryMb.isUnknown {
+                        Text(Fmt.mb(item.memoryMb))
+                            .font(Typo.auxText)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.dim)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("打开服务详情")
-
-                ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
+                Spacer(minLength: Space.xs)
+                ATStatusDot(color: statusColor, text: statusText)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(Palette.dim)
             }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("打开服务详情")
     }
 }
 
@@ -252,9 +360,9 @@ private func serviceStatusText(_ item: ServiceItem) -> String {
     switch (item.status ?? item.activeState ?? "unknown").lowercased() {
     case "ok", "active", "running": return "正常"
     case "down", "failed": return "异常"
-    case "inactive": return "已停止"
+    case "inactive", "stopped": return "已停"
     case "disabled": return "已停用"
-    case "degraded": return "降级运行"
+    case "degraded": return "异常"
     case "restarting": return "重启中"
     case "activating", "starting": return "启动中"
     default: return "未知"
@@ -276,12 +384,10 @@ struct ServiceDetailView: View {
     private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     private func statusColor(for item: ServiceItem) -> Color {
-        switch (item.status ?? item.activeState ?? "").lowercased() {
-        case "ok", "active", "running": return Palette.ok
-        case "down", "failed": return Palette.danger
-        case "inactive": return Palette.warn
-        case "disabled": return Palette.inactive
-        default: return Palette.warn
+        switch servicePrimaryStatus(item) {
+        case "normal": return Palette.ok
+        case "abnormal": return Palette.danger
+        default: return Palette.inactive
         }
     }
 
@@ -309,7 +415,6 @@ struct ServiceDetailView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
-                    detailLine("服务单元", item.unit ?? "—")
                     HStack(spacing: Space.sm) {
                         Text("状态")
                             .font(Typo.auxText)
@@ -324,7 +429,21 @@ struct ServiceDetailView: View {
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
                     detailLine("重启次数", item.restarts.display)
                     if let note = item.note, !note.isEmpty { detailLine("说明", note) }
-                    if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("操作", opsNote) }
+                    if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("说明", opsNote) }
+                    if item.unit != nil || item.serviceId != nil {
+                        DisclosureGroup {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                if let sid = item.serviceId { detailLine("服务标识", sid) }
+                                if let unit = item.unit { detailLine("服务单元", unit) }
+                            }
+                            .padding(.top, Space.xs)
+                        } label: {
+                            Text("技术信息")
+                                .font(Typo.ui(14, .medium))
+                                .foregroundStyle(Palette.dim)
+                        }
+                        .frame(minHeight: 44)
+                    }
                 }
             }
 
@@ -376,7 +495,13 @@ struct ServiceDetailView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        ATSectionHeader(title: "操作", symbol: "slider.horizontal.3")
+                        ATSectionHeader(title: "管理", symbol: "slider.horizontal.3")
+                        if item.core == true {
+                            Text("这是核心服务，停止或重启可能影响其承载的功能。")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if !writeEnabled {
                             Text(policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")
                                 .font(Typo.auxText)

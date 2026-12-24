@@ -383,19 +383,19 @@ struct ATCard<Content: View>: View {
         self.content = content()
     }
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         content
             .padding(Space.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial, in: shape)
+            .background(.ultraThinMaterial, in: shape)
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [Palette.glassHighlight, Palette.stroke.opacity(0.65)],
+                        colors: [Palette.glassHighlight, Palette.glassStroke],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: 1
+                    lineWidth: 0.5
                 )
             )
     }
@@ -431,23 +431,28 @@ struct ATEmptyState: View {
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
     var body: some View {
-        VStack(spacing: Space.md) {
+        HStack(spacing: Space.sm) {
             Image(systemName: symbol)
-                .font(Typo.ui(24))
+                .font(Typo.ui(15))
                 .foregroundStyle(Palette.dim)
+                .accessibilityHidden(true)
             Text(message)
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
-                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Space.xs)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                     .buttonStyle(LuxuryButtonStyle())
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Space.xs)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -487,23 +492,32 @@ struct ATStatusDot: View {
     }
 }
 
-/// 指标：弱化的辅助标签加突出的等宽核心数字。
+/// 指标：短标签、等宽主数值与可选口径副文案；未知值由调用方传「—」，不与零混用。
 struct ATMetric: View {
     let label: String
     let value: String
+    var caption: String? = nil
+    var valueColor: Color = Palette.text
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
-                .lineLimit(1)
+                .lineLimit(2)
             Text(value)
                 .font(Typo.coreNumber.monospacedDigit())
-                .foregroundStyle(Palette.text)
+                .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+            if let caption, !caption.isEmpty {
+                Text(caption)
+                    .font(Typo.ui(12))
+                    .foregroundStyle(Palette.dim)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
         .accessibilityElement(children: .combine)
     }
 }

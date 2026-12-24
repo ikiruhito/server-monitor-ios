@@ -58,17 +58,18 @@ private func cdDateText(_ raw: String?) -> String? {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "zh_CN")
     formatter.timeZone = .current
-    formatter.dateFormat = "yyyy年M月d日 HH:mm"
+    formatter.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
     return formatter.string(from: date)
 }
 
 private func cdCapacityText(_ bytes: Int64?) -> String? {
     guard let bytes else { return nil }
     let gbUnit = 1024.0 * 1024.0 * 1024.0
+    let mbUnit = 1024.0 * 1024.0
     if Double(bytes) >= gbUnit {
-        let value = (Double(bytes) / gbUnit * 10).rounded() / 10
-        if value.rounded() == value { return "\(Int(value)) GB" }
-        return String(format: "%.1f GB", value)
+        let gb = Double(bytes) / gbUnit
+        if gb.rounded() == gb { return "\(Int(gb)) GB" }
+        return "\(Int((Double(bytes) / mbUnit).rounded())) MB"
     }
     return Fmt.bytes(bytes)
 }
@@ -986,12 +987,12 @@ struct CloudDriveModuleView: View {
                         offlinePanel
                     } else {
                         browserPanel
-                        if store.source == "server" || store.source == "muse" { quotaPanel }
                     }
                     sharesPanel
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.vertical, Space.md)
+                .padding(.top, Space.md)
+                .padding(.bottom, Space.xxxl)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("云盘")
@@ -1081,7 +1082,7 @@ struct CloudDriveModuleView: View {
     // MARK: 来源切换
 
     private var sourcePicker: some View {
-        let serverLabel = store.sourceLabel(for: "server", fallback: "基础设施")
+        let serverLabel = "服务器"
         let museLabel = store.sourceLabel(for: "muse", fallback: "Muse 云盘")
         let pcLabel = store.sourceLabel(for: "personal_pc", fallback: "个人电脑")
         return Picker("来源", selection: Binding(
@@ -1097,87 +1098,106 @@ struct CloudDriveModuleView: View {
         .accessibilityLabel("云盘来源")
     }
 
-    // MARK: 离线面板
+    // MARK: 离线与容量
+
+    private var currentSourceTitle: String {
+        if store.source == "server" { return "服务器" }
+        return store.sourceLabel(
+            for: store.source,
+            fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"
+        )
+    }
 
     private var offlinePanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
-                    title: store.sourceLabel(
-                        for: store.source,
-                        fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"
-                    ),
-                    trailing: "离线",
-                    trailingColor: Palette.warn,
+                    title: currentSourceTitle,
+                    trailing: "暂未连接",
+                    trailingColor: Palette.dim,
                     symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
-                Text(store.source == "muse"
-                     ? "Muse 云盘当前离线，请确认云电脑文件服务已上线后重试。"
-                     : "个人电脑当前离线，请确认电脑端已上线后重试。")
-                    .font(Typo.auxText)
-                    .foregroundColor(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                MetricRow(label: "最近在线", value: store.currentLastSeenText)
-                if let err = store.currentSource?.error, !err.displayText.isEmpty {
-                    Label(err.displayText, systemImage: "exclamationmark.triangle.fill")
+                HStack(spacing: Space.sm) {
+                    Image(systemName: "info.circle")
+                        .foregroundColor(Palette.dim)
+                    Text("该来源暂未连接，当前无法读取文件")
                         .font(Typo.auxText)
-                        .foregroundColor(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundColor(Palette.text)
+                    Spacer()
+                    Button("重试") {
+                        Task { await store.reload() }
+                    }
+                    .font(Typo.ui(13, .medium))
+                    .foregroundColor(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
                 }
-                if store.source == "personal_pc",
-                   let err = store.section?.pcError, !err.displayText.isEmpty {
-                    Label(err.displayText, systemImage: "exclamationmark.triangle.fill")
+                if store.currentLastSeenText != "未知" {
+                    Text("最近在线 \(store.currentLastSeenText)")
                         .font(Typo.auxText)
-                        .foregroundColor(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundColor(Palette.dim)
                 }
-                Button {
-                    store.selectSource("server")
-                } label: {
-                    Label("切回基础设施", systemImage: "arrow.left.arrow.right")
-                        .font(Typo.ui(14, .medium))
-                        .foregroundColor(Palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
             }
         }
     }
 
-    // MARK: 容量面板
-
-    private var quotaPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(
-                    title: "容量",
-                    trailing: "",
-                    trailingColor: Palette.dim,
-                    symbol: store.source == "muse" ? "cloud" : "internaldrive"
-                )
-                if let q = store.fileListQuota ?? (store.source == "muse" ? store.museSource?.quota : store.section?.quota) {
-                    Text(quotaSummaryText(q))
+    private var capacityHeader: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            if let q = store.fileListQuota {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("容量")
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundColor(Palette.text)
+                    Spacer()
+                    Text("已用 \(cdCapacityText(q.usedBytes) ?? "—") / \(cdCapacityText(q.quotaBytes) ?? "—")")
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("暂无容量数据")
+                }
+                if let ratio = quotaProgress {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Palette.fieldBackground)
+                            Capsule().fill(Palette.accent)
+                                .frame(width: geo.size.width * ratio)
+                        }
+                    }
+                    .frame(height: 4)
+                }
+                Text(quotaCaption(q))
+                    .font(Typo.auxText)
+                    .foregroundColor(Palette.dim)
+            } else {
+                HStack(spacing: Space.sm) {
+                    Text("容量暂未获取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
+                    Spacer()
+                    if !store.loading {
+                        Button("重试") {
+                            Task { await store.loadFiles() }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 36)
+                    }
                 }
             }
         }
     }
 
-    private func quotaSummaryText(_ q: SuperAppCloudQuota) -> String {
-        var parts: [String] = [
-            "已用 \(cdCapacityText(q.usedBytes) ?? "—")",
-            "配额 \(cdCapacityText(q.quotaBytes) ?? "未限制")"
-        ]
-        if let c = q.fileCount { parts.append("文件 \(c) 个") }
-        if let f = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(f) ?? Fmt.bytes(f))") }
+    private var quotaProgress: Double? {
+        guard let q = store.fileListQuota,
+              let used = q.usedBytes,
+              let total = q.quotaBytes,
+              total > 0 else { return nil }
+        return min(max(Double(used) / Double(total), 0), 1)
+    }
+
+    private func quotaCaption(_ q: SuperAppCloudQuota) -> String {
+        var parts: [String] = []
+        if let count = q.fileCount { parts.append("文件 \(count)") }
+        if let free = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(free) ?? "—")") }
+        parts.append("按服务端统计口径")
         return parts.joined(separator: " · ")
     }
 
@@ -1187,24 +1207,56 @@ struct CloudDriveModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
-                    title: "文件浏览",
-                    trailing: "\(store.items.count) 项",
-                    trailingColor: Palette.accent,
-                    symbol: "folder"
+                    title: "\(currentSourceTitle) · 文件",
+                    trailing: "",
+                    trailingColor: Palette.dim,
+                    symbol: store.source == "muse" ? "cloud" : "folder"
                 )
-                if !store.path.isEmpty {
-                    breadcrumbRow
+                capacityHeader
+                Divider()
+                breadcrumbRow
+                if let busy = store.busyText {
+                    HStack(spacing: Space.sm) {
+                        ProgressView()
+                            .frame(width: 44)
+                        Text(busy)
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                            .lineLimit(2)
+                        Spacer()
+                    }
+                    .frame(minHeight: 36)
                 }
                 if store.loading && store.items.isEmpty {
-                    ATLoadingRow(text: "正在加载文件…")
-                } else if store.items.isEmpty, let err = store.errorText, !err.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: "加载失败：\(err)", actionTitle: "重试", action: {
-                        Task { await store.loadFiles() }
-                    })
+                    fileSkeleton
+                } else if store.items.isEmpty, store.errorText != nil {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundColor(Palette.warn)
+                        Text("文件列表暂时读不到")
+                            .font(Typo.bodyText)
+                            .foregroundColor(Palette.text)
+                        Spacer()
+                        Button("重试") {
+                            Task { await store.loadFiles() }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .frame(minHeight: 56)
                 } else if store.items.isEmpty {
-                    ATEmptyState(symbol: "folder", message: "此文件夹为空")
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "folder")
+                            .foregroundColor(Palette.dim)
+                        Text("这个文件夹是空的")
+                            .font(Typo.bodyText)
+                            .foregroundColor(Palette.dim)
+                        Spacer()
+                    }
+                    .frame(minHeight: 48)
                 } else {
-                    LazyVStack(spacing: Space.sm) {
+                    LazyVStack(spacing: 0) {
                         ForEach(store.items) { item in
                             itemRow(item)
                         }
@@ -1219,6 +1271,30 @@ struct CloudDriveModuleView: View {
                 }
             }
         }
+    }
+
+    private var fileSkeleton: some View {
+        VStack(spacing: Space.sm) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: Space.sm) {
+                    RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                        .fill(Palette.fieldBackground)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                            .fill(Palette.fieldBackground)
+                            .frame(width: 120, height: 10)
+                        RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                            .fill(Palette.fieldBackground)
+                            .frame(width: 80, height: 8)
+                    }
+                    Spacer()
+                }
+                .frame(minHeight: 44)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("正在加载文件")
     }
 
     private var uploadDisabledReason: String? {
@@ -1251,50 +1327,56 @@ struct CloudDriveModuleView: View {
     }
 
     private var breadcrumbRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Space.xs) {
+        HStack(spacing: Space.xxs) {
+            if !store.path.isEmpty {
                 Button {
-                    Task { await store.goToRoot() }
+                    Task { await store.goUp() }
                 } label: {
-                    Text("根目录")
-                        .font(Typo.ui(13, .medium))
+                    Image(systemName: "chevron.left")
+                        .font(Typo.ui(13, .semibold))
                         .foregroundColor(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(width: 32, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("返回根目录")
-
-                ForEach(visibleBreadcrumbs) { crumb in
-                    Text("/")
-                        .font(Typo.mono(12))
-                        .foregroundColor(Palette.dim)
-                        .accessibilityHidden(true)
-                    Button {
-                        Task { await store.openCrumb(crumb) }
-                    } label: {
-                        Text(crumb.name)
+                .accessibilityLabel("返回上级目录")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.xs) {
+                    if store.path.isEmpty {
+                        Text("根目录")
                             .font(Typo.ui(13, .medium))
-                            .foregroundColor(Palette.accent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                            .foregroundColor(Palette.dim)
+                    } else {
+                        Button {
+                            Task { await store.goToRoot() }
+                        } label: {
+                            Text("根目录")
+                                .font(Typo.ui(13, .medium))
+                                .foregroundColor(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("返回根目录")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("打开目录 \(crumb.name)")
-                }
-
-                if !store.path.isEmpty {
-                    Button {
-                        Task { await store.goUp() }
-                    } label: {
-                        Label("上级", systemImage: "arrow.up")
-                            .font(Typo.ui(13, .medium))
-                            .foregroundColor(Palette.accent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                    ForEach(visibleBreadcrumbs) { crumb in
+                        Text("/")
+                            .font(Typo.ui(12))
+                            .foregroundColor(Palette.dim)
+                            .accessibilityHidden(true)
+                        Button {
+                            Task { await store.openCrumb(crumb) }
+                        } label: {
+                            Text(crumb.name)
+                                .font(Typo.ui(13, .medium))
+                                .foregroundColor(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("打开目录 \(crumb.name)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("返回上级目录")
                 }
             }
         }
@@ -1319,31 +1401,31 @@ struct CloudDriveModuleView: View {
                         .font(Typo.bodyText)
                         .foregroundColor(Palette.text)
                         .lineLimit(1)
-                    Text(cdDateText(item.modifiedAt) ?? (item.isDirectory ? "文件夹" : "文件"))
-                        .font(Typo.auxText)
-                        .monospacedDigit()
+                    if let time = cdDateText(item.modifiedAt) {
+                        Text("修改于 \(time)")
+                            .font(Typo.auxText)
+                            .monospacedDigit()
+                            .foregroundColor(Palette.dim)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
+                if !item.isDirectory {
+                    Text(item.displaySize)
+                        .font(Typo.mono(12, .regular))
                         .foregroundColor(Palette.dim)
                         .lineLimit(1)
                 }
-                Spacer()
-                Text(item.displaySize)
-                    .font(Typo.mono(12, .regular))
-                    .foregroundColor(Palette.dim)
-                    .frame(minWidth: 64, alignment: .trailing)
                 Image(systemName: "chevron.right")
                     .font(Typo.ui(12, .semibold))
                     .foregroundColor(Palette.dim)
                     .accessibilityHidden(true)
             }
             .padding(.vertical, Space.xs)
-            .padding(.horizontal, Space.sm)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Palette.bg)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .stroke(Palette.stroke, lineWidth: 1)
-            )
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .overlay(alignment: .bottom) {
+                Divider()
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.isDirectory ? "文件夹 \(item.name)" : "文件 \(item.name)，大小 \(item.displaySize)")
@@ -1351,19 +1433,20 @@ struct CloudDriveModuleView: View {
     }
 
     private var actionButtons: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
+        HStack(spacing: Space.xs) {
             CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
                 showImporter = true
             }
-            HStack(spacing: Space.sm) {
-                CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.accent, isDisabled: !store.canModify || store.busyText != nil) {
-                    newFolderName = ""
-                    showNewFolderAlert = true
-                }
-                CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
-                    showPhotoPicker = true
-                }
+            .layoutPriority(2)
+            CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.dim, isDisabled: !store.canModify || store.busyText != nil) {
+                newFolderName = ""
+                showNewFolderAlert = true
             }
+            .layoutPriority(1)
+            CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.dim, isDisabled: !store.canUpload || store.busyText != nil) {
+                showPhotoPicker = true
+            }
+            .layoutPriority(1)
         }
     }
 
@@ -1477,11 +1560,9 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if store.busyText != nil || !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
+        if !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let busy = store.busyText {
-                    ATLoadingRow(text: busy)
-                } else if let e = store.actionError, !e.isEmpty {
+                if let e = store.actionError, !e.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)

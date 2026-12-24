@@ -681,6 +681,9 @@ struct LifeOSHomeView: View {
         guard let a = store.summary?.anki, a.ok == true else { return nil }
         return a.todayMinutes
     }
+    private var doneTodoCount: Int {
+        store.todos.reduce(0) { $0 + ($1.done ? 1 : 0) }
+    }
     var body: some View {
         // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
         VStack(alignment: .leading, spacing: Space.lg) {
@@ -723,18 +726,43 @@ struct LifeOSHomeView: View {
                         }
                     }
                     LifeOSCard(interactive: false) {
-                        LazyVStack(alignment: .leading, spacing: Space.md) {
-                            ATSectionHeader(title: "今日待办 · \(store.todos.count)", symbol: "checklist")
-                            if store.todos.isEmpty {
-                                ATEmptyState(symbol: "tray", message: "还没有待办，在下面加一条", actionTitle: nil, action: nil)
+                        VStack(alignment: .leading, spacing: Space.md) {
+                            HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                                Text("今日计划")
+                                    .font(Typo.moduleTitle)
+                                    .foregroundStyle(Palette.text)
+                                Spacer()
+                                if !store.todos.isEmpty {
+                                    Text("\(doneTodoCount) / \(store.todos.count) ")
+                                        .font(Typo.ui(14, .semibold))
+                                        .foregroundStyle(Palette.text)
+                                    + Text("已完成")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                }
                             }
-                            ForEach(store.todos) { todo in
-                                LifeOSTodoRow(todo: todo,
-                                              onToggle: { store.toggleTodo(todo) },
-                                              onDelete: { store.deleteTodo(todo) })
+                            if !store.todos.isEmpty {
+                                ProgressView(value: Double(doneTodoCount), total: Double(store.todos.count))
+                                    .tint(Palette.accent)
+                                    .accessibilityLabel("今日计划完成进度")
+                            } else {
+                                Text("今天还没有计划")
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            VStack(alignment: .leading, spacing: Space.sm) {
+                                ForEach(store.todos) { todo in
+                                    LifeOSTodoRow(todo: todo,
+                                                  onToggle: { store.toggleTodo(todo) },
+                                                  onDelete: { store.deleteTodo(todo) })
+                                    if todo.id != store.todos.last?.id {
+                                        Divider().overlay(Palette.stroke)
+                                            .padding(.leading, Space.xl + Space.sm)
+                                    }
+                                }
                             }
                             HStack(spacing: Space.sm) {
-                                LuxuryTextField("新待办", text: $newTodo)
+                                LuxuryTextField("添加计划标题", text: $newTodo)
                                 Button("添加") {
                                     let trimmed = newTodo.trimmingCharacters(in: .whitespacesAndNewlines)
                                     guard !trimmed.isEmpty else { return }
@@ -744,7 +772,8 @@ struct LifeOSHomeView: View {
                                     .buttonStyle(LuxuryButtonStyle())
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())
-                                    .accessibilityLabel("添加待办")
+                                    .accessibilityLabel("添加计划")
+                                    .disabled(newTodo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                         }
                     }
@@ -788,7 +817,7 @@ struct LifeOSHomeView: View {
     }
 }
 
-/// 待办行：勾选/删除。性能大改后移除一次性粒子爆发动画。
+/// 待办行：整行可勾选，移除收进长按菜单并二次确认，不常驻垃圾桶。
 private struct LifeOSTodoRow: View {
     var todo: LifeOSTodo
     var onToggle: () -> Bool
@@ -796,33 +825,39 @@ private struct LifeOSTodoRow: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        HStack {
-            Button {
-                _ = onToggle()
-            } label: {
-                Image(systemName: todo.done ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(todo.done ? Palette.ok : Palette.text)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+        Button {
+            _ = onToggle()
+        } label: {
+            HStack(alignment: .top, spacing: Space.sm) {
+                Image(systemName: todo.done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(todo.done ? Palette.accent : Palette.dim)
+                    .frame(width: Space.xl, height: Space.xl)
+                    .accessibilityHidden(true)
+                Text(todo.title)
+                    .font(Typo.ui(16, .regular))
+                    .foregroundStyle(todo.done ? Palette.dim : Palette.text)
+                    .strikethrough(todo.done, color: Palette.dim)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(todo.done ? "标记为未完成" : "标记为已完成")
+            .padding(.vertical, Space.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(todo.title)
+        .accessibilityValue(todo.done ? "已完成" : "未完成")
+        .accessibilityHint("轻点切换完成状态，长按可移除")
+        .contextMenu {
+            Button(todo.done ? "取消完成" : "标记完成") { _ = onToggle() }
+            Button("移除", role: .destructive) { confirmDelete = true }
+        }
+        .confirmationDialog("移除这条计划？", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("移除", role: .destructive) { onDelete() }
+            Button("取消", role: .cancel) {}
+        } message: {
             Text(todo.title)
-                .font(Typo.bodyText)
-                .foregroundStyle(todo.done ? Palette.dim : Palette.text)
-                .strikethrough(todo.done, color: Palette.dim)
-            Spacer()
-            Button { confirmDelete = true } label: {
-                Image(systemName: "trash").foregroundStyle(Palette.dim)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("删除待办：\(todo.title)")
-            .confirmationDialog("删除这条待办？", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("删除", role: .destructive) { onDelete() }
-                Button("取消", role: .cancel) {}
-            }
         }
     }
 }
@@ -1280,47 +1315,41 @@ struct LifeOSMeView: View {
         let budget = p.teamBudget.map { Double(max($0, 1)) }
         let usedRatio = (p.todayUsed != nil && budget != nil) ? min(max(p.todayUsed! / budget!, 0), 1) : nil
         let overBudget = p.todayUsed != nil && p.teamBudget != nil && p.todayUsed! > Double(p.teamBudget!)
-        let babyRatio: Double? = {
-            guard let used = p.babyUsed, let total = p.babyBudget, total > 0 else { return nil }
-            return min(max(used / Double(total), 0), 1)
-        }()
         return VStack(alignment: .leading, spacing: Space.md) {
-            ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
+            ATSectionHeader(title: "预算", symbol: "wallet.pass")
 
-            VStack(alignment: .leading, spacing: Space.sm) {
-                HStack(alignment: .bottom, spacing: Space.md) {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text("今日已用").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(p.todayUsed.map { String(format: "%.2f", $0) } ?? "—")
-                            .font(Typo.coreNumber).monospacedDigit()
-                            .foregroundStyle(p.todayUsed == nil ? Palette.dim : Palette.text)
-                    }
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                    Text("今日已用").font(Typo.bodyText).foregroundStyle(Palette.dim)
                     Spacer()
-                    VStack(alignment: .trailing, spacing: Space.xxs) {
-                        Text("团队预算").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(p.teamBudget.map { "\($0) 分" } ?? "—")
-                            .font(Typo.mono(18, .semibold)).monospacedDigit()
-                            .foregroundStyle(p.teamBudget == nil ? Palette.dim : Palette.text)
+                    if let used = p.todayUsed {
+                        Text(String(format: "%.2f", used))
+                            .font(Typo.ui(16, .semibold))
+                            .foregroundStyle(Palette.text)
+                        if let total = p.teamBudget {
+                            Text(" / \(total) 分")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                        } else {
+                            Text(" 分").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    } else {
+                        Text("—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.dim)
                     }
                 }
                 if let usedRatio {
                     ProgressView(value: usedRatio)
                         .tint(overBudget ? Palette.warn : Palette.accent)
-                        .accessibilityLabel("今日积分预算使用进度")
-                    HStack(spacing: Space.sm) {
-                        if let used = p.todayUsed, let rawBudget = p.teamBudget {
-                            Text(overBudget
-                                 ? "已超出 \(String(format: "%.2f", used - Double(rawBudget))) 分"
-                                 : "剩余 \(String(format: "%.2f", max(Double(rawBudget) - used, 0))) 分")
-                                .font(Typo.ui(13, .semibold)).monospacedDigit()
-                                .foregroundStyle(overBudget ? Palette.warn : Palette.text)
-                        }
-                        Spacer()
-                        Text("已用 \(Int((usedRatio * 100).rounded()))%")
-                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                        .accessibilityLabel("今日预算使用进度")
+                    if let used = p.todayUsed, let rawBudget = p.teamBudget {
+                        Text(overBudget
+                             ? "已超出 \(String(format: "%.2f", used - Double(rawBudget))) 分"
+                             : "剩余 \(String(format: "%.2f", max(Double(rawBudget) - used, 0))) 分")
+                            .font(Typo.auxText).monospacedDigit()
+                            .foregroundStyle(overBudget ? Palette.warn : Palette.dim)
                     }
                 } else {
-                    Text(p.teamBudget == nil ? "暂无团队预算，暂不计算剩余额度" : "今日用量暂无，暂不计算使用进度")
+                    Text(p.teamBudget == nil ? "未设置团队预算，暂不计算剩余额度" : "今日用量暂无，暂不计算使用进度")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
@@ -1335,15 +1364,9 @@ struct LifeOSMeView: View {
                         Text(p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) } ?? String(format: "已用 %.2f 分", used))
                             .font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text("未单独记账").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        Text(p.babyBudget.map { "每日 \( $0 ) 分 · 未单独记账" } ?? "未单独记账")
+                            .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
                     }
-                }
-                if let babyRatio {
-                    ProgressView(value: babyRatio).tint(Palette.accent)
-                        .accessibilityLabel("宝宝额度使用进度")
-                } else if p.babyUsed == nil, let babyBudget = p.babyBudget {
-                    Text("每日额度 \(babyBudget) 分，今日用量未单独统计")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let bn = p.babyNote, !bn.isEmpty {
                     Text(bn).font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1353,21 +1376,23 @@ struct LifeOSMeView: View {
 
             Divider().overlay(Palette.stroke)
 
-            HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
-                Text("账户余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
-                Spacer()
-                if let bal = p.balance {
-                    Text(String(format: "%.2f 分", bal))
-                        .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                } else {
-                    Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } ?? "暂无")
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
-                        .lineLimit(2).multilineTextAlignment(.trailing)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                    Text("账户余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
+                    Spacer()
+                    if let bal = p.balance {
+                        Text(String(format: "%.2f 分", bal))
+                            .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                    } else {
+                        Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } ?? "—")
+                            .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
+                            .lineLimit(2).multilineTextAlignment(.trailing)
+                    }
                 }
-            }
-            if p.balance != nil {
-                Text("余额为服务端快照，不是今日预算的剩余部分")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                if p.balance != nil {
+                    Text("账户余额与今日预算分开计算")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                }
             }
             if let note = p.note, !note.isEmpty {
                 Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)

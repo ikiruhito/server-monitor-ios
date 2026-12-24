@@ -104,6 +104,7 @@ final class TrendingStore: ObservableObject {
 struct TrendingPanel: View {
     @StateObject private var store = TrendingStore.shared
     @SceneStorage("perf3.trending.selected") private var selected = "weibo"
+    @State private var expanded = false
     @Environment(\.openURL) private var openURL
 
     private var sections: [TrendingSection] { store.payload?.sections ?? [] }
@@ -111,22 +112,71 @@ struct TrendingPanel: View {
         sections.first { $0.platform == selected } ?? sections.first
     }
 
+    private func link(for item: TrendingItem) -> URL? {
+        guard let raw = item.url, let url = URL(string: raw),
+              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+        return url
+    }
+
+    private func timeText(_ timestamp: Double) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: Date(timeIntervalSince1970: timestamp))
+    }
+
+    private var loadingRows: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<3, id: \.self) { index in
+                HStack(spacing: Space.sm) {
+                    RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                        .fill(Palette.dim.opacity(0.14))
+                        .frame(width: 18, height: 14)
+                    RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                        .fill(Palette.dim.opacity(0.14))
+                        .frame(height: 16)
+                        .frame(maxWidth: index == 2 ? 180 : .infinity)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, Space.md)
+                .frame(minHeight: 44)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("正在加载热榜")
+    }
+
+    private func compactRetryRow(message: String) -> some View {
+        HStack(spacing: Space.sm) {
+            Text(message)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Space.xs)
+            Button {
+                Task { await store.load() }
+            } label: {
+                Text("重试")
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(minHeight: 44)
+    }
+
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "热榜", symbol: "flame")
                 if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
-                    ATLoadingRow(text: "读取热榜…")
-                } else if let err = store.error, sections.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试") {
-                        Task { await store.load() }
-                    }
-                } else {
-                    if let err = store.error {
+                    loadingRows
+                } else if store.error != nil, sections.isEmpty {
+                    compactRetryRow(message: "暂时无法加载热榜")
+                } else if !sections.isEmpty {
+                    if store.error != nil {
                         HStack(spacing: Space.xs) {
-                            Text("刷新失败，以下为旧数据：\(err)")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.warn)
+                            ATStatusDot(color: Palette.warn, text: "更新失败，显示上次内容")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button {
                                 Task { await store.load() }
@@ -139,78 +189,95 @@ struct TrendingPanel: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: Space.xs) {
-                            ForEach(sections) { s in
-                                Button { selected = s.platform } label: {
-                                    HStack(spacing: Space.xxs) {
-                                        if s.platform == current?.platform {
-                                            Image(systemName: "checkmark")
-                                                .font(Typo.ui(11, .semibold))
-                                                .accessibilityHidden(true)
-                                        }
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Space.xs) {
+                                ForEach(sections) { s in
+                                    let isSelected = s.platform == current?.platform
+                                    Button {
+                                        selected = s.platform
+                                        expanded = false
+                                    } label: {
                                         Text(s.ok ? s.label : "\(s.label) · 不可用")
+                                            .font(Typo.ui(13, isSelected ? .semibold : .regular))
+                                            .fixedSize(horizontal: true, vertical: false)
+                                            .padding(.horizontal, Space.md)
+                                            .padding(.vertical, Space.xs)
+                                            .background(isSelected ? Palette.accent.opacity(0.14) : Palette.dim.opacity(0.10))
+                                            .clipShape(Capsule())
+                                            .foregroundStyle(!s.ok ? Palette.warn : (isSelected ? Palette.accent : Palette.text))
+                                            .frame(minHeight: 44)
                                     }
+                                    .buttonStyle(.plain)
+                                    .id(s.platform)
+                                    .contentShape(Capsule())
+                                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                                 }
-                                    .font(Typo.ui(13, s.platform == current?.platform ? .semibold : .regular))
-                                    .padding(.horizontal, Space.md).padding(.vertical, Space.xs)
-                                    .background(s.platform == current?.platform
-                                                ? Palette.accent.opacity(0.22) : Palette.dim.opacity(0.12))
-                                    .clipShape(Capsule())
-                                    .foregroundStyle(s.ok ? Palette.text : Palette.warn)
-                                    .frame(minHeight: 44)
-                                    .contentShape(Rectangle())
-                                    .accessibilityAddTraits(s.platform == current?.platform ? .isSelected : [])
+                            }
+                        }
+                        .onAppear {
+                            if let id = current?.platform {
+                                proxy.scrollTo(id, anchor: .center)
+                            }
+                        }
+                        .onChange(of: selected) { newValue in
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                proxy.scrollTo(newValue, anchor: .center)
                             }
                         }
                     }
                     if let s = current {
-                        HStack(spacing: Space.xs) {
-                            Text("共 \(min(s.items.count, 10)) 条")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                            if s.items.count == 1 {
-                                Text("· 该平台本次仅返回 1 条")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
+                        if s.updatedAt != nil || store.isLoading {
+                            HStack(spacing: Space.xs) {
+                                if let updatedAt = s.updatedAt {
+                                    Text("\(s.label) · 更新于 \(timeText(updatedAt))")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                }
+                                Spacer(minLength: Space.xs)
+                                if store.isLoading {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .accessibilityLabel("正在刷新热榜")
+                                }
                             }
-                            Spacer()
-                            if store.isLoading {
+                        } else if store.isLoading {
+                            HStack {
+                                Spacer()
                                 ProgressView()
                                     .controlSize(.small)
                                     .accessibilityLabel("正在刷新热榜")
                             }
                         }
                         if s.items.isEmpty {
-                            if !s.ok {
-                                ATEmptyState(symbol: "exclamationmark.triangle", message: "这个平台暂时不可用，请稍后再试。", actionTitle: "重试") {
-                                    Task { await store.load() }
-                                }
-                            } else if store.isLoading {
-                                ATLoadingRow(text: "正在读取这个平台的热榜…")
+                            if store.isLoading && s.ok {
+                                loadingRows
+                            } else if !s.ok {
+                                compactRetryRow(message: "暂时无法加载热榜")
                             } else {
-                                ATEmptyState(symbol: "flame", message: "这个平台暂时没有热榜内容。", actionTitle: "重新读取") {
-                                    Task { await store.load() }
-                                }
+                                compactRetryRow(message: "该来源暂时没有热榜内容")
                             }
                         } else {
                             if !s.ok {
                                 ATStatusDot(color: Palette.warn, text: "该平台暂不可用，以下为其缓存内容")
                             }
+                            let visibleItems = Array(s.items.prefix(expanded ? s.items.count : 3))
                             VStack(spacing: 0) {
-                                ForEach(Array(s.items.prefix(10).enumerated()), id: \.element.id) { index, item in
+                                ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+                                    let itemURL = link(for: item)
                                     Button {
-                                        if let u = item.url, let url = URL(string: u), ["http","https"].contains(url.scheme?.lowercased() ?? "") { openURL(url) }
+                                        if let url = itemURL { openURL(url) }
                                     } label: {
-                                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                                        HStack(alignment: .top, spacing: Space.sm) {
                                             Text("\(item.rank)")
-                                                .font(Typo.mono(12, .semibold))
+                                                .font(Typo.mono(13, .regular))
                                                 .monospacedDigit()
-                                                .foregroundStyle(item.rank <= 3 ? Palette.accent : Palette.dim)
-                                                .frame(width: 22, alignment: .trailing)
+                                                .foregroundStyle(Palette.dim)
+                                                .frame(width: 24, alignment: .trailing)
+                                                .padding(.top, Space.xxs)
                                             VStack(alignment: .leading, spacing: Space.xxs) {
                                                 Text(item.title)
-                                                    .font(Typo.bodyText)
+                                                    .font(Typo.ui(15, .medium))
                                                     .foregroundStyle(Palette.text)
                                                     .lineLimit(2)
                                                     .multilineTextAlignment(.leading)
@@ -219,43 +286,52 @@ struct TrendingPanel: View {
                                                         .font(Typo.auxText)
                                                         .foregroundStyle(Palette.dim)
                                                 }
-                                                if let why = item.whyMatters, !why.isEmpty {
-                                                    Text(why)
-                                                        .font(Typo.auxText)
+                                                if let hot = item.hot, !hot.isEmpty {
+                                                    Text("热度 \(hot)")
+                                                        .font(Typo.mono(12, .regular))
                                                         .foregroundStyle(Palette.dim)
-                                                        .lineLimit(2)
-                                                        .multilineTextAlignment(.leading)
+                                                        .lineLimit(1)
                                                 }
                                             }
                                             Spacer(minLength: Space.xs)
-                                            if let hot = item.hot, !hot.isEmpty {
-                                                Text(hot).font(Typo.mono(12, .medium))
+                                            if itemURL != nil {
+                                                Image(systemName: "arrow.up.right.square")
+                                                    .font(Typo.ui(14, .regular))
                                                     .foregroundStyle(Palette.dim)
-                                                    .lineLimit(1)
+                                                    .accessibilityHidden(true)
                                             }
                                         }
                                         .padding(.vertical, Space.sm)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                        .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
-                                    .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
-                                    .frame(minHeight: 44)
-                                    .contentShape(Rectangle())
+                                    .disabled(itemURL == nil)
                                     .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
-                                    .accessibilityHint((item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false) ? "轻点打开链接" : "无可用链接")
-                                    if index < min(s.items.count, 10) - 1 {
-                                        Divider().padding(.leading, Space.lg)
+                                    .accessibilityHint(itemURL != nil ? "轻点打开链接" : "无可用链接")
+                                    if index < visibleItems.count - 1 {
+                                        Divider().padding(.leading, Space.lg + Space.sm + 24)
                                     }
                                 }
+                            }
+                            if s.items.count > 3 {
+                                Button {
+                                    expanded.toggle()
+                                } label: {
+                                    Text(expanded ? "收起" : "查看全部")
+                                        .font(Typo.ui(13, .semibold))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                         if s.stale == true, !s.items.isEmpty {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }
-                    if sections.isEmpty {
-                        ATEmptyState(symbol: "flame", message: "热榜还没内容，稍后再来看看。")
-                    }
+                } else {
+                    compactRetryRow(message: "该来源暂时没有热榜内容")
                 }
             }
         }

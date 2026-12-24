@@ -286,25 +286,42 @@ struct HealthModuleView: View {
     @State private var kgText = ""
     @State private var glucoseText = ""
     @SceneStorage("perf3.health.glucoseContext") private var glucoseContext = "fasting"
+    @AppStorage("alltime.health.allergens") private var allergenText = "牛奶、牛羊肉"
+    @State private var showingAllergyEditor = false
+    @State private var allergenDraft = ""
+    @State private var selectedTrendDate: Date?
+    @State private var showTrendDetails = false
+    @State private var showWeightRecords = false
+    @State private var showGlucoseRecords = false
+    @State private var pendingWeightDelete: WeightEntry?
+    @State private var pendingGlucoseDelete: GlucoseEntry?
+
+    private var weightDeleteConfirmation: Binding<Bool> {
+        Binding(get: { pendingWeightDelete != nil }, set: { if !$0 { pendingWeightDelete = nil } })
+    }
+
+    private var glucoseDeleteConfirmation: Binding<Bool> {
+        Binding(get: { pendingGlucoseDelete != nil }, set: { if !$0 { pendingGlucoseDelete = nil } })
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.md) {
-                    OverviewStatusBanner()
                     healthSummaryPanel
                     if life.healthNote != nil {
                         todayPanel
                     }
-                    HealthPhotoEntryButton {
-                        Task {
-                            await weight.load()
-                            await glucose.load()
-                        }
-                    }
-                    trendPanel
+                    photoAndAllergyPanel
                     weightPanel
                     glucosePanel
+                    trendPanel
+                    Text("数据用于个人记录与趋势参考，不提供医疗诊断。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Space.xs)
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
@@ -313,27 +330,25 @@ struct HealthModuleView: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("健康")
             .navigationBarTitleDisplayMode(.inline)
-            .refreshable {
-                await life.refreshHealth()
-                await weight.load()
-                await glucose.load()
-            }
+            .refreshable { await refreshAll() }
             .task(id: tabActive) {
                 guard tabActive else { return }
-                await life.refreshHealth()
-                await weight.load()
-                await glucose.load()
+                await refreshAll()
             }
             .onChange(of: scenePhase) { _, phase in
-                // 跨天 / 切后台回来：刷新 HealthKit、体重与血糖（均有进行中防重）
                 guard phase == .active, tabActive else { return }
-                Task {
-                    await life.refreshHealth()
-                    await weight.load()
-                    await glucose.load()
-                }
+                Task { await refreshAll() }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await refreshAll() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(life.healthLoading)
+                    .accessibilityLabel("更新健康数据")
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("完成") {
@@ -343,6 +358,86 @@ struct HealthModuleView: View {
             }
         }
         .background(Palette.bg.ignoresSafeArea())
+        .confirmationDialog("删除这条体重记录？", isPresented: weightDeleteConfirmation, presenting: pendingWeightDelete) { item in
+            Button("删除", role: .destructive) { Task { await weight.delete(id: item.id) } }
+            Button("取消", role: .cancel) { }
+        } message: { item in
+            Text("\(Self.humanDayLabel(item.date)) · \(String(format: "%.1f", item.kg)) kg，删除后不可恢复。")
+        }
+        .confirmationDialog("删除这条血糖记录？", isPresented: glucoseDeleteConfirmation, presenting: pendingGlucoseDelete) { item in
+            Button("删除", role: .destructive) { Task { await glucose.delete(id: item.id) } }
+            Button("取消", role: .cancel) { }
+        } message: { item in
+            Text("\(Self.glucoseTimeLabel(item.measuredAt)) · \(String(format: "%.1f", item.valueMmol)) mmol/L，删除后不可恢复。")
+        }
+        .sheet(isPresented: $showingAllergyEditor) {
+            NavigationStack {
+                Form {
+                    Section {
+                        TextField("例如：牛奶、牛羊肉", text: $allergenDraft)
+                            .textInputAutocapitalization(.never)
+                    } header: {
+                        Text("过敏提醒")
+                    } footer: {
+                        Text("多项请用逗号分隔；留空表示暂不设置过敏提醒。饮食识别时仍需核对配料。")
+                    }
+                }
+                .navigationTitle("编辑过敏提醒")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消") { showingAllergyEditor = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("保存") {
+                            allergenText = allergenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            showingAllergyEditor = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private func refreshAll() async {
+        await life.refreshHealth()
+        await weight.load()
+        await glucose.load()
+    }
+
+    private var photoAndAllergyPanel: some View {
+        let allergens = allergenText
+            .split(whereSeparator: { $0 == "," || $0 == "，" || $0 == "、" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return VStack(spacing: Space.xs) {
+            HealthPhotoEntryButton {
+                Task {
+                    await weight.load()
+                    await glucose.load()
+                }
+            }
+            HStack(spacing: Space.sm) {
+                Image(systemName: allergens.isEmpty ? "info.circle" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(allergens.isEmpty ? Palette.dim : Palette.warn)
+                Text(allergens.isEmpty ? "未设置过敏提醒" : "过敏提醒：\(allergens.joined(separator: "、"))")
+                    .font(Typo.auxText)
+                    .foregroundStyle(allergens.isEmpty ? Palette.dim : Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Space.xs)
+                Button("编辑") {
+                    allergenDraft = allergenText
+                    showingAllergyEditor = true
+                }
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+            .padding(.horizontal, Space.md)
+            .padding(.vertical, Space.xs)
+            .background((allergens.isEmpty ? Palette.dim : Palette.warn).opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        }
     }
 
     /// 服务器 latest 缺失时用列表最新一条兜底，避免有记录却显示空态
@@ -362,35 +457,53 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "健康总览", symbol: "heart.text.square")
                 HStack(spacing: 0) {
-                    healthSummaryColumn("步数", life.steps.map { "\($0)" } ?? "—")
-                    healthSummaryColumn("活动 kcal", life.activeKcal.map { "\($0)" } ?? "—")
-                    healthSummaryColumn("睡眠 h", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—")
+                    healthSummaryColumn("步数", life.steps.map { Self.groupedInt($0) } ?? "—", unit: nil)
+                    healthSummaryColumn("活动", life.activeKcal.map { Self.groupedInt($0) } ?? "—", unit: life.activeKcal == nil ? nil : "千卡")
+                    healthSummaryColumn("睡眠", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—", unit: life.sleepMinutes == nil ? nil : "小时")
                 }
                 if life.sleepMinutes == nil {
-                    Text("睡眠暂无记录")
+                    Text("睡眠暂无数据")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, alignment: .center)
+                }
+                Divider()
+                if life.healthLoading {
+                    HStack(spacing: Space.xs) {
+                        Text("正在更新…")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        Spacer(minLength: 0)
+                    }
+                } else {
+                    OverviewStatusBanner()
                 }
             }
         }
     }
 
-    private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
+    private func healthSummaryColumn(_ label: String, _ value: String, unit: String?) -> some View {
         VStack(alignment: .center, spacing: Space.xs) {
-            Text(value)
-                .font(Typo.coreNumber)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(Palette.text)
+            HStack(alignment: .lastTextBaseline, spacing: Space.xxs) {
+                Text(value)
+                    .font(Typo.coreNumber)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(Palette.text)
+                if let unit {
+                    Text(unit)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
+            }
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label)：\(value)")
+        .accessibilityLabel("\(label)：\(value)\(unit.map { " \($0)" } ?? "")")
     }
 
     private var todayPanel: some View {
@@ -428,173 +541,236 @@ struct HealthModuleView: View {
     private var trendPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
-                if life.weekSteps.isEmpty {
-                    if life.healthLoading {
-                        ATLoadingRow(text: "读取中…")
-                    } else {
-                        ATEmptyState(symbol: "figure.walk", message: life.trendNote ?? "还没有近 7 日步数数据", actionTitle: nil, action: nil)
-                    }
-                } else {
-                    let recorded = life.weekSteps.compactMap { $0.value }
-                    let average = recorded.isEmpty ? nil : recorded.reduce(0, +) / recorded.count
-                    let total = recorded.reduce(0, +)
-                    let maxSteps = max(recorded.max() ?? 0, 1)
-                    HStack(spacing: Space.lg) {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(average.map { "\($0)" } ?? "—")
-                                .font(Typo.ui(22, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                            Text("有记录日均步")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        }
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(recorded.isEmpty ? "—" : "\(total)")
-                                .font(Typo.ui(22, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                            Text("累计步数")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    HStack(alignment: .bottom, spacing: Space.xs) {
-                        ForEach(life.weekSteps) { day in
-                            VStack(spacing: Space.xs) {
-                                Text(day.value.map { "\($0)" } ?? "—")
-                                    .font(Typo.auxText).monospacedDigit()
-                                    .foregroundStyle(day.value == nil ? Palette.inactive : Palette.dim)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                ZStack(alignment: .bottom) {
-                                    Rectangle()
-                                        .fill(Palette.fieldBackground)
-                                        .frame(height: 88)
-                                    Rectangle()
-                                        .fill(day.value == nil ? Palette.inactive.opacity(0.35) : Palette.accent)
-                                        .frame(height: day.value.map { max(4, 88 * Double($0) / Double(maxSteps)) } ?? 3)
-                                }
-                                .frame(maxWidth: .infinity)
-                                Text(Self.shortDayLabel(day.date))
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
-                                    .lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(Self.dayLabel(day.date))：\(day.value.map { "\($0) 步" } ?? "无记录")")
-                        }
-                    }
-                    Text("仅汇总已有记录，缺失日期不补零")
+                HStack {
+                    ATSectionHeader(title: "近 7 日步数", symbol: "chart.bar.fill")
+                    Spacer(minLength: Space.xs)
+                    Text("步")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                }
+                if life.weekSteps.isEmpty {
+                    if life.healthLoading {
+                        ATLoadingRow(text: "正在更新…")
+                    } else {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            Text(life.trendNote ?? "近 7 日暂无步数数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                            Button("重新更新") { Task { await life.refreshHealth() } }
+                                .font(Typo.ui(14, .medium))
+                                .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                        }
+                    }
+                } else {
+                    let items = life.weekSteps
+                    let recorded = items.compactMap { $0.value }
+                    if recorded.isEmpty {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            Text("近 7 日暂无步数数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                            Button("重新更新") { Task { await life.refreshHealth() } }
+                                .font(Typo.ui(14, .medium))
+                                .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                        }
+                    } else {
+                        let selected = items.first(where: { $0.date == selectedTrendDate })
+                            ?? items.last(where: { $0.value != nil })
+                            ?? items[items.count - 1]
+                        let latestDate = items.last?.date
+                        let average = recorded.reduce(0, +) / recorded.count
+                        let maxSteps = max(recorded.max() ?? 0, 1)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("\(Self.dayLabel(selected.date)) · \(selected.value.map { Self.groupedInt($0) } ?? "无数据")\(selected.value == nil ? "" : " 步")")
+                                .font(Typo.ui(14, .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: Space.xs)
+                            Text("日均 \(Self.groupedInt(average))")
+                                .font(Typo.auxText)
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.dim)
+                        }
+                        HStack(alignment: .bottom, spacing: Space.xs) {
+                            ForEach(items) { day in
+                                Button {
+                                    selectedTrendDate = day.date
+                                } label: {
+                                    VStack(spacing: Space.xs) {
+                                        ZStack(alignment: .bottom) {
+                                            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                                                .fill(Palette.fieldBackground)
+                                                .frame(height: 112)
+                                            if let value = day.value {
+                                                RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                                                    .fill(day.date == latestDate ? Palette.accent : Palette.accent.opacity(0.38))
+                                                    .frame(height: max(4, 112 * Double(value) / Double(maxSteps)))
+                                            }
+                                        }
+                                        .overlay(alignment: .top) {
+                                            if day.date == selected.date {
+                                                Capsule().fill(Palette.accent).frame(width: 16, height: 3).offset(y: -5)
+                                            }
+                                        }
+                                        Text(day.value == nil ? "无数据" : Self.axisDayLabel(day.date))
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(day.date == selected.date ? Palette.text : Palette.dim)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.6)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(Self.dayLabel(day.date))，\(day.value.map { "\(Self.groupedInt($0)) 步" } ?? "无数据")")
+                                .accessibilityAddTraits(day.date == selected.date ? [.isSelected] : [])
+                            }
+                        }
+                        DisclosureGroup("每日明细", isExpanded: $showTrendDetails) {
+                            VStack(spacing: Space.xs) {
+                                ForEach(items) { day in
+                                    HStack {
+                                        Text(Self.dayLabel(day.date)).foregroundStyle(Palette.dim)
+                                        Spacer()
+                                        Text(day.value.map { "\(Self.groupedInt($0)) 步" } ?? "无数据")
+                                            .monospacedDigit()
+                                            .foregroundStyle(day.value == nil ? Palette.inactive : Palette.text)
+                                    }
+                                    .font(Typo.auxText)
+                                    .frame(minHeight: 32)
+                                }
+                            }
+                            .padding(.top, Space.xs)
+                        }
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    }
                 }
             }
         }
     }
 
     private var weightPanel: some View {
-        ATCard {
+        let recentItems = weight.recentItems
+        return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    ATSectionHeader(title: "体重 · 增肌", symbol: "scalemass.fill")
-                    Text(String(format: "目标 %.0f kg", targetKg))
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    ATSectionHeader(title: "体重", symbol: "scalemass.fill")
+                    Text(String(format: "目标 %.0f kg · 增肌", targetKg))
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.dim)
                 }
                 if let latest = latestWeight {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(String(format: "%.1f", latest.kg))
-                            .font(Typo.ui(32, .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.text)
-                        Text("最近体重 kg · \(latest.date)")
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
+                            Text(String(format: "%.1f", latest.kg))
+                                .font(Typo.ui(32, .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.text)
+                            Text("kg").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                        Text("\(Self.humanDayLabel(latest.date))记录")
                             .font(Typo.auxText)
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("最近体重 \(String(format: "%.1f", latest.kg)) 公斤，日期 \(latest.date)")
+                    .accessibilityLabel("最近体重 \(String(format: "%.1f", latest.kg)) 公斤，\(Self.humanDayLabel(latest.date))")
                     let target = targetKg
-                    // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
-                    let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
-                    MetricRow(label: String(format: "距 %.0fkg 目标", target),
-                              value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
-                        .font(Typo.mono(14))
-                        .frame(minHeight: 44)
+                    let delta = target - latest.kg
+                    Text(abs(delta) < 0.05 ? "已到目标体重" : delta > 0 ? String(format: "距目标还差 %.1f kg", delta) : String(format: "已高于目标 %.1f kg", abs(delta)))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else if weight.list == nil && weight.error == nil {
-                    ATLoadingRow(text: "体重数据读取中…")
+                    ATLoadingRow(text: "正在读取…")
                 } else if weight.list != nil && weight.error == nil {
-                    HStack(spacing: Space.sm) {
-                        Image(systemName: "scalemass")
-                            .font(Typo.ui(18))
-                            .foregroundStyle(Palette.dim)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("暂无体重记录")
-                                .font(Typo.ui(14, .medium)).foregroundStyle(Palette.text)
-                            Text(String(format: "录入后与 %.0f kg 目标对比，并形成趋势", targetKg))
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+                    Text("暂无体重记录")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
-                HStack(spacing: Space.sm) {
-                    LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("今日体重，单位公斤")
-                    Button("记录体重") {
-                        let submittedText = kgText
-                        let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
-                        guard let kg = Double(normalized), (30...300).contains(kg) else {
-                            weight.error = "请输入 30–300 之间的体重"
-                            return
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text("今日体重").font(Typo.auxText).foregroundStyle(Palette.dim)
+                    HStack(spacing: Space.sm) {
+                        LuxuryTextField("68.5", text: $kgText, keyboard: .decimalPad)
+                            .frame(minHeight: 44)
+                            .accessibilityLabel("今日体重，单位 kg")
+                        Text("kg").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Button("记录") {
+                            let submittedText = kgText
+                            guard let kg = weightInputValue else { return }
+                            Task {
+                                if await weight.add(kg: kg), kgText == submittedText { kgText = "" }
+                            }
                         }
-                        Task {
-                            if await weight.add(kg: kg), kgText == submittedText { kgText = "" }
-                        }
+                        .buttonStyle(LuxuryButtonStyle())
+                        .frame(minWidth: 72, minHeight: 44)
+                        .disabled(weightInputValue == nil || weight.isLoading || weight.isSaving || weight.isDeleting)
                     }
-                    .buttonStyle(LuxuryButtonStyle())
-                    .frame(minWidth: 96, minHeight: 44)
-                    .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
+                    if let hint = weightInputHint {
+                        Text(hint).font(Typo.auxText).foregroundStyle(Palette.warn)
+                    }
                 }
                 if let error = weight.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("错误：\(error)")
+                    HStack {
+                        Label(error, systemImage: "exclamationmark.circle")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Space.xs)
+                        Button("重试") { Task { await weight.load() } }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
                 }
                 weightChart
-                let recentItems = weight.recentItems
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
-                    let change = newest.kg - oldest.kg
-                    Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", change))
+                    Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", newest.kg - oldest.kg))
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
                 if !recentItems.isEmpty {
-                    Divider()
-                    ForEach(recentItems) { item in
-                        HStack(spacing: Space.sm) {
-                            Text(item.date).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                            Spacer(minLength: Space.xs)
-                            Text(String(format: "%.1f kg", item.kg))
-                                .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
-                            Button(role: .destructive) {
-                                Task { await weight.delete(id: item.id) }
-                            } label: {
-                                Image(systemName: "trash").font(Typo.ui(14))
+                    DisclosureGroup("查看记录（最近 \(recentItems.count) 条）", isExpanded: $showWeightRecords) {
+                        VStack(spacing: 0) {
+                            ForEach(recentItems) { item in
+                                HStack(spacing: Space.sm) {
+                                    Text(Self.humanDayLabel(item.date)).font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    Spacer(minLength: Space.xs)
+                                    Text(String(format: "%.1f kg", item.kg))
+                                        .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
+                                    Button(role: .destructive) { pendingWeightDelete = item } label: {
+                                        Image(systemName: "trash").font(Typo.ui(14))
+                                    }
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                                    .foregroundStyle(Palette.danger)
+                                    .accessibilityLabel("删除 \(Self.humanDayLabel(item.date)) 的体重记录")
+                                    .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
+                                }
+                                .frame(minHeight: 44)
                             }
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                            .foregroundStyle(Palette.danger)
-                            .background(Palette.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                            .accessibilityLabel("删除 \(item.date) 的体重记录")
-                            .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
-                        .frame(minHeight: 44)
                     }
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
                 }
             }
         }
+    }
+
+    private var weightInputValue: Double? {
+        let normalized = kgText.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: "，", with: ".")
+        guard let value = Double(normalized), (30...300).contains(value) else { return nil }
+        return value
+    }
+
+    private var weightInputHint: String? {
+        guard !kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, weightInputValue == nil else { return nil }
+        return "请输入 30–300 之间的有效数值"
     }
 
     /// 体重列表按 date（yyyy-MM-dd）降序取最近 10 条，不依赖服务器返回顺序
@@ -623,6 +799,38 @@ struct HealthModuleView: View {
 
     private static func shortDayLabel(_ date: Date) -> String {
         shortDayFormatter.string(from: date)
+    }
+
+    private static let axisDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "d"
+        f.timeZone = shanghaiTimeZone
+        f.locale = Locale(identifier: "zh_CN")
+        return f
+    }()
+
+    private static let humanDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "M月d日"
+        f.timeZone = shanghaiTimeZone
+        f.locale = Locale(identifier: "zh_CN")
+        return f
+    }()
+
+    private static func axisDayLabel(_ date: Date) -> String {
+        axisDayFormatter.string(from: date)
+    }
+
+    private static func humanDayLabel(_ raw: String) -> String {
+        guard let date = parseDay(raw) else { return raw }
+        return humanDayFormatter.string(from: date)
+    }
+
+    private static func groupedInt(_ value: Int) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = Locale(identifier: "zh_CN")
+        return f.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     // MARK: - 日期解析 / 展示
@@ -695,7 +903,7 @@ struct HealthModuleView: View {
     }()
 
     private static func glucoseTimeLabel(_ measuredAt: String) -> String {
-        guard let d = parseISO8601(measuredAt) else { return measuredAt }
+        guard let d = parseISO8601(measuredAt) else { return "时间未知" }
         return glucoseTimeFormatter.string(from: d)
     }
 

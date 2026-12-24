@@ -84,7 +84,7 @@ private struct SuperAppTabBar: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    static let height: CGFloat = 68
+    static let height: CGFloat = 62
 
     var body: some View {
         HStack(spacing: 0) {
@@ -95,19 +95,15 @@ private struct SuperAppTabBar: View {
             item(.infrastructure, badge: false)
             item(.settings, badge: hasUpdate)
         }
-        .padding(.horizontal, Space.xs)
+        .padding(.horizontal, 3)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
         .overlay(
             Capsule(style: .continuous)
                 .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.72), Palette.stroke.opacity(0.65)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
+                    colorScheme == .dark ? Palette.stroke.opacity(0.8) : Color.white.opacity(0.78),
+                    lineWidth: 0.5
                 )
         )
         .padding(.horizontal, Space.pageMargin)
@@ -126,7 +122,7 @@ private struct SuperAppTabBar: View {
                         .symbolRenderingMode(.hierarchical)
                     if badge {
                         Text("新")
-                            .font(Typo.auxText.weight(.bold))
+                            .font(Typo.ui(9, .bold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -135,20 +131,19 @@ private struct SuperAppTabBar: View {
                     }
                 }
                 Text(tab.shortTitle)
-                    .font(Typo.auxText)
+                    .font(Typo.ui(11, selected ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                    .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Color.white : Palette.dim)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 8)
+            .foregroundStyle(selected ? Palette.accent : Palette.dim)
+            .padding(.horizontal, 2)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 54)
             .background {
                 if selected {
                     Capsule(style: .continuous)
-                        .fill(Palette.accent)
+                        .fill(Palette.accent.opacity(colorScheme == .dark ? 0.24 : 0.14))
                 }
             }
             .contentShape(Capsule(style: .continuous))
@@ -161,9 +156,11 @@ private struct SuperAppTabBar: View {
 }
 
 private struct TabPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
     }
 }
@@ -198,64 +195,46 @@ struct DashboardModuleView: View {
         }
     }
 
-    private var statusSubtitle: String? {
-        var parts: [String] = []
-        if let due = anki?.dueReview { parts.append("待复习 \(due) 张") }
-        if let minutes = anki?.todayMinutes ?? rings?.studyMinutes {
-            parts.append("已学习 \(Int(minutes.rounded())) 分钟")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    private var hasWeekTrend: Bool {
+        guard let week = anki?.week, week.count >= 3 else { return false }
+        return week.contains { ($0.reviews ?? 0) > 0 }
+    }
+
+    private var hasPointsData: Bool {
+        points?.todayUsed != nil || points?.balance != nil
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Palette.bg.ignoresSafeArea()
-                RadialGradient(
-                    colors: [Palette.accent.opacity(0.14), Palette.accent.opacity(0)],
-                    center: .topLeading,
-                    startRadius: 12,
-                    endRadius: 360
-                )
-                .ignoresSafeArea()
-                RadialGradient(
-                    colors: [Palette.blue.opacity(0.09), Palette.blue.opacity(0)],
-                    center: .bottomTrailing,
-                    startRadius: 20,
-                    endRadius: 420
-                )
-                .ignoresSafeArea()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.groupGap) {
-                        VStack(alignment: .leading, spacing: Space.xs) {
-                            Text(greeting)
-                                .font(Typo.pageTitle)
-                                .foregroundStyle(Palette.text)
-                            Text(dateText)
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                            if let statusSubtitle {
-                                Text(statusSubtitle)
-                                    .font(Typo.bodyText)
-                                    .foregroundStyle(Palette.accent)
-                            }
-                        }
+                        Text(dateText)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
 
                         OverviewStatusBanner()
                         summaryCard
-                        entryGrid
+                        entryList
                         newsCard
                         weekTrendCard
                         pointsCard
+                        if !hasWeekTrend && !hasPointsData {
+                            Text("今天的事项都在这里了")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
                     }
                     .padding(.horizontal, Space.pageMargin)
                     .padding(.top, Space.xs)
-                    .padding(.bottom, Space.xl)
+                    .padding(.bottom, 118)
                 }
             }
-            .navigationTitle("总览")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(greeting)
+            .navigationBarTitleDisplayMode(.large)
         }
     }
 
@@ -263,15 +242,77 @@ struct DashboardModuleView: View {
         VStack(alignment: .leading, spacing: Space.md) {
             ATSectionHeader(title: "今日摘要", symbol: "square.grid.2x2")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)], spacing: Space.md) {
-                metric(title: "待复习", value: intText(anki?.dueReview), unit: "张")
-                metric(title: "今日资讯", value: intText(news?.todayCount), unit: "条")
-                metric(title: "学习分钟", value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes), unit: "分钟")
-                metric(title: "步数", value: intText(rings?.steps), unit: "步")
+                summaryMetric(
+                    title: "待复习",
+                    value: intText(anki?.dueReview),
+                    unit: "张",
+                    note: anki?.dueReview == nil ? "暂未获取" : "当前到期",
+                    tab: .learning
+                )
+                summaryMetric(
+                    title: "今日资讯",
+                    value: intText(news?.todayCount),
+                    unit: "条",
+                    note: news?.todayCount == nil ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量"),
+                    tab: nil
+                )
+                summaryMetric(
+                    title: "学习分钟",
+                    value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
+                    unit: "分钟",
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? "暂未获取" : "今日累计 · 只读",
+                    tab: .learning
+                )
+                summaryMetric(
+                    title: "步数",
+                    value: intText(rings?.steps),
+                    unit: "步",
+                    note: rings?.steps == nil ? "暂未获取" : "今日累计",
+                    tab: .health
+                )
             }
         }
         .padding(Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(DashboardGlassModifier())
+    }
+
+    private func summaryMetric(title: String, value: String, unit: String, note: String, tab: SuperAppTab?) -> some View {
+        Group {
+            if let tab {
+                Button {
+                    store.selectedTab = tab.rawValue
+                } label: {
+                    metricCell(title: title, value: value, unit: unit, note: note)
+                }
+                .buttonStyle(.plain)
+            } else {
+                metricCell(title: title, value: value, unit: unit, note: note)
+            }
+        }
+    }
+
+    private func metricCell(title: String, value: String, unit: String, note: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(title)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+            HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
+                Text(value)
+                    .font(Typo.coreNumber)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                Text(unit)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+            }
+            Text(note)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private func metric(title: String, value: String, unit: String) -> some View {
@@ -292,129 +333,125 @@ struct DashboardModuleView: View {
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 
-    private var entryGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.itemGap), GridItem(.flexible(), spacing: Space.itemGap)], spacing: Space.itemGap) {
-            entryCard(
+    private var entryList: some View {
+        VStack(spacing: 0) {
+            entryRow(
                 title: "计划",
                 symbol: "checklist",
-                value: decimalText(points?.todayUsed),
-                status: points?.balance.map { "今日用分 · 余额 \(decimalText($0))" } ?? (news?.todayCount.map { "今日资讯 \($0) 条" } ?? "积分数据暂未提供"),
+                summary: "今日计划暂未接入",
+                summaryColor: Palette.dim,
                 tab: .plan
             )
-            entryCard(
+            Divider().padding(.leading, 52)
+            entryRow(
                 title: "学习",
                 symbol: "book.closed",
-                value: intText(anki?.dueReview),
-                status: learningStatus,
+                summary: learningSummary,
+                summaryColor: Palette.dim,
                 tab: .learning
             )
-            entryCard(
+            Divider().padding(.leading, 52)
+            entryRow(
                 title: "健康",
                 symbol: "heart.text.square",
-                value: intText(rings?.steps),
-                status: rings?.activeKcal.map { "活动消耗 \(Int($0.rounded())) kcal" } ?? "活动消耗暂未同步",
+                summary: healthSummary,
+                summaryColor: Palette.dim,
                 tab: .health
             )
-            infrastructureEntryCard
+            Divider().padding(.leading, 52)
+            entryRow(
+                title: "基础设施",
+                symbol: "externaldrive.connected.to.line.below",
+                summary: infrastructureSummary,
+                summaryColor: infrastructureAbnormal ? Palette.warn : Palette.dim,
+                tab: .infrastructure
+            )
         }
+        .padding(.horizontal, Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(DashboardGlassModifier())
     }
 
-    private var learningStatus: String {
+    private var learningSummary: String {
         var parts: [String] = []
-        if let reviews = anki?.todayReviews { parts.append("已复习 \(reviews)") }
-        if let streak = anki?.streakDays { parts.append("连续 \(streak) 天") }
-        return parts.isEmpty ? "学习状态暂未提供" : parts.joined(separator: " · ")
-    }
-
-    private var infrastructureEntryCard: some View {
-        Button {
-            store.selectedTab = SuperAppTab.infrastructure.rawValue
-        } label: {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                entryHeader(symbol: "externaldrive.connected.to.line.below", title: "基础设施")
-                Text(infrastructureValue)
-                    .font(Typo.coreNumber)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.text)
-                HStack(spacing: Space.sm) {
-                    ATStatusDot(color: teamColor, text: "团队")
-                    ATStatusDot(color: cloudColor, text: "云盘")
-                }
-                .font(Typo.auxText)
-            }
-            .padding(Space.md)
-            .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
-            .modifier(DashboardGlassModifier())
-            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        if let due = anki?.dueReview { parts.append("待复习 \(intText(due)) 张") }
+        if let minutes = anki?.todayMinutes ?? rings?.studyMinutes {
+            parts.append("今日学习 \(Int(minutes.rounded())) 分钟")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("进入基础设施，\(infrastructureValue)")
+        return parts.isEmpty ? "学习数据暂未获取" : parts.joined(separator: " · ")
     }
 
-    private var infrastructureValue: String {
+    private var healthSummary: String {
+        var parts: [String] = []
+        if let steps = rings?.steps { parts.append("步数 \(intText(steps))") }
+        if let kcal = rings?.activeKcal { parts.append("活动 \(Int(kcal.rounded())) kcal") }
+        return parts.isEmpty ? "健康数据暂未同步" : parts.joined(separator: " · ")
+    }
+
+    private var infrastructureSummary: String {
+        var parts: [String] = []
         if let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal {
-            return "\(ok)/\(total)"
+            parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
+        } else if let services = overview.overview?.team?.monitor?.services,
+                  let ok = services.okCount, let total = services.total {
+            parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
+        } else {
+            parts.append("健康检查暂未获取")
         }
-        if let services = overview.overview?.team?.monitor?.services,
-           let ok = services.okCount, let total = services.total {
-            return "\(ok)/\(total)"
+        if let ok = overview.overview?.team?.ok { parts.append(ok ? "团队正常" : "团队异常") }
+        if let ok = overview.overview?.cloud?.ok { parts.append(ok ? "云盘正常" : "云盘异常") }
+        return parts.joined(separator: " · ")
+    }
+
+    private var infrastructureAbnormal: Bool {
+        if let monitor = overview.overview?.team?.monitor,
+           let ok = monitor.coreOk, let total = monitor.coreTotal, ok < total {
+            return true
         }
-        return "—"
+        if let ok = overview.overview?.team?.ok, !ok { return true }
+        if let ok = overview.overview?.cloud?.ok, !ok { return true }
+        return false
     }
 
-    private var teamColor: Color {
-        guard let ok = overview.overview?.team?.ok else { return Palette.inactive }
-        return ok ? Palette.ok : Palette.warn
-    }
-
-    private var cloudColor: Color {
-        guard let ok = overview.overview?.cloud?.ok else { return Palette.inactive }
-        return ok ? Palette.ok : Palette.warn
-    }
-
-    private func entryCard(title: String, symbol: String, value: String, status: String, tab: SuperAppTab) -> some View {
+    private func entryRow(title: String, symbol: String, summary: String, summaryColor: Color, tab: SuperAppTab) -> some View {
         Button {
             store.selectedTab = tab.rawValue
         } label: {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                entryHeader(symbol: symbol, title: title)
-                Text(value)
-                    .font(Typo.coreNumber)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.text)
-                Text(status)
-                    .font(Typo.auxText)
+            HStack(spacing: Space.sm) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.accent)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                            .fill(Palette.accent.opacity(0.12))
+                    )
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(title)
+                        .font(Typo.bodyText.weight(.semibold))
+                        .foregroundStyle(Palette.text)
+                    Text(summary)
+                        .font(Typo.auxText)
+                        .foregroundStyle(summaryColor)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: Space.xs)
+                Image(systemName: "chevron.right")
+                    .font(Typo.ui(12, .semibold))
                     .foregroundStyle(Palette.dim)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
             }
-            .padding(Space.md)
-            .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
-            .modifier(DashboardGlassModifier())
-            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .padding(.vertical, Space.sm)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("进入\(title)，\(value)，\(status)")
-    }
-
-    private func entryHeader(symbol: String, title: String) -> some View {
-        HStack(spacing: Space.xs) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
-                .foregroundStyle(Palette.accent)
-            Text(title)
-                .font(Typo.bodyText.weight(.semibold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .frame(minHeight: 24)
+        .accessibilityLabel("进入\(title)，\(summary)")
     }
 
     private var newsCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            ATSectionHeader(title: "资讯头条", symbol: "newspaper")
+            ATSectionHeader(title: "今日资讯", symbol: "newspaper")
             if let items = news?.items, !items.isEmpty {
                 ForEach(Array(items.prefix(3))) { item in
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -432,7 +469,7 @@ struct DashboardModuleView: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             } else {
-                Text(news?.error != nil ? "资讯加载失败，请稍后重试" : "今日暂无资讯")
+                Text(newsEmptyText)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -441,66 +478,81 @@ struct DashboardModuleView: View {
         .padding(Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(DashboardGlassModifier())
+    }
+
+    private var newsEmptyText: String {
+        if news?.error != nil { return "资讯暂未加载，请稍后重试" }
+        if news?.todayCount == 0 { return "今日暂无新资讯" }
+        return "资讯列表暂未加载"
     }
 
     private var weekTrendCard: some View {
-        VStack(alignment: .leading, spacing: Space.md) {
-            ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
-            if let week = anki?.week, !week.isEmpty {
-                let maxReviews = max(week.map { $0.reviews ?? 0 }.max() ?? 0, 1)
-                HStack(alignment: .bottom, spacing: Space.sm) {
-                    ForEach(week) { day in
-                        VStack(spacing: Space.xs) {
-                            Text(intText(day.reviews))
-                                .font(Typo.auxText)
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.dim)
-                            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
-                                .fill(Palette.accent.opacity(day.reviews ?? 0 > 0 ? 0.82 : 0.2))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: barHeight(day.reviews, maxReviews: maxReviews))
-                            Text(weekdayText(day.date))
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+        Group {
+            if hasWeekTrend, let week = anki?.week {
+                VStack(alignment: .leading, spacing: Space.md) {
+                    ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
+                    let maxReviews = max(week.map { $0.reviews ?? 0 }.max() ?? 0, 1)
+                    HStack(alignment: .bottom, spacing: Space.sm) {
+                        ForEach(week) { day in
+                            VStack(spacing: Space.xs) {
+                                Text(intText(day.reviews))
+                                    .font(Typo.auxText)
+                                    .monospacedDigit()
+                                    .foregroundStyle(Palette.dim)
+                                RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                                    .fill(Palette.accent.opacity(day.reviews ?? 0 > 0 ? 0.82 : 0.2))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: barHeight(day.reviews, maxReviews: maxReviews))
+                                Text(weekdayText(day.date))
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
                     }
+                    .frame(height: 112, alignment: .bottom)
                 }
-                .frame(height: 112, alignment: .bottom)
-            } else {
-                Text("暂无周学习数据")
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.dim)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            }
-        }
-        .padding(Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(DashboardGlassModifier())
-    }
-
-    private var pointsCard: some View {
-        VStack(alignment: .leading, spacing: Space.md) {
-            ATSectionHeader(title: "AI 积分", symbol: "sparkles")
-            HStack(spacing: Space.lg) {
-                metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
-                metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
-            }
-            if let updated = points?.updatedAt {
-                Text("更新于 \(shortTime(updated))")
+                .padding(Space.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(DashboardGlassModifier())
+            } else if let week = anki?.week, !week.isEmpty {
+                Text("记录满 3 天后生成趋势")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
         }
-        .padding(Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(DashboardGlassModifier())
+    }
+
+    private var pointsCard: some View {
+        Group {
+            if hasPointsData {
+                VStack(alignment: .leading, spacing: Space.md) {
+                    ATSectionHeader(title: "AI 积分", symbol: "sparkles")
+                    HStack(spacing: Space.lg) {
+                        metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
+                        metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
+                    }
+                    if let updated = points?.updatedAt {
+                        Text("更新于 \(shortTime(updated))")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                }
+                .padding(Space.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(DashboardGlassModifier())
+            }
+        }
     }
 
     private func intText(_ value: Int?) -> String {
-        value.map(String.init) ?? "—"
+        guard let value else { return "—" }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.locale = Locale(identifier: "zh_CN")
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     private func decimalText(_ value: Double?) -> String {
@@ -527,7 +579,7 @@ struct DashboardModuleView: View {
             output.dateFormat = "MM-dd HH:mm"
             return output.string(from: date)
         }
-        return raw
+        return "时间未知"
     }
 
     private struct DashboardGlassModifier: ViewModifier {
@@ -2038,7 +2090,7 @@ func planBasisLabel(_ code: String) -> String {
     case "personal_kb_empty": return "个人知识库为空"
     case "personal_kb_degraded": return "个人知识库（降级取条目）"
     case "personal_kb_unavailable": return "个人知识库读取失败"
-    default: return code
+    default: return "其他参考信息"
     }
 }
 
@@ -2527,6 +2579,7 @@ struct PlanOverviewModuleView: View {
     @State private var sceneRefreshTask: Task<Void, Never>?
     @State private var showsPlanManagement = false
     @State private var showsKBComposer = false
+    @State private var planSection = 0
     @SceneStorage("perf3.plan.newTitle") private var newTitle = ""
     @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
     @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
@@ -2558,37 +2611,90 @@ struct PlanOverviewModuleView: View {
         return f
     }()
 
+    private static let displayDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 EEEE"
+        f.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        return f
+    }()
+
     private func todayKey() -> String {
         Self.dayFormatter.string(from: Date())
+    }
+
+    private var displayDayText: String {
+        let raw = plan.today?.day ?? todayKey()
+        guard let date = Self.dayFormatter.date(from: raw) else {
+            return "今日"
+        }
+        return Self.displayDayFormatter.string(from: date)
+    }
+
+    private func diaryTimeText(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        guard let date = iso.date(from: raw) else { return nil }
+        return Self.timeFormatter.string(from: date)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.md) {
+                VStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
-                    headerPanel
-                    planPanel
-                    diaryPanel
-                    DisclosureGroup("更多：目标、知识库与趋势", isExpanded: $showsPlanManagement) {
-                        VStack(alignment: .leading, spacing: Space.groupGap) {
-                            goalsPanel
-                            kbPanel
-                            TrendingPanel()
-                        }
-                        .padding(.top, Space.sm)
+                    Picker("计划内容", selection: $planSection) {
+                        Text("今日").tag(0)
+                        Text("目标").tag(1)
+                        Text("日记").tag(2)
+                        Text("知识库").tag(3)
                     }
-                    .font(Typo.bodyText.weight(.semibold))
-                    .foregroundStyle(Palette.text)
+                    .pickerStyle(.segmented)
                     .tint(Palette.accent)
+
+                    switch planSection {
+                    case 1:
+                        goalsPanel
+                    case 2:
+                        diaryPanel
+                    case 3:
+                        kbPanel
+                    default:
+                        todayPlanPanel
+                        tomorrowSettingsRow
+                        Button {
+                            planSection = 2
+                        } label: {
+                            HStack(spacing: Space.sm) {
+                                Text("今日日记")
+                                    .font(Typo.ui(14, .medium))
+                                    .foregroundStyle(Palette.text)
+                                Spacer()
+                                Text(diaryDraft.isEmpty ? "写几句" : "已写")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                Image(systemName: "chevron.right")
+                                    .font(Typo.ui(12))
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            .padding(.horizontal, Space.md)
+                            .frame(minHeight: 48)
+                            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        TrendingPanel()
+                    }
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, 92)
+                .padding(.top, Space.xs)
+                .padding(.bottom, 132)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("计划")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Palette.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .refreshable {
                 await overview.refresh(force: true)
                 await plan.load()
@@ -2700,171 +2806,123 @@ struct PlanOverviewModuleView: View {
         }
     }
 
-    private var headerPanel: some View {
+    private var todayPlanPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                HStack(alignment: .firstTextBaseline) {
-                    Label("今日计划", systemImage: "checklist")
-                        .font(Typo.moduleTitle)
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                    Text("今日计划")
+                        .font(Typo.ui(17, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
-                    Text(items.isEmpty ? "—" : "\(doneCount)/\(items.count)")
-                        .font(Typo.ui(15, .semibold))
+                    if !items.isEmpty {
+                        HStack(spacing: 3) {
+                            Text("\(doneCount) / \(items.count)")
+                                .font(Typo.ui(15, .semibold))
+                                .foregroundStyle(Palette.text)
+                            Text("已完成")
+                                .font(Typo.ui(12))
+                                .foregroundStyle(Palette.dim)
+                        }
                         .monospacedDigit()
-                        .foregroundStyle(doneCount == items.count && !items.isEmpty ? Palette.ok : Palette.accent)
+                    }
                 }
+                Text(displayDayText)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+
                 if !items.isEmpty {
-                    MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
-                             color: Palette.accent)
+                    ProgressView(value: Double(doneCount), total: Double(items.count))
+                        .tint(Palette.accent)
                 }
+
                 let anki = overview.overview?.lifeos?.anki
                 let news = overview.overview?.lifeos?.news
                 HStack(spacing: Space.sm) {
                     if let due = anki?.dueReview {
                         Text("Anki 待复习 \(due)")
                     }
-                    if anki?.dueReview != nil { Text("·").foregroundStyle(Palette.dim) }
-                    Text("新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
+                    Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
                 }
-                .font(Typo.auxText)
+                .font(Typo.ui(12))
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
+
                 if let err = plan.error {
                     V22WriteError(text: err)
                 } else if let notice = plan.notice {
                     Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.ok)
                 }
-            }
-        }
-    }
 
-    private var planPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                HStack(spacing: Space.sm) {
-                    SectionHeader(title: "计划条目", symbol: "list.bullet")
-                    Spacer()
-                    Button {
-                        Task { await plan.generate() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            if plan.generatingTarget == "today" {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Image(systemName: "sparkles")
-                            }
-                            Text(plan.generatingTarget == "today" ? "生成中…" : "AI 今日")
-                        }
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, Space.xs)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .disabled(plan.isGenerating)
-                    Button {
-                        Task { await plan.generateTomorrow() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            if plan.generatingTarget == "tomorrow" {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Image(systemName: "sunrise")
-                            }
-                            Text(plan.generatingTarget == "tomorrow" ? "生成中…" : "AI 明日")
-                        }
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, Space.xs)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .disabled(plan.isGenerating)
-                }
-                HStack(spacing: 8) {
-                    Toggle("自动生成明日计划", isOn: Binding(
-                        get: { planConfig?.autoEnabled ?? false },
-                        set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
-                        .font(Typo.ui(12.5, .regular))
-                        .tint(Palette.accent)
-                        .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
-                    Spacer()
-                    DatePicker("", selection: Binding(
-                        get: {
-                            Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? Self.timeFormatter.date(from: "23:30") ?? Date()
-                        },
-                        set: { date in
-                            let time = Self.timeFormatter.string(from: date)
-                            Task { await plan.updateConfig(autoTime: time) }
-                        }), displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .font(Typo.ui(12.5, .regular))
-                        .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
-                        .accessibilityLabel("自动生成时间")
-                        .disabled(planConfig == nil || plan.isUpdatingConfig)
-
-                }
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    ATEmptyState(symbol: "checklist", message: "今天还没有计划，可手动添加一条")
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text("今天还没有计划")
+                            .font(Typo.ui(15, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("在下方添加一条，或让 AI 建议。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    .padding(.vertical, Space.xs)
                 } else {
-                    ForEach(items) { item in
-                        HStack(alignment: .top, spacing: Space.xs) {
-                            Button {
-                                Task { await plan.toggle(item) }
-                            } label: {
-                                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(item.done ? Palette.ok : Palette.dim)
-                                    .frame(width: 36, height: 36)
-                                    .contentShape(Rectangle())
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        VStack(spacing: Space.xs) {
+                            if index > 0 {
+                                Divider().padding(.leading, 34)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(plan.pendingItemIDs.contains(item.id))
-                            .accessibilityLabel(item.done ? "标记为未完成" : "标记为已完成")
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(item.title)
-                                    .font(Typo.ui(15, .regular))
-                                    .lineSpacing(3)
-                                    .foregroundStyle(item.done ? Palette.dim : Palette.text)
-                                    .strikethrough(item.done, color: Palette.dim)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                HStack(spacing: Space.xs) {
+                            HStack(alignment: .top, spacing: Space.xs) {
+                                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(item.done ? Palette.accent : Palette.dim)
+                                    .frame(width: 30, height: 30)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(item.title)
+                                        .font(Typo.ui(16, .medium))
+                                        .lineSpacing(3)
+                                        .lineLimit(4)
+                                        .foregroundStyle(item.done ? Palette.dim : Palette.text)
+                                        .strikethrough(item.done, color: Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     Text(item.categoryLabel)
-                                        .font(Typo.ui(11, .medium))
-                                        .foregroundStyle(Palette.accent)
+                                        .font(Typo.ui(11, .regular))
+                                        .foregroundStyle(item.done ? Palette.dim : Palette.accent)
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 3)
-                                        .background(Capsule().fill(Palette.accent.opacity(0.10)))
-                                    if item.done {
-                                        Text("已完成")
-                                            .font(Typo.ui(11))
-                                            .foregroundStyle(Palette.ok)
+                                        .background(Capsule().fill(Palette.accent.opacity(item.done ? 0.05 : 0.10)))
+                                }
+                                Spacer(minLength: 0)
+                                Menu {
+                                    Button {
+                                        Task { await plan.toggle(item) }
+                                    } label: {
+                                        Label(item.done ? "标记为未完成" : "标记完成", systemImage: item.done ? "circle" : "checkmark.circle")
                                     }
+                                    Button(role: .destructive) { pendingDeleteItem = item } label: {
+                                        Label("移除", systemImage: "trash")
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis")
+                                        .font(Typo.ui(14, .medium))
+                                        .foregroundStyle(Palette.dim)
+                                        .frame(width: 32, height: 32)
+                                        .contentShape(Rectangle())
                                 }
+                                .disabled(plan.pendingItemIDs.contains(item.id))
+                                .accessibilityLabel("更多操作：\(item.title)")
                             }
-                            Spacer(minLength: 0)
-                            Menu {
-                                Button(role: .destructive) { pendingDeleteItem = item } label: {
-                                    Label("删除计划", systemImage: "trash")
-                                }
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .font(Typo.ui(14, .medium))
-                                    .foregroundStyle(Palette.dim)
-                                    .frame(width: 32, height: 32)
-                                    .contentShape(Rectangle())
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                guard !plan.pendingItemIDs.contains(item.id) else { return }
+                                Task { await plan.toggle(item) }
                             }
-                            .disabled(plan.pendingItemIDs.contains(item.id))
-                            .accessibilityLabel("更多操作：\(item.title)")
                         }
-                        .padding(.vertical, Space.xs)
-                        .confirmationDialog("删除这条计划？", isPresented: Binding(
+                        .padding(.vertical, Space.xxs)
+                        .confirmationDialog("移除这条计划？", isPresented: Binding(
                             get: { pendingDeleteItem?.id == item.id },
                             set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
                             titleVisibility: .visible) {
-                            Button("删除", role: .destructive) {
+                            Button("移除", role: .destructive) {
                                 let target = item
                                 pendingDeleteItem = nil
                                 Task { await plan.delete(target) }
@@ -2873,7 +2931,36 @@ struct PlanOverviewModuleView: View {
                         }
                     }
                 }
-                HStack(spacing: 8) {
+
+                Divider()
+                HStack(spacing: Space.sm) {
+                    Menu {
+                        Button("安排今天") { Task { await plan.generate() } }
+                        Button("安排明天") { Task { await plan.generateTomorrow() } }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if plan.isGenerating {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "sparkles")
+                            }
+                            Text(plan.isGenerating ? "正在生成…" : "AI 安排")
+                        }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44)
+                    }
+                    .disabled(plan.isGenerating)
+                    Text("会直接写入计划")
+                        .font(Typo.ui(11))
+                        .foregroundStyle(Palette.dim)
+                    Spacer()
+                }
+
+                LuxuryTextField("添加计划标题", text: $newTitle)
+                    .submitLabel(.done)
+                    .onSubmit { submitNew() }
+                HStack(spacing: Space.sm) {
                     Picker("分类", selection: $newCategory) {
                         Text("学习").tag("study")
                         Text("生活").tag("life")
@@ -2882,16 +2969,55 @@ struct PlanOverviewModuleView: View {
                     }
                     .pickerStyle(.menu)
                     .font(Typo.ui(12.5))
-                    LuxuryTextField("手动加一条计划", text: $newTitle)
-                        .submitLabel(.done)
-                        .onSubmit { submitNew() }
-                    Button("添加") { submitNew() }
-                        .buttonStyle(LuxuryButtonStyle())
+                    Spacer()
+                    Button(plan.isAddingItem ? "添加中…" : "＋ 添加计划") { submitNew() }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minHeight: 40)
+                        .buttonStyle(.plain)
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
-
             }
         }
+    }
+
+    private var tomorrowSettingsRow: some View {
+        let enabled = planConfig?.autoEnabled ?? false
+        let timeText = Self.timeFormatter.string(from: Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? (Self.timeFormatter.date(from: "23:30") ?? Date()))
+        return HStack(spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("明日计划")
+                    .font(Typo.ui(14, .medium))
+                    .foregroundStyle(Palette.text)
+                Text(enabled ? "每天 \(timeText) 自动生成" : "不会自动生成")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+            }
+            Spacer()
+            if enabled {
+                DatePicker("生成时间", selection: Binding(
+                    get: {
+                        Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? Self.timeFormatter.date(from: "23:30") ?? Date()
+                    },
+                    set: { date in
+                        Task { await plan.updateConfig(autoTime: Self.timeFormatter.string(from: date)) }
+                    }), displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
+                    .accessibilityLabel("自动生成时间")
+                    .disabled(planConfig == nil || plan.isUpdatingConfig)
+            }
+            Toggle("明日计划", isOn: Binding(
+                get: { enabled },
+                set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
+                .labelsHidden()
+                .tint(Palette.accent)
+                .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
+        }
+        .padding(.horizontal, Space.md)
+        .padding(.vertical, Space.xs)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
 
     private func submitNew() {
@@ -2907,27 +3033,67 @@ struct PlanOverviewModuleView: View {
     private var diaryPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "今日日记", symbol: "book.closed")
-                LuxuryTextEditor("写几句…", text: Binding(
-                    get: { diaryDraft },
-                    set: { newValue in
-                        let currentDay = plan.today?.day ?? todayKey()
-                        if diaryDraftDay != currentDay {
-                            var drafts = loadDiaryDrafts()
-                            if !diaryDraftDay.isEmpty {
-                                drafts[diaryDraftDay] = diaryDraft
-                                saveDiaryDrafts(drafts)
-                            }
-                            diaryDraftDay = currentDay
-                        }
-                        diaryDraft = newValue
-                    }), minHeight: 60)
-                HStack(spacing: Space.sm) {
-                    Text(plan.isSavingDiary ? "保存中…" : (diaryDraft == (plan.today?.diary ?? "") ? (plan.today?.diaryUpdatedAt == nil ? "尚未写内容" : "已保存") : "有未保存修改"))
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(displayDayText) · 今天")
+                        .font(Typo.ui(15, .semibold))
+                        .foregroundStyle(Palette.text)
                     Spacer()
-                    Button(plan.isSavingDiary ? "保存中…" : "保存") {
+                    Group {
+                        if plan.isSavingDiary {
+                            Text("保存中…")
+                        } else if diaryDraft != (plan.today?.diary ?? "") {
+                            Text("未保存")
+                        } else if plan.today?.diaryUpdatedAt != nil {
+                            Text(diaryTimeText(plan.today?.diaryUpdatedAt).map { "已保存 \($0)" } ?? "已保存")
+                        } else {
+                            Text("未写")
+                        }
+                    }
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .monospacedDigit()
+                }
+                ZStack(alignment: .topLeading) {
+                    if diaryDraft.isEmpty {
+                        Text("记下今天发生的事、想法或感受…")
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.dim)
+                            .padding(.top, 8)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: Binding(
+                        get: { diaryDraft },
+                        set: { newValue in
+                            let currentDay = plan.today?.day ?? todayKey()
+                            if diaryDraftDay != currentDay {
+                                var drafts = loadDiaryDrafts()
+                                if !diaryDraftDay.isEmpty {
+                                    drafts[diaryDraftDay] = diaryDraft
+                                    saveDiaryDrafts(drafts)
+                                }
+                                diaryDraftDay = currentDay
+                            }
+                            diaryDraft = newValue
+                        }))
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                        .scrollContentBackground(.hidden)
+                        .background(Color.clear)
+                        .frame(minHeight: 112)
+                }
+                if let err = plan.error {
+                    V22WriteError(text: "保存失败，内容已保留。\(err)")
+                }
+                HStack(spacing: Space.sm) {
+                    if !diaryDraft.isEmpty {
+                        Text("\(diaryDraft.count) 字")
+                            .font(Typo.auxText)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Spacer()
+                    Button(plan.isSavingDiary ? "保存中…" : (plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
                         Task { await plan.saveDiary(diaryDraft) }
                     }
                     .font(Typo.ui(13, .semibold))
@@ -2942,10 +3108,23 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : "已确认 \(confirmedGoalCount)/\(plan.goals.count)",
+                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个目标 · 已确认 \(confirmedGoalCount)",
                               symbol: "target")
-                if let err = plan.goalsError, plan.goals.isEmpty {
-                    ATEmptyState(symbol: "target", message: "目标加载失败：\(err)")
+                if plan.goalsError != nil && plan.goals.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        Text("暂时无法读取目标")
+                            .font(Typo.ui(14, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("读取失败不等于没有目标，原有数据不会被清空。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        Button("重试") { Task { await plan.loadGoalsAndKB() } }
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 36)
+                            .buttonStyle(.plain)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else if plan.goals.isEmpty && !plan.goalsLoaded {
                     ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {

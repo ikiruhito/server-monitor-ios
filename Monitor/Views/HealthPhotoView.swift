@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import AVFoundation
 
 // MARK: - AllTime 拍照自动读取
 //
@@ -538,7 +539,7 @@ private extension PhotoForm {
             includeTime = true
             time = parsed
         } else {
-            includeTime = false
+            includeTime = true
             time = Date()
         }
         valueText = HealthPhotoFormat.numberText(draft.value)
@@ -644,6 +645,13 @@ struct HealthPhotoView: View {
         case pick, extracting, editing, confirming, done, failed
     }
 
+    private struct QueuePhoto: Identifiable {
+        let id = UUID()
+        let image: UIImage
+        let base64: String
+        let mime: String
+    }
+
     private struct BatchPhotoItem: Identifiable {
         let id = UUID()
         let preview: UIImage?
@@ -653,6 +661,11 @@ struct HealthPhotoView: View {
     }
 
     @State private var stage: Stage = .pick
+    @State private var queue: [QueuePhoto] = []
+    @State private var queueNotice: String?
+    @State private var recognitionHint = "auto"
+    @State private var recognitionTask: Task<Void, Never>?
+    @State private var cancelRequested = false
     @State private var batchItems: [BatchPhotoItem] = []
     @State private var batchProgress: Int = 0
     @State private var batchTotal: Int = 0
@@ -664,12 +677,20 @@ struct HealthPhotoView: View {
     @State private var pendingMime: String = "image/jpeg"
     @State private var localError: String?
     @State private var result: PhotoConfirmResult?
+    @State private var sessionSaved: [String] = []
+    @State private var cameraPermissionDenied = false
+    @State private var showDiscardConfirm = false
+    @State private var showClearConfirm = false
 
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var pickedItem: PhotosPickerItem?
     @State private var pickedItems: [PhotosPickerItem] = []
     @State private var cameraImage: UIImage?
+
+    private var hasUnsavedResults: Bool {
+        !batchItems.isEmpty || stage == .editing || stage == .confirming
+    }
 
     var body: some View {
         NavigationStack {
@@ -714,7 +735,12 @@ struct HealthPhotoView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("关闭") { dismiss() }
+                    Button("关闭") { requestClose() }
+                }
+                if !queue.isEmpty || !batchItems.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("清空") { showClearConfirm = true }
+                    }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -723,6 +749,17 @@ struct HealthPhotoView: View {
                                                         to: nil, from: nil, for: nil)
                     }
                 }
+            }
+            .interactiveDismissDisabled(hasUnsavedResults)
+            .confirmationDialog("结果尚未保存", isPresented: $showDiscardConfirm, titleVisibility: .visible) {
+                Button("放弃结果") { discardAndClose() }
+                Button("继续核对", role: .cancel) {}
+            }
+            .confirmationDialog("清空本次内容？", isPresented: $showClearConfirm, titleVisibility: .visible) {
+                Button("清空") { clearCurrentContent() }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("只会移除本次待识别图片和未保存结果，不会删除相册原图。")
             }
             .photosPicker(isPresented: $showLibrary,
                           selection: $pickedItems,
@@ -737,13 +774,7 @@ struct HealthPhotoView: View {
                 guard !items.isEmpty else { return }
                 let selected = items
                 pickedItems = []
-                Task { @MainActor in
-                    if selected.count == 1, let item = selected.first {
-                        await loadPickedItem(item)
-                    } else {
-                        await loadPickedItems(selected)
-                    }
-                }
+                Task { @MainActor in await loadPickedItems(selected) }
             }
             .onChange(of: cameraImage) { _, image in
                 guard let image else { return }
@@ -751,23 +782,10 @@ struct HealthPhotoView: View {
                 handlePicked(image)
             }
             .onChange(of: form.type) { oldType, newType in
-                // 切类型时，单位还停留在旧类型默认值才跟着换
                 let oldDefault = HealthPhotoFormat.defaultUnit(for: oldType)
                 let current = HealthPhotoFormat.clean(form.unitText)
                 if current.isEmpty || current == oldDefault {
                     form.unitText = HealthPhotoFormat.defaultUnit(for: newType)
-                }
-            }
-            .onChange(of: stage) { _, newStage in
-                guard newStage == .done, let idx = currentBatchIndex else { return }
-                if idx < batchItems.count {
-                    batchItems.remove(at: idx)
-                }
-                currentBatchIndex = nil
-                if !batchItems.isEmpty {
-                    form = PhotoForm()
-                    preview = nil
-                    stage = .editing
                 }
             }
         }
@@ -783,131 +801,217 @@ struct HealthPhotoView: View {
         VStack(alignment: .leading, spacing: Space.md) {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    ATSectionHeader(title: "选择照片", symbol: "camera.viewfinder")
+                    Picker("识别类型", selection: $recognitionHint) {
+                        Text("自动识别").tag("auto")
+                        Text("体重").tag("weight")
+                        Text("血糖").tag("glucose")
+                        Text("血压").tag("blood_pressure")
+                        Text("饮食").tag("food")
+                    }
+                    .pickerStyle(.menu)
+                    .font(Typo.bodyText)
+                    .frame(minHeight: 44, alignment: .leading)
+                    Text("类型提示只辅助整理结果，最终以图片识别内容为准。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
 
                     Button {
-                        localError = nil
-                        showCamera = true
+                        openCamera()
                     } label: {
                         Label("拍照", systemImage: "camera.fill")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(LuxuryButtonStyle())
                     .controlSize(.large)
-                    .disabled(!cameraAvailable)
+                    .disabled(!cameraAvailable || queue.count >= 9)
 
                     Button {
                         localError = nil
                         showLibrary = true
                     } label: {
-                        Label("从相册选择（最多 9 张）", systemImage: "photo.on.rectangle")
+                        Label("从相册选择", systemImage: "photo.on.rectangle")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
-
-                    if !cameraAvailable {
-                        ATStatusDot(color: Palette.warn, text: "当前设备没有可用相机，请从相册选择")
-                    }
-
-                    if let e = localError {
-                        Label(e, systemImage: "exclamationmark.circle.fill")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityLabel("错误：\(e)")
-                    }
-                }
-            }
-
-            ATCard {
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    ATSectionHeader(title: "识别说明", symbol: "doc.text.magnifyingglass")
-                    Text("支持体重、血糖、血压、心率、体温和饮食照片。识别后先核对类型、数值和时间，点「确认入库」才会保存。")
-                        .font(Typo.bodyText)
-                        .foregroundStyle(Palette.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("拍清数字和单位，避开反光与遮挡；图片仅用于本次识别。")
+                    .disabled(queue.count >= 9)
+                    Text("最多选择 9 张")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ATStatusDot(color: Palette.warn, text: "过敏提醒：牛奶 / 牛羊肉过敏，饮食结果请核对食材")
+                        .frame(maxWidth: .infinity, alignment: .center)
+
+                    if !cameraAvailable || cameraPermissionDenied {
+                        ATStatusDot(color: Palette.warn, text: cameraPermissionDenied ? "无法使用相机，可去系统设置开启，或从相册选择" : "当前设备没有可用相机，请从相册选择")
+                    }
+                    if cameraPermissionDenied {
+                        Button("去系统设置") {
+                            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                            UIApplication.shared.open(url)
+                        }
+                        .font(Typo.bodyText)
+                        .frame(minHeight: 44)
+                    }
+                    if let queueNotice {
+                        Text(queueNotice)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let localError {
+                        Label(localError, systemImage: "exclamationmark.circle.fill")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("可连续添加照片，识别前可核对与移除。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    Text("图片仅用于本次识别。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    Text("过敏提醒：牛奶、牛羊肉。饮食结果会列出命中的相关项，请核对配料。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .padding(Space.sm)
+                        .background(Palette.warn.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 }
             }
+
+            if !queue.isEmpty {
+                ATCard {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        Text("已选 \(queue.count)/9 张")
+                            .font(Typo.bodyText)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.text)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3), spacing: Space.xs) {
+                            ForEach(Array(queue.enumerated()), id: \.element.id) { index, item in
+                                ZStack(alignment: .topTrailing) {
+                                    Image(uiImage: item.image)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(minHeight: 92, maxHeight: 92)
+                                        .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                                        .overlay(alignment: .bottomLeading) {
+                                            Text("\(index + 1)")
+                                                .font(Typo.ui(12, .semibold))
+                                                .foregroundStyle(.white)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(.black.opacity(0.55), in: Capsule())
+                                                .padding(4)
+                                        }
+                                    Button {
+                                        queue.removeAll { $0.id == item.id }
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(Typo.ui(20))
+                                            .foregroundStyle(.white, Palette.inactive)
+                                            .frame(width: 44, height: 44)
+                                    }
+                                    .accessibilityLabel("移除第 \(index + 1) 张照片")
+                                }
+                            }
+                        }
+                        Text("移除只影响本次识别队列，不会删除相册原图。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+
+            Button {
+                startQueuedRecognition()
+            } label: {
+                Text(queue.isEmpty ? "开始识别" : "识别 \(queue.count) 张照片")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(LuxuryButtonStyle())
+            .controlSize(.large)
+            .disabled(queue.isEmpty || store.isExtracting)
+
+            if !sessionSaved.isEmpty { savedSessionCard }
         }
     }
 
     private var batchPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "批量识别结果（共 \(batchItems.count) 张）", symbol: "photo.stack")
-
-                ForEach(batchItems.indices, id: \.self) { index in
-                    let item = batchItems[index]
-                    HStack(spacing: Space.sm) {
-                        if let image = item.preview {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 44, height: 44)
-                                .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                                .accessibilityLabel("照片缩略图")
-                        } else {
-                            Image(systemName: "photo")
-                                .frame(width: 44, height: 44)
-                                .foregroundStyle(Palette.dim)
-                                .accessibilityHidden(true)
-                        }
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("第 \(index + 1) 张")
-                                .font(Typo.bodyText)
-                                .monospacedDigit()
-                            ATStatusDot(color: item.error == nil ? Palette.ok : Palette.danger,
-                                        text: item.error ?? "识别完成，待确认")
-                        }
-                        Spacer(minLength: Space.xs)
-                        if item.error != nil {
-                            Button {
-                                retryBatchItem(at: index)
-                            } label: {
-                                Text(retryingBatchIndex == index ? "识别中" : "重试")
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: Space.md) {
+            ForEach(batchItems.indices, id: \.self) { index in
+                let item = batchItems[index]
+                ATCard {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        HStack(alignment: .top, spacing: Space.sm) {
+                            if let image = item.preview {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                                    .accessibilityLabel("第 \(index + 1) 张照片缩略图")
                             }
-                            .buttonStyle(.bordered)
-                            .tint(Palette.accent)
-                            .controlSize(.regular)
-                            .disabled(item.base64 == nil || retryingBatchIndex != nil || store.isExtracting)
-                            .accessibilityLabel("重试识别第 \(index + 1) 张")
-                            .accessibilityHint(item.base64 == nil ? "原图不可用，请重新选择" : "重新识别这张图片")
-                        } else {
-                            Button {
-                                localError = nil
-                                form = item.form
-                                preview = item.preview
-                                currentBatchIndex = index
-                            } label: {
-                                Text("确认")
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                Text("第 \(index + 1) 张 · \(HealthPhotoFormat.typeLabel(item.form.type))")
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.text)
+                                if let error = item.error {
+                                    Text(error.isEmpty ? "未识别到可录入数据" : error)
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.warn)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                } else {
+                                    Text(item.form.summaryText)
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
-                            .buttonStyle(.bordered)
-                            .tint(Palette.accent)
-                            .controlSize(.regular)
-                            .accessibilityLabel("确认第 \(index + 1) 张")
-                            .accessibilityHint("编辑并确认这条识别结果")
+                            Spacer(minLength: 0)
+                        }
+                        if item.error == nil {
+                            allergyNotice(allergyMessage(for: item.form))
+                            if item.form.type == "glucose" && item.form.context.isEmpty {
+                                Text("测量情境待选择，选择后才能保存。")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                            }
+                        }
+                        HStack(spacing: Space.sm) {
+                            if item.error != nil {
+                                Button(retryingBatchIndex == index ? "重试中" : "重试这张") { retryBatchItem(at: index) }
+                                    .buttonStyle(.bordered)
+                                    .frame(minHeight: 44)
+                                    .disabled(item.base64 == nil || retryingBatchIndex != nil || store.isExtracting)
+                                Button("手动填写") { editBatchItem(at: index, manual: true) }
+                                    .buttonStyle(.bordered)
+                                    .frame(minHeight: 44)
+                            } else {
+                                Button("核对并保存") { editBatchItem(at: index, manual: false) }
+                                    .buttonStyle(.bordered)
+                                    .tint(Palette.accent)
+                                    .frame(minHeight: 44)
+                            }
+                            Spacer(minLength: 0)
+                            Button { removeBatchResult(at: index) } label: {
+                                Image(systemName: "trash")
+                                    .frame(width: 44, height: 44)
+                            }
+                            .foregroundStyle(Palette.danger)
+                            .accessibilityLabel("移除第 \(index + 1) 张的识别结果")
                         }
                     }
-                    .frame(minHeight: 56, alignment: .center)
                 }
-                Button {
-                    resetToPick()
-                } label: {
-                    Text("重新选择").frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
             }
+            if !queue.isEmpty {
+                Button("继续识别剩余 \(queue.count) 张") { startQueuedRecognition() }
+                    .buttonStyle(LuxuryButtonStyle())
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(store.isExtracting)
+            }
+            if !sessionSaved.isEmpty { savedSessionCard }
+            Button("返回选图（未保存结果需先处理）") { requestClose() }
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .frame(minHeight: 44)
         }
     }
 
@@ -915,12 +1019,57 @@ struct HealthPhotoView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别中", symbol: "sparkles")
-                previewThumb
-                ATLoadingRow(text: batchTotal > 1 ? "正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "正在读取图中数据…")
-                Text("请不要关闭页面。")
+                Text("正在识别 \(min(batchProgress + 1, max(batchTotal, 1)))/\(max(batchTotal, 1))")
+                    .font(Typo.bodyText)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                ProgressView(value: Double(batchProgress), total: Double(max(batchTotal, 1)))
+                    .tint(Palette.accent)
+                    .accessibilityLabel("识别进度")
+                    .accessibilityValue("已完成 \(batchProgress) 张，共 \(batchTotal) 张")
+                Text("已完成的单张结果会在完成后进入待核对列表。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                Button("取消") {
+                    cancelRequested = true
+                    recognitionTask?.cancel()
+                } label: {
+                    Text("取消").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(cancelRequested)
+                Text(cancelRequested ? "正在结束当前识别，已保留已完成的识别结果" : "取消后尚未开始的图片会保留在待识别队列")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
+        }
+    }
+
+    private var savedSessionCard: some View {
+        ATCard {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                Text("本次已保存")
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.text)
+                ForEach(Array(sessionSaved.suffix(5).enumerated()), id: \.offset) { _, text in
+                    Text(text)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func allergyNotice(_ text: String?) -> some View {
+        if let text {
+            Label(text, systemImage: "exclamationmark.triangle.fill")
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.warn)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(Space.sm)
+                .background(Palette.warn.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
         }
     }
 

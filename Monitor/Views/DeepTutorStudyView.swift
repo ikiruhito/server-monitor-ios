@@ -19,6 +19,13 @@ private func dtClean(_ value: String?) -> String? {
     return trimmed.isEmpty ? nil : trimmed
 }
 
+private func dtDisplayCourseTitle(_ raw: String?) -> String? {
+    guard let value = dtClean(raw) else { return nil }
+    return value
+        .replacingOccurrences(of: "topik\\s*([0-9]+)\\s*", with: "TOPIK $1 ", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 private func dtText(_ value: DTJSONValue?) -> String? {
     guard let value else { return nil }
     if let text = value.stringValue { return text }
@@ -969,10 +976,15 @@ struct DTPendingQuestionCard: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "当前题目",
-                    trailing: dtClean(courseTitle),
-                    trailingColor: Palette.dim,
                     symbol: "questionmark.bubble"
                 )
+                if let title = dtDisplayCourseTitle(courseTitle) {
+                    Text(title)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 if trimmedCourseID.isEmpty {
                     emptyCourseView
@@ -1079,7 +1091,29 @@ struct DTPendingQuestionCard: View {
     }
 
     private var loadingView: some View {
-        ATLoadingRow(text: "当前题目加载中…")
+        VStack(alignment: .leading, spacing: Space.sm) {
+            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                .fill(Palette.fieldBackground)
+                .frame(height: 18)
+            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                .fill(Palette.fieldBackground)
+                .frame(height: 18)
+                .padding(.trailing, Space.xl)
+            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                .fill(Palette.fieldBackground)
+                .frame(height: 18)
+                .padding(.trailing, Space.xxl)
+            VStack(spacing: Space.xs) {
+                ForEach(0..<4, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                        .fill(Palette.fieldBackground)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                }
+            }
+            .padding(.top, Space.xs)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("当前题目加载中")
     }
 
     private var generatingView: some View {
@@ -1089,7 +1123,7 @@ struct DTPendingQuestionCard: View {
     private var emptyView: some View {
         ATEmptyState(
             symbol: "questionmark.bubble",
-            message: store.emptyHint,
+            message: store.phase == .empty && store.emptyHint == "暂无待答题目" ? "当前没有待答题目" : store.emptyHint,
             actionTitle: "让 DeepTutor 出一道题",
             action: {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
@@ -1117,28 +1151,31 @@ struct DTPendingQuestionCard: View {
 
         return VStack(alignment: .leading, spacing: Space.md) {
             Text(pending.displayPrompt)
-                .font(Typo.ui(17, .medium))
+                .font(Typo.ui(17, .semibold))
                 .lineSpacing(3)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
 
-            hintSection(submitting: submitting)
-
-            if displayDifficulty != nil || displayKnowledgePoint != nil {
-                HStack(alignment: .center, spacing: Space.sm) {
-                    if let difficulty = displayDifficulty {
-                        DTStudyPill(text: "难度 \(difficulty)", color: Palette.warn)
-                    }
-                    if let knowledgePoint = displayKnowledgePoint {
-                        Text("知识点  \(knowledgePoint)")
+            VStack(alignment: .leading, spacing: Space.xs) {
+                if let difficulty = displayDifficulty {
+                    HStack(spacing: Space.xs) {
+                        Circle()
+                            .fill(Palette.warn)
+                            .frame(width: 7, height: 7)
+                            .accessibilityHidden(true)
+                        Text("难度 · \(difficulty)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                if let knowledgePoint = displayKnowledgePoint {
+                    Text(knowledgePoint)
+                        .font(Typo.ui(14, .regular))
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if pending.isChoice {
                 VStack(spacing: Space.xs) {
@@ -1154,6 +1191,15 @@ struct DTPendingQuestionCard: View {
                 answerEditor(submitting: submitting)
             }
 
+            hintSection(submitting: submitting)
+
+            if !canSubmit && !submitting {
+                Text(pending.isChoice ? "请先选择一个选项" : "请先填写答案")
+                    .font(Typo.ui(13, .regular))
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+
             Button {
                 submitAnswer(pending)
             } label: {
@@ -1161,20 +1207,20 @@ struct DTPendingQuestionCard: View {
                     if submitting {
                         ProgressView()
                             .controlSize(.small)
-                            .tint(Palette.accent)
+                            .tint(Color.white)
                     }
-                    Text(submitting ? "提交中…" : (canSubmit ? "提交答案" : (pending.isChoice ? "请选择答案后提交" : "请填写答案后提交")))
+                    Text(submitting ? "提交中…" : "提交答案")
                         .font(Typo.ui(16, .semibold))
                 }
-                .foregroundStyle(canSubmit ? Color.white : (submitting ? Palette.accent : Palette.text.opacity(0.62)))
+                .foregroundStyle((canSubmit || submitting) ? Color.white : Palette.dim)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .fill(canSubmit ? Palette.accent : Palette.fieldBackground)
+                        .fill((canSubmit || submitting) ? Palette.accent : Palette.fieldBackground)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .stroke(canSubmit ? Palette.accent : Palette.stroke, lineWidth: 1)
+                        .stroke((canSubmit || submitting) ? Palette.accent : Palette.stroke, lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -1183,23 +1229,50 @@ struct DTPendingQuestionCard: View {
             .accessibilityHint(submitting ? "请稍候" : (canSubmit ? "提交当前题目的作答" : "完成作答后才能提交"))
 
             HStack(spacing: Space.sm) {
-                secondaryActionButton(
-                    title: "提示",
-                    symbol: "lightbulb",
-                    loading: store.isHintLoading,
-                    disabled: submitting || store.isSkipping
-                ) {
+                Button {
                     Task { await store.requestHint(courseID: trimmedCourseID) }
+                } label: {
+                    HStack(spacing: Space.xs) {
+                        if store.isHintLoading {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(Palette.dim)
+                        } else {
+                            Image(systemName: "lightbulb")
+                                .font(.system(size: 14, weight: .medium))
+                        }
+                        Text(store.isHintLoading ? "提示加载中…" : "提示")
+                            .font(Typo.ui(15, .medium))
+                    }
+                    .foregroundStyle(Palette.text)
+                    .padding(.horizontal, Space.md)
+                    .frame(minHeight: 44)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                            .fill(Palette.fieldBackground)
+                    )
                 }
+                .buttonStyle(.plain)
+                .disabled(submitting || store.isSkipping || store.isHintLoading)
 
-                secondaryActionButton(
-                    title: "跳过",
-                    symbol: "forward.end",
-                    loading: store.isSkipping,
-                    disabled: submitting || store.isHintLoading
-                ) {
+                Spacer(minLength: 0)
+
+                Button {
                     showSkipConfirmation = true
+                } label: {
+                    HStack(spacing: Space.xxs) {
+                        if store.isSkipping {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        Text(store.isSkipping ? "跳过中…" : "跳过")
+                            .font(Typo.ui(15, .regular))
+                    }
+                    .foregroundStyle(Palette.dim)
+                    .frame(minWidth: 44, minHeight: 44)
                 }
+                .buttonStyle(.plain)
+                .disabled(submitting || store.isHintLoading || store.isSkipping)
             }
         }
         .confirmationDialog(
@@ -1207,7 +1280,7 @@ struct DTPendingQuestionCard: View {
             isPresented: $showSkipConfirmation,
             titleVisibility: .visible
         ) {
-            Button("确认跳过", role: .destructive) {
+            Button("确认跳过") {
                 Task { await store.skip(courseID: trimmedCourseID) }
             }
             Button("取消", role: .cancel) {}
@@ -1321,14 +1394,21 @@ struct DTPendingQuestionCard: View {
 
                 Spacer(minLength: 0)
 
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 19, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim.opacity(0.65))
-                    .padding(.top, Space.xxs)
+                ZStack {
+                    Circle()
+                        .stroke(isSelected ? Palette.accent : Palette.dim.opacity(0.65), lineWidth: 1.5)
+                    if isSelected {
+                        Circle()
+                            .fill(Palette.accent)
+                            .padding(4)
+                    }
+                }
+                .frame(width: 20, height: 20)
+                .padding(.top, Space.xxs)
             }
-            .padding(.horizontal, Space.sm)
-            .padding(.vertical, Space.xs)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, Space.sm)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .fill(isSelected ? Palette.accent.opacity(0.14) : Palette.fieldBackground)
@@ -1404,11 +1484,12 @@ struct DTPendingQuestionCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if let result = dtClean(response.result) {
-                Text("结果：\(result)")
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let pending = store.pending, pending.isChoice, !pending.options.isEmpty {
+                VStack(spacing: Space.xs) {
+                    ForEach(pending.options.indices, id: \.self) { index in
+                        gradedOptionRow(option: pending.options[index], response: response)
+                    }
+                }
             }
 
             if let feedback = dtClean(response.feedback) {
@@ -1430,10 +1511,6 @@ struct DTPendingQuestionCard: View {
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if response.graded == true {
-                Text("还没有解析")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
             }
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
@@ -1451,13 +1528,52 @@ struct DTPendingQuestionCard: View {
             }
         }
         .padding(Space.sm)
+        .padding(Space.sm)
         .background(
             RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .fill(state.color.opacity(0.10))
+                .fill(Palette.fieldBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .stroke(state.color.opacity(0.35), lineWidth: 1)
+                .stroke(Palette.stroke, lineWidth: 1)
+        )
+    }
+
+    private func gradedOptionRow(option: DTPendingOption, response: DTAnswerResponse) -> some View {
+        let label = option.label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let submitted = dtClean(store.submittedAnswer) ?? ""
+        let correct = dtClean(response.correctAnswer) ?? ""
+        let isSelected = !submitted.isEmpty && (submitted == label || submitted == option.body)
+        let matchesCorrect = !correct.isEmpty && (correct == label || correct == option.body)
+        let isCorrectOption = matchesCorrect || (correct.isEmpty && isSelected && response.isCorrect == true)
+        let highlight: Color? = isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)
+
+        return HStack(alignment: .top, spacing: Space.sm) {
+            Text(option.label)
+                .font(Typo.ui(14, .semibold))
+                .foregroundStyle(Palette.dim)
+                .frame(width: 28, height: 28)
+            Text(option.body)
+                .font(Typo.ui(16, .regular))
+                .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let highlight {
+                Image(systemName: isCorrectOption ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .foregroundStyle(highlight)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, Space.sm)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .fill(highlight?.opacity(0.10) ?? Palette.fieldBackground)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .stroke(highlight ?? Palette.stroke, lineWidth: 1)
         )
     }
 
@@ -1472,10 +1588,10 @@ struct DTPendingQuestionCard: View {
         }
 
         if response.isCorrect == true {
-            return ("答对了", "checkmark.circle.fill", Palette.ok, nil)
+            return ("回答正确", "checkmark.circle.fill", Palette.ok, nil)
         }
 
-        return ("答错了", "xmark.circle.fill", Palette.danger, nil)
+        return ("回答错误", "xmark.circle.fill", Palette.danger, nil)
     }
 
     private func masteryLine(before: Double?, after: Double?) -> String? {
@@ -1569,21 +1685,3 @@ struct DTPendingQuestionCard: View {
     }
 }
 
-private struct DTStudyPill: View {
-    let text: String
-    let color: Color
-
-    var body: some View {
-        Text(text)
-            .font(Typo.auxText)
-            .foregroundStyle(color)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Space.sm)
-            .padding(.vertical, Space.xs)
-            .background(
-                Capsule()
-                    .fill(color.opacity(0.12))
-            )
-    }
-}

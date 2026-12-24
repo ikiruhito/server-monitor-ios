@@ -14,12 +14,12 @@ struct SettingsView: View {
         } content: {
             AppearanceSection()
             ConnectionSection()
-            DataAndAskSection()
             TokenSection()
             NotificationsSection(notifications: store.notifications)
             QuietHoursSection()
             AlertPolicySection()
             LiveActivitySection()
+            DataAndAskSection()
             AboutSection()
         }
         .task { await store.notifications.refreshPermission() }
@@ -34,72 +34,107 @@ struct SettingsView: View {
 
 struct AppearanceSection: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @Environment(\.colorScheme) private var systemColorScheme
 
     private var currentMode: AppearanceMode {
         AppearanceMode(rawValue: appearanceRaw) ?? .system
     }
 
+    private var previewIsDark: Bool {
+        switch currentMode {
+        case .system: return systemColorScheme == .dark
+        case .light: return false
+        case .dark: return true
+        }
+    }
+
     var body: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "外观", symbol: "circle.lefthalf.filled")
-                Picker("外观", selection: $appearanceRaw) {
+        VStack(alignment: .leading, spacing: Space.groupGap) {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text("外观模式")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                     ForEach(AppearanceMode.allCases) { mode in
-                        Text(mode.label).tag(mode.rawValue)
+                        Button {
+                            appearanceRaw = mode.rawValue
+                        } label: {
+                            HStack(spacing: Space.sm) {
+                                Image(systemName: symbol(for: mode))
+                                    .font(Typo.ui(15, .regular))
+                                    .foregroundStyle(Palette.accent)
+                                    .frame(width: 28, height: 28)
+                                    .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                                    .accessibilityHidden(true)
+                                Text(mode.label)
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.text)
+                                Spacer()
+                                if currentMode == mode {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Palette.accent)
+                                        .accessibilityLabel("已选择")
+                                } else {
+                                    Image(systemName: "circle")
+                                        .foregroundStyle(Palette.dim.opacity(0.55))
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .frame(minHeight: 48)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented)
-                .frame(minHeight: 44)
-                .accessibilityLabel("外观模式")
+            }
 
-                MetricRow(label: "当前模式", value: currentMode.label, valueColor: Palette.accent)
-
-                HStack(spacing: Space.sm) {
-                    previewSample(title: "白天", background: Color.white, foreground: Color.black, border: Color.gray.opacity(0.25))
-                    previewSample(title: "夜间", background: Color(white: 0.12), foreground: Color.white, border: Color.white.opacity(0.2))
-                }
-
+            ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    modeDescription(symbol: "circle.lefthalf.filled", title: "跟随系统", detail: "白天与夜间外观随系统设置自动切换。")
-                    modeDescription(symbol: "sun.max.fill", title: "白天", detail: "始终使用明亮的浅色界面。")
-                    modeDescription(symbol: "moon.stars.fill", title: "夜间", detail: "始终使用深色界面，适合暗光环境。")
+                    Text("预览")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        HStack {
+                            Text("设置列表")
+                                .font(Typo.bodyText)
+                            Spacer()
+                            Text(currentMode.label)
+                                .font(Typo.auxText)
+                                .foregroundStyle(previewIsDark ? Color(white: 0.65) : Palette.dim)
+                        }
+                        Divider()
+                        HStack {
+                            Text("正文与辅助说明")
+                                .font(Typo.bodyText)
+                            Spacer()
+                            Text("已选择")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.accent)
+                        }
+                        Text("这里只展示界面字色、卡片和分隔线，切换模式时同步变化。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(previewIsDark ? Color(white: 0.65) : Palette.dim)
+                    }
+                    .foregroundStyle(previewIsDark ? Color.white : Color(white: 0.13))
+                    .padding(Space.md)
+                    .background(previewIsDark ? Color(white: 0.14) : Color.white, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+
+                    Text(currentMode == .system ? "随 iOS 的浅色与深色外观自动切换。" : "仅影响 AllTime，不改变系统外观。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
-    private func previewSample(title: String, background: Color, foreground: Color, border: Color) -> some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
-                .fill(foreground.opacity(0.75))
-                .frame(width: 48, height: 5)
-            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
-                .fill(foreground.opacity(0.2))
-                .frame(height: 4)
-            Text(title)
-                .font(Typo.auxText)
-                .foregroundStyle(foreground)
+    private func symbol(for mode: AppearanceMode) -> String {
+        switch mode {
+        case .system: return "circle.lefthalf.filled"
+        case .light: return "sun.max"
+        case .dark: return "moon"
         }
-        .padding(Space.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(background, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(border, lineWidth: 1))
-        .accessibilityElement(children: .combine)
-    }
-
-    private func modeDescription(symbol: String, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: Space.sm) {
-            Image(systemName: symbol)
-                .font(Typo.ui(15, .medium))
-                .foregroundStyle(Palette.accent)
-                .frame(width: 24, alignment: .center)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
-                Text(detail).font(Typo.auxText).foregroundStyle(Palette.dim)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -358,68 +393,38 @@ struct TokenSection: View {
     @EnvironmentObject private var store: AppStore
 
     @State private var confirmClear = false
-    @State private var confirmReset = false
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "Token 管理", trailing: store.config.token.isEmpty ? "未设置" : "已设置",
-                              trailingColor: store.config.token.isEmpty ? Palette.warn : Palette.ok,
-                              symbol: "key.fill")
+            VStack(alignment: .leading, spacing: Space.sm) {
+                ATSectionHeader(title: "令牌安全", symbol: "key")
+                MetricRow(label: "存储位置", value: "本机钥匙串")
+                MetricRow(label: "可访问性", value: "仅本机，设备解锁后可用")
+                MetricRow(label: "客户端", value: "iOS 客户端，与网页版独立")
 
-                MetricRow(label: "存储方式", value: "仅保存在本机安全存储中")
-                MetricRow(label: "保护方式", value: "本机解锁后可读取")
-                MetricRow(label: "适用范围", value: "当前手机上的 AllTime")
-
-                HStack(spacing: Space.sm) {
+                if !store.config.token.isEmpty {
+                    Divider().overlay(Palette.stroke.opacity(0.6))
                     Button(role: .destructive) {
                         confirmClear = true
                     } label: {
-                        Text("清除 Token")
-                            .font(Typo.auxText)
+                        Text("清除已保存令牌")
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.danger)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                    .strokeBorder(Palette.stroke, lineWidth: 1)
-                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("需要再次确认，服务器地址会保留")
-
-                    Button(role: .destructive) {
-                        confirmReset = true
-                    } label: {
-                        Text("重置全部")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.danger)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                    .strokeBorder(Palette.stroke, lineWidth: 1)
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("需要再次确认，会恢复到默认服务器地址")
                 }
             }
         }
-        .confirmationDialog("清除已保存的 token？", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("清除", role: .destructive) { store.clearToken(); LocalBackupManager.shared.resetForLogout() }
+        .confirmationDialog("清除已保存令牌？", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("清除令牌", role: .destructive) { store.clearToken(); LocalBackupManager.shared.resetForLogout() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("服务器地址会保留，下次需要重新粘贴 token。")
-        }
-        .confirmationDialog("重置服务器地址与 token？", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("重置全部", role: .destructive) { store.resetAll(); LocalBackupManager.shared.resetForLogout() }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("会清空本机保存的地址、访问令牌与已读位置，并恢复到默认地址。")
+            Text("清除后，本机需要重新输入令牌才能访问服务器；服务器地址会保留。")
         }
     }
-
 }
 
 // MARK: 通知
@@ -434,53 +439,73 @@ struct NotificationsSection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(
-                    title: "本地通知",
-                    trailing: notifications.permission.label,
-                    trailingColor: notifications.permission.isUsable ? Palette.ok : Palette.warn,
-                    symbol: "bell.badge.fill"
-                )
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack {
+                    Text("系统通知权限")
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Text(permissionText)
+                        .font(Typo.auxText)
+                        .foregroundStyle(permissionColor)
+                }
+                .frame(minHeight: 44)
 
                 switch notifications.permission {
                 case .authorized, .provisional:
                     EmptyView()
                 case .denied:
-                    ResultBanner(
-                        symbol: "bell.slash.fill",
-                        color: Palette.warn,
-                        title: "通知权限已拒绝",
-                        detail: "到 系统设置 → 通知 → AllTime 打开即可。"
-                    )
                     Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            openURL(url)
-                        }
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: {
-                        Label("打开系统设置", systemImage: "gearshape.fill")
+                        Text("前往系统设置")
                             .font(Typo.bodyText)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.warn.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                            .foregroundStyle(Palette.text)
+                            .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("跳转到系统设置中的通知权限页面")
-                case .notDetermined, .unknown:
+                case .notDetermined:
                     Button {
                         Task { await notifications.requestAuthorization() }
                     } label: {
-                        Label("允许通知", systemImage: "bell.fill")
+                        Text("开启通知")
                             .font(Typo.bodyText)
-                            .padding(.horizontal, Space.sm)
-                            .padding(.vertical, Space.sm)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-
+                case .unknown:
+                    Button {
+                        Task { await notifications.refreshPermission() }
+                    } label: {
+                        Text("重试读取权限状态")
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    private var permissionText: String {
+        switch notifications.permission {
+        case .authorized, .provisional: return "已授权"
+        case .denied: return "已在系统中关闭"
+        case .notDetermined: return "未开启"
+        case .unknown: return "暂时无法读取权限状态"
+        }
+    }
+
+    private var permissionColor: Color {
+        switch notifications.permission {
+        case .authorized, .provisional: return Palette.ok
+        case .denied, .unknown: return Palette.warn
+        case .notDetermined: return Palette.dim
         }
     }
 }
@@ -503,116 +528,72 @@ struct QuietHoursSection: View {
                 )
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { "\(start):00 – \($0):00" } } ?? "后端未返回").monospacedDigit()
+                    MetricRow(label: "夜间静默规则", value: "已开启", valueColor: Palette.accent)
+                    MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { end in "\(Self.paddedHour(start))–\(Self.paddedHour(end))" } } ?? "暂未获取").monospacedDigit()
                     MetricRow(label: "当前状态",
-                              value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
-                              valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? (store.summary.value?.policy?.maintenanceWindow.map { "进行中（\($0)）" } ?? "进行中") : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
-                } else {
-                    ATEmptyState(symbol: "moon.zzz.fill", message: "当前服务端版本不支持夜间静默")
-                }
+                              value: q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知"),
+                              valueColor: q.inQuiet == true ? Palette.accent : Palette.dim)
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知"))
+                    if q.inMaintenance == true, let window = store.summary.value?.policy?.maintenanceWindow {
+                        MetricRow(label: "维护时段", value: window)
+                    }
 
-                if quiet != nil {
                     Divider().overlay(Palette.stroke.opacity(0.6))
-                }
-
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    Text("静默期间仍会推送")
+                    Text("夜间仍会通知")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     ForEach(neverSilenced, id: \.self) { item in
-                        HStack(alignment: .top, spacing: Space.xs) {
-                            Image(systemName: "exclamationmark.shield.fill")
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.warn)
-                                .padding(.top, Space.xxs)
-                                .accessibilityHidden(true)
-                            Text(item)
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-
-                if !silencedKinds.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        Text("静默但仍会记录")
+                        Text("· \(item)")
                             .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                        ForEach(silencedKinds, id: \.self) { item in
-                            Text("· \(item)")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-
-                if quiet?.memLowNote?.isEmpty == false {
-                    Text("内存告急在夜间会抑制推送，但仍会记录，并实时显示在面板中。")
+                    Text("以上严重情况在夜间仍会推送。内存告警夜间不推送，但仍会保留记录并持续更新状态。")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
+                        .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则暂时未获取")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
-
-                Text(policyFooter)
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private static func paddedHour<T>(_ value: T) -> String {
+        let text = String(describing: value)
+        return text.count == 1 ? "0\(text)" : text
     }
 
     private var neverSilenced: [String] {
-        guard let q = quiet else { return ["服务器版本较旧，升级基础设施服务后才有夜间静默策略。"] }
-        if !q.neverSilenced.isEmpty {
-            let labels = Dictionary(q.silencedKinds.compactMap { k -> (String, String)? in
-                guard let kind = k.kind, let label = k.label else { return nil }
-                return (kind, label)
-            }, uniquingKeysWith: { first, _ in first })
-            var seen = Set<String>()
-            return q.neverSilenced.compactMap { kind in
-                guard seen.insert(kind).inserted else { return nil }
-                return Self.kindLabels[kind] ?? labels[kind] ?? "其他重要告警"
-            }
-        }
-        return ["服务器暂未提供永不静默名单。"]
-    }
-
-    private var silencedKinds: [String] {
+        guard let q = quiet, !q.neverSilenced.isEmpty else { return ["暂未获取夜间通知名单"] }
         var seen = Set<String>()
-        return (quiet?.silencedKinds ?? []).compactMap { k in
-            guard let kind = k.kind, seen.insert(kind).inserted else { return nil }
-            return Self.kindLabels[kind] ?? "其他一般告警"
+        return q.neverSilenced.compactMap { kind in
+            guard seen.insert(kind).inserted else { return nil }
+            return Self.kindLabels[kind] ?? "其他重要告警"
         }
     }
 
     private static let kindLabels: [String: String] = [
-        "service_down": "核心服务不可用",
-        "probe_fail": "DeepTutor 连接检查失败或响应超过 5 秒",
-        "disk_high": "系统磁盘占用超过 90%",
-        "mem_low": "可用内存不足 10%（连续 3 次检测）",
+        "service_down": "核心服务停止运行",
+        "probe_fail": "学习服务无响应或响应超过 5 秒",
+        "disk_high": "系统盘已用超过 90%",
+        "mem_low": "内存可用空间低于 10%",
         "service_degraded": "非核心服务运行异常",
     ]
 
-    private var policyFooter: String {
-        quiet == nil ? "静默时段由服务器统一配置。" : "静默策略随服务器配置实时更新。"
-    }
-
     private var statusText: String? {
         guard let q = quiet else { return nil }
-        if q.inMaintenance == true { return "维护窗口" }
-        if q.inQuiet == true { return "静默中" }
-        if q.inMaintenance == false && q.inQuiet == false { return "生效中" }
-        return "状态未知"
+        if q.inMaintenance == true { return "维护时段" }
+        if q.inQuiet == true { return "正在静默" }
+        return "规则已开启"
     }
 
     private var statusColor: Color {
         guard let q = quiet else { return Palette.dim }
         if q.inMaintenance == true { return Palette.warn }
         if q.inQuiet == true { return Palette.accent }
-        if q.inMaintenance == false && q.inQuiet == false { return Palette.ok }
         return Palette.dim
     }
 }
@@ -621,52 +602,59 @@ struct QuietHoursSection: View {
 
 struct AlertPolicySection: View {
     @EnvironmentObject private var store: AppStore
+    @State private var expanded = false
 
     private var policy: AlertPolicy? { store.summary.value?.policy }
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
-
-                ForEach(AlertPolicySection.rules, id: \.title) { rule in
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                            Text(rule.title)
-                                .font(Typo.bodyText)
-                                .foregroundStyle(Palette.text)
-                            Spacer(minLength: Space.xs)
-                            StatusPill(raw: rule.severity, compact: true)
+            DisclosureGroup(isExpanded: $expanded) {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    ForEach(AlertPolicySection.rules, id: \.title) { rule in
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            HStack {
+                                Text(rule.title)
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.text)
+                                Spacer(minLength: Space.xs)
+                                Text(rule.title == "内存告急" ? "夜间不推送" : "规则说明")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            Text(rule.detail)
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(rule.detail)
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, Space.xxs)
                     }
-                    .padding(.vertical, Space.xs)
-                    .accessibilityElement(children: .combine)
-                }
 
-                Divider().overlay(Palette.stroke.opacity(0.6))
-
-                MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify == nil ? "仅推送过的触发发一条" : "告警恢复后通知一次")
-                MetricRow(label: "推送失败", value: "仅记录，不反复推送")
-                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit()
-                if policy == nil {
-                    Text("服务器暂未返回告警配置，以上按默认规则说明展示。")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Divider().overlay(Palette.stroke.opacity(0.6))
+                    MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
+                    MetricRow(label: "恢复通知", value: policy?.recoveryNotify.map { $0 ? "告警恢复后通知一次" : "不发送恢复通知" } ?? "暂未获取")
+                    MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { $0 ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")
+                    MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "暂未获取").monospacedDigit()
                 }
+                .padding(.top, Space.sm)
+            } label: {
+                HStack {
+                    Image(systemName: "list.bullet.rectangle")
+                        .foregroundStyle(Palette.accent)
+                        .accessibilityHidden(true)
+                    Text("告警规则说明")
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                }
+                .frame(minHeight: 44)
             }
+            .tint(Palette.dim)
         }
     }
 
     private var dedupeText: String {
         if let m = policy?.dedupeMinutes.int { return "同一告警 \(m) 分钟内只推一次" }
-        return "同一告警 30 分钟内只推一次（默认说明）"
+        return "暂未获取"
     }
 
     struct Rule {
@@ -676,11 +664,11 @@ struct AlertPolicySection: View {
     }
 
     static let rules: [Rule] = [
-        Rule(title: "内存告急", severity: "critical", detail: "可用内存不足 10%，连续 3 次检测"),
-        Rule(title: "磁盘将满", severity: "critical", detail: "系统磁盘占用超过 90%"),
-        Rule(title: "核心服务异常", severity: "critical", detail: "关键服务停止运行或无法提供正常服务"),
-        Rule(title: "DeepTutor 连接检查", severity: "critical", detail: "连接失败或响应超过 5 秒，连续出现 2 次"),
-        Rule(title: "非核心服务", severity: "warning", detail: "仅在面板显示提醒，是否推送由服务器配置决定")
+        Rule(title: "内存告急", severity: "critical", detail: "内存可用空间低于 10%，连续 3 次采样触发"),
+        Rule(title: "磁盘将满", severity: "critical", detail: "系统盘已用超过 90%"),
+        Rule(title: "核心服务异常", severity: "critical", detail: "核心服务停止运行"),
+        Rule(title: "学习服务连接检查", severity: "critical", detail: "无响应或响应超过 5 秒，连续出现 2 次"),
+        Rule(title: "非核心服务", severity: "warning", detail: "仅显示提醒，是否推送以服务器实际配置为准")
     ]
 }
 
@@ -707,53 +695,99 @@ struct AboutSection: View {
         "\(store.isConfigured)|\(store.config.baseURLString)|\(store.config.token)"
     }
 
+    @State private var confirmReset = false
+
     var body: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(
-                    title: "关于",
-                    trailing: updateAvailable ? "有新版本" : nil,
-                    trailingColor: Palette.accent,
-                    symbol: "info.circle"
-                )
+        VStack(alignment: .leading, spacing: Space.groupGap) {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    ATSectionHeader(title: "关于", symbol: "info.circle")
+                    HStack {
+                        Text("版本").font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer()
+                        Text(AppVersion.full).font(Typo.bodyText).foregroundStyle(Palette.text)
+                    }
+                    .frame(minHeight: 44)
 
-                // 当前版本：从 Bundle 读，不硬编码
-                HStack(spacing: Space.sm) {
-                    Text("AllTime \(AppVersion.full)")
-                        .font(Typo.mono(15, .semibold))
-                        .foregroundStyle(Palette.text)
-                        .accessibilityLabel("当前版本，\(AppVersion.full)")
-
-                    Spacer()
-                    Button {
-                        Task { await checkUpdate(force: true) }
-                    } label: {
-                        HStack(spacing: Space.xxs) {
-                            if isChecking {
-                                ProgressView().controlSize(.small).tint(Palette.accent)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(Typo.ui(12, .medium))
+                    Divider().overlay(Palette.stroke.opacity(0.6))
+                    HStack(spacing: Space.sm) {
+                        Text(inlineStatus)
+                            .font(Typo.auxText)
+                            .foregroundStyle(inlineColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Space.xs)
+                        Button {
+                            Task { await checkUpdate(force: true) }
+                        } label: {
+                            HStack(spacing: Space.xxs) {
+                                if isChecking {
+                                    ProgressView().controlSize(.small).tint(Palette.accent)
+                                } else {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                        .font(Typo.ui(13, .regular))
+                                }
+                                Text(isChecking ? "正在检查" : ((store.version.error != nil || checkResult?.contains("失败") == true) ? "重试" : "检查更新"))
+                                    .font(Typo.ui(15, .medium))
                             }
-                            Text(isChecking ? "检查中…" : "检查更新")
-                                .font(Typo.bodyText)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                            .foregroundStyle(Palette.accent)
                         }
-                        .padding(.horizontal, Space.xs)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .foregroundStyle(Palette.accent)
+                        .buttonStyle(.plain)
+                        .disabled(isChecking)
+                    }
+
+                    if updateAvailable {
+                        Divider().overlay(Palette.stroke.opacity(0.6))
+                        updateBlock
+                    }
+                }
+            }
+
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Button(role: .destructive) { confirmReset = true } label: {
+                        Text("重置全部…")
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.danger)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isChecking ? "正在检查更新" : "检查更新")
-                    .disabled(isChecking)
+                    Text("将清除本机保存的地址、访问令牌与已读位置，并恢复默认服务器地址。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Divider().overlay(Palette.stroke.opacity(0.6))
-
-                updateBlock
             }
         }
+        .confirmationDialog("重置全部？", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("确认重置", role: .destructive) { store.resetAll(); LocalBackupManager.shared.resetForLogout() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("会清空本机保存的地址、访问令牌与已读位置，并恢复到默认地址。服务器上的数据不会被此操作删除。")
+        }
         .task(id: versionCheckConfigKey) { await checkUpdate(force: true) }
+    }
+
+    private var inlineStatus: String {
+        if isChecking { return "正在检查" }
+        if updateAvailable { return "有新版本 \(latest?.latestVersion ?? "—")" }
+        if store.version.error != nil { return "检查失败" }
+        if let checkResult {
+            if checkResult.contains("已是最新") { return "已是最新" }
+            return checkResult
+        }
+        if !store.isConfigured { return "配置连接后可检查更新" }
+        if version?.updateAvailable == false { return "已是最新" }
+        return "尚未检查"
+    }
+
+    private var inlineColor: Color {
+        if store.version.error != nil || checkResult?.contains("失败") == true { return Palette.warn }
+        if updateAvailable { return Palette.accent }
+        return Palette.dim
     }
 
     @ViewBuilder
@@ -906,21 +940,18 @@ struct AboutSection: View {
 struct DataAndAskSection: View {
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "数据与问答", symbol: "externaldrive")
-                entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
-                      subtitle: "服务器版本备份") { BackupRestoreView() }
+            VStack(alignment: .leading, spacing: Space.sm) {
+                ATSectionHeader(title: "数据与备份", symbol: "externaldrive")
+                entry(symbol: "clock.arrow.circlepath", title: "服务器备份",
+                      subtitle: "查看服务器版本备份") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
-                      subtitle: "不含 Token") { BackupSettingsView() }
+                      subtitle: "不包含 Token") { BackupSettingsView() }
                     .task {
                         try? await Task.sleep(for: .milliseconds(350))
                         guard !Task.isCancelled else { return }
                         await LocalBackupManager.shared.autoBackupIfNeeded()
                     }
-                Divider().overlay(Palette.stroke.opacity(0.6))
-                entry(symbol: "sparkles", title: "AI 问答",
-                      subtitle: "只读分析") { AIAskView() }
             }
         }
     }

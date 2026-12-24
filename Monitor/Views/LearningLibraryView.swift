@@ -572,19 +572,19 @@ struct LearningHomeView: View {
                         DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
                     }
                     coursesPanel
-                    kbPanel
                     ankiPanel
-                    if shouldShowLanguagePanel {
-                        languagePanel
-                    }
+                    kbPanel
+                    languagePanel
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, 92)
+                .padding(.bottom, 140)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("学习")
             .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(Palette.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .task {
                 if overview.overview == nil {
                     await overview.refresh(force: true)
@@ -759,7 +759,7 @@ struct LearningHomeView: View {
     private var kbPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
+                ATSectionHeader(title: "知识库", symbol: "folder.fill")
                     .accessibilityAddTraits(.isHeader)
                 if let notice = library.kbListNotice {
                     Label(notice, systemImage: "exclamationmark.triangle")
@@ -767,9 +767,13 @@ struct LearningHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !library.kbLibraries.isEmpty && library.kbListNotice == nil {
-                    kbLibraryChips
-                    kbSelectedLibraryFiles
+                    if library.kbLibraries.count > 1 {
+                        kbLibraryChips
+                    }
                     kbSearchSection
+                    if !showingKBSearchResults {
+                        kbSelectedLibraryFiles
+                    }
                 } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
                         LazyVStack(alignment: .leading, spacing: Space.xxs) {
@@ -877,23 +881,9 @@ struct LearningHomeView: View {
                         kbSearchText = ""
                         Task { await library.selectKB(summary.name) }
                     } label: {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            HStack(spacing: Space.xxs) {
-                                Text(summary.name)
-                                    .font(Typo.ui(14, .semibold))
-                                    .foregroundStyle(selected ? Palette.accent : Palette.text)
-                                if selected {
-                                    Image(systemName: "checkmark")
-                                        .font(Typo.ui(12, .semibold))
-                                        .foregroundStyle(Palette.accent)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            if let count = summary.fileCount {
-                                Text("\(count) 个文件")
-                                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                            }
-                        }
+                        Text(summary.name)
+                            .font(Typo.ui(14, .semibold))
+                            .foregroundStyle(selected ? Palette.accent : Palette.text)
                         .padding(.horizontal, Space.md)
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
@@ -921,7 +911,15 @@ struct LearningHomeView: View {
             library.kbLibraries.first(where: { $0.name == name })
         }
         return LazyVStack(alignment: .leading, spacing: Space.sm) {
-            if selectedName != nil {
+            if let selectedName {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Text(selectedName)
+                        .font(Typo.ui(15, .semibold))
+                        .foregroundStyle(Palette.text)
+                    Text(selectedSummary?.fileCount.map { "· \($0) 个文件" } ?? "· 文件数暂未获取")
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                    Spacer(minLength: 0)
+                }
                 if let desc = selectedSummary?.description {
                     let cleaned = desc
                         .replacingOccurrences(of: "Knowledge base:", with: "", options: .caseInsensitive)
@@ -959,7 +957,7 @@ struct LearningHomeView: View {
                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     }
                 } else {
-                    ForEach(files) { file in
+                    ForEach(Array(files.prefix(3))) { file in
                         Button {
                             if let selected = selectedName {
                                 selectedKBFile = LearningKBFileRef(library: selected, name: file.name)
@@ -998,75 +996,100 @@ struct LearningHomeView: View {
     }
 
     private func kbFileTitle(_ raw: String) -> String {
-        let base = (raw as NSString).deletingPathExtension
-        let title = base.replacingOccurrences(of: "-", with: " ")
-            .replacingOccurrences(of: "_", with: " ")
-            .trimmingCharacters(in: .whitespaces)
-        return title.isEmpty ? raw : title
+        "未命名资料"
+    }
+
+    private var showingKBSearchResults: Bool {
+        library.kbSearchQuery != nil && library.kbSearchError == nil && !library.isSearchingKB
+    }
+
+    private var kbSearchDisabled: Bool {
+        if library.selectedKBFiles?.isEmpty == true && !library.selectedKBFilesLoading {
+            return true
+        }
+        return false
     }
 
     private var kbSearchSection: some View {
         LazyVStack(alignment: .leading, spacing: Space.sm) {
-            ATSectionHeader(title: "库内搜索", symbol: "magnifyingglass")
-            HStack(spacing: Space.sm) {
+            HStack(spacing: Space.xs) {
+                Image(systemName: "magnifyingglass")
+                    .font(Typo.ui(15, .regular))
+                    .foregroundStyle(Palette.dim)
                 TextField("搜索知识库内容", text: $kbSearchText)
                     .textFieldStyle(.plain)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .tint(Palette.accent)
-                    .accessibilityLabel("知识库搜索关键词")
-                    .accessibilityHint("输入关键词后回车或轻点搜索按钮")
-                    .padding(.horizontal, Space.sm)
-                    .padding(.vertical, Space.sm)
-                    .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
-                    .frame(minHeight: 44)
                     .submitLabel(.search)
-                    .disabled(library.isSearchingKB)
+                    .disabled(kbSearchDisabled)
                     .onSubmit {
                         Task { await library.searchKB(query: kbSearchText) }
                     }
-                Button {
-                    Task { await library.searchKB(query: kbSearchText) }
-                } label: {
-                    Text("搜索")
-                        .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Color.white)
-                        .padding(.horizontal, Space.md)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                if !kbSearchText.isEmpty {
+                    Button {
+                        kbSearchText = ""
+                        library.clearKBSearch()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(Typo.ui(16, .regular))
+                            .foregroundStyle(Palette.dim)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清除搜索内容")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("搜索知识库")
-                .accessibilityHint(library.isSearchingKB ? "正在搜索" : "轻点两下搜索当前关键词")
-                .accessibilityValue(library.isSearchingKB ? "搜索中" : "可搜索")
-                .opacity(library.isSearchingKB ? 0.5 : 1)
-                .disabled(library.isSearchingKB)
             }
-            if library.kbSearchQuery != nil || library.kbSearchError != nil || !library.kbSearchResults.isEmpty {
-                Button {
-                    kbSearchText = ""
-                    library.clearKBSearch()
-                } label: {
-                    Label("清除搜索", systemImage: "xmark.circle.fill")
-                        .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }
-                .buttonStyle(.plain)
+            .padding(.leading, Space.sm)
+            .frame(minHeight: 44)
+            .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
+            .accessibilityElement(children: .contain)
+
+            if kbSearchDisabled {
+                Text("知识库暂无资料，暂不能搜索")
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if library.isSearchingKB {
-                ATLoadingRow(text: "搜索中…")
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .tint(Palette.accent)
+                    .accessibilityLabel("正在搜索知识库")
             } else if let err = library.kbSearchError {
-                ATEmptyState(
-                    symbol: "exclamationmark.triangle",
-                    message: err,
-                    actionTitle: "重试",
-                    action: { Task { await library.searchKB(query: kbSearchText) } }
-                )
-            } else if let q = library.kbSearchQuery {
+                HStack(spacing: Space.sm) {
+                    Text("搜索暂时失败")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    Text(err)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Button("重试") {
+                        Task { await library.searchKB(query: kbSearchText) }
+                    }
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .buttonStyle(.plain)
+                }
+            } else if showingKBSearchResults {
+                HStack {
+                    Text("找到 \(library.kbSearchResults.count) 条结果")
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                    Spacer(minLength: 0)
+                    Button("清除") {
+                        kbSearchText = ""
+                        library.clearKBSearch()
+                    }
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .buttonStyle(.plain)
+                }
                 if library.kbSearchResults.isEmpty {
-                    ATEmptyState(symbol: "magnifyingglass", message: "未找到与「\(q)」相关的结果", actionTitle: nil, action: {})
+                    Text("没有找到相关内容")
+                        .font(Typo.bodyText).foregroundStyle(Palette.dim)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library
@@ -1075,38 +1098,29 @@ struct LearningHomeView: View {
                                 selectedKBFile = LearningKBFileRef(library: libName, name: name)
                             }
                         } label: {
-                            VStack(alignment: .leading, spacing: Space.xxs) {
-                                HStack(spacing: Space.xs) {
-                                    Text(result.name ?? "未命名文件")
-                                        .font(Typo.bodyText)
-                                        .foregroundStyle(Palette.text)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Spacer(minLength: 0)
-                                    if result.name != nil && libName != nil {
-                                        Image(systemName: "chevron.right")
-                                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
+                            HStack(alignment: .top, spacing: Space.sm) {
+                                Image(systemName: "doc.text")
+                                    .font(Typo.ui(15, .regular)).foregroundStyle(Palette.dim)
+                                VStack(alignment: .leading, spacing: Space.xxs) {
+                                    Text(kbFileTitle(result.name ?? ""))
+                                        .font(Typo.bodyText).foregroundStyle(Palette.text)
+                                    if let snippet = result.snippet, !snippet.isEmpty {
+                                        Text(snippet)
+                                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                            .lineLimit(3)
                                     }
                                 }
-                                if let libName {
-                                    Text(libName)
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                                }
-                                if let snippet = result.snippet, !snippet.isEmpty {
-                                    Text(snippet)
-                                        .font(Typo.auxText)
-                                        .foregroundStyle(Palette.dim)
-                                        .lineLimit(3)
+                                Spacer(minLength: 0)
+                                if result.name != nil && libName != nil {
+                                    Image(systemName: "chevron.right")
+                                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            .padding(.horizontal, Space.sm)
-                            .padding(.vertical, Space.xs)
                             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(result.library.map { "\(result.name ?? "未命名文件")，\($0)" } ?? (result.name ?? "未命名文件"))
-                        .accessibilityHint(result.name != nil && libName != nil ? "轻点两下打开文件预览" : "暂时无法打开预览")
+                        .accessibilityLabel(result.library.map { "未命名资料，\($0)" } ?? "未命名资料")
                         .disabled(result.name == nil || libName == nil)
                     }
                 }
@@ -1125,138 +1139,101 @@ struct LearningHomeView: View {
                     Spacer(minLength: 0)
                     ATStatusDot(
                         color: learning == nil ? Palette.dim : (review?.ok == true ? Palette.ok : Palette.warn),
-                        text: learning == nil ? "未知" : (review?.ok == true ? "正常" : "异常")
+                        text: learning == nil ? "状态未知" : (review?.ok == true ? "服务正常" : "连接异常")
                     )
                 }
 
                 if let r = review, r.ok == true {
                     VStack(alignment: .leading, spacing: Space.md) {
-                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                            VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text("待复习")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
-                                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                                    Text(r.dueReview.map { "\($0)" } ?? "—")
-                                        .font(Typo.coreNumber).monospacedDigit()
-                                        .foregroundStyle(Palette.accent)
-                                    if r.dueReview != nil {
-                                        Text("张")
-                                            .font(Typo.auxText)
-                                            .foregroundStyle(Palette.dim)
-                                    }
-                                }
-                            }
-                            Spacer(minLength: Space.sm)
-                            VStack(alignment: .trailing, spacing: Space.xxs) {
-                                Text("牌库总卡片")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
-                                Text(r.cardsTotal.map { "\($0) 张" } ?? "—")
-                                    .font(Typo.ui(15, .semibold)).monospacedDigit()
-                                    .foregroundStyle(Palette.text)
-                            }
-                        }
-
-                        if let due = r.dueReview, let learningCards = r.learning,
-                           let newCards = r.newCards, due + learningCards + newCards > 0 {
-                            let queueTotal = due + learningCards + newCards
-                            VStack(alignment: .leading, spacing: Space.xs) {
-                                GeometryReader { proxy in
-                                    HStack(spacing: 0) {
-                                        Rectangle()
-                                            .fill(Palette.accent)
-                                            .frame(width: proxy.size.width * CGFloat(due) / CGFloat(queueTotal))
-                                        Rectangle()
-                                            .fill(Palette.amber)
-                                            .frame(width: proxy.size.width * CGFloat(learningCards) / CGFloat(queueTotal))
-                                        Rectangle()
-                                            .fill(Palette.blue)
-                                            .frame(width: proxy.size.width * CGFloat(newCards) / CGFloat(queueTotal))
-                                    }
-                                }
-                                .frame(height: 8)
-                                .clipShape(Capsule())
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("复习队列构成")
-                                .accessibilityValue("待复习 \(due) 张，学习中 \(learningCards) 张，新卡 \(newCards) 张")
-
-                                HStack(spacing: Space.md) {
-                                    Label("待复习 \(due)", systemImage: "circle.fill")
-                                        .foregroundStyle(Palette.accent)
-                                    Label("学习中 \(learningCards)", systemImage: "circle.fill")
-                                        .foregroundStyle(Palette.amber)
-                                    Label("新卡 \(newCards)", systemImage: "circle.fill")
-                                        .foregroundStyle(Palette.blue)
-                                    Spacer(minLength: 0)
-                                }
-                                .font(Typo.auxText)
-                                .monospacedDigit()
-
-                                Text("复习队列共 \(queueTotal) 张；构成比例不含其他牌状态的卡片")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
-                            }
-                        } else {
-                            HStack(spacing: Space.md) {
-                                Label("学习中 \(r.learning.map { "\($0)" } ?? "—")", systemImage: "clock")
-                                Label("新卡 \(r.newCards.map { "\($0)" } ?? "—")", systemImage: "sparkles")
-                            }
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .monospacedDigit()
-                        }
-
                         HStack(alignment: .top, spacing: Space.sm) {
-                            ankiFact(title: "今日学习 · 自动", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
-                            ankiFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { "\($0) 次" } ?? "—") : "—")
-                            ankiFact(title: "保持率", value: stats?.ok == true ? (stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "—") : "—")
+                            ankiCoreFact(title: "待复习", value: r.dueReview.map { "\($0)" } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
+                            ankiCoreFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { "\($0)" } ?? "—") : "—", unit: (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : "", prominent: false)
+                            ankiCoreFact(title: "今日学习", value: r.todayMinutes.map { String(format: "%.0f", $0) } ?? "—", unit: r.todayMinutes != nil ? "分钟" : "", prominent: false)
                         }
+                        HStack {
+                            Spacer(minLength: 0)
+                            Text("今日学习为自动记录，不可手动修改")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+
+                        HStack(spacing: Space.md) {
+                            ankiSecondaryFact(title: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
+                            ankiSecondaryFact(title: "新卡", value: r.newCards.map { "\($0) 张" } ?? "—")
+                        }
+
+                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                            Text(r.cardsTotal.map { "总卡片 \($0) 张" } ?? "总卡片 —")
+                            Text("·")
+                            if stats?.ok == true, let retention = stats?.retentionPct {
+                                Text("保持率 \(String(format: "%.0f", retention))%")
+                            } else {
+                                Text("保持率暂无数据")
+                            }
+                        }
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
-                    .padding(Space.md)
-                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                 } else if review != nil {
-                    Label("Anki 暂时不可用，请稍后重试", systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
+                    Label("Anki 暂时连接异常，现有数据暂未更新", systemImage: "exclamationmark.triangle")
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("重试") {
+                        Task { await overview.refresh(force: true) }
+                    }
+                    .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .buttonStyle(.plain)
                 } else if learning == nil {
                     ATLoadingRow(text: "Anki 状态加载中…")
                 } else {
-                    ATEmptyState(symbol: "book", message: "Anki 未接入", actionTitle: nil, action: {})
+                    Text("Anki 未接入")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
 
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link(destination: url) {
-                        HStack(spacing: Space.xs) {
-                            Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
-                            Spacer(minLength: 0)
-                        }
+                        Text("打开 Anki 复习")
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }
-                    .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .padding(.horizontal, Space.sm)
-                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .contentShape(Rectangle())
+                    .font(Typo.ui(16, .semibold))
+                    .foregroundStyle(Color.white)
+                    .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .buttonStyle(.plain)
+                } else {
+                    Text("暂时无法打开 Anki")
+                        .font(Typo.ui(16, .semibold)).foregroundStyle(Palette.dim)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .accessibilityLabel("暂时无法打开 Anki，按钮已禁用")
                 }
             }
         }
     }
 
-    private func ankiFact(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.xxs) {
+    private func ankiCoreFact(title: String, value: String, unit: String, prominent: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text(title)
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(value)
-                .font(Typo.ui(16, .semibold)).monospacedDigit()
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(Typo.auxText).foregroundStyle(Palette.dim)
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                Text(value)
+                    .font(prominent ? Typo.ui(26, .semibold) : Typo.ui(22, .semibold)).monospacedDigit()
+                    .foregroundStyle(prominent ? Palette.accent : Palette.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                if !unit.isEmpty {
+                    Text(unit).font(Typo.auxText).foregroundStyle(Palette.dim)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func ankiSecondaryFact(title: String, value: String) -> some View {
+        HStack(spacing: Space.xs) {
+            Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
+            Text(value).font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var languageChannelURL: URL? {
@@ -1264,34 +1241,51 @@ struct LearningHomeView: View {
         return URL(string: urlString)
     }
 
-    private var shouldShowLanguagePanel: Bool {
-        learning?.languageChannel?.available == true && languageChannelURL != nil
-    }
-
     private var languagePanel: some View {
         LearningFlatPanel {
-            if let url = languageChannelURL {
+            if let url = languageChannelURL, learning?.languageChannel?.available == true {
                 Link(destination: url) {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform")
-                            .foregroundStyle(Palette.accent)
-                        Text("语言频道")
-                            .font(Typo.ui(15, .semibold))
-                            .foregroundStyle(Palette.text)
+                            .font(Typo.ui(20, .regular)).foregroundStyle(Palette.accent)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("语言频道")
+                                .font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("入口可用，轻点打开")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                         Spacer(minLength: 0)
-                        Text("打开")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
                         Image(systemName: "arrow.up.right")
-                            .font(Typo.ui(12, .semibold))
-                            .foregroundStyle(Palette.dim)
+                            .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.dim)
                     }
-                    .frame(minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+            } else if learning == nil {
+                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
+            } else if languageChannelURL != nil || learning?.languageChannel?.available == false {
+                languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
+            } else {
+                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "尚未配置语言频道", detail: "配置后可在这里查看学习内容")
             }
         }
+    }
+
+    private func languageStatusRow(symbol: String, iconColor: Color, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: Space.sm) {
+            Image(systemName: symbol)
+                .font(Typo.ui(20, .regular)).foregroundStyle(iconColor)
+                .frame(width: 20, alignment: .center)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(title)
+                    .font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                Text(detail)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
     }
 }
 
@@ -1327,7 +1321,7 @@ struct LearningKBFileViewer: View {
                 .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle(name)
+            .navigationTitle("资料预览")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
