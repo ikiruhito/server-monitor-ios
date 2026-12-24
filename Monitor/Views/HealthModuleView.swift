@@ -690,6 +690,7 @@ struct HealthModuleView: View {
         }
     }
 
+    @ViewBuilder
     private var weightChart: some View {
         if weight.recentItems.isEmpty {
             EmptyView()
@@ -763,6 +764,7 @@ struct HealthModuleView: View {
         }
     }
 
+    @ViewBuilder
     private var glucoseChart: some View {
         if glucose.recentItems.isEmpty {
             EmptyView()

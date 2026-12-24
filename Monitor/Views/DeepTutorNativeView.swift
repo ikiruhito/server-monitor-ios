@@ -1959,7 +1959,7 @@ struct DTChatView: View {
         .safeAreaInset(edge: .bottom) { inputBar }
         .task {
             await store.loadMessages(sessionID: sessionID)
-            if !Task.isCancelled { loadedSessionID = sessionID }
+            if !Task.isCancelled, store.activeSessionID == sessionID { loadedSessionID = sessionID }
         }
     }
 

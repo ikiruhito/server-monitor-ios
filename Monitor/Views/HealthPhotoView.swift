@@ -1257,6 +1257,10 @@ struct HealthPhotoView: View {
     }
 
     private func handlePicked(_ image: UIImage) {
+        batchItems = []
+        batchProgress = 0
+        batchTotal = 0
+        currentBatchIndex = nil
         stage = .extracting
         preview = image
         localError = nil

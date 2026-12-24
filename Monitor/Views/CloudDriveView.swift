@@ -862,7 +862,7 @@ final class CloudDriveStore: ObservableObject {
         }
     }
 
-    func uploadPicked(url: URL) async {
+    func uploadPicked(url: URL, refresh: Bool = true) async {
         actionError = nil
         actionInfo = nil
         let scoped = url.startAccessingSecurityScopedResource()
@@ -881,7 +881,7 @@ final class CloudDriveStore: ObservableObject {
             let data = try await Task.detached(priority: .userInitiated) {
                 try Data(contentsOf: url)
             }.value
-            _ = await uploadData(data: data, name: name)
+            _ = await uploadData(data: data, name: name, refresh: refresh)
         } catch {
             actionError = describeError(error)
             busyText = nil
@@ -1003,8 +1003,9 @@ struct CloudDriveModuleView: View {
                 case .success(let urls):
                     Task {
                         for url in urls {
-                            await store.uploadPicked(url: url)
+                            await store.uploadPicked(url: url, refresh: false)
                         }
+                        await store.loadFiles()
                     }
                 case .failure(let error):
                     let message = error.localizedDescription
@@ -1128,7 +1129,7 @@ struct CloudDriveModuleView: View {
                             Text("已用")
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
-                            Text(Fmt.bytes(q.usedBytes ?? 0))
+                            Text(q.usedBytes.map { Fmt.bytes($0) } ?? "未知")
                                 .font(Typo.coreNumber)
                                 .monospacedDigit()
                                 .foregroundColor(Palette.text)
@@ -1151,7 +1152,7 @@ struct CloudDriveModuleView: View {
                             Text("已用")
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
-                            Text(Fmt.bytes(q.usedBytes ?? 0))
+                            Text(q.usedBytes.map { Fmt.bytes($0) } ?? "未知")
                                 .font(Typo.coreNumber)
                                 .monospacedDigit()
                                 .foregroundColor(Palette.text)
