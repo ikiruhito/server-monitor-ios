@@ -1008,7 +1008,8 @@ struct BackupSettingsView: View {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
                             Text(manager.isBusy ? "处理中…" : "手动备份")
-                                .font(Typo.ui(12.5, .semibold))
+                                .font(Typo.bodyText)
+                                .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
@@ -1026,7 +1027,8 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("恢复最新")
-                                .font(Typo.ui(12.5, .semibold))
+                                .font(Typo.bodyText)
+                                .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
@@ -1043,10 +1045,11 @@ struct BackupSettingsView: View {
                     Button {
                         confirmRollback = true
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.uturn.backward.circle.fill")
                             Text("回退到恢复前快照（\(LocalBackupManager.displayTime(snapshot.createdAt))）")
-                                .font(Typo.ui(12, .medium))
+                                .font(Typo.auxText)
+                                .fontWeight(.medium)
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
@@ -1063,9 +1066,10 @@ struct BackupSettingsView: View {
                     get: { manager.autoEnabled },
                     set: { manager.autoEnabled = $0 }
                 )) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("自动备份（每日最多一次）")
-                            .font(Typo.ui(12.5, .medium))
+                            .font(Typo.bodyText)
+                            .fontWeight(.medium)
                             .foregroundStyle(Palette.text)
 
                     }

@@ -102,8 +102,8 @@ struct ServicesSummaryCard: View {
         NavigationLink {
             ServicesView()
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 9) {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: "server.rack")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
@@ -186,11 +186,11 @@ struct StatusHeroCard: View {
                         .fill(tint)
                         .frame(width: 15, height: 15)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(headline)
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
-                                    }
+                }
                 Spacer()
             }
 
@@ -241,7 +241,7 @@ struct DeepTutorCard: View {
     private var dt: DeepTutorStatus? { store.summary.value?.deeptutor }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "学习助手",
                 trailing: StatusPalette.label(for: dt?.overall),
@@ -253,7 +253,7 @@ struct DeepTutorCard: View {
                     .font(Typo.mono(9.5, .medium))
                     .foregroundStyle(Palette.warn)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Space.md) {
                 ProbeTile(title: "前端", probe: dt?.frontend)
                 ProbeTile(title: "后端", probe: dt?.backend)
             }
@@ -274,10 +274,10 @@ struct ProbeTile: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xs) {
             StatusDot(status: statusRaw, size: 7)
             Text(title)
-                .font(Typo.ui(12.5, .medium))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 2)
             Text(StatusPalette.label(for: statusRaw))
@@ -303,7 +303,7 @@ struct VitalsCard: View {
     private var v: Vitals? { store.summary.value?.vitals }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.md) {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
                 UpdatedStamp(ts: store.summary.value?.generatedTs)
@@ -316,8 +316,8 @@ struct VitalsCard: View {
 
             LazyVGrid(
                 columns: [
-                    GridItem(.flexible(), spacing: 14, alignment: .top),
-                    GridItem(.flexible(), spacing: 14, alignment: .top)
+                    GridItem(.flexible(), spacing: Space.md, alignment: .top),
+                    GridItem(.flexible(), spacing: Space.md, alignment: .top)
                 ],
                 spacing: Space.md
             ) {
@@ -423,7 +423,7 @@ struct MiniFact: View {
     var color: Color = Palette.text
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -793,7 +793,7 @@ struct ServicesCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
@@ -971,8 +971,8 @@ struct TagChip: View {
             .font(Typo.mono(11, .medium))
             .monospacedDigit()
             .foregroundStyle(color)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, Space.xxs)
             .background(color.opacity(0.10), in: Capsule())
     }
 }

@@ -145,7 +145,7 @@ struct BigStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             Text(title)
-                .font(Typo.ui(12, .medium))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
                 Text(value)
@@ -249,7 +249,7 @@ struct ErrorStateView: View {
             }
             if !compact {
                 Text(error.hint)
-                    .font(Typo.ui(13))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                     .lineSpacing(2)
@@ -276,14 +276,7 @@ struct LoadingRow: View {
     var text: String = "读取中…"
 
     var body: some View {
-        HStack(spacing: Space.sm) {
-            ProgressView().controlSize(.small).tint(Palette.dim)
-            Text(text)
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        ATLoadingRow(text: text)
     }
 }
 
@@ -349,8 +342,8 @@ struct DataStateView: View {
                     .foregroundStyle(kind.color)
             }
             Text(text)
-                .font(Typo.ui(13))
-                .foregroundStyle(Palette.text.opacity(0.92))
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.sm)
             if let retry {

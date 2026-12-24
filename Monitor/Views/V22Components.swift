@@ -45,8 +45,8 @@ struct V22ReadonlyBadge: View {
         Text(text)
             .font(Typo.mono(11, .medium))
             .foregroundStyle(color)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, Space.xxs)
             .background(color.opacity(0.10), in: Capsule())
     }
 }

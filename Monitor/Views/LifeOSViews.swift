@@ -821,12 +821,12 @@ struct LifeOSStudyView: View {
         LifeOSScreen(title: "学习", icon: "chart.bar.fill") {
             if let a = store.summary?.anki, a.ok == true {
                 LifeOSCard {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        Text("今日学习时长").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                             .font(Typo.coreNumber).foregroundStyle(Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
-                            .font(.footnote).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
                             weekChart(week)
                         } else {
@@ -842,27 +842,27 @@ struct LifeOSStudyView: View {
                     }
                 }
                 LifeOSCard {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Anki 牌组状态").font(.headline).foregroundStyle(Palette.text)
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        Text("Anki 牌组状态").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         row("待复习", a.dueReview.map { "\($0) 张" } ?? "—")
                         row("学习中", a.learning.map { "\($0) 张" } ?? "—")
                         row("新卡", a.newCards.map { "\($0) 张" } ?? "—")
                         row("总卡片", a.cardsTotal.map { "\($0) 张" } ?? "—")
                     }
                 }
-                HStack(spacing: 16) {
+                HStack(spacing: Space.md) {
                     LifeOSCard {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("总学习时长").font(.caption).foregroundStyle(Palette.dim)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("总学习时长").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "—")
-                                .font(.title2.bold()).monospacedDigit().foregroundStyle(Palette.text)
+                                .font(Typo.coreNumber).foregroundStyle(Palette.text)
                         }
                     }
                     LifeOSCard {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("连续学习").font(.caption).foregroundStyle(Palette.dim)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("连续学习").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Text(a.streakDays.map { "\($0) 天" } ?? "—")
-                                .font(.title2.bold()).monospacedDigit().foregroundStyle(Palette.text)
+                                .font(Typo.coreNumber).foregroundStyle(Palette.text)
                         }
                     }
                 }

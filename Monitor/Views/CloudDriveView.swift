@@ -1061,7 +1061,7 @@ struct CloudDriveModuleView: View {
     // MARK: 离线面板
 
     private var offlinePanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: store.sourceLabel(
@@ -1109,7 +1109,7 @@ struct CloudDriveModuleView: View {
     // MARK: 容量面板
 
     private var quotaPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 if store.source == "muse" {
                     SectionHeader(
@@ -1150,7 +1150,7 @@ struct CloudDriveModuleView: View {
     // MARK: 文件浏览
 
     private var browserPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "文件浏览",
@@ -1219,10 +1219,11 @@ struct CloudDriveModuleView: View {
                     Text("根目录")
                         .font(Typo.mono(12))
                         .foregroundColor(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("返回根目录")
 
                 ForEach(store.breadcrumb) { crumb in
                     Text("/")
@@ -1355,7 +1356,7 @@ struct CloudDriveModuleView: View {
     // MARK: 分享列表
 
     private var sharesPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "我的分享",
@@ -1612,7 +1613,7 @@ private struct FileDetailSheet: View {
     }
 
     private var metaPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
                 SectionHeader(title: "文件信息", symbol: "info.circle")
                 MetricRow(label: "名称", value: item.name)
@@ -1632,7 +1633,7 @@ private struct FileDetailSheet: View {
     // MARK: 预览
 
     private var previewPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
@@ -1670,7 +1671,7 @@ private struct FileDetailSheet: View {
     // MARK: 操作
 
     private var actionPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "操作", symbol: "slider.horizontal.3")
                 if let busy = busyText {
@@ -1723,7 +1724,7 @@ private struct FileDetailSheet: View {
     }
 
     private func shareResultPanel(_ result: CDShareResult) -> some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(
                     title: "分享信息",

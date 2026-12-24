@@ -71,7 +71,7 @@ struct ServicesView: View {
                 SectionHeader(title: "未登记单元", trailing: "\(extras.count) 项只读", symbol: "questionmark.folder")
                 ForEach(extras) { extra in
                     ATCard {
-                        VStack(alignment: .leading, spacing: 5) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             HStack {
                                 Text(extra.unit ?? extra.id ?? "未知单元")
                                     .font(Typo.mono(11, .medium))
@@ -81,7 +81,7 @@ struct ServicesView: View {
                                 V22ReadonlyBadge(text: "未登记 · 只读")
                             }
                             Text(extra.note ?? "未登记，不可操作。")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -94,7 +94,7 @@ struct ServicesView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
-                            Text("· \(p)").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            Text("· \(p)").font(Typo.auxText).foregroundStyle(Palette.warn)
                         }
                     }
                 }
@@ -144,10 +144,10 @@ struct ServiceCard: View {
                 NavigationLink {
                     ServiceDetailView(item: item)
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         HStack(spacing: 6) {
                             Text(item.label ?? item.serviceId ?? item.unit ?? "服务")
-                                .font(Typo.ui(13.5, .semibold))
+                                .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)
                             if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
@@ -195,7 +195,7 @@ struct ServiceActionRow: View {
     ]
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: Space.sm) {
             ForEach(actions) { action in
                 let supported = serviceActionAllowed(item: item, action: action.id, writeEnabled: writeEnabled, policy: policy)
                 Button {
@@ -279,7 +279,7 @@ struct ServiceDetailView: View {
             }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "状态", trailing: serviceStatusText(item), symbol: "waveform.path.ecg")
                     detailLine("Unit", item.unit ?? "—")
                     detailLine("状态", serviceStatusText(item))
@@ -357,7 +357,7 @@ struct ServiceDetailView: View {
     private func detailLine(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
-            Text(value).font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(Typo.mono(12)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }
@@ -430,10 +430,10 @@ struct ServiceActionSheet: View {
                                 .padding(.bottom, 2)
                             if extraDanger {
                                 Text("危险服务：可能影响监控自身、公网入口或依赖服务。")
-                                    .font(Typo.ui(13))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.danger)
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .padding(10)
+                                    .padding(Space.sm)
                                     .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
@@ -446,7 +446,7 @@ struct ServiceActionSheet: View {
                             if let expected = expectedConfirmText, !expected.isEmpty {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("输入服务名确认：\(expected)")
-                                        .font(Typo.mono(10.5))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.warn)
                                     LuxuryTextField(expected, text: $confirmText)
                                         .textInputAutocapitalization(.never)

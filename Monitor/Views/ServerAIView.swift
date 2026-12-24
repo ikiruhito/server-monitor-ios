@@ -761,7 +761,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
-                    Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    ATEmptyState(symbol: "list.bullet.rectangle", message: "没拿到服务列表", actionTitle: nil, action: nil)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
@@ -774,8 +774,7 @@ struct ServerAIModuleView: View {
                 } else {
                     serviceSearchField
                     if visible.isEmpty {
-                        Text(searching ? "没有匹配的服务" : "没有核心或异常服务")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? "没有匹配的服务" : "没有核心或异常服务", actionTitle: nil, action: nil)
                     } else {
                         LazyVStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(visible.enumerated()), id: \.offset) { entry in
@@ -953,7 +952,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if store.processes?.ok == false {
-                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: 8) {
@@ -974,7 +973,7 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .combine)
                     }
                 } else if store.errors["processes"] != nil {
-                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
                 } else if store.processes == nil {
                     ATLoadingRow(text: "读取进程列表…")
                 } else {

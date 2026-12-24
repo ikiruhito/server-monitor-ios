@@ -847,12 +847,14 @@ struct HealthPhotoView: View {
                             currentBatchIndex = index
                         } label: {
                             Text("确认")
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.regular)
                         .disabled(item.error != nil)
+                        .accessibilityLabel("确认第 \(index + 1) 张")
+                        .accessibilityHint(item.error == nil ? "编辑并确认这条识别结果" : "识别失败，无法确认")
                     }
                 }
                 Button {
@@ -1036,6 +1038,7 @@ struct HealthPhotoView: View {
                 .scaledToFit()
                 .frame(maxHeight: 170)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .accessibilityLabel("照片预览")
         }
     }
 
@@ -1064,6 +1067,7 @@ struct HealthPhotoView: View {
         default:
             HStack(spacing: 8) {
                 TextField("数值", text: $form.valueText)
+                    .font(Typo.mono(15))
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
                     .frame(minHeight: 44)
@@ -1129,6 +1133,7 @@ struct HealthPhotoView: View {
                 .foregroundStyle(Palette.dim)
             Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
+                .font(Typo.mono(15))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)

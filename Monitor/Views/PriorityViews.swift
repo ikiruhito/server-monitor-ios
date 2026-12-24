@@ -59,6 +59,7 @@ struct PriorityStatusCard: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityHint("打开最高优先级任务详情")
     }
 
     private var statusText: String {
@@ -145,7 +146,7 @@ struct HighestPrioritySheet: View {
                             } else {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
-                                        SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
+                                        ATSectionHeader(title: "提升已有任务（\(options.count) 个进行中）", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
                                             ATLoadingRow(text: "任务还在加载，稍后再看或先发个新任务。")
                                         } else if options.isEmpty {
@@ -175,6 +176,7 @@ struct HighestPrioritySheet: View {
                                                 }
                                                 .buttonStyle(.plain)
                                                 .accessibilityAddTraits(selectedTaskID == task.id ? .isSelected : [])
+                                                .accessibilityHint("点按选择此任务")
                                             }
                                         }
                                     }
@@ -325,7 +327,7 @@ struct PriorityProgressView: View {
 
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "分配表", trailing: "额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
+                    ATSectionHeader(title: "分配表 · 额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
                         Text(current.quotaBefore.keys.sorted().map { "\($0) \(current.quotaBefore[$0]?.display ?? "—")" }.joined(separator: " · "))
                             .font(Typo.ui(11).monospacedDigit())
@@ -359,6 +361,7 @@ struct PriorityProgressView: View {
                                 }
                             }
                             .padding(.vertical, 4)
+                            .accessibilityElement(children: .combine)
                             if a.id != current.allocation.last?.id { Divider().overlay(Palette.stroke) }
                         }
                     }
@@ -389,6 +392,7 @@ struct PriorityProgressView: View {
                             }
                         }
                         .padding(.vertical, 2)
+                        .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
                         ATEmptyState(symbol: "clock", message: "还没有人回报进度")
@@ -431,7 +435,7 @@ struct PriorityProgressView: View {
                                     Text(q.key).font(Typo.mono(9.5)).foregroundStyle(Palette.text)
                                     Spacer()
                                     Text("\(q.before.display) → \(q.after.display) · Δ\(q.delta.display)")
-                                        .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
                         }

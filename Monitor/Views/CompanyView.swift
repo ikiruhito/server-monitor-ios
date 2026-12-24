@@ -234,7 +234,7 @@ struct TeamAvatarView: View {
     let name: String?
     var size: CGFloat = 34
     var resting: Bool = false
-    var ring: Color = Palette.cyan
+    var ring: Color = Palette.accent
 
     private var assetName: String? {
         guard let name, !name.isEmpty else { return nil }
@@ -707,7 +707,7 @@ struct TeamMemberDetailView: View {
                                     .foregroundStyle(Palette.dim)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
-                            .tint(Palette.cyan)
+                            .tint(Palette.accent)
                         }
                     }
 
@@ -732,7 +732,7 @@ struct TeamMemberDetailView: View {
                                             .foregroundStyle(Palette.dim)
                                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
-                                    .tint(Palette.cyan)
+                                    .tint(Palette.accent)
                                 }
                             }
                         }
@@ -768,7 +768,7 @@ struct TeamMemberDetailView: View {
                                             .foregroundStyle(Palette.dim)
                                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
-                                    .tint(Palette.cyan)
+                                    .tint(Palette.accent)
                                 }
                             }
                         }

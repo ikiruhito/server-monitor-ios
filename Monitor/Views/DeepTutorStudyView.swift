@@ -1238,7 +1238,7 @@ struct DTPendingQuestionCard: View {
                         .foregroundStyle(Palette.accent)
                 } else if !store.displayedHints.isEmpty {
                     Text("已展示 \(store.displayedHints.count) 条提示")
-                        .font(Typo.ui(size: 12, weight: .regular))
+                        .font(Typo.mono(size: 12, weight: .regular))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }

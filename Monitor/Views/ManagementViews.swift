@@ -271,7 +271,7 @@ struct KeyManagementView: View {
             if let key = newKeyOnce {
                 GlassPanel(tint: Palette.ok) {
                     VStack(alignment: .leading, spacing: 7) {
-                        SectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
+                        ATSectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)
                             .font(Typo.mono(11.5))
                             .foregroundStyle(Palette.text)

@@ -232,6 +232,7 @@ struct TasksView: View {
                                     Picker("", selection: $assignee) {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
                                     }.labelsHidden()
+                                    .accessibilityLabel("指派成员")
                                     Button("创建") {
                                         let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                                         let targetAssignee = assignee
@@ -269,6 +270,7 @@ struct TasksView: View {
                             Spacer()
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.caption).foregroundStyle(Palette.warn)
+                                .accessibilityHidden(true)
                         }
                         .accessibilityElement(children: .combine)
                         ForEach(failed) { taskRow($0) }
@@ -533,6 +535,8 @@ struct EventsView: View {
                                 }
                             }
                             .buttonStyle(LuxuryButtonStyle())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             if let a = v3.analysis { Text(a).font(.caption).foregroundStyle(Palette.dim) }
                             if let ae = v3.analysisError {
                                 DataStateView(kind: .unknown, text: ae)
@@ -550,9 +554,9 @@ struct EventsView: View {
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
                                         Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok)
-                                            .frame(minHeight: 44).contentShape(Rectangle())
+                                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                         Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger)
-                                            .frame(minHeight: 44).contentShape(Rectangle()) }
+                                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                                 }
                             }
                         }
@@ -1366,6 +1370,7 @@ struct ResourceView: View {
                                         Text([s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知").font(.caption2)
                                             .foregroundStyle(s.isOK ? Palette.ok : Palette.danger)
                                     }
+                                    .accessibilityElement(children: .combine)
                                 }
                                 if services.count > 3 {
                                     Text("还有 \(services.count - 3) 个")
@@ -1934,6 +1939,8 @@ struct EventDetailView: View {
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim)
                                 }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }.buttonStyle(.plain)
                         }
                         Button { store.selectedTab = SuperAppTab.serverAI.rawValue } label: {
@@ -2009,6 +2016,8 @@ struct BackupRestoreView: View {
                 banner(ok: false, text: error)
                 Button("重试") { Task { await load() } }
                     .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .disabled(loading)
             }
             Button {
@@ -2174,9 +2183,10 @@ struct AIAskView: View {
                         }
                         .buttonStyle(LuxuryButtonStyle())
                         .foregroundStyle(canAsk ? Palette.accent : Palette.dim)
-                        .frame(minWidth: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                         .disabled(!canAsk)
+                        .accessibilityLabel(asking ? "正在提问" : "提问")
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
@@ -2250,6 +2260,8 @@ struct AIAskView: View {
                         showAllEvidence.toggle()
                     }
                     .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     if showAllEvidence {
                         ForEach(all.filter { ev in !citedIds.contains(ev.id) }) { ev in
                             evidenceRow(ev)

@@ -401,7 +401,7 @@ struct HealthModuleView: View {
                     Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.sm) {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }
                         }
@@ -490,16 +490,16 @@ struct HealthModuleView: View {
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
                     let change = newest.kg - oldest.kg
                     Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", change))
-                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if !recentItems.isEmpty {
                     Divider()
                     ForEach(recentItems) { item in
                         HStack {
-                            Text(item.date).font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                            Text(item.date).font(Typo.auxText).foregroundStyle(Palette.dim)
                             Spacer()
                             Text(String(format: "%.1f kg", item.kg))
-                                .font(Typo.mono(12)).foregroundStyle(Palette.text)
+                                .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
                             Button(role: .destructive) {
                                 Task { await weight.delete(id: item.id) }
                             } label: {
@@ -797,12 +797,12 @@ struct HealthModuleView: View {
                 if !recentItems.isEmpty {
                     Divider()
                     ForEach(recentItems) { item in
-                        HStack(spacing: 8) {
-                            VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: Space.sm) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(String(format: "%.1f mmol/L", item.valueMmol))
-                                    .font(Typo.mono(12)).foregroundStyle(Palette.text)
+                                    .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
-                                    .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             Spacer()
                             Button(role: .destructive) {

@@ -1291,7 +1291,7 @@ struct DeepTutorNativeView: View {
     }
 
     private var overviewPanel: some View {
-        GlassPanel(tint: Palette.accent) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
@@ -1345,7 +1345,7 @@ struct DeepTutorNativeView: View {
     }
 
     private func courseCard(_ course: DTCourseSummary) -> some View {
-        GlassPanel(cornerRadius: Radius.lg, padding: Space.md) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(course.displayTitle)
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
@@ -1380,7 +1380,7 @@ struct DeepTutorNativeView: View {
         NavigationLink {
             DTQuestionPracticeView(store: store)
         } label: {
-            GlassPanel(tint: Palette.purple) {
+            ATCard {
                 HStack(spacing: 12) {
                     Image(systemName: "rectangle.stack.fill")
                         .font(.system(size: 22))
@@ -1430,7 +1430,7 @@ struct DeepTutorNativeView: View {
     }
 
     private func sessionRow(_ session: DTSessionSummary) -> some View {
-        GlassPanel(cornerRadius: Radius.lg, padding: Space.md) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.sm) {
                     Text(session.displayTitle)
@@ -1568,7 +1568,7 @@ struct DTCourseDetailView: View {
     }
 
     private var headerPanel: some View {
-        GlassPanel(tint: Palette.cyan) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 Text(detail?.displayTitle ?? fallbackTitle)
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
@@ -1596,7 +1596,7 @@ struct DTCourseDetailView: View {
     private func modulePanel(_ module: DTModule) -> some View {
         let isCurrent = detail?.currentModuleID?.value != nil
             && detail?.currentModuleID?.value == module.id?.value
-        return GlassPanel(tint: isCurrent ? Palette.cyan : nil) {
+        return ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: module.displayName,
@@ -2552,7 +2552,7 @@ struct DTQuestionPracticeView: View {
     }
 
     private var summaryPanel: some View {
-        GlassPanel(tint: Palette.green) {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
@@ -2582,7 +2582,7 @@ struct DTQuestionPracticeView: View {
     }
 
     private func questionCard(_ question: DTQuestion) -> some View {
-        GlassPanel(cornerRadius: Radius.xl, tint: Palette.purple, padding: Space.lg) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 cardMeta(question)
                 Text(question.displayQuestion)
@@ -2835,17 +2835,12 @@ struct DTQuestionPracticeView: View {
 
     @ViewBuilder
     private func selfAssessArea(_ question: DTQuestion) -> some View {
-        if !revealedReference {
-            Text("先看参考答案。")
-                .font(Typo.ui(12))
-                .foregroundStyle(Palette.dim)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
+        if revealedReference {
             VStack(alignment: .leading, spacing: 8) {
                 if draftAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("还没写答案。")
                         .font(Typo.ui(12))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                 }
                 LazyVGrid(
                     columns: [
@@ -2856,25 +2851,25 @@ struct DTQuestionPracticeView: View {
                 ) {
                     actionButton(title: "完全不会",
                                  systemImage: "xmark.circle",
-                                 color: Palette.red,
+                                 color: Palette.danger,
                                  disabled: isSubmitting) {
                         submitShortAnswer(rating: "again", question: question)
                     }
                     actionButton(title: "想起但吃力",
                                  systemImage: "questionmark.circle",
-                                 color: Palette.amber,
+                                 color: Palette.warn,
                                  disabled: isSubmitting) {
                         submitShortAnswer(rating: "hard", question: question)
                     }
                     actionButton(title: "正常答对",
                                  systemImage: "checkmark.circle",
-                                 color: Palette.green,
+                                 color: Palette.ok,
                                  disabled: isSubmitting) {
                         submitShortAnswer(rating: "good", question: question)
                     }
                     actionButton(title: "秒答",
                                  systemImage: "bolt.fill",
-                                 color: Palette.cyan,
+                                 color: Palette.accent,
                                  disabled: isSubmitting) {
                         submitShortAnswer(rating: "easy", question: question)
                     }
@@ -2892,10 +2887,6 @@ struct DTQuestionPracticeView: View {
                 Text(message)
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("这次提交没有计入成绩。可以重试提交，或跳过本题。")
-                    .font(Typo.ui(12))
-                    .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     actionButton(title: "重试提交",

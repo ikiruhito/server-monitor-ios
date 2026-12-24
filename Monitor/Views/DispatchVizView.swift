@@ -535,6 +535,7 @@ private struct PulseDot: View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
@@ -1045,7 +1046,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "积分",
-                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? ""),
+                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : ""),
                     trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.danger : Palette.dim,
                     symbol: "chart.line.uptrend.xyaxis"
                 )
@@ -1205,6 +1206,7 @@ struct DispatchVizView: View {
             }
             .frame(height: 96)
             .accessibilityLabel("近 7 天积分柱状图")
+            .accessibilityValue("共 \(series.count) 天数据，今日 \(DispatchFmt.points(series.last?.used))")
         }
     }
 

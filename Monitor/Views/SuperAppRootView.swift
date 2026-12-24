@@ -642,9 +642,9 @@ struct TeamModuleView: View {
                     }
                 }
             } else if overview.overview != nil {
-                GlassPanel { Text("还没有监控数据").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                GlassPanel { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
             } else if overview.error != nil {
-                GlassPanel { Text("监控总览没加载出来").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                GlassPanel { ATEmptyState(symbol: "exclamationmark.triangle", message: "监控总览没加载出来") }
             } else {
                 GlassPanel { ATLoadingRow(text: "读取监控总览…") }
             }
@@ -1269,7 +1269,7 @@ struct ClusterStatusPanel: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.accent)
                             .opacity(cluster.inFlight ? 0.35 : 1)
                             .frame(width: 44, height: 44)
                     }
@@ -1417,7 +1417,7 @@ struct ClusterStatusPanel: View {
                             let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
                             let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
                             Text("\(count) 人已过期\(agePart)")
-                                .font(Typo.ui(11.5)).foregroundStyle(Palette.red)
+                                .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                         } else {
                             ForEach(members) { agent in
                                 agentRow(agent)
@@ -1441,7 +1441,7 @@ struct ClusterStatusPanel: View {
         if q > 0 {
             VStack(alignment: .leading, spacing: 4) {
                 Text("排队待派 \(q) 单")
-                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.amber)
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.warn)
                 ForEach(Array(items.prefix(3))) { item in
                     HStack(spacing: 8) {
                         Text(item.title ?? "未命名")
@@ -1501,7 +1501,7 @@ struct ClusterStatusPanel: View {
                 if let p = agent.progress {
                     HStack(spacing: 6) {
                         ProgressView(value: min(max(p, 0), 100), total: 100)
-                            .frame(width: 90).tint(Palette.green)
+                            .frame(width: 90).tint(Palette.ok)
                         Text("\(Int(p.rounded()))%")
                             .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
@@ -1512,7 +1512,7 @@ struct ClusterStatusPanel: View {
             }
             if let err = agent.lastError, !err.isEmpty {
                 Text("最近错误：\(err)")
-                    .font(Typo.ui(11.5)).foregroundStyle(Palette.red)
+                    .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                     .lineLimit(2)
             }
         }
@@ -2283,7 +2283,7 @@ struct PlanOverviewModuleView: View {
                         let item = items[idx]
                         HStack(spacing: 10) {
                             Circle()
-                                .fill(item.done ? Palette.green : Palette.dim)
+                                .fill(item.done ? Palette.ok : Palette.dim)
                                 .frame(width: 6, height: 6)
                             Text(item.title)
                                 .font(Typo.ui(13.5))
@@ -2410,7 +2410,7 @@ struct PlanOverviewModuleView: View {
                             } label: {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 19))
-                                    .foregroundStyle(item.done ? Palette.green : Palette.dim)
+                                    .foregroundStyle(item.done ? Palette.ok : Palette.dim)
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
                             }
@@ -2537,7 +2537,7 @@ struct PlanOverviewModuleView: View {
                               symbol: "target")
                 if let err = plan.goalsError, plan.goals.isEmpty {
                     Text("目标加载失败：\(err)")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
                 } else if plan.goals.isEmpty && !plan.goalsLoaded {
                     ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {
@@ -2639,7 +2639,7 @@ struct PlanOverviewModuleView: View {
                               symbol: "books.vertical")
                 if let err = plan.kbError, plan.kbEntries.isEmpty {
                     Text("知识库加载失败：\(err)")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {

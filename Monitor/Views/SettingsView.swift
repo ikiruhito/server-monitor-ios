@@ -103,6 +103,7 @@ struct ConnectionSection: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
+                        .accessibilityLabel(revealToken ? "隐藏 Token" : "显示 Token")
                     }
                     HStack(spacing: 6) {
                         if revealToken {
@@ -261,6 +262,7 @@ struct ResultBanner: View {
             Image(systemName: symbol)
                 .font(Typo.ui(12, .semibold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title)
                     .font(Typo.bodyText)
@@ -313,6 +315,7 @@ struct TokenSection: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint("需要再次确认，服务器地址会保留")
 
                     Button {
                         confirmReset = true
@@ -326,6 +329,7 @@ struct TokenSection: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint("需要再次确认，会恢复到默认服务器地址")
                 }
             }
         }
@@ -571,6 +575,7 @@ struct AlertPolicySection: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .accessibilityElement(children: .combine)
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
@@ -743,6 +748,7 @@ struct AboutSection: View {
                     if let size = ipa?.sizeBytes, !size.isUnknown {
                         Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)
                             .font(Typo.auxText)
+                            .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
