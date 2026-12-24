@@ -912,7 +912,7 @@ struct HealthModuleView: View {
                 }
                 weightChart
                 if let newest = weight.latestEntry ?? recentItems.first,
-                   let previous = recentItems.first(where: { $0.id != newest.id && $0.date <= newest.date }) {
+                   let previous = recentItems.first(where: { $0.date < newest.date }) {
                     Text("较上一条 " + String(format: "%+.1f kg", newest.kg - previous.kg))
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }

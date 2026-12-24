@@ -1398,7 +1398,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if !store.courses.isEmpty, store.error != nil {
-                Text("内容刷新失败，当前课程可能不是最新")
+                Text("部分数据刷新失败，内容可能不是最新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
             }
@@ -1507,7 +1507,7 @@ struct DeepTutorNativeView: View {
                           symbol: "bubble.left.and.bubble.right.fill")
             if !store.sessions.isEmpty, store.error != nil {
                 HStack(spacing: Space.sm) {
-                    Text("内容刷新失败，当前对话可能不是最新")
+                    Text("部分数据刷新失败，内容可能不是最新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                     Spacer(minLength: 0)
@@ -1615,12 +1615,12 @@ struct DTCourseDetailView: View {
                         .disabled(store.isLoading)
                     }
                 }
-                DTPendingQuestionCard(courseID: courseID, courseTitle: detail?.displayTitle ?? fallbackTitle)
+                DTPendingQuestionCard(courseID: courseID, courseTitle: resolvedTitle)
                 NavigationLink {
                     DTQuestionPracticeView(
                         store: store,
                         courseID: courseID.isEmpty ? nil : courseID,
-                        courseTitle: detail?.displayTitle ?? fallbackTitle
+                        courseTitle: resolvedTitle
                     )
                 } label: {
                     ATCard {
@@ -1647,7 +1647,7 @@ struct DTCourseDetailView: View {
                 NavigationLink {
                     DTNewChatView(
                         courseID: courseID.isEmpty ? nil : courseID,
-                        courseTitle: detail?.displayTitle ?? fallbackTitle
+                        courseTitle: resolvedTitle
                     )
                 } label: {
                     ATCard {
@@ -1775,7 +1775,7 @@ struct DTCourseDetailView: View {
             moduleName: moduleName,
             store: store,
             courseID: courseID,
-            courseTitle: detail?.displayTitle ?? fallbackTitle
+            courseTitle: resolvedTitle
         )
     }
 

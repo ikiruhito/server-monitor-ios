@@ -1278,7 +1278,7 @@ struct LifeOSLifeView: View {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
-                            ATEmptyState(symbol: "tray", message: "本周还没有学习数据", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: "本周学习明细暂未获取", actionTitle: nil, action: nil)
                         } else {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
                             let minsComplete = week.allSatisfy { $0.minutes != nil }

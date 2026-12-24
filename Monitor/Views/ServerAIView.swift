@@ -673,7 +673,7 @@ struct ServerAIModuleView: View {
         if (activeAlertCount(ov) ?? 0) > 0 {
             return .degraded
         }
-        if let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0, coreOk < coreTotal {
+        if let coreCounts = coreServiceCounts(ov), coreCounts.ok < coreCounts.total {
             return .degraded
         }
         if downCount > 0 || degradedReminderCount > 0 {

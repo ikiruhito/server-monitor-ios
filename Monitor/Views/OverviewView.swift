@@ -871,11 +871,17 @@ struct ServicesCard: View {
 
     private var visible: [ServiceItem] {
         guard !showAll else { return items }
-        // 默认先展示异常项，再展示核心服务，最多 6 条
-        let bad = items.filter { !$0.isOK }
+        // 先展示需处理的异常与核心服务，已停/停用项放最后，避免挤掉真实异常
+        let stopped = items.filter { item in
+            guard !item.isOK else { return false }
+            return ["inactive", "disabled"].contains((item.activeState ?? "").lowercased())
+        }
+        let bad = items.filter { item in
+            !item.isOK && !["inactive", "disabled"].contains((item.activeState ?? "").lowercased())
+        }
         let core = items.filter { $0.isOK && ($0.core == true) }
         let rest = items.filter { $0.isOK && ($0.core != true) }
-        return Array((bad + core + rest).prefix(6))
+        return Array((bad + core + rest + stopped).prefix(6))
     }
 
     private var badCount: Int { items.filter { !$0.isOK }.count }
@@ -990,7 +996,7 @@ struct ServiceRowView: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(StatusPalette.label(for: status))
+                Text(!item.isOK && (item.activeState ?? "").lowercased() == "disabled" ? "已停用" : StatusPalette.label(for: status))
                     .font(Typo.auxText.weight(.medium))
                     .foregroundStyle(StatusPalette.color(for: status))
                 HStack(spacing: 6) {

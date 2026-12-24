@@ -402,7 +402,9 @@ final class LearningLibraryStore: ObservableObject {
         if selectedKB == name, selectedKBFiles != nil, selectedKBFilesError == nil {
             return
         }
-        clearKBSearch()
+        if selectedKB != name {
+            clearKBSearch()
+        }
         selectedKB = name
         selectedKBFiles = nil
         selectedKBFilesError = nil

@@ -2413,22 +2413,25 @@ final class PlanStore: ObservableObject {
         Self.dayFormatter.string(from: Date().addingTimeInterval(86_400))
     }
 
+    private var loadSeq = 0
     private var toggleChainTask: Task<Bool, Never>?
     private var goalChainTask: Task<Bool, Never>?
 
     private func api() -> SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
-    func load() async {
+    func load(force: Bool = false) async {
         notice = nil
-        guard !isLoading, !Task.isCancelled else { return }
+        guard force || !isLoading, !Task.isCancelled else { return }
         guard let api = api() else { today = nil; error = "尚未配置服务器"; return }
+        loadSeq += 1
+        let seq = loadSeq
         isLoading = true
-        defer { isLoading = false }
+        defer { if seq == loadSeq { isLoading = false } }
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planToday,
                                   query: [URLQueryItem(name: "day", value: dayKey)])
-            if Task.isCancelled { return }
+            if Task.isCancelled || seq != loadSeq { return }
             if r.data.ok == false {
                 error = "读取计划失败"
                 return
@@ -2455,6 +2458,8 @@ final class PlanStore: ObservableObject {
                 error = "操作失败"
                 return false
             }
+            loadSeq += 1
+            isLoading = false
             today = r.data
             error = nil
             return true
@@ -2729,7 +2734,7 @@ final class PlanStore: ObservableObject {
             let generated = generatedItems ?? []
             let generatedDay = today?.day ?? day
             let reportedCount = today?.generatedCount
-            await load()
+            await load(force: true)
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
@@ -2767,7 +2772,7 @@ final class PlanStore: ObservableObject {
             let generated = generatedItems ?? []
             let reportedCount = r.data.generatedCount
             let generatedDay = r.data.day ?? targetDay
-            await load()
+            await load(force: true)
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {

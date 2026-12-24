@@ -868,6 +868,7 @@ final class CloudDriveStore: ObservableObject {
 
     private func uploadData(data: Data, name: String, refresh: Bool = true) async -> String? {
         let limit: Int64 = 50 * 1024 * 1024
+        actionInfo = nil
         defer { busyText = nil }
         do {
             guard Int64(data.count) <= limit else {
@@ -1270,7 +1271,7 @@ struct CloudDriveModuleView: View {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("上传失败 · \(failure.name)")
+                            Text("\(failure.message.contains("上传结果未能确认") ? "结果待核对" : "上传失败") · \(failure.name)")
                                 .font(Typo.ui(14, .medium))
                                 .foregroundColor(Palette.text)
                                 .lineLimit(1)
@@ -1452,7 +1453,7 @@ struct CloudDriveModuleView: View {
                                 Text(crumb.name)
                                     .font(Typo.ui(13, .medium))
                                     .foregroundColor(Palette.accent)
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
