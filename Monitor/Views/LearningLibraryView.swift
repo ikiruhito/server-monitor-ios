@@ -603,6 +603,7 @@ struct LearningHomeView: View {
                 if !selectedKBName.isEmpty,
                    library.kbLibraries.contains(where: { $0.name == selectedKBName }),
                    library.selectedKB != selectedKBName {
+                    kbSearchText = ""
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
                     selectedKBName = selected
@@ -618,6 +619,7 @@ struct LearningHomeView: View {
                 if !selectedKBName.isEmpty,
                    library.kbLibraries.contains(where: { $0.name == selectedKBName }),
                    library.selectedKB != selectedKBName {
+                    kbSearchText = ""
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
                     selectedKBName = selected

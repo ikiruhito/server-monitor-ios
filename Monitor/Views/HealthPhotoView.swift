@@ -828,7 +828,7 @@ struct HealthPhotoView: View {
                 batchItems[idx].error = nil
                 batchItems[idx].saveError = nil
             } else {
-                batchItems[idx].saveError = batchItems[idx].error == nil ? localError : nil
+                batchItems[idx].saveError = localError
             }
         }
         currentBatchIndex = nil
@@ -1561,7 +1561,7 @@ struct HealthPhotoView: View {
     }
 
     private func startExtract() {
-        guard !store.isExtracting, !store.isConfirming else { return }
+        guard !store.isExtracting, !store.isConfirming, recognitionTask == nil else { return }
         guard let base64 = pendingBase64 else {
             localError = "请先选择图片"
             stage = .pick
@@ -1569,9 +1569,18 @@ struct HealthPhotoView: View {
         }
         let mime = pendingMime
         localError = nil
+        batchProgress = 0
+        batchTotal = 1
+        cancelRequested = false
         stage = .extracting
-        Task { @MainActor in
+        recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: mime)
+            recognitionTask = nil
+            if cancelRequested || Task.isCancelled {
+                cancelRequested = false
+                stage = .failed
+                return
+            }
             if let draft {
                 form = PhotoForm(draft: draft)
                 localError = nil

@@ -484,6 +484,16 @@ private enum DispatchFmt {
         return dayClockFormatter.string(from: d)
     }
 
+    static func timeRange(start: String?, finish: String?) -> String? {
+        guard let startText = dayClock(start),
+              let startDate = SuperAppTime.date(start) else { return nil }
+        guard let finishDate = SuperAppTime.date(finish) else { return "始于 \(startText)" }
+        if Calendar.current.isDate(startDate, inSameDayAs: finishDate) {
+            return "\(startText) → \(clockFormatter.string(from: finishDate))"
+        }
+        return "\(startText) → \(dayClockFormatter.string(from: finishDate))"
+    }
+
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
     static func duration(_ seconds: Double?) -> String? {
         guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
@@ -1096,12 +1106,8 @@ struct DispatchVizView: View {
         var parts: [String] = []
         if let member = o.member, !member.isEmpty { parts.append(member) }
         parts.append(orderLabel(o.status))
-        if let start = DispatchFmt.dayClock(o.startedAt) {
-            if let finish = DispatchFmt.dayClock(o.finishedAt) {
-                parts.append("\(start) → \(finish)")
-            } else {
-                parts.append("始于 \(start)")
-            }
+        if let range = DispatchFmt.timeRange(start: o.startedAt, finish: o.finishedAt) {
+            parts.append(range)
         }
         if let duration = DispatchFmt.duration(o.durationSeconds) {
             parts.append("耗时 \(duration)")
@@ -1278,15 +1284,17 @@ struct DispatchVizView: View {
                 return (hour: hour, used: h.used, cumulative: h.cumulative)
             }
             .sorted { $0.hour < $1.hour }
-        if raw.contains(where: { $0.cumulative != nil }) {
-            return raw.compactMap { r -> CumulativePoint? in
+        var seenHours = Set<Double>()
+        let uniqueRaw = raw.filter { seenHours.insert($0.hour).inserted }
+        if uniqueRaw.contains(where: { $0.cumulative != nil }) {
+            return uniqueRaw.compactMap { r -> CumulativePoint? in
                 guard let cumulative = r.cumulative else { return nil }
                 return CumulativePoint(hour: r.hour, cumulative: cumulative)
             }
         }
         // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
         var running = 0.0
-        return raw.compactMap { r -> CumulativePoint? in
+        return uniqueRaw.compactMap { r -> CumulativePoint? in
             guard let used = r.used else { return nil }
             running += used
             return CumulativePoint(hour: r.hour, cumulative: running)
@@ -1300,8 +1308,7 @@ struct DispatchVizView: View {
             ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: emptyMessage, actionTitle: nil, action: nil)
         } else {
             Chart {
-                ForEach(Array(series.enumerated()), id: \.offset) { pair in
-                    let point = pair.element
+                ForEach(series) { point in
                     AreaMark(
                         x: .value("小时", point.hour),
                         y: .value("累计积分", point.cumulative)
@@ -1315,8 +1322,7 @@ struct DispatchVizView: View {
                         )
                     )
                 }
-                ForEach(Array(series.enumerated()), id: \.offset) { pair in
-                    let point = pair.element
+                ForEach(series) { point in
                     LineMark(
                         x: .value("小时", point.hour),
                         y: .value("累计积分", point.cumulative)

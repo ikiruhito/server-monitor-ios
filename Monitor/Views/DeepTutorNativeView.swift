@@ -1317,7 +1317,7 @@ struct DeepTutorNativeView: View {
                 overviewPanel
                 if store.error != nil {
                     HStack(spacing: Space.sm) {
-                        Text("部分内容加载或刷新失败，现有内容可能不是最新")
+                        Text("部分内容加载或刷新失败，可重试")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1401,7 +1401,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "课程列表状态暂未确认，请重试" : "还没有课程", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadHome() } } : nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "课程列表状态暂未确认" : "还没有课程", actionTitle: nil, action: nil)
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -1504,7 +1504,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话列表状态暂未确认，请重试" : "还没有对话", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadHome() } } : nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话列表状态暂未确认" : "还没有对话", actionTitle: nil, action: nil)
                 }
             } else {
                 ForEach(store.sessions, id: \.stableID) { session in

@@ -1457,6 +1457,11 @@ struct SettingsModuleView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.md) {
                         ATSectionHeader(title: "今日积分预算", symbol: "creditcard.fill")
+                        if overview.error != nil {
+                            Text("刷新失败，显示的是上次预算数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        }
                         if let used = b.todayUsed, let total = b.teamBudget, total > 0 {
                             let ratio = min(1, max(0, used / Double(total)))
                             let remaining = max(0, Double(total) - used)
