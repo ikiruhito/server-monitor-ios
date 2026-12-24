@@ -1211,8 +1211,8 @@ struct LearningHomeView: View {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review?.ok == false ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
+                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review != nil ? Palette.warn : Palette.dim),
+                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review != nil ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
                     )
                 }
 

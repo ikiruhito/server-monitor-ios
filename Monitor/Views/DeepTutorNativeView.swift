@@ -1340,7 +1340,7 @@ struct DeepTutorNativeView: View {
             }
             .padding(.horizontal, Space.pageMargin)
             .padding(.top, Space.sm)
-            .padding(.bottom, 92)
+            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .background(Palette.bg.ignoresSafeArea())
@@ -1668,7 +1668,7 @@ struct DTCourseDetailView: View {
             }
             .padding(.horizontal, Space.pageMargin)
             .padding(.top, Space.sm)
-            .padding(.bottom, 92)
+            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .background(Palette.bg.ignoresSafeArea())

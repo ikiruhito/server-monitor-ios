@@ -1467,7 +1467,9 @@ struct LifeOSMeView: View {
                     }
                 }
                 if p.balance != nil {
-                    Text(p.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "账户余额与今日预算分开计算")
+                    Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } != nil
+                         ? "账户余额更新失败，以上数值可能不是最新"
+                         : (p.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "账户余额与今日预算分开计算"))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }

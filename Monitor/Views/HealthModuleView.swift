@@ -354,7 +354,7 @@ struct HealthModuleView: View {
                         .padding(.top, Space.xs)
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, 92)
+                .padding(.bottom, 120)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())

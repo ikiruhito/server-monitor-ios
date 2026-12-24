@@ -1930,7 +1930,7 @@ struct ClusterStatusPanel: View {
         let missing = failed ? "读取失败" : "未上报"
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0 + elapsed) 秒前" } ?? missing)
+        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? missing)
         let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
@@ -3510,7 +3510,7 @@ struct PlanOverviewModuleView: View {
                                 }
                                 diaryDraftDay = currentDay
                             }
-                            if newValue != diaryDraft { diarySaveAttempted = false }
+                            if newValue != diaryDraft, !plan.isSavingDiary { diarySaveAttempted = false }
                             diaryDraft = newValue
                         }))
                         .font(Typo.bodyText)

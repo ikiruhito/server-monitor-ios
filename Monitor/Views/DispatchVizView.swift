@@ -565,7 +565,7 @@ struct DispatchVizView: View {
             case .working: return "干活"
             case .standby: return "待命"
             case .timeout: return "超时"
-            case .failure: return "出错"
+            case .failure: return "异常"
             case .human: return "等人工"
             }
         }
@@ -943,7 +943,7 @@ struct DispatchVizView: View {
         case .working: return m.isWorking
         case .standby: return ["idle", "standby", "available", "ready"].contains(status)
         case .timeout: return ["timeout", "timed_out"].contains(status)
-        case .failure: return ["error", "failed"].contains(status)
+        case .failure: return m.needsAttention && !["timeout", "timed_out", "needs_approval", "waiting_human", "awaiting_human"].contains(status)
         case .human: return ["needs_approval", "waiting_human", "awaiting_human"].contains(status)
         }
     }

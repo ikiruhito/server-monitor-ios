@@ -242,7 +242,8 @@ struct CDShareItem: Decodable, Identifiable, Sendable {
         return "\(itemId ?? "item")|\(createdAt ?? "")|\(downloadCount ?? 0)"
     }
 
-    var isActive: Bool { active ?? false }
+    var isRevoked: Bool { revokedAt?.isEmpty == false }
+    var isActive: Bool { active == true && !isRevoked }
 }
 
 struct CDShareListResponse: Decodable {
@@ -1638,7 +1639,7 @@ struct CloudDriveModuleView: View {
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
                 .accessibilityLabel("撤销分享 \(share.fileName ?? "未命名文件")")
-            } else if share.active == false {
+            } else if share.active == false || share.isRevoked {
                 ATStatusDot(color: Palette.inactive, text: "已失效")
             } else {
                 ATStatusDot(color: Palette.inactive, text: "状态未知")

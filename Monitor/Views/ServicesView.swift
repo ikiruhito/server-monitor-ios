@@ -17,7 +17,7 @@ struct ServicesView: View {
 
     private var filterOptions: [(key: String, title: String)] {
         let fixed: [(String, String)] = [("all", "全部"), ("normal", "正常"), ("stopped", "已停"), ("disabled", "已停用")]
-        let extras: [(String, String)] = [("abnormal", "异常"), ("other", "其它")].filter { key, _ in
+        let extras: [(String, String)] = [("abnormal", "异常"), ("degraded", "部分异常"), ("other", "其它")].filter { key, _ in
             key == filter || items.contains { servicePrimaryStatus($0) == key }
         }
         return (fixed + extras).map { (key: $0.0, title: $0.1) }
@@ -164,10 +164,16 @@ struct ServicesView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
-                ForEach(extras) { extra in
+                ForEach(Array(extras.enumerated()), id: \.offset) { index, extra in
                     ATCard {
                         DisclosureGroup {
                             VStack(alignment: .leading, spacing: Space.xs) {
+                                if let identifier = extra.unit ?? extra.id, !identifier.isEmpty {
+                                    Text(identifier)
+                                        .font(Typo.mono(12, .regular))
+                                        .foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 Text(extra.note ?? "未登记，不可操作。")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
@@ -177,7 +183,7 @@ struct ServicesView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         } label: {
                             HStack(spacing: Space.sm) {
-                                Text(extra.unit ?? extra.id ?? "未命名单元")
+                                Text("未登记服务单元 \(index + 1)")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
@@ -248,7 +254,8 @@ private func servicePrimaryStatus(_ item: ServiceItem) -> String {
     case "ok", "active", "running": return "normal"
     case "inactive", "stopped": return "stopped"
     case "disabled": return "disabled"
-    case "down", "failed", "degraded": return "abnormal"
+    case "down", "failed": return "abnormal"
+    case "degraded": return "degraded"
     default: return "other"
     }
 }
@@ -256,6 +263,7 @@ private func servicePrimaryStatus(_ item: ServiceItem) -> String {
 private func serviceSortRank(_ item: ServiceItem) -> Int {
     switch servicePrimaryStatus(item) {
     case "abnormal": return 0
+    case "degraded": return 1
     case "normal": return item.core == true ? 2 : 3
     case "stopped": return 4
     case "disabled": return 6
