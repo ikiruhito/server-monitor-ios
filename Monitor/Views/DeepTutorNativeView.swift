@@ -501,7 +501,7 @@ struct DTQuestion: Decodable {
 
                 // pending 形态 {label:"A", body:"选项文案"}：label 是 key，body 才是文案。
                 // 只有 label 时：key 用 key/id/序号，文案用 label。
-                if let l = labelField, let b = bodyField {
+                if let l = labelField, let b = bodyField, keyField == nil || keyField == l {
                     return DTOption(key: l, label: b)
                 }
                 if keyField == nil, let l = labelField, let alt = altText,
