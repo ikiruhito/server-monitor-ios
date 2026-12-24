@@ -165,7 +165,7 @@ struct ConnectionSection: View {
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(.white)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
@@ -759,7 +759,7 @@ struct AboutSection: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(.white)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
                         Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)

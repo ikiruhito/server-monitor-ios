@@ -20,7 +20,7 @@ struct GlassSurface: ViewModifier {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(tint?.opacity(0.9) ?? Palette.stroke, lineWidth: 1)
+                    .strokeBorder(tint?.opacity(0.45) ?? Palette.stroke, lineWidth: 1)
                     .allowsHitTesting(false)
             )
     }
@@ -196,7 +196,7 @@ struct LuxuryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typo.ui(16, .semibold))
-            .foregroundStyle(Palette.panel)
+            .foregroundStyle(Palette.onCyan)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
             .frame(minWidth: 44, minHeight: 44)
@@ -259,7 +259,7 @@ struct ScreenScaffold<Content: View>: View {
                     content
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.top, Space.xxs)
+                .padding(.top, Space.sm)
                 .padding(.bottom, 92)  // 底部导航不遮挡末尾内容
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -269,7 +269,7 @@ struct ScreenScaffold<Content: View>: View {
                 await refreshAction()
             }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbarBackground(Palette.bg, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
     }

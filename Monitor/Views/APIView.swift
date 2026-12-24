@@ -58,7 +58,7 @@ struct APIView: View {
                 }
 
                 SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
-                    .padding(.top, Space.xs)
+                    .padding(.top, Space.sm)
                     .accessibilityAddTraits(.isHeader)
                 if res == nil {
                     if loading || resError == nil {

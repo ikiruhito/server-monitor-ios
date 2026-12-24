@@ -861,6 +861,7 @@ struct HealthPhotoView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.bordered)
+                        .tint(Palette.accent)
                         .controlSize(.regular)
                         .disabled(item.error != nil)
                         .accessibilityLabel("确认第 \(index + 1) 张")

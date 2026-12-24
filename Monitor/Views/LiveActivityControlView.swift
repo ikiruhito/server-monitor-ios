@@ -59,8 +59,8 @@ struct LiveActivitySection: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Space.sm)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background((role == .destructive ? Palette.danger : Palette.accent).opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .foregroundStyle(role == .destructive ? Palette.danger : Palette.text)
+                .background((role == .destructive ? Palette.danger : Palette.accent).opacity(role == .destructive ? 0.08 : 0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .foregroundStyle(role == .destructive ? Palette.danger : Palette.accent)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

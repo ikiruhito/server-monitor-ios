@@ -60,7 +60,7 @@ struct HistoryDetailView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                         if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
-                            Text("部分时段没有数据，曲线在缺口处断开。")
+                            Label("部分时段没有数据，曲线在缺口处断开。", systemImage: "exclamationmark.triangle.fill")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)

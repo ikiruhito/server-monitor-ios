@@ -692,7 +692,7 @@ struct ServerAIModuleView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(Typo.mono(16, .semibold))
+                .font(Typo.mono(18, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
@@ -708,7 +708,7 @@ struct ServerAIModuleView: View {
                 .foregroundStyle(Palette.dim)
                 .lineLimit(1)
             Text(value)
-                .font(Typo.mono(20, .semibold))
+                .font(Typo.mono(22, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
@@ -934,7 +934,7 @@ struct ServerAIModuleView: View {
                 } else {
                     if let total = store.alerts?.active, active.count < total {
                         Text("仅显示 \(active.count)/\(total) 条活跃告警")
-                            .font(Typo.mono(11.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.mono(12, .medium)).monospacedDigit().foregroundStyle(Palette.warn)
                     }
                     LazyVStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
@@ -1066,7 +1066,7 @@ struct ServerAIModuleView: View {
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("今日积分")
-                        .accessibilityValue(String(format: "%.2f / %.0f", used, budget))
+                        .accessibilityValue("已使用 " + String(format: "%.2f", used) + "，总额 " + String(format: "%.0f", budget))
                     } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget == 0 {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
                     } else if let used = d.points?.todayUsed {

@@ -883,8 +883,8 @@ struct ServiceRowView: View {
                         .font(Typo.bodyText.weight(.medium))
                         .foregroundStyle(Palette.text)
                     if item.core == true {
-                        Text("CORE")
-                            .font(Typo.mono(10.5, .bold))
+                        Text("核心")
+                            .font(Typo.ui(10.5, .semibold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -910,7 +910,8 @@ struct ServiceRowView: View {
                         Text(Fmt.uptime(item.uptimeS))
                     }
                 }
-                .font(Typo.mono(10.5, .medium))
+                .font(Typo.mono(11.5, .medium))
+                .monospacedDigit()
                 .foregroundStyle(Palette.dim)
             }
         }
@@ -1013,7 +1014,7 @@ struct FooterStamp: View {
 
 struct OverviewSkeleton: View {
     var body: some View {
-        ATEmptyState(symbol: "server.rack", message: "还没配置服务器，去设置里填一下地址")
+        ATLoadingRow(text: "正在读取总览…")
             .padding(Space.md)
             .luxuryCard()
     }

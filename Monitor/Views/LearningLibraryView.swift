@@ -624,7 +624,7 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "今日学习计划", symbol: "checklist")
                 if !items.isEmpty {
                     Label("\(doneCount)/\(items.count) 已做", systemImage: doneCount == items.count ? "checkmark.circle.fill" : "circle.lefthalf.righthalf")
-                        .font(Typo.auxText).monospacedDigit()
+                        .font(Typo.ui(14, .semibold)).monospacedDigit()
                         .foregroundStyle(doneCount == items.count ? Palette.ok : Palette.dim)
                 }
                 if plan.today == nil {
@@ -660,6 +660,7 @@ struct LearningHomeView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(item.done ? "取消完成：\(item.title)" : "标记完成：\(item.title)")
+                        .accessibilityValue(item.done ? "已完成" : "未完成")
                     }
                 }
                 if let err = plan.error, plan.today != nil {
@@ -757,6 +758,7 @@ struct LearningHomeView: View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
+                    .accessibilityAddTraits(.isHeader)
                 if let notice = library.kbListNotice {
                     Label(notice, systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -1047,6 +1049,7 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("搜索知识库")
                 .accessibilityHint(library.isSearchingKB ? "正在搜索" : "轻点两下搜索当前关键词")
+                .accessibilityValue(library.isSearchingKB ? "搜索中" : "可搜索")
                 .opacity(library.isSearchingKB ? 0.5 : 1)
                 .disabled(library.isSearchingKB)
             }
@@ -1105,8 +1108,10 @@ struct LearningHomeView: View {
                                         .lineLimit(3)
                                 }
                             }
+                            .padding(.horizontal, Space.sm)
                             .padding(.vertical, Space.xs)
-                            .frame(minHeight: 52, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1131,14 +1136,23 @@ struct LearningHomeView: View {
                 )
                 if let r = review, r.ok == true {
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
+                        HStack(spacing: Space.sm) {
+                            Text("待复习")
+                                .font(Typo.bodyText)
+                                .foregroundStyle(Palette.text)
+                            Spacer(minLength: 0)
+                            Text(r.dueReview.map { "\($0) 张" } ?? "不可用")
+                                .font(Typo.coreNumber).monospacedDigit()
+                                .foregroundStyle(Palette.accent)
+                        }
+                        .accessibilityElement(children: .combine)
                         MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")
                         MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "不可用")
                         MetricRow(label: "今日学习",
                                   value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
                         MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
                     }
-                    .padding(Space.sm)
+                    .padding(Space.md)
                     .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 } else if let r = review {
                     Label(r.error?.displayText ?? "Anki 不可用", systemImage: "exclamationmark.triangle")

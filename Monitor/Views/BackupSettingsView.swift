@@ -992,7 +992,7 @@ struct BackupSettingsView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
-                HStack(spacing: Space.sm) {
+                VStack(spacing: Space.sm) {
                     Button {
                         Task { await manager.backupNow() }
                     } label: {
@@ -1011,7 +1011,7 @@ struct BackupSettingsView: View {
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
                                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(.white)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")

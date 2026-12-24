@@ -397,7 +397,7 @@ struct HealthModuleView: View {
                 if let note = life.healthNote, note.contains("未授权") {
                     ATStatusDot(color: Palette.warn, text: note)
                         .accessibilityLabel("健康数据状态：\(note)")
-                    HStack(spacing: Space.sm) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }
                         }
@@ -456,7 +456,7 @@ struct HealthModuleView: View {
                 if let latest = latestWeight {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(String(format: "%.1f", latest.kg))
-                            .font(Typo.coreNumber)
+                            .font(Typo.ui(32, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Palette.text)
                         Text("最近体重 kg · \(latest.date)")
@@ -527,6 +527,7 @@ struct HealthModuleView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .foregroundStyle(Palette.danger)
+                            .background(Palette.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                             .accessibilityLabel("删除 \(item.date) 的体重记录")
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
@@ -795,7 +796,7 @@ struct HealthModuleView: View {
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(String(format: "%.1f", latest.valueMmol))
-                            .font(Typo.coreNumber)
+                            .font(Typo.ui(32, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Palette.text)
                         Text("最近血糖 mmol/L · \(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))")
@@ -870,6 +871,7 @@ struct HealthModuleView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .foregroundStyle(Palette.danger)
+                            .background(Palette.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                             .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
                             .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                         }

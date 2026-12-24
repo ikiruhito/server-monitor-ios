@@ -1160,7 +1160,7 @@ struct DTPendingQuestionCard: View {
                     Text(submitting ? "提交中…" : "提交答案")
                         .font(Typo.ui(16, .semibold))
                 }
-                .foregroundStyle(canSubmit ? Palette.bg : Palette.dim)
+                .foregroundStyle(canSubmit ? Color.white : Palette.dim)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1505,7 +1505,7 @@ struct DTPendingQuestionCard: View {
                 Text(title)
                     .font(Typo.ui(16, .semibold))
             }
-            .foregroundStyle(disabled ? Palette.dim : Palette.bg)
+            .foregroundStyle(disabled ? Palette.dim : Color.white)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1568,10 +1568,6 @@ private struct DTStudyPill: View {
             .background(
                 Capsule()
                     .fill(color.opacity(0.12))
-            )
-            .overlay(
-                Capsule()
-                    .stroke(color.opacity(0.35), lineWidth: 1)
             )
     }
 }

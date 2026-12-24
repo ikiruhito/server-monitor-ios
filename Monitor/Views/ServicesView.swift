@@ -24,7 +24,7 @@ struct ServicesView: View {
                                 .foregroundStyle(Palette.warn)
                             Text("刷新失败，以下为上次成功读取的数据。")
                                 .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
+                                .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 2)
                             Button("重试") { Task { await store.loadServices() } }
@@ -108,7 +108,7 @@ struct ServicesView: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
-                            Text("· \(p)").font(Typo.auxText).foregroundStyle(Palette.warn)
+                            Text("警告：\(p)").font(Typo.auxText).foregroundStyle(Palette.warn).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -373,7 +373,14 @@ struct ServiceDetailView: View {
 
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "操作", trailing: writeEnabled ? nil : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"), symbol: "slider.horizontal.3")
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        ATSectionHeader(title: "操作", symbol: "slider.horizontal.3")
+                        if !writeEnabled {
+                            Text(policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        }
+                    }
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
                     if item.core == true, policy?.coreOpsBlocked == true,
                        !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {

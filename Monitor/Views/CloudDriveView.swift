@@ -951,7 +951,6 @@ struct CloudDriveModuleView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.groupGap) {
-                    OverviewStatusBanner()
                     sourcePicker
                     statusLine
                     if store.sourceOffline {
@@ -1181,13 +1180,13 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "文件浏览",
-                    trailing: store.path.isEmpty ? "/" : store.path,
+                    trailing: store.path.isEmpty ? "根目录" : "\(store.items.count) 项",
                     trailingColor: Palette.accent,
                     symbol: "folder"
                 )
                 breadcrumbRow
                 if store.loading && store.items.isEmpty {
-                    ATLoadingRow(text: "加载中…")
+                    ATLoadingRow(text: "正在加载文件…")
                 } else if store.items.isEmpty, let err = store.errorText, !err.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "加载失败：\(err)", actionTitle: "重试", action: {
                         Task { await store.loadFiles() }
@@ -1378,7 +1377,7 @@ struct CloudDriveModuleView: View {
                     }
                 }
                 if store.loading && store.shares.isEmpty {
-                    ATLoadingRow(text: "加载分享中…")
+                    ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "分享列表加载失败：\(err)", actionTitle: "重试", action: {
                         Task { await store.loadShares() }
@@ -1458,12 +1457,12 @@ struct CloudDriveModuleView: View {
                     ATLoadingRow(text: busy)
                 } else if let e = store.actionError, !e.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")
-                        .font(Typo.auxText)
+                        .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let i = store.actionInfo, !i.isEmpty {
                     Label(i, systemImage: "checkmark.circle.fill")
-                        .font(Typo.auxText)
+                        .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.ok)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1535,7 +1534,7 @@ private struct CDActionButton: View {
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                         .stroke(color.opacity(0.22), lineWidth: 1)
                 )
-                .opacity(isDisabled ? 0.5 : 1)
+                .opacity(isDisabled ? 0.55 : 1)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1576,7 +1575,7 @@ private struct FileDetailSheet: View {
                     actionPanel
                     if let e = localError, !e.isEmpty {
                         Label(e, systemImage: "exclamationmark.triangle.fill")
-                            .font(Typo.auxText)
+                            .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, Space.md)
@@ -1697,7 +1696,7 @@ private struct FileDetailSheet: View {
                 case .text(let content):
                     ScrollView {
                         Text(content)
-                            .font(Typo.mono(12))
+                            .font(Typo.mono(13, .regular))
                             .foregroundColor(Palette.text)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1789,12 +1788,7 @@ private struct FileDetailSheet: View {
     private func shareResultPanel(_ result: CDShareResult) -> some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(
-                    title: "分享信息",
-                    trailing: "已创建",
-                    trailingColor: Palette.ok,
-                    symbol: "checkmark.seal"
-                )
+                ATSectionHeader(title: "分享信息", symbol: "checkmark.seal")
                 if let link = result.link, !link.isEmpty {
                     Text(link)
                         .font(Typo.mono(13))

@@ -22,6 +22,7 @@ struct InterfacesView: View {
                         StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.ok : Palette.warn)
                         StatCell(title: "鉴权未知", value: counts.unknownAuth.display, accent: Palette.warn)
                     }
+                    .monospacedDigit()
                 }
             }
 
@@ -155,6 +156,7 @@ struct TimersView: View {
                         StatCell(title: "只读", value: counts.readOnly.display, accent: Palette.dim)
                         StatCell(title: "Cron", value: counts.cron.display, accent: Palette.blue)
                     }
+                    .monospacedDigit()
                 }
             }
 
@@ -410,14 +412,20 @@ struct KeyManagementView: View {
                 ForEach(externalRows) { row in
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            HStack(spacing: Space.xs) {
-                                Text(row.name ?? "未命名")
-                                    .font(Typo.bodyText)
-                                    .foregroundStyle(Palette.text)
-                                TagChip(text: row.tailDisplay, color: Palette.accent)
-                                Spacer(minLength: Space.xxs)
-                                V22ReadonlyBadge(text: "只读")
-                                TagChip(text: row.disabled == true ? "已停用" : (row.disabled == false ? "启用中" : "状态未知"), color: row.disabled == false ? Palette.ok : Palette.dim)
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                HStack(spacing: Space.xs) {
+                                    Text(row.name ?? "未命名")
+                                        .font(Typo.bodyText)
+                                        .foregroundStyle(Palette.text)
+                                        .lineLimit(1)
+                                    Spacer(minLength: Space.xs)
+                                    V22ReadonlyBadge(text: "只读")
+                                }
+                                HStack(spacing: Space.xs) {
+                                    TagChip(text: row.tailDisplay, color: Palette.accent)
+                                    TagChip(text: row.disabled == true ? "已停用" : (row.disabled == false ? "启用中" : "状态未知"), color: row.disabled == false ? Palette.ok : Palette.dim)
+                                    Spacer(minLength: 0)
+                                }
                             }
                             HStack(spacing: 0) {
                                 StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)

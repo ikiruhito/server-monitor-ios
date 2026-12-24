@@ -380,9 +380,11 @@ struct TeamMemberCard: View {
                 HStack(spacing: Space.xs) {
                     Image(systemName: employee.isWorking ? "bolt.circle.fill" : (resting ? "moon.fill" : "circle"))
                         .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(StatusPalette.color(for: status))
                         .accessibilityHidden(true)
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.auxText)
+                        .foregroundStyle(Palette.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     Spacer(minLength: Space.xxs)
@@ -394,7 +396,6 @@ struct TeamMemberCard: View {
                             .foregroundStyle(Palette.dim)
                     }
                 }
-                .foregroundStyle(StatusPalette.color(for: status))
                 .monospacedDigit()
 
                 HStack(alignment: .top, spacing: Space.xs) {
@@ -443,6 +444,7 @@ struct TeamConclusionStrip: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(conclusionLine)
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -734,7 +736,7 @@ struct TeamMemberDetailView: View {
                                                 .foregroundStyle(Palette.text)
                                                 .lineLimit(1)
                                             Spacer()
-                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                         }
                                     }
                                 }
@@ -936,6 +938,7 @@ struct TeamOutputRow: View {
                 .font(Typo.mono(11))
                 .foregroundStyle(Palette.dim)
         }
+        .monospacedDigit()
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
@@ -956,6 +959,7 @@ struct TeamEventRow: View {
                 .font(Typo.mono(11))
                 .foregroundStyle(Palette.dim)
         }
+        .monospacedDigit()
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }

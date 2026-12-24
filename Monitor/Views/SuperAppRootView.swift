@@ -116,7 +116,7 @@ private struct SuperAppTabBar: View {
                         .symbolRenderingMode(.hierarchical)
                     if badge {
                         Text("新")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -500,7 +500,7 @@ struct LifeOSModuleView: View {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
                     Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
-                    Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                    Button("去待办") { sub = "todo" }.font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -574,7 +574,7 @@ struct TeamModuleView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ModuleCapsuleBar(items: [("dispatch", "调度"), ("monitor", "monitor 总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
+                ModuleCapsuleBar(items: [("dispatch", "调度"), ("monitor", "监控总览"), ("members", "团队状态"), ("quota", "模型与积分"), ("resources", "资源事件")], selection: $sub)
                 if sub == "members" {
                     CompanyView()
                 } else {
@@ -770,7 +770,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil && overview.error == nil ? "加载中" : "不可用"), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "正常" : (overview.overview == nil && overview.error == nil ? "加载中" : "不可用"), symbol: "book.fill")
                     if let r = review, r.ok == true {
                         MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
@@ -1370,7 +1370,7 @@ struct ClusterStatusPanel: View {
         let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
-            .font(Typo.mono(11.5))
+            .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
             .fixedSize(horizontal: false, vertical: true)
@@ -1460,7 +1460,7 @@ struct ClusterStatusPanel: View {
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
                         Spacer()
                         Text(item.to ?? "未指定")
-                            .font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
+                            .font(Typo.mono(11.5)).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1)
                         Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
                             .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                     }
@@ -2325,7 +2325,7 @@ struct PlanOverviewModuleView: View {
                               trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
                               symbol: "checklist")
                 if let day = plan.today?.day, !day.isEmpty {
-                    Text(day).font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                    Text(day).font(Typo.mono(12)).monospacedDigit().foregroundStyle(Palette.dim)
                 }
                 if !items.isEmpty {
                     MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
@@ -2333,14 +2333,15 @@ struct PlanOverviewModuleView: View {
                 }
                 let anki = overview.overview?.lifeos?.anki
                 let news = overview.overview?.lifeos?.news
-                HStack(spacing: 14) {
+                HStack(spacing: Space.md) {
                     if let due = anki?.dueReview {
                         Text("Anki 待复习 \(due)")
                     }
                     Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
                 }
-                .font(Typo.mono(11.5))
-                .foregroundStyle(Palette.dim)
+                .font(Typo.auxText)
+                .monospacedDigit()
+                .foregroundStyle(Palette.text)
                 if let err = plan.error {
                     V22WriteError(text: err)
                 } else if let notice = plan.notice {

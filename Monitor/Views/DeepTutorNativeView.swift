@@ -1461,7 +1461,7 @@ struct DeepTutorNativeView: View {
                             .monospacedDigit()
                     }
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.dim)
                 }
                 if let preview = session.displayPreview, !preview.isEmpty {
@@ -1564,7 +1564,7 @@ struct DTCourseDetailView: View {
                 } else if store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: "square.stack.3d.up", message: store.error ?? "还没有模块数据", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: store.error != nil ? "课程详情加载失败，下拉刷新重试" : "还没有模块数据", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadCourse(id: courseID) } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -2073,6 +2073,12 @@ struct DTChatView: View {
         .padding(.top, Space.xs)
         .padding(.bottom, Space.xs)
         .background(Palette.bg)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Palette.stroke)
+                .frame(height: 0.5)
+                .allowsHitTesting(false)
+        }
     }
 
     @MainActor
@@ -2559,7 +2565,7 @@ struct DTQuestionPracticeView: View {
 
     private var summaryPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
                 Text("共 \(totalQuestionCount) 题")
@@ -3216,7 +3222,7 @@ struct DTQuestionPracticeView: View {
     }
 }
 
-// MARK: - 端点常量（追加到文件顶部 SuperAppEndpoint extension 内）
+// MARK: - 端点常量（对话与资料）
 extension SuperAppEndpoint {
     static let dtChat  = base + "/learning/dt/chat"
     static let dtBooks = base + "/learning/dt/books"
@@ -3886,7 +3892,7 @@ struct DTBooksSection: View {
     }
 
     private func group(title: String, items: [DTBook]) -> some View {
-        LazyVStack(alignment: .leading, spacing: 8) {
+        LazyVStack(alignment: .leading, spacing: Space.xs) {
             Text(title)
                 .font(Typo.ui(13, .medium))
                 .foregroundStyle(Palette.dim)
@@ -4182,9 +4188,7 @@ struct DTBookReaderView: View {
     }
 }
 
-// MARK: - 主视图入口（插入点说明）
-
-/// 对话入口卡片，供主视图插入使用。
+// MARK: - 对话入口卡片
 struct DTChatEntryCard: View {
     var body: some View {
         NavigationLink {

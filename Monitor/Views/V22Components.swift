@@ -14,7 +14,7 @@ struct V22Page<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Space.itemGap) {
+            LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(Typo.auxText)
@@ -48,6 +48,7 @@ struct V22ReadonlyBadge: View {
             .padding(.horizontal, Space.xs)
             .padding(.vertical, Space.xxs)
             .background(color.opacity(0.10), in: Capsule())
+            .overlay(Capsule().strokeBorder(color.opacity(0.24), lineWidth: 1))
     }
 }
 

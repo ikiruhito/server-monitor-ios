@@ -628,7 +628,7 @@ struct DispatchVizView: View {
                 .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
             Text("调度跟踪")
-                .font(Typo.pageTitle)
+                .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.clock(p.generatedAt) {
                 Text("更新于 \(updated)")
@@ -681,7 +681,7 @@ struct DispatchVizView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
-                            .font(Typo.coreNumber)
+                            .font(Typo.ui(20, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
@@ -917,11 +917,13 @@ struct DispatchVizView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
+                    .tint(Palette.accent)
                 }
             }
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44, alignment: .top)
+        .accessibilityElement(children: .combine)
     }
 
     private func orderMeta(_ o: DispatchPayload.Order) -> String {
@@ -1006,6 +1008,7 @@ struct DispatchVizView: View {
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
                             }
+                            .monospacedDigit()
                             .frame(minHeight: 44, alignment: .leading)
                             .accessibilityElement(children: .combine)
                         }

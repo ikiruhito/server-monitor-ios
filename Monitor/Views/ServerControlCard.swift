@@ -214,14 +214,6 @@ private struct RebootConfirmationSheet: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("二次确认")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { onCancel() }
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-            }
         }
         .presentationDetents([.medium, .large])
     }

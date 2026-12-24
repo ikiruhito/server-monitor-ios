@@ -189,7 +189,7 @@ enum StatusPalette {
         case "maintenance":
             return Palette.purple
         case "info", "completed":
-            return Palette.blue
+            return Palette.accent
         case "recent":
             return Palette.accent
         default:

@@ -223,7 +223,7 @@ struct ErrorStateView: View {
                     .font(Typo.ui(14, .semibold))
                     .foregroundStyle(Palette.danger)
                 Text(error.message)
-                    .font(Typo.moduleTitle)
+                    .font(Typo.bodyText.weight(.semibold))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -472,7 +472,7 @@ struct ATStatusDot: View {
                 .fill(color)
                 .frame(width: Space.sm, height: Space.sm)
             Text(text)
-                .font(Typo.auxText)
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
         }
         .accessibilityElement(children: .combine)

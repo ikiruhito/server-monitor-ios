@@ -222,7 +222,7 @@ struct TimelineEntry: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             if let detail = item.detail, !detail.isEmpty {
                 Text(detail)
-                    .font(Typo.auxText)
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -235,7 +235,7 @@ struct TimelineEntry: View {
             }
             .font(Typo.auxText)
             .monospacedDigit()
-            .foregroundStyle(Palette.dim)
+            .foregroundStyle(Palette.text)
 
             if !item.outputs.isEmpty {
                 ForEach(Array(item.outputs.enumerated()), id: \.offset) { entry in
