@@ -597,7 +597,8 @@ struct ServiceActionSheet: View {
     }
 
     private var actionAllowed: Bool {
-        serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: store.services.error == nil && policy?.writeGatewayEnabled == true, policy: policy)
+        guard store.services.value?.items.contains(where: { $0.id == currentItem.id }) == true else { return false }
+        return serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: store.services.error == nil && policy?.writeGatewayEnabled == true, policy: policy)
     }
 
     private var extraDanger: Bool {

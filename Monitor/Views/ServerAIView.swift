@@ -717,7 +717,7 @@ struct ServerAIModuleView: View {
     private func coreServiceCounts(_ ov: MonitorOverviewData) -> (ok: Int, total: Int)? {
         if store.errors["services"] == nil, !store.services.isEmpty {
             let reportedTotal = store.servicesStats?.total ?? ov.services?.total
-            let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? true
+            let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? false
             let cores = store.services.filter { $0.core == true }
             if coversAllServices, !cores.isEmpty {
                 return (cores.filter { $0.status == "ok" }.count, cores.count)
@@ -852,13 +852,13 @@ struct ServerAIModuleView: View {
                 }
                 if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
-                        Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "共 \(sorted.count)").foregroundStyle(Palette.dim)
+                        Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "已返回 \(sorted.count)").foregroundStyle(Palette.dim)
                         Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
                         let downCount = sorted.filter { $0.status == "down" }.count
                         if downCount > 0 {
                             Text("已停 \(downCount)").foregroundStyle(Palette.danger)
                         }
-                        if servicesTruncated {
+                        if servicesTruncated || reportedTotal == nil {
                             Text("计数仅含已返回").foregroundStyle(Palette.dim)
                         }
                     }
@@ -907,7 +907,7 @@ struct ServerAIModuleView: View {
                 } else {
                     serviceSearchField
                     if visible.isEmpty {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? (servicesTruncated ? "已返回的服务中没有匹配项" : "没有匹配的服务") : "没有核心或异常服务", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? ((servicesTruncated || reportedTotal == nil) ? "已返回的服务中没有匹配项" : "没有匹配的服务") : "没有核心或异常服务", actionTitle: nil, action: nil)
                     } else {
                         LazyVStack(alignment: .leading, spacing: Space.xs) {
                             ForEach(Array(visible.enumerated()), id: \.offset) { entry in
@@ -916,7 +916,7 @@ struct ServerAIModuleView: View {
                         }
                     }
                     if !searching && (sorted.count > visible.count || showAllServices) {
-                        Button(showAllServices ? "收起" : (servicesTruncated ? "展开已返回的 \(sorted.count) 个" : "展开全部 \(sorted.count) 个")) {
+                        Button(showAllServices ? "收起" : ((servicesTruncated || reportedTotal == nil) ? "展开已返回的 \(sorted.count) 个" : "展开全部 \(sorted.count) 个")) {
                             showAllServices.toggle()
                         }
                             .font(Typo.bodyText)
@@ -924,7 +924,7 @@ struct ServerAIModuleView: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
-                        .accessibilityLabel(showAllServices ? "收起服务列表" : (servicesTruncated ? "展开已返回的 \(sorted.count) 个服务" : "展开全部 \(sorted.count) 个服务"))
+                        .accessibilityLabel(showAllServices ? "收起服务列表" : ((servicesTruncated || reportedTotal == nil) ? "展开已返回的 \(sorted.count) 个服务" : "展开全部 \(sorted.count) 个服务"))
                     }
                 }
             }

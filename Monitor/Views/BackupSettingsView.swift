@@ -512,6 +512,7 @@ final class LocalBackupManager: ObservableObject {
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastAtKey)
                 objectWillChange.send()
                 clearFailure()
+                UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
                 var notice = "内容和服务器上的一样，不用重复备份"
                 if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
                 if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
@@ -532,6 +533,7 @@ final class LocalBackupManager: ObservableObject {
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastAtKey)
             objectWillChange.send()
             clearFailure()
+            UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
             var notice = "备份成功：\(entries.count) 项"
             if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
             if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
@@ -861,7 +863,6 @@ final class LocalBackupManager: ObservableObject {
         lastError = nil
         UserDefaults.standard.removeObject(forKey: lastErrorKey)
         UserDefaults.standard.removeObject(forKey: lastErrorAtKey)
-        UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
         objectWillChange.send()
     }
 

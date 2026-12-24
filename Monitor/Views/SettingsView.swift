@@ -374,7 +374,7 @@ struct ConnectionSection: View {
             }
         }
         if !store.isConfigured { return "尚未配置连接" }
-        let urlChanged = !urlText.isEmpty && urlText != store.config.baseURLString
+        let urlChanged = urlText != (store.config.baseURLString.isEmpty ? ServerConfig.defaultBaseURL : store.config.baseURLString)
         let tokenChanged = !tokenText.isEmpty && tokenText != store.config.token
         if urlChanged || tokenChanged { return "有未保存更改，尚未验证" }
         return "已保存配置，尚未验证连接"
@@ -389,7 +389,7 @@ struct ConnectionSection: View {
             }
         }
         if !store.isConfigured { return Palette.dim }
-        let urlChanged = !urlText.isEmpty && urlText != store.config.baseURLString
+        let urlChanged = urlText != (store.config.baseURLString.isEmpty ? ServerConfig.defaultBaseURL : store.config.baseURLString)
         let tokenChanged = !tokenText.isEmpty && tokenText != store.config.token
         if urlChanged || tokenChanged { return Palette.warn }
         return Palette.accent

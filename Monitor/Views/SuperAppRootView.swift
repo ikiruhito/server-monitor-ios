@@ -3616,13 +3616,13 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
                         let submitted = diaryDraft
-                        let submittedDay = plan.today?.day ?? todayKey()
+                        let submittedDay = todayKey()
                         diarySaveAttempted = true
                         Task {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
                             if plan.today?.diary == submitted {
-                                if diaryDraft == submitted { diarySaveAttempted = false }
+                                diarySaveAttempted = false
                                 var drafts = loadDiaryDrafts()
                                 if drafts[submittedDay] == submitted {
                                     drafts.removeValue(forKey: submittedDay)
