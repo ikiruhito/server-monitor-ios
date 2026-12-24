@@ -20,11 +20,6 @@ struct OverviewView: View {
                 PriorityEntryButton { showPriority = true }
                     .buttonStyle(OverviewPressButtonStyle())
                 if let active = store.priority.value?.activeTask {
-                    if store.priority.error != nil {
-                        Label("优先级数据刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.warn)
-                    }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
                 } else if store.priority.value == nil, store.priority.error != nil {
                     Label("优先级数据读取失败，可下拉重试", systemImage: "exclamationmark.triangle.fill")

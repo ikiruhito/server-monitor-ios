@@ -1999,7 +1999,8 @@ struct HealthPhotoView: View {
         let raw = form.rawText ?? ""
         let ingredientSource: String
         if let mark = raw.range(of: "配料") ?? raw.range(of: "成分") {
-            ingredientSource = String(raw[mark.upperBound...])
+            let tail = raw[mark.upperBound...]
+            ingredientSource = String(tail.prefix { $0 != "\n" && $0 != "\r" })
         } else {
             ingredientSource = ""
         }
