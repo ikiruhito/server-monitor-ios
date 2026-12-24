@@ -1199,6 +1199,7 @@ struct DTStatCell: View {
         VStack(spacing: Space.xxs) {
             Text(value.map(String.init) ?? "—")
                 .font(Typo.coreNumber)
+                .monospacedDigit()
                 .foregroundStyle(color)
             Text(label)
                 .font(Typo.auxText)
@@ -1227,9 +1228,9 @@ struct DeepTutorEntryCard: View {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
                         DTStatCell(value: store.overview?.sessionCount, label: "对话")
                         DTStatCell(value: store.overview?.dueCount,
-                                   label: "到期题卡", color: Palette.amber)
+                                   label: "到期题卡", color: Palette.warn)
                         DTStatCell(value: store.overview?.mistakeCount,
-                                   label: "错题", color: Palette.red)
+                                   label: "错题", color: Palette.danger)
                     }
                     if store.overview == nil || store.error != nil {
                         Text(store.error ?? "概览加载中…")
@@ -1292,7 +1293,7 @@ struct DeepTutorNativeView: View {
     }
 
     private var overviewPanel: some View {
-        GlassPanel(tint: Palette.cyan) {
+        GlassPanel(tint: Palette.accent) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
@@ -1302,9 +1303,9 @@ struct DeepTutorNativeView: View {
                     DTStatCell(value: store.overview?.sessionCount, label: "对话")
                     DTStatCell(value: store.overview?.questionCount, label: "题卡")
                     DTStatCell(value: store.overview?.dueCount,
-                               label: "到期", color: Palette.amber)
+                               label: "到期", color: Palette.warn)
                     DTStatCell(value: store.overview?.mistakeCount,
-                               label: "错题", color: Palette.red)
+                               label: "错题", color: Palette.danger)
                 }
             }
         }
@@ -1369,7 +1370,7 @@ struct DeepTutorNativeView: View {
                 }
                 if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)
-                        .font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                        .font(Typo.mono(10)).foregroundStyle(Palette.accent)
                         .lineLimit(1)
                 }
             }
@@ -1524,10 +1525,12 @@ struct DTCourseDetailView: View {
                                 Text(courseID.isEmpty ? "和 DeepTutor 聊聊" : "和 DeepTutor 聊本课")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
-                                Text(courseID.isEmpty ? "课程信息不完整，将开启通用对话" : "")
-                                    .font(Typo.ui(11.5))
-                                    .foregroundStyle(Palette.dim)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                if courseID.isEmpty {
+                                    Text("课程信息不完整，将开启通用对话")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
@@ -2029,7 +2032,8 @@ struct DTChatView: View {
                             }
                         }
                         .font(Typo.ui(12, .medium))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44)
                     }
                 }
             }
@@ -2668,15 +2672,15 @@ struct DTQuestionPracticeView: View {
             && gradedResponse?.isCorrect == false
             && isSelected
             && correctKey != option.key
-        let border: Color = isCorrectOption ? Palette.green
-            : (isWrongSelected ? Palette.red
-               : (isSelected ? Palette.cyan : Palette.stroke))
-        let fill: Color = isCorrectOption ? Palette.green.opacity(0.14)
-            : (isWrongSelected ? Palette.red.opacity(0.14)
-               : (isSelected ? Palette.cyan.opacity(0.12)
+        let border: Color = isCorrectOption ? Palette.ok
+            : (isWrongSelected ? Palette.danger
+               : (isSelected ? Palette.accent : Palette.stroke))
+        let fill: Color = isCorrectOption ? Palette.ok.opacity(0.14)
+            : (isWrongSelected ? Palette.danger.opacity(0.14)
+               : (isSelected ? Palette.accent.opacity(0.12)
                   : Palette.panel.opacity(0.6)))
-        let keyColor: Color = isCorrectOption ? Palette.green
-            : (isWrongSelected ? Palette.red : Palette.cyan)
+        let keyColor: Color = isCorrectOption ? Palette.ok
+            : (isWrongSelected ? Palette.danger : Palette.accent)
         let interactive = question.reviewEntryID != nil && canChangeSelection
 
         return Button {
@@ -2938,9 +2942,9 @@ struct DTQuestionPracticeView: View {
     }
 
     private func resultTint(_ response: DTPracticeReviewResponse) -> Color {
-        if response.isCorrect == true { return Palette.green }
-        if response.isCorrect == false { return Palette.red }
-        return Palette.cyan
+        if response.isCorrect == true { return Palette.ok }
+        if response.isCorrect == false { return Palette.danger }
+        return Palette.accent
     }
 
     private func resultBanner(_ response: DTPracticeReviewResponse) -> some View {
@@ -2949,8 +2953,8 @@ struct DTQuestionPracticeView: View {
             : (isCorrect == false ? "回答错误" : "已提交，未计分")
         let symbol = isCorrect == true ? "checkmark.seal.fill"
             : (isCorrect == false ? "xmark.seal.fill" : "info.circle.fill")
-        let color = isCorrect == true ? Palette.green
-            : (isCorrect == false ? Palette.red : Palette.cyan)
+        let color = isCorrect == true ? Palette.ok
+            : (isCorrect == false ? Palette.danger : Palette.accent)
         return Label(title, systemImage: symbol)
             .font(Typo.ui(15, .semibold))
             .foregroundStyle(color)
@@ -3846,15 +3850,15 @@ struct DTBooksSection: View {
         HStack(spacing: 8) {
             Image(systemName: "books.vertical.fill")
                 .font(.system(size: 14))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Palette.accent)
             Text("学习资料")
                 .font(Typo.ui(15, .semibold))
+                .foregroundStyle(Palette.text)
             Spacer()
             if isLoading {
                 ProgressView().scaleEffect(0.8)
             }
         }
-        .padding(.horizontal, 16)
     }
 
     @ViewBuilder
@@ -3883,7 +3887,6 @@ struct DTBooksSection: View {
                     group(title: "全部资料", items: books)
                 }
             }
-            .padding(.horizontal, 16)
         }
     }
 
@@ -3909,11 +3912,11 @@ struct DTBooksSection: View {
             HStack(spacing: 12) {
                 Image(systemName: book.iconName)
                     .font(.system(size: 18))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Palette.accent)
                     .frame(width: 36, height: 36)
                     .background(
                         RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.accentColor.opacity(0.12))
+                            .fill(Palette.accent.opacity(0.12))
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(book.displayTitle)

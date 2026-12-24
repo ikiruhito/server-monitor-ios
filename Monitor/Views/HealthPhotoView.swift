@@ -1081,6 +1081,7 @@ struct HealthPhotoView: View {
                     Text("随机").tag("random")
                 }
                 .pickerStyle(.segmented)
+                .frame(minHeight: 44)
             }
 
         }
@@ -1104,6 +1105,7 @@ struct HealthPhotoView: View {
                 .font(Typo.ui(12.5))
                 .foregroundStyle(Palette.dim)
         }
+        .frame(minHeight: 44)
         if form.includeTime {
             HStack {
                 Text("时间")
@@ -1129,6 +1131,7 @@ struct HealthPhotoView: View {
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 150)
+                .frame(minHeight: 44)
                 .accessibilityLabel(title)
         }
     }
@@ -1140,6 +1143,7 @@ struct HealthPhotoView: View {
                 .foregroundStyle(Palette.dim)
             TextField(placeholder, text: text)
                 .textFieldStyle(.roundedBorder)
+                .frame(minHeight: 44)
         }
     }
 
@@ -1427,10 +1431,10 @@ struct HealthPhotoEntryButton: View {
                 HStack(spacing: 10) {
                     Image(systemName: "camera.viewfinder")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Palette.text)
+                        .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("拍照识别")
-                            .font(Typo.ui(13.5))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)
 
                     }

@@ -497,6 +497,7 @@ struct ChartCard: View {
                     .buttonStyle(OverviewPressButtonStyle())
                     .accessibilityLabel("曲线时间范围 \(r.title)")
                     .accessibilityHint(store.historyRange == r ? "当前已选中" : "切换曲线时间范围")
+                    .accessibilityAddTraits(store.historyRange == r ? .isSelected : [])
                 }
                 Spacer()
                 if store.history.isLoading {
@@ -797,7 +798,7 @@ struct ServicesCard: View {
         VStack(alignment: .leading, spacing: 11) {
             SectionHeader(
                 title: "服务",
-                trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) active",
+                trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
                 trailingColor: badCount > 0 ? Palette.warn : Palette.ok,
                 symbol: "square.stack.3d.up.fill"
             )

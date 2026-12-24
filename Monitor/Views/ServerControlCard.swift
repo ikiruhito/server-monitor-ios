@@ -33,6 +33,7 @@ struct ServerControlCard: View {
                                 .foregroundStyle(Palette.warn)
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .accessibilityHidden(true)
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(Palette.dim)
                     }

@@ -362,8 +362,8 @@ struct TeamMemberCard: View {
                 }
 
                 HStack(spacing: Space.xs) {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 10, weight: .semibold))
+                    Image(systemName: employee.isWorking ? "bolt.circle.fill" : (resting ? "moon.fill" : "circle"))
+                        .font(.system(size: 12, weight: .semibold))
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.mono(11, .medium))
                     Spacer(minLength: Space.xxs)
@@ -383,7 +383,7 @@ struct TeamMemberCard: View {
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
                         .padding(.top, 2)
                     Text(ideaText)
-                        .font(Typo.bodyText)
+                        .font(Typo.auxText)
                         .foregroundStyle(ideaIsPlaceholder ? Palette.dim : Palette.text.opacity(0.92))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -414,8 +414,8 @@ struct TeamConclusionStrip: View {
     private var working: [Employee] { employees.filter(\.isWorking) }
     private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
     var body: some View {
-        GlassPanel(padding: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        GlassPanel(padding: Space.md) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                 Text(conclusionLine)
@@ -645,6 +645,7 @@ struct TeamMemberDetailView: View {
                                         Text(sending ? "发送中" : "发送")
                                     }
                                     .font(Typo.ui(11, .semibold))
+                                    .frame(minHeight: 44)
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
                                 .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -771,7 +772,7 @@ struct TeamMemberDetailView: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(employee.name ?? "成员")
@@ -909,9 +910,10 @@ struct TeamEventRow: View {
                 .truncationMode(.tail)
             Spacer(minLength: 4)
             Text(Fmt.ago(event.ts))
-                .font(Typo.mono(9))
+                .font(Typo.mono(11))
                 .foregroundStyle(Palette.dim)
         }
+        .frame(minHeight: 44)
     }
 }
 

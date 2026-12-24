@@ -184,14 +184,14 @@ struct MetricChartCard: View {
                     .chartYAxis {
                         AxisMarks(position: .leading) { value in
                             AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
-                            AxisValueLabel().font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                            AxisValueLabel().font(Typo.mono(10)).foregroundStyle(Palette.dim)
                         }
                     }
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 4)) { value in
                             AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.35))
                             AxisValueLabel(format: .dateTime.hour().minute())
-                                .font(Typo.mono(8))
+                                .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                         }
                     }
@@ -207,7 +207,8 @@ struct MetricChartCard: View {
                             Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 桶" : "缺口 — 桶")
                         }
                     }
-                    .font(Typo.mono(8.8))
+                    .font(Typo.mono(10))
+                    .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                 }
             }

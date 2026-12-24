@@ -374,7 +374,7 @@ struct HealthModuleView: View {
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(value)
-                .font(Typo.ui(22, .semibold))
+                .font(Typo.coreNumber)
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
             Text(label)
@@ -386,7 +386,7 @@ struct HealthModuleView: View {
 
     private var todayPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
                 MetricRow(label: "步数",
                           value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
@@ -463,7 +463,7 @@ struct HealthModuleView: View {
                 } else if weight.list != nil && weight.error == nil {
                     ATEmptyState(symbol: "scalemass.fill", message: "还没有体重记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: Space.sm) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
                     Button("记录体重") {
                         let submittedText = kgText
@@ -479,7 +479,6 @@ struct HealthModuleView: View {
                     .buttonStyle(LuxuryButtonStyle())
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
-                .luxuryCard()
                 if let error = weight.error {
                     Label(error, systemImage: "exclamationmark.circle.fill")
                         .font(Typo.auxText)
@@ -724,7 +723,7 @@ struct HealthModuleView: View {
                     .symbol(by: .value("类型", p.contextLabel))
                     .symbolSize(28)
                 }
-                .chartForegroundStyleScale(["空腹": Color.blue, "餐后": Color.orange, "随机": Color.purple])
+                .chartForegroundStyleScale(["空腹": Palette.blue, "餐后": Palette.warn, "随机": Palette.purple])
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine()
@@ -750,7 +749,7 @@ struct HealthModuleView: View {
     private var glucosePanel: some View {
         let recentItems = glucose.recentItems
         return ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
@@ -761,7 +760,7 @@ struct HealthModuleView: View {
                 } else if glucose.list != nil && glucose.error == nil {
                     ATEmptyState(symbol: "drop.fill", message: "还没有血糖记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
                 }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     Picker("测量场景", selection: $glucoseContext) {
                         Text("空腹").tag("fasting")
                         Text("餐后").tag("postprandial")
@@ -769,7 +768,7 @@ struct HealthModuleView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(minHeight: 44)
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.sm) {
                         LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
                         Button("记录血糖") {
                             let submittedText = glucoseText
@@ -789,7 +788,6 @@ struct HealthModuleView: View {
                         .disabled(glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
                     }
                 }
-                .luxuryCard()
                 if let error = glucose.error {
                     Label(error, systemImage: "exclamationmark.circle.fill")
                         .font(Typo.auxText)
@@ -804,7 +802,7 @@ struct HealthModuleView: View {
                                 Text(String(format: "%.1f mmol/L", item.valueMmol))
                                     .font(Typo.mono(12)).foregroundStyle(Palette.text)
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
-                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                    .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                             }
                             Spacer()
                             Button(role: .destructive) {

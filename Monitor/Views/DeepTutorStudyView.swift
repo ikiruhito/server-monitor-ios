@@ -1072,11 +1072,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyCourseView: some View {
-        Text("缺少课程信息，无法加载题目")
-            .font(Typo.ui(size: 15, weight: .regular))
-            .foregroundStyle(Palette.dim)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
+        ATEemptyStatePlaceholder
     }
 
     private func skipNoticeView(_ notice: String) -> some View {
@@ -1190,8 +1186,8 @@ struct DTPendingQuestionCard: View {
                 .foregroundStyle(canSubmit ? Palette.bg : Palette.dim)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(canSubmit ? Palette.accent : Palette.stroke)
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .fill(canSubmit ? Palette.accent : Palette.accent.opacity(0.14))
                 )
             }
             .buttonStyle(.plain)

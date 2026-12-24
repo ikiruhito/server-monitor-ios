@@ -133,12 +133,12 @@ enum SuperAppTab: Int, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .dashboard: return "square.grid.2x2.fill"
+        case .dashboard: return "square.grid.2x2"
         case .plan: return "checklist"
-        case .learning: return "book.fill"
-        case .health: return "heart.fill"
+        case .learning: return "book"
+        case .health: return "heart"
         case .infrastructure: return "server.rack"
-        case .settings: return "gearshape.fill"
+        case .settings: return "gearshape"
         }
     }
 
@@ -213,7 +213,7 @@ enum SuperAppAPIError: LocalizedError, Equatable {
         switch self {
         case .notConfigured: return "尚未配置服务器"
         case .transport(let why): return "无法连接服务器：\(why)"
-        case .http(let code): return "服务器返回 HTTP \(code)"
+        case .http(let code): return code > 0 ? "服务暂时异常（HTTP \(code)）" : "服务器返回异常响应"
         case .envelope(let e):
             switch e.knownCode {
             case .authMissing, .authInvalid: return "Token 无效或缺失（\(e.code ?? "")）"
@@ -256,6 +256,8 @@ enum SuperAppAPIError: LocalizedError, Equatable {
             default: return "exclamationmark.triangle"
             }
         case .transport: return "wifi.slash"
+        case .cancelled: return "xmark.circle"
+        case .notConfigured: return "gearshape"
         default: return "exclamationmark.triangle"
         }
     }

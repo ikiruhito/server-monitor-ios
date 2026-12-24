@@ -176,7 +176,7 @@ struct TimelineEntry: View {
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                                 .font(.system(size: 8, weight: .semibold))
                         }
-                        .font(Typo.mono(9.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -241,7 +241,7 @@ struct TimelineEntry: View {
         }
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.bgRaised.opacity(0.65), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(Palette.bgRaised.opacity(0.65), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .contextMenu {
             Button {
                 UIPasteboard.general.string = copyText

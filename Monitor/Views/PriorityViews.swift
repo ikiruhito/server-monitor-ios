@@ -19,7 +19,7 @@ struct PriorityEntryButton: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(Palette.bg)
+            .foregroundStyle(Color.white)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -164,7 +164,7 @@ struct HighestPrioritySheet: View {
                                                                 .foregroundStyle(Palette.text)
                                                                 .lineLimit(2)
                                                             Text(task.id)
-                                                                .font(Typo.mono(8.5))
+                                                                .font(Typo.mono(11))
                                                                 .foregroundStyle(Palette.dim)
                                                         }
                                                         Spacer()
@@ -185,7 +185,7 @@ struct HighestPrioritySheet: View {
                                 VStack(alignment: .leading, spacing: 5) {
 
                                     Text("提交会暂停非必要任务、调动全员与可用额度；DeepTutor 保底不中断。完成后自动恢复并显示消耗报告。")
-                                        .font(Typo.mono(9.5))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -200,7 +200,7 @@ struct HighestPrioritySheet: View {
                                     if working { ProgressView().controlSize(.small).tint(Palette.bg) }
                                     else { Image(systemName: "bolt.fill") }
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
-                                        .font(Typo.ui(13, .semibold))
+                                        .font(Typo.ui(15, .semibold))
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))

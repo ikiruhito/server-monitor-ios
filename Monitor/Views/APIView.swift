@@ -130,6 +130,7 @@ struct StatCell: View {
                 .foregroundStyle(Palette.dim)
             Text(value)
                 .font(Typo.coreNumber)
+                .monospacedDigit()
                 .foregroundStyle(accent)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

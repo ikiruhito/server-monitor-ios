@@ -153,6 +153,7 @@ struct TrendingPanel: View {
                                     .foregroundStyle(s.ok ? Palette.text : Palette.warn)
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())
+                                    .accessibilityAddTraits(s.platform == current?.platform ? .isSelected : [])
                             }
                         }
                     }

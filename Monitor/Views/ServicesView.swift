@@ -23,7 +23,7 @@ struct ServicesView: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Palette.warn)
                             Text("刷新失败，以下为上次成功读取的数据。")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 2)
@@ -166,8 +166,9 @@ struct ServiceCard: View {
                             if !item.memoryMb.isUnknown { Text("内存 \(Fmt.mb(item.memoryMb))") }
                             if let up = item.uptimeS.double, up > 0 { Text("运行 \(Fmt.uptime(item.uptimeS))") }
                         }
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim.opacity(0.9))
+                        .font(Typo.auxText)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.dim)
                         .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -297,7 +298,7 @@ struct ServiceDetailView: View {
                         ForEach(item.probes) { probe in
                             HStack(spacing: 6) {
                                 Text(probe.label ?? probe.name ?? "探针")
-                                    .font(Typo.mono(10))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 ATStatusDot(
@@ -355,7 +356,7 @@ struct ServiceDetailView: View {
     private func detailLine(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
-            Text(value).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }

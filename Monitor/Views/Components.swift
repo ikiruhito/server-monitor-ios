@@ -26,6 +26,7 @@ struct SectionHeader: View, Equatable {
             if let trailing {
                 Text(trailing)
                     .font(Typo.mono(12))
+                    .monospacedDigit()
                     .foregroundStyle(trailingColor)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -67,6 +68,7 @@ struct StatusPill: View, Equatable {
             Circle().fill(color).frame(width: 5, height: 5)
             Text(text ?? StatusPalette.label(for: raw))
                 .font(Typo.mono(compact ? 11 : 12, .medium))
+                .monospacedDigit()
         }
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)
@@ -155,6 +157,7 @@ struct BigStat: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
                 Text(value)
                     .font(Typo.coreNumber)
+                    .monospacedDigit()
                     .foregroundStyle(color)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
@@ -431,9 +434,9 @@ struct ATCard<Content: View>: View {
             .padding(Space.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.panel)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .strokeBorder(Palette.stroke, lineWidth: 1)
             )
     }

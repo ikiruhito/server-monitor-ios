@@ -145,6 +145,7 @@ private struct SuperAppTabBar: View {
         }
         .buttonStyle(TabPressStyle())
         .accessibilityLabel(tab.shortTitle)
+        .accessibilityValue(badge ? "有更新" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -197,7 +198,7 @@ struct DashboardModuleView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(greeting)
-                            .font(Typo.ui(22, .bold))
+                            .font(Typo.pageTitle)
                             .foregroundStyle(Palette.text)
                         Text(dateText)
                             .font(Typo.ui(13, .medium))
@@ -809,7 +810,11 @@ struct LearningModuleView: View {
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                        Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        Link("打开 Anki 入口", destination: url)
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     } else {
@@ -1326,7 +1331,11 @@ struct ClusterStatusPanel: View {
 
     private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
         Text("\(label) \(count)")
-            .font(Typo.mono(10.5)).foregroundStyle(color)
+            .font(Typo.mono(10.5))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(color)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(color.opacity(0.12)).clipShape(Capsule())
     }
@@ -1341,7 +1350,9 @@ struct ClusterStatusPanel: View {
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
             .font(Typo.mono(10.5))
+            .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var stages: [ClusterStage] {
@@ -2380,8 +2391,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    Text("今天还没有计划。点「AI 今日」，或在下面手动加一条。")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "checklist", message: "今天还没有计划，可手动添加一条")
                 } else {
                     ForEach(items) { item in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -2402,7 +2412,7 @@ struct PlanOverviewModuleView: View {
                                     .font(Typo.ui(13.5))
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                     .strikethrough(item.done, color: Palette.dim)
-                                Text("\(item.categoryLabel)\(item.source == "ai" ? " · AI" : "")")
+                                Text(item.categoryLabel)
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                 if let reason = item.reason, !reason.isEmpty {
                                     Text(reason)
@@ -2623,8 +2633,7 @@ struct PlanOverviewModuleView: View {
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
-                    Text("知识库还是空的，往里加第一条。")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "books.vertical", message: "知识库还是空的，可添加第一条")
                 } else {
                     if let err = plan.kbError {
                         V22WriteError(text: err)

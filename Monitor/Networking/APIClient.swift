@@ -59,7 +59,7 @@ enum APIError: LocalizedError, Equatable {
         case .faceIDUnavailable(let why):
             return "Face ID 不可用：\(why)"
         case .server(let code, _):
-            return "服务器内部错误（\(code)）"
+            return "服务暂时异常（\(code)）"
         case .badResponse(let why):
             return "服务器返回异常（\(why)）"
         case .decoding(let why):
@@ -79,9 +79,9 @@ enum APIError: LocalizedError, Equatable {
         case .notConfigured:
             return "到「设置」填写服务器地址与 token。"
         case .invalidServerURL:
-            return "地址需要是 https:// 开头的完整 URL，例如 https://deeptutor-server.tail5a78ba.ts.net:8443"
+            return "地址需以 https:// 开头，包含完整域名与端口。"
         case .offline:
-            return "检查手机是否连着 Tailscale、服务器是否在跑。断网时数据保留上次结果。"
+            return "检查网络与服务器连接；断网时保留上次数据。"
         case .timeout:
             return "服务器可能繁忙或链路很慢，稍后下拉刷新重试。"
         case .unauthorized:

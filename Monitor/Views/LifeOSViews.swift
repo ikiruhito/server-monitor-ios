@@ -761,9 +761,9 @@ struct LifeOSHomeView: View {
     private func ringColumn(icon: String, color: Color, progress: Double?,
                             title: String, number: Double?, suffix: String,
                             fallback: String, delay: Double, sub: String) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Space.xs) {
             LifeOSRing(progress: progress, color: color, icon: icon, delay: delay)
-            Text(title).font(.caption).foregroundStyle(Palette.dim)
+            Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
             if number != nil {
                 LifeOSRollingNumber(target: number, suffix: suffix)
                     .font(.headline).foregroundStyle(Palette.text)
@@ -771,7 +771,8 @@ struct LifeOSHomeView: View {
             } else {
                 Text(fallback).font(.headline).foregroundStyle(Palette.text)
             }
-            Text(sub).font(.caption2).foregroundStyle(Palette.dim)
+            Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(width: 96)
     }
@@ -1135,7 +1136,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3)
                         Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(.headline).foregroundStyle(Palette.text)
+                        Text(sleepText).font(.headline).monospacedDigit().foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(.caption2).foregroundStyle(Palette.dim)
@@ -1235,7 +1236,7 @@ struct LifeOSMeView: View {
                             p.teamBudget.map { String(format: "%.2f / %d 分", used, $0) }
                                 ?? String(format: "%.2f 分", used)
                         } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无"))
-                            .fontWeight(.semibold).foregroundStyle(Palette.text)
+                            .fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
                     }
                     if let used = p.todayUsed, let budget = p.teamBudget {
                         ProgressView(value: min(used / Double(max(budget, 1)), 1))
@@ -1296,7 +1297,7 @@ struct LifeOSMeView: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

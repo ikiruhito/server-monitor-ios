@@ -180,6 +180,8 @@ struct TimersView: View {
                 }
             } else if store.timers.isLoading {
                 GlassPanel { ATLoadingRow(text: "读取定时任务…") }
+            } else if data != nil {
+                ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
             }
 
             SectionHeader(title: "Cron", trailing: "\(data?.cron.count ?? 0) 项", symbol: "calendar.badge.clock")
@@ -267,7 +269,7 @@ struct KeyManagementView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         SectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)
-                            .font(Typo.mono(9.5))
+                            .font(Typo.mono(11.5))
                             .foregroundStyle(Palette.text)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)

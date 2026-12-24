@@ -389,7 +389,7 @@ struct NotificationsSection: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .frame(minHeight: 44)
-                            .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
@@ -431,7 +431,7 @@ struct QuietHoursSection: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("静默期间仍会推送")
-                        .font(Typo.mono(10, .semibold))
+                        .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.warn)
                     ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
@@ -450,7 +450,7 @@ struct QuietHoursSection: View {
                 if !silencedKinds.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("静默但仍会记录")
-                            .font(Typo.mono(10, .semibold))
+                            .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.dim)
                         ForEach(silencedKinds, id: \.self) { item in
                             Text("· \(item)")
@@ -463,14 +463,14 @@ struct QuietHoursSection: View {
 
                 if let note = quiet?.memLowNote, !note.isEmpty {
                     Text(note)
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.warn.opacity(0.85))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(policyFooter)
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim.opacity(0.7))
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -571,8 +571,8 @@ struct AlertPolicySection: View {
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
                 if policy == nil {
                     Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.warn.opacity(0.85))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -693,8 +693,8 @@ struct AboutSection: View {
     @ViewBuilder
     private var updateBlock: some View {
         if updateAvailable {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(spacing: Space.xs) {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                     if let build = latest?.build.display {
                         Text("build \(build)")
@@ -729,18 +729,18 @@ struct AboutSection: View {
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
                         Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)
-                            .font(Typo.mono(9))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("安装前请确认来源可靠。")
-                        .font(Typo.mono(9))
-                        .foregroundStyle(Palette.dim.opacity(0.8))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let note = ipa?.notes, !(ipa?.available ?? false) {
                     Text("还不能下载：\(note)")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.warn.opacity(0.9))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("这次没有可下载的安装包，稍后再检查一次。")
@@ -842,7 +842,7 @@ struct AboutSection: View {
 struct DataAndAskSection: View {
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "数据与问答", symbol: "externaldrive")
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
                       subtitle: "") { BackupRestoreView() }

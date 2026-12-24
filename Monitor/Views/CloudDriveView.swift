@@ -1058,7 +1058,7 @@ struct CloudDriveModuleView: View {
 
     private var offlinePanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: store.sourceLabel(
                         for: store.source,
@@ -1106,7 +1106,7 @@ struct CloudDriveModuleView: View {
 
     private var quotaPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 if store.source == "muse" {
                     SectionHeader(
                         title: "容量",
@@ -1171,7 +1171,7 @@ struct CloudDriveModuleView: View {
                     }
                 }
                 if let e = store.actionError, !e.isEmpty {
-                    Text(e)
+                    Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(12))
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1262,7 +1262,7 @@ struct CloudDriveModuleView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
-                    .foregroundColor(item.isDirectory ? Palette.warn : Palette.accent)
+                    .foregroundColor(item.isDirectory ? Palette.accent : Palette.dim)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
@@ -1270,7 +1270,7 @@ struct CloudDriveModuleView: View {
                         .foregroundColor(Palette.text)
                         .lineLimit(1)
                     Text(item.modifiedAt ?? item.mime ?? (item.isDirectory ? "目录" : "文件"))
-                        .font(Typo.mono(11))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                         .lineLimit(1)
                 }
@@ -1282,7 +1282,7 @@ struct CloudDriveModuleView: View {
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(Palette.panel)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
@@ -1335,10 +1335,14 @@ struct CloudDriveModuleView: View {
                 Spacer(minLength: 0)
 
                 if let busy = store.busyText {
-                    Text(busy)
-                        .font(Typo.mono(11))
-                        .foregroundColor(Palette.warn)
-                        .lineLimit(1)
+                    HStack(spacing: Space.xs) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(busy)
+                            .font(Typo.ui(12))
+                            .foregroundColor(Palette.dim)
+                            .lineLimit(1)
+                    }
                 }
             }
         }
@@ -1398,7 +1402,7 @@ struct CloudDriveModuleView: View {
                     .foregroundColor(Palette.text)
                     .lineLimit(1)
                 Text(shareSubtitle(share))
-                    .font(Typo.mono(11))
+                    .font(Typo.auxText)
                     .monospacedDigit()
                     .foregroundColor(Palette.dim)
                     .lineLimit(1)
@@ -1417,10 +1421,9 @@ struct CloudDriveModuleView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
+                .accessibilityLabel("撤销分享 \(share.fileName ?? "未命名文件")")
             } else {
-                Text("已失效")
-                    .font(Typo.mono(11))
-                    .foregroundColor(Palette.dim)
+                ATStatusDot(color: Palette.inactive, text: "已失效")
             }
         }
         .padding(Space.sm)
@@ -1477,14 +1480,12 @@ private struct CDActionButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(12, .medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(color.opacity(0.15))
-                .foregroundColor(color)
-                .clipShape(Capsule())
-                .opacity(isDisabled ? 0.4 : 1)
+                .font(Typo.ui(13, .medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .background(color.opacity(0.14))
+                .foregroundColor(color)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .opacity(isDisabled ? 0.4 : 1)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1519,12 +1520,12 @@ private struct FileDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     metaPanel
                     previewPanel
                     actionPanel
                     if let e = localError, !e.isEmpty {
-                        Text(e)
+                        Label(e, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.ui(12))
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1544,8 +1545,8 @@ private struct FileDetailSheet: View {
                         shareResultPanel(r)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 16)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(item.name)
@@ -1553,6 +1554,7 @@ private struct FileDetailSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("关闭") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
                 }
             }
             .alert("重命名", isPresented: $showRenameAlert) {

@@ -677,7 +677,7 @@ struct LearningHomeView: View {
                     }
                 }
                 if let err = plan.error {
-                    Text(err).font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    Text(err).font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -751,7 +751,7 @@ struct LearningHomeView: View {
                 } else {
                     Text(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
                          : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"))
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -782,7 +782,7 @@ struct LearningHomeView: View {
                                     Text(lib.fileCount.map { "\($0) 个文件" }
                                          ?? lib.files.map { "\($0.count) 个文件" }
                                          ?? "文件数没拿到")
-                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
                                           ? "chevron.up" : "chevron.down")
@@ -792,9 +792,10 @@ struct LearningHomeView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityValue(expandedLibrary == lib.name ? "已展开" : "已折叠")
                             if lib.ok == false || lib.error != nil {
                                 Text(lib.error?.displayText ?? "知识库不可用")
-                                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                                    .font(Typo.auxText).foregroundStyle(Palette.warn)
                             }
                             if expandedLibrary == lib.name {
                                 ForEach((lib.ok == false || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
@@ -837,14 +838,14 @@ struct LearningHomeView: View {
                                 }
                                 if let updated = lib.lastUpdated {
                                     Text("更新于 \(updated)")
-                                        .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                             }
                         }
                     }
                     if let err = library.kbError {
                         Text("刷新失败，以上为旧数据：\(err)")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     ATLoadingRow(text: "知识库加载中…")
@@ -884,7 +885,7 @@ struct LearningHomeView: View {
                                 .foregroundStyle(selected ? Palette.accent : Palette.text)
                             if let count = summary.fileCount {
                                 Text("\(count) 个文件")
-                                    .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                         }
                         .padding(.horizontal, 12)
@@ -918,7 +919,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                     Spacer(minLength: 0)
                 }
@@ -934,7 +935,7 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError {
                 Text(err)
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    .font(Typo.auxText).foregroundStyle(Palette.warn)
                 Button {
                     if let selected = selectedName {
                         Task { await library.selectKB(selected) }
@@ -967,12 +968,12 @@ struct LearningHomeView: View {
                                 Image(systemName: "doc.text")
                                     .font(.system(size: 10)).foregroundStyle(Palette.dim)
                                 Text(file.name)
-                                    .font(Typo.ui(11.5)).foregroundStyle(Palette.text)
+                                    .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                                 if let ext = file.ext {
                                     Text(ext.uppercased())
-                                        .font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                             }
                             .frame(minHeight: 44, alignment: .leading)
@@ -1035,7 +1036,7 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "搜索中…")
             } else if let err = library.kbSearchError {
                 Text(err)
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    .font(Typo.auxText).foregroundStyle(Palette.warn)
                 Button {
                     Task { await library.searchKB(query: kbSearchText) }
                 } label: {
@@ -1069,11 +1070,11 @@ struct LearningHomeView: View {
                                 }
                                 if let libName {
                                     Text(libName)
-                                        .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                                 if let snippet = result.snippet, !snippet.isEmpty {
                                     Text(snippet)
-                                        .font(Typo.mono(9.5))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .lineLimit(3)
                                 }
@@ -1228,7 +1229,7 @@ struct LearningKBFileViewer: View {
         } else {
             if content.truncated == true {
                 Text("文件太大，只显示一部分")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    .font(Typo.auxText).foregroundStyle(Palette.warn)
             }
             if let text = content.content, !text.isEmpty {
                 Text(text)

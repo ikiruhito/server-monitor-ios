@@ -108,8 +108,8 @@ struct CollaborationGraphView: View {
     }
 
     var body: some View {
-        GlassPanel(padding: 10) {
-            VStack(alignment: .leading, spacing: 8) {
+        GlassPanel(padding: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "协作关系",
                                   trailing: loadedOnce && loadError == nil
@@ -224,25 +224,22 @@ struct CollaborationGraphView: View {
     }
 
     private var legend: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 12) {
-                HStack(spacing: 5) {
-                    Rectangle().fill(Palette.cyan).frame(width: 18, height: 2)
-                    Text("真实合作（实线 · 次数）")
-                }
-                HStack(spacing: 5) {
-                    HStack(spacing: 2) {
-                        ForEach(0..<3, id: \.self) { _ in
-                            Rectangle().fill(Palette.purple).frame(width: 5, height: 2)
-                        }
-                    }
-                    Text("Watch 触发（虚线 · 产出触发开工）")
-                }
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.xs) {
+                Rectangle().fill(Palette.cyan).frame(width: 18, height: 2)
+                Text("真实合作（实线 · 次数）")
             }
-            .font(Typo.mono(9))
-            .foregroundStyle(Palette.dim)
-
+            HStack(spacing: Space.xs) {
+                HStack(spacing: 2) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Rectangle().fill(Palette.purple).frame(width: 5, height: 2)
+                    }
+                }
+                Text("Watch 触发（虚线 · 产出触发开工）")
+            }
         }
+        .font(Typo.auxText)
+        .foregroundStyle(Palette.dim)
     }
 
     private var watchList: some View {
@@ -509,7 +506,7 @@ struct GraphNodeView: View {
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
-                    .font(Typo.mono(9.5))
+                    .font(Typo.mono(11))
                     .foregroundStyle(employee.isResting ? Palette.blue : Palette.warn)
             }
         }

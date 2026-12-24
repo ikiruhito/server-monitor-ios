@@ -371,7 +371,7 @@ struct TasksView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Text(t.classificationLabel)
-                    .font(Typo.mono(9, .semibold))
+                    .font(Typo.mono(11, .semibold))
                     .foregroundStyle(Palette.accent)
                     .padding(.horizontal, 5).padding(.vertical, 2)
                     .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
@@ -454,6 +454,7 @@ struct TasksView: View {
                                     }
                                 }
                             }.font(.caption.bold())
+                            .buttonStyle(.bordered)
                         }
                     }
 
@@ -1617,7 +1618,7 @@ struct PendingOverviewCard: View {
                 Text(value.map { "\($0) 项" } ?? "未知")
                     .font(Typo.mono(12, .semibold))
                     .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
-                Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                 if let detail {
                     Text(detail).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -2201,6 +2202,8 @@ struct AIAskView: View {
                         }
                         Button("重试") { Task { await ask() } }
                             .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .disabled(!canAsk)
                     }
                 }

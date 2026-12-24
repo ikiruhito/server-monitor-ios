@@ -37,8 +37,8 @@ struct LiveActivitySection: View {
 
                 if let lastError = manager.lastError, !lastError.isEmpty {
                     Label(lastError, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.warn)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 

@@ -614,7 +614,7 @@ struct DispatchVizView: View {
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.clock(p.generatedAt) {
                 Text("更新于 \(updated)")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
             Spacer(minLength: 8)
@@ -663,7 +663,8 @@ struct DispatchVizView: View {
                             .tracking(1.1)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
-                            .font(Typo.mono(15, .semibold))
+                            .font(Typo.ui(18, .semibold))
+                            .monospacedDigit()
                             .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -780,7 +781,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.ui(11, .medium))
                         .foregroundStyle(color)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -883,10 +884,9 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     } label: {
-                        Text(summary)
-                            .font(Typo.ui(11))
-                            .foregroundStyle(Palette.dim)
-                            .lineLimit(2)
+                        Text("查看任务摘要")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.accent)
                     }
                 }
             }

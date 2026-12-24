@@ -559,7 +559,7 @@ struct ServerAIModuleView: View {
 
     private var vitalsPanel: some View {
         luxuryPanel(delay: 0.08) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 if let ov = store.overview {
                     let health = healthState(for: ov)
                     statusHeader(health)
@@ -709,7 +709,7 @@ struct ServerAIModuleView: View {
     private func vitalMetric(_ label: String, _ pct: Double?) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(Typo.mono(10.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .lineLimit(1)
             Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
@@ -1004,6 +1004,7 @@ struct ServerAIModuleView: View {
                                     .font(Typo.mono(14, .semibold))
                                     .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                             }
+                            .monospacedDigit()
                         }
                     }
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {
@@ -1074,7 +1075,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let r = store.resources, r.ok != false {
-                    HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         metricText("Providers", r.providers?.total.map(String.init) ?? "—")
                         metricText("NewAPI 渠道",
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")
