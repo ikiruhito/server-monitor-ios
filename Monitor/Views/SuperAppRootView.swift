@@ -2810,7 +2810,7 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                let dayLabel = generatedDay == startDay ? "今日" : "明日"
+                let dayLabel = generatedDay == dayKey ? "今日" : "明日"
                 if let reportedCount {
                     notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条\(dayLabel)计划" : "AI 没有生成新条目（可能与已有重复）"
                 } else if !generated.isEmpty {
@@ -3046,7 +3046,7 @@ struct PlanOverviewModuleView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .refreshable {
                 await overview.refresh(force: true)
-                await plan.load()
+                await plan.load(force: true)
                 await plan.loadGoalsAndKB()
             }
             .task {
@@ -3554,6 +3554,8 @@ struct PlanOverviewModuleView: View {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diaryUpdatedAt != nil {
                             Text(diaryTimeText(plan.today?.diaryUpdatedAt).map { "已保存 \($0)" } ?? "已保存")
+                        } else if !(plan.today?.diary ?? "").isEmpty {
+                            Text("已写")
                         } else {
                             Text("未写")
                         }

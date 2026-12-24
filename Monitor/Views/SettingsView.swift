@@ -435,6 +435,9 @@ struct ConnectionSection: View {
                   store.config.token == token else { return }
             result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
         } catch {
+            guard !Task.isCancelled,
+                  store.config.baseURLString == originalBaseURL,
+                  store.config.token == originalToken else { return }
             result = .failure(AppStore.apiError(error))
         }
     }

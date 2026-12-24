@@ -344,8 +344,12 @@ struct DispatchPayload: Decodable {
                 if let h = flexDouble(c, .hour) {
                     hour = h
                 } else if let s = flexString(c, .hour) {
-                    // "14:00" / "14时" 这类字符串取小时部分
-                    hour = Double(s.prefix(while: { $0.isNumber }))
+                    // 兼容 ISO 时间；"14:00" / "14时" 取小时部分
+                    if let date = SuperAppTime.date(s) {
+                        hour = Double(Calendar.current.component(.hour, from: date))
+                    } else {
+                        hour = Double(s.prefix(while: { $0.isNumber }))
+                    }
                 } else {
                     hour = nil
                 }
@@ -1263,7 +1267,7 @@ struct DispatchVizView: View {
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
-        let daily = Array((points?.daily ?? []).filter { $0.used != nil }.suffix(7))
+        let daily = Array((points?.daily ?? []).suffix(7).filter { $0.used != nil })
         let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty)
         let dailyUnknown = points?.daily == nil || (points?.daily?.isEmpty == false && points?.daily?.allSatisfy { $0.used == nil } == true)
         return ATCard {

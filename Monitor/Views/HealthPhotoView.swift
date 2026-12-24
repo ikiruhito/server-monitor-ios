@@ -835,7 +835,6 @@ struct HealthPhotoView: View {
             batchItems[idx].form = form
             if buildDraftBody() != nil {
                 batchItems[idx].error = nil
-                batchItems[idx].saveError = nil
             } else {
                 batchItems[idx].saveError = localError
             }

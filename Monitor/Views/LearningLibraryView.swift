@@ -1042,7 +1042,7 @@ struct LearningHomeView: View {
                 Text("请选择知识库")
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
-            if library.selectedKBFilesLoading {
+            if library.selectedKBFilesLoading && library.selectedKBFiles == nil {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError, library.selectedKBFiles == nil {
                 ATEmptyState(
@@ -1060,9 +1060,10 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Button("重试") { Task { await library.retrySelectedKBFiles() } }
+                        Button(library.selectedKBFilesLoading ? "刷新中" : "重试") { Task { await library.retrySelectedKBFiles() } }
                             .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                            .disabled(library.selectedKBFilesLoading)
                     }
                 }
                 if files.isEmpty {

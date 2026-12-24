@@ -114,11 +114,9 @@ final class TrendingStore: ObservableObject {
             hasLoadedOnce = true
         } catch let e as SuperAppAPIError {
             if Task.isCancelled { return }
-            hasLoadedOnce = true
             error = e.message
         } catch {
             if Task.isCancelled || error is CancellationError { return }
-            hasLoadedOnce = true
             self.error = "读取热榜失败"
         }
     }

@@ -429,7 +429,9 @@ final class LocalBackupManager: ObservableObject {
 
     private func performStatusRefresh(generation: Int) async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            recordFailure("还没配置服务器，读不了备份状态")
+            if generation == statusGeneration {
+                lastError = "还没配置服务器，读不了备份状态"
+            }
             return
         }
         do {
@@ -440,14 +442,14 @@ final class LocalBackupManager: ObservableObject {
             if lastError?.hasPrefix("读取备份状态失败") == true
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
                 || lastError == "服务器上还没有备份" {
-                clearFailure()
+                lastError = nil
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) || generation != statusGeneration { return }
-            recordFailure("读取备份状态失败：服务器响应异常，请稍后重试")
+            lastError = "读取备份状态失败：服务器响应异常，请稍后重试"
         } catch {
             if Self.isCancellation(error) || generation != statusGeneration { return }
-            recordFailure("读取备份状态失败：未能连接服务器，请稍后重试")
+            lastError = "读取备份状态失败：未能连接服务器，请稍后重试"
         }
     }
 
