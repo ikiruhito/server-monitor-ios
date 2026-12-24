@@ -185,7 +185,7 @@ struct SuperAppRoute: Equatable {
         infrastructure(subpage, detailId: detailId)
     }
     static func cloud(_ subpage: String = "home") -> SuperAppRoute {
-        infrastructure(subpage: "cloud")
+        infrastructure("cloud")
     }
     static func lifeos(_ subpage: String = "home") -> SuperAppRoute { dashboard(subpage) }
 }
