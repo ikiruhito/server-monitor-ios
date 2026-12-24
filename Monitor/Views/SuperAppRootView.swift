@@ -3572,6 +3572,9 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
+        .onChange(of: plan.today?.day) { _ in
+            diarySaveAttempted = false
+        }
     }
 
     private var goalsPanel: some View {
