@@ -775,11 +775,10 @@ final class CloudDriveStore: ObservableObject {
             let exec: CDActionExecute
             do {
                 exec = try await executeAction(plan, typedText: nil)
-            } catch let e as SuperAppAPIError {
-                throw e
             } catch let e as CDError {
                 throw e
             } catch {
+                // 请求已发出后网络或响应异常均无法确认服务端是否已建分享，禁止直接重试创建
                 shareNeedsVerification = true
                 actionError = "分享结果未能确认，请关闭本页，在「我的分享」中核对，避免重复创建"
                 return nil

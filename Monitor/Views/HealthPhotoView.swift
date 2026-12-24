@@ -1082,6 +1082,7 @@ struct HealthPhotoView: View {
                     .buttonStyle(LuxuryButtonStyle())
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .disabled(store.isExtracting || isBatchSaving || recognitionTask != nil || retryingBatchIndex != nil)
+                    .accessibilityHint(store.isExtracting || isBatchSaving || recognitionTask != nil || retryingBatchIndex != nil ? "正在识别、重试或保存，完成后可继续识别" : "识别待识别队列中的剩余照片")
             }
             if !sessionSaved.isEmpty { savedSessionCard }
             Button("关闭（未保存结果需先处理）") { requestClose() }

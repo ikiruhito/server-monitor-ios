@@ -1575,7 +1575,7 @@ struct DTCourseDetailView: View {
 
     @MainActor private func loadDetail() async {
         await store.loadCourse(id: courseID)
-        guard !Task.isCancelled, !store.isLoading else { return }
+        guard !Task.isCancelled else { return }
         detailLoadFailed = store.error != nil
         if !detailLoadFailed, !courseID.isEmpty {
             loadedCourseID = courseID

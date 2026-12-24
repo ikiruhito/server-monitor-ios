@@ -641,6 +641,9 @@ struct LearningHomeView: View {
                     }
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
+                    if selectedKBName != selected, kbSearchText == searchTextBeforeLoad {
+                        kbSearchText = ""
+                    }
                     selectedKBName = selected
                 }
                 await plan.load()
@@ -660,6 +663,9 @@ struct LearningHomeView: View {
                     }
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
+                    if selectedKBName != selected, kbSearchText == searchTextBeforeLoad {
+                        kbSearchText = ""
+                    }
                     selectedKBName = selected
                 }
                 await plan.load()

@@ -1263,7 +1263,7 @@ struct LearningModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: learning?.deeptutor?.error != nil || overview.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (overview.error != nil ? "读取失败" : "状态未知"))
+                    ATStatusDot(color: learning?.deeptutor?.error != nil || learning?.deeptutor?.ok == false || overview.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (learning?.deeptutor?.ok == false ? "服务暂不可用" : (overview.error != nil ? "读取失败" : "状态未知")))
                 }
                 if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -3097,10 +3097,7 @@ struct PlanOverviewModuleView: View {
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         var drafts = loadDiaryDrafts()
-        if !diaryDraftDay.isEmpty && diaryDraftDay != day {
-            drafts[diaryDraftDay] = diaryDraft
-            saveDiaryDrafts(drafts)
-        } else if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty {
+        if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
             saveDiaryDrafts(drafts)
         }
