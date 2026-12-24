@@ -46,12 +46,13 @@ struct TrendingSection: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         platform = try c.decode(String.self, forKey: .platform)
-        label = try c.decode(String.self, forKey: .label)
-        ok = try c.decode(Bool.self, forKey: .ok)
+        let decodedItems = try c.decodeIfPresent([TrendingItem].self, forKey: .items) ?? []
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? platform
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? !decodedItems.isEmpty
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
         error = try c.decodeIfPresent(String.self, forKey: .error)
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
-        items = try c.decodeIfPresent([TrendingItem].self, forKey: .items) ?? []
+        items = decodedItems
     }
 }
 
@@ -306,7 +307,7 @@ struct TrendingPanel: View {
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(itemURL == nil)
-                                    .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
+                                    .accessibilityLabel("第 \(item.rank) 名，\(item.title)\((item.hot ?? "").isEmpty ? "" : "，热度 \(item.hot ?? "")")")
                                     .accessibilityHint(itemURL != nil ? "轻点打开链接" : "无可用链接")
                                     if index < visibleItems.count - 1 {
                                         Divider().padding(.leading, 24 + Space.sm)

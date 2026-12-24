@@ -1101,7 +1101,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private func skipNoticeView(_ notice: String) -> some View {
-        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回")
+        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回") || notice.contains("已切换") || notice.contains("未确认") || notice.contains("未计入")
         let color = isProblem ? Palette.warn : Palette.accent
 
         return HStack(alignment: .top, spacing: Space.xs) {

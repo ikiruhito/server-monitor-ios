@@ -22,7 +22,6 @@ struct SettingsView: View {
             DataAndAskSection()
             AboutSection()
         }
-        .task { await store.notifications.refreshPermission() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await store.notifications.refreshPermission() }

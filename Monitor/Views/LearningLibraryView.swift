@@ -602,7 +602,7 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if refreshedOverview || ankiDataStamp == nil,
+                if refreshedOverview,
                    overview.overview?.learning?.anki?.review?.ok == true {
                     ankiDataStamp = Date()
                 }
@@ -1470,17 +1470,21 @@ struct LearningKBFileViewer: View {
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let text = content.content, !text.isEmpty {
-                ATCard {
-                    Text(text)
-                        .font(Typo.bodyText)
-                        .lineSpacing(Space.xs)
-                        .foregroundStyle(Palette.text)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            if let text = content.content {
+                if text.isEmpty {
+                    ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
+                } else {
+                    ATCard {
+                        Text(text)
+                            .font(Typo.bodyText)
+                            .lineSpacing(Space.xs)
+                            .foregroundStyle(Palette.text)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             } else {
-                ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
+                ATEmptyState(symbol: "doc", message: "文件内容暂未获取", actionTitle: "重试", action: { Task { await load() } })
             }
         }
     }

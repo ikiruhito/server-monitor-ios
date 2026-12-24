@@ -999,15 +999,6 @@ struct BackupSettingsView: View {
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.accent)
                     .frame(minHeight: 44)
-                } else if manager.lastError != nil {
-                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
-                                 title: "服务器备份状态尚未获取", detail: "未确认是否已有备份，可重新读取。")
-                    Button("重新读取备份状态") {
-                        Task { await manager.refreshStatus() }
-                    }
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.accent)
-                    .frame(minHeight: 44)
                 } else {
                     ATLoadingRow(text: "正在读取服务器备份状态…")
                 }

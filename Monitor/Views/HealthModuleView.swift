@@ -731,7 +731,7 @@ struct HealthModuleView: View {
                             Text(life.trendNote ?? "近 7 日暂无步数数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
-                            Button("重新更新") { Task { await life.refreshHealth() } }
+                            Button("重新更新") { Task { await refreshAll() } }
                                 .font(Typo.ui(14, .medium))
                                 .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
@@ -745,7 +745,7 @@ struct HealthModuleView: View {
                             Text("近 7 日暂无步数数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
-                            Button("重新更新") { Task { await life.refreshHealth() } }
+                            Button("重新更新") { Task { await refreshAll() } }
                                 .font(Typo.ui(14, .medium))
                                 .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
@@ -846,7 +846,7 @@ struct HealthModuleView: View {
                         .monospacedDigit()
                         .foregroundStyle(Palette.dim)
                 }
-                if let latest = latestWeight {
+                if let latest = recentItems.first ?? weight.latestEntry {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
                             Text(String(format: "%.1f", latest.kg))

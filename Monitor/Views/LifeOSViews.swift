@@ -281,8 +281,9 @@ final class LifeOSStore: ObservableObject {
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
-        let base = manualSleepMinutes ?? (healthDay == todayKey ? sleepMinutes : nil) ?? 0
-        manualSleepMinutes = max(0, base + deltaMinutes)
+        let baseMinutes = manualSleepMinutes ?? (healthDay == todayKey ? sleepMinutes : nil)
+        if deltaMinutes < 0, baseMinutes == nil { return }
+        manualSleepMinutes = max(0, (baseMinutes ?? 0) + deltaMinutes)
         saveLocal()
     }
 

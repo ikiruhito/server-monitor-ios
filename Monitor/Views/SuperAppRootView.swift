@@ -1171,7 +1171,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil && overview.error == nil ? "未配置" : "连接异常")), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil ? (overview.error == nil ? "未配置" : "读取失败") : (review?.ok == false || review?.error != nil ? "服务异常" : "状态未知"))), symbol: "book.fill")
                     if let r = review, r.ok == true {
                         MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
@@ -1211,7 +1211,7 @@ struct LearningModuleView: View {
                         .padding(.vertical, Space.xs)
                         .accessibilityLabel("Anki 数据加载中")
                     } else {
-                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (overview.error != nil || review != nil ? "Anki 数据暂时不可用" : "Anki 尚未配置"))
+                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : "Anki 尚未配置") : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                         Link("打开 Anki 入口", destination: url)
@@ -1509,6 +1509,11 @@ struct SettingsModuleView: View {
                                         }
                                     }
                                     .frame(height: 6)
+                                }
+                            } else if let babyTotal = b.babyBudget {
+                                MetricRow(label: "宝宝每日预算", value: "\(babyTotal) 分")
+                                if let used = b.babyUsed {
+                                    MetricRow(label: "已用", value: String(format: "%.2f 分", used))
                                 }
                             } else {
                                 Text("未单独设置宝宝预算，不单独统计进度")
@@ -1929,7 +1934,9 @@ struct ClusterStatusPanel: View {
         } else {
             callsPart = "近 5 分钟调用未上报"
         }
-        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : "当前无人干活"
+        let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
+        let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
+        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : "当前无人干活")
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -3193,10 +3200,19 @@ struct PlanOverviewModuleView: View {
                                 Divider().padding(.leading, 34)
                             }
                             HStack(alignment: .top, spacing: Space.xs) {
-                                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(item.done ? Palette.accent : Palette.dim)
-                                    .frame(width: 30, height: 30)
+                                Button {
+                                    guard !plan.pendingItemIDs.contains(item.id) else { return }
+                                    Task { await plan.toggle(item) }
+                                } label: {
+                                    Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                                        .font(.system(size: 22))
+                                        .foregroundStyle(item.done ? Palette.accent : Palette.dim)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(plan.pendingItemIDs.contains(item.id))
+                                .accessibilityLabel(item.done ? "取消完成：\(item.title)" : "标记完成：\(item.title)")
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(item.title)
                                         .font(Typo.ui(16, .medium))
@@ -3211,11 +3227,12 @@ struct PlanOverviewModuleView: View {
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 3)
                                         .background(Capsule().fill(Palette.accent.opacity(item.done ? 0.05 : 0.10)))
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            guard !plan.pendingItemIDs.contains(item.id) else { return }
-                                            Task { await plan.toggle(item) }
-                                        }
+                                }
+                                .frame(minHeight: 44, alignment: .topLeading)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    guard !plan.pendingItemIDs.contains(item.id) else { return }
+                                    Task { await plan.toggle(item) }
                                 }
                                 Spacer(minLength: 0)
                                 Menu {
