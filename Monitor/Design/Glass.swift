@@ -95,7 +95,7 @@ struct LuxuryTextField: View {
             if let icon {
                 Image(systemName: icon)
                     .font(Typo.ui(15, .semibold))
-                    .foregroundStyle(isFocused ? Palette.cyan : Palette.dim)
+                    .foregroundStyle(isFocused ? Palette.accent : Palette.dim)
                     .frame(width: 18)
             }
 
@@ -113,7 +113,7 @@ struct LuxuryTextField: View {
                     .foregroundStyle(Palette.text)
                     .keyboardType(keyboard)
                     .focused($isFocused)
-                    .tint(Palette.cyan)
+                    .tint(Palette.accent)
             }
 
             if !text.isEmpty {
@@ -123,6 +123,7 @@ struct LuxuryTextField: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(Typo.ui(16, .semibold))
                         .foregroundStyle(Palette.dim.opacity(0.75))
+                        .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -171,7 +172,7 @@ struct LuxuryTextEditor: View {
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)
                 .focused($isFocused)
-                .tint(Palette.cyan)
+                .tint(Palette.accent)
                 .frame(minHeight: minHeight)
         }
         .padding(12)
@@ -190,16 +191,16 @@ struct LuxuryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typo.ui(16, .semibold))
-            .foregroundStyle(Palette.onCyan)
+            .foregroundStyle(Palette.panel)
             .padding(.horizontal, 18)
             .padding(.vertical, 13)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Palette.cyan)
+                    .fill(Palette.accent)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                    .strokeBorder(Palette.panel.opacity(0.35), lineWidth: 1)
             )
             .opacity(configuration.isPressed ? 0.86 : 1)
     }

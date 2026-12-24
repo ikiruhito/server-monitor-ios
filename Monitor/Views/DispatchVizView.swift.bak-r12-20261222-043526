@@ -1,0 +1,1080 @@
+import SwiftUI
+import Charts
+
+// MARK: - 调度跟踪一屏（GET /api/v1/superapp/team/dispatch）
+//
+// 队列积压 / 成员心跳 / 任务时间线 / 路由健康 / 积分曲线，一屏看清调度全貌。
+// 全部字段可选解码：缺失保持 nil，界面诚实显示「暂无 / —」，绝不补 0 冒充数据。
+
+// MARK: 柔性字段解码（数字可能是 Int/Double/字符串，布尔可能是字符串）
+
+func flexDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key) { return v }
+    if let s = try? c.decodeIfPresent(String.self, forKey: key) { return Double(s) }
+    return nil
+}
+
+func flexInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
+    guard let d = flexDouble(c, key), d.isFinite else { return nil }
+    return Int(exactly: d.rounded())
+}
+
+func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
+    if let s = try? c.decodeIfPresent(String.self, forKey: key) { return s }
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key), v.isFinite {
+        if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
+        return String(v)
+    }
+    return nil
+}
+
+func flexBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool? {
+    if let b = try? c.decodeIfPresent(Bool.self, forKey: key) { return b }
+    if let s = try? c.decodeIfPresent(String.self, forKey: key) {
+        switch s.lowercased() {
+        case "true", "1", "yes", "ok": return true
+        case "false", "0", "no": return false
+        default: return nil
+        }
+    }
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key) { return v != 0 }
+    return nil
+}
+
+// MARK: 数据模型
+
+struct DispatchPayload: Decodable {
+    let ok: Bool?
+    let generatedAt: String?
+    let queue: Queue?
+    let members: [Member]?
+    let orders: [Order]?
+    let stats: Stats?
+    let routing: Routing?
+    let points: Points?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, queue, members, orders, stats, routing, points
+        case generatedAt = "generated_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = flexBool(c, .ok)
+        generatedAt = flexString(c, .generatedAt)
+        queue = (try? c.decodeIfPresent(Queue.self, forKey: .queue)) ?? nil
+        members = (try? c.decodeIfPresent([Member].self, forKey: .members)) ?? nil
+        orders = (try? c.decodeIfPresent([Order].self, forKey: .orders)) ?? nil
+        stats = (try? c.decodeIfPresent(Stats.self, forKey: .stats)) ?? nil
+        routing = (try? c.decodeIfPresent(Routing.self, forKey: .routing)) ?? nil
+        points = (try? c.decodeIfPresent(Points.self, forKey: .points)) ?? nil
+    }
+
+    struct Queue: Decodable {
+        let count: Int?
+        let items: [Item]?
+
+        enum CodingKeys: String, CodingKey { case count, items }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            count = flexInt(c, .count)
+            items = (try? c.decodeIfPresent([Item].self, forKey: .items)) ?? nil
+        }
+
+        struct Item: Decodable {
+            let id: String?
+            let to: String?
+            let title: String?
+            let queuedAt: String?
+            let ageSeconds: Double?
+            let timeoutS: Double?
+
+            enum CodingKeys: String, CodingKey {
+                case id, to, title
+                case queuedAt = "queued_at"
+                case ageSeconds = "age_seconds"
+                case timeoutS = "timeout_s"
+            }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                id = flexString(c, .id)
+                to = flexString(c, .to)
+                title = flexString(c, .title)
+                queuedAt = flexString(c, .queuedAt)
+                ageSeconds = flexDouble(c, .ageSeconds)
+                timeoutS = flexDouble(c, .timeoutS)
+            }
+        }
+    }
+
+    struct Member: Decodable {
+        let name: String?
+        let status: String?
+        let task: String?
+        let since: String?
+        let heartbeatAt: String?
+        let heartbeatAgeSeconds: Double?
+        let workingSeconds: Double?
+
+        enum CodingKeys: String, CodingKey {
+            case name, status, task, since
+            case heartbeatAt = "heartbeat_at"
+            case heartbeatAgeSeconds = "heartbeat_age_seconds"
+            case workingSeconds = "working_seconds"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = flexString(c, .name)
+            status = flexString(c, .status)
+            task = flexString(c, .task)
+            since = flexString(c, .since)
+            heartbeatAt = flexString(c, .heartbeatAt)
+            heartbeatAgeSeconds = flexDouble(c, .heartbeatAgeSeconds)
+            workingSeconds = flexDouble(c, .workingSeconds)
+        }
+
+        var isWorking: Bool { (status ?? "").lowercased() == "working" }
+    }
+
+    struct Order: Decodable {
+        let taskId: String?
+        let title: String?
+        let member: String?
+        let status: String?
+        let startedAt: String?
+        let finishedAt: String?
+        let durationSeconds: Double?
+        let summary: String?
+
+        enum CodingKeys: String, CodingKey {
+            case title, member, status, summary
+            case taskId = "task_id"
+            case startedAt = "started_at"
+            case finishedAt = "finished_at"
+            case durationSeconds = "duration_seconds"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            taskId = flexString(c, .taskId)
+            title = flexString(c, .title)
+            member = flexString(c, .member)
+            status = flexString(c, .status)
+            startedAt = flexString(c, .startedAt)
+            finishedAt = flexString(c, .finishedAt)
+            durationSeconds = flexDouble(c, .durationSeconds)
+            summary = flexString(c, .summary)
+        }
+    }
+
+    struct Stats: Decodable {
+        let todayTotal: Int?
+        let todayCompleted: Int?
+        let todayFailed: Int?
+        let running: Int?
+        let successRate: Double?
+        let avgDurationSeconds: Double?
+
+        enum CodingKeys: String, CodingKey {
+            case running
+            case todayTotal = "today_total"
+            case todayCompleted = "today_completed"
+            case todayFailed = "today_failed"
+            case successRate = "success_rate"
+            case avgDurationSeconds = "avg_duration_seconds"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            todayTotal = flexInt(c, .todayTotal)
+            todayCompleted = flexInt(c, .todayCompleted)
+            todayFailed = flexInt(c, .todayFailed)
+            running = flexInt(c, .running)
+            successRate = flexDouble(c, .successRate)
+            avgDurationSeconds = flexDouble(c, .avgDurationSeconds)
+        }
+
+        /// 成功率统一成百分比：0–1 视为比例，>1 视为已是百分比。
+        var successPercent: Double? {
+            guard let r = successRate else { return nil }
+            return r <= 1 ? r * 100 : r
+        }
+    }
+
+    struct Routing: Decodable {
+        let ok: Bool?
+        let routerDefault: String?
+        let routes: [Route]?
+        let providers: [Provider]?
+        let wb2apiOk: Bool?
+        let dispatchOk: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case ok, routes, providers
+            case routerDefault = "router_default"
+            case wb2apiOk = "wb2api_ok"
+            case dispatchOk = "dispatch_ok"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            ok = flexBool(c, .ok)
+            routerDefault = flexString(c, .routerDefault)
+            routes = (try? c.decodeIfPresent([Route].self, forKey: .routes)) ?? nil
+            providers = (try? c.decodeIfPresent([Provider].self, forKey: .providers)) ?? nil
+            wb2apiOk = flexBool(c, .wb2apiOk)
+            dispatchOk = flexBool(c, .dispatchOk)
+        }
+
+        struct Route: Decodable {
+            let slot: String?
+            let target: String?
+
+            enum CodingKeys: String, CodingKey { case slot, target }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                slot = flexString(c, .slot)
+                target = flexString(c, .target)
+            }
+        }
+
+        struct Provider: Decodable {
+            let name: String?
+            let models: [String]
+
+            enum CodingKeys: String, CodingKey { case name, models }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                name = flexString(c, .name)
+                // models 可能是字符串数组，也可能是 {name/id} 对象数组，两种都认
+                let raw = (try? c.decodeIfPresent([SuperAppFlexJSON].self, forKey: .models)) ?? nil
+                models = (raw ?? []).compactMap { item in
+                    switch item {
+                    case .string(let s): return s
+                    case .object(let o):
+                        if case .string(let s)? = o["name"] { return s }
+                        if case .string(let s)? = o["id"] { return s }
+                        return nil
+                    default: return nil
+                    }
+                }
+            }
+        }
+    }
+
+    struct Points: Decodable {
+        let todayUsed: Double?
+        let teamBudget: Double?
+        let hourly: [Hourly]?
+        let daily: [Daily]?
+
+        enum CodingKeys: String, CodingKey {
+            case hourly, daily
+            case todayUsed = "today_used"
+            case teamBudget = "team_budget"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            todayUsed = flexDouble(c, .todayUsed)
+            teamBudget = flexDouble(c, .teamBudget)
+            hourly = (try? c.decodeIfPresent([Hourly].self, forKey: .hourly)) ?? nil
+            daily = (try? c.decodeIfPresent([Daily].self, forKey: .daily)) ?? nil
+        }
+
+        struct Hourly: Decodable {
+            let hour: Double?
+            let used: Double?
+            let cumulative: Double?
+
+            enum CodingKeys: String, CodingKey { case hour, used, cumulative }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                if let h = flexDouble(c, .hour) {
+                    hour = h
+                } else if let s = flexString(c, .hour) {
+                    // "14:00" / "14时" 这类字符串取小时部分
+                    hour = Double(s.prefix(while: { $0.isNumber }))
+                } else {
+                    hour = nil
+                }
+                used = flexDouble(c, .used)
+                cumulative = flexDouble(c, .cumulative)
+            }
+        }
+
+        struct Daily: Decodable {
+            let date: String?
+            let used: Double?
+
+            enum CodingKeys: String, CodingKey { case date, used }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                date = flexString(c, .date)
+                used = flexDouble(c, .used)
+            }
+
+            /// 轴标签：2026-12-20 -> 12-20，其余原样。
+            var label: String {
+                guard let date, date.count >= 10 else { return date ?? "—" }
+                return String(date.suffix(5))
+            }
+        }
+    }
+}
+
+// MARK: - Store
+
+@MainActor
+final class DispatchStore: ObservableObject {
+    @Published private(set) var payload: DispatchPayload?
+    @Published private(set) var error: SuperAppAPIError?
+    @Published private(set) var loading = false
+    @Published private(set) var lastLoadedAt: Date?
+
+    func refresh() async {
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            error = .notConfigured
+            return
+        }
+        loading = true
+        defer { loading = false }
+        do {
+            let r: (data: DispatchPayload, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.teamDispatch)
+            payload = r.data
+            error = nil
+            lastLoadedAt = Date()
+        } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return }
+            error = e  // 保留旧 payload，界面明说刷新失败
+        } catch {
+            self.error = .transport((error as NSError).localizedDescription)
+        }
+    }
+}
+
+// MARK: - 格式化小工具
+
+private enum DispatchFmt {
+    private static let clockFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    private static let dayClockFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm"
+        return f
+    }()
+
+    /// ISO 时间 -> 本地 HH:mm:ss；解析不了就原样显示短字符串，空则 nil。
+    static func clock(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if let d = SuperAppTime.date(raw) { return clockFormatter.string(from: d) }
+        return raw.count <= 19 ? raw : nil
+    }
+
+    static func dayClock(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if let d = SuperAppTime.date(raw) { return dayClockFormatter.string(from: d) }
+        return raw.count <= 19 ? raw : nil
+    }
+
+    /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
+    static func duration(_ seconds: Double?) -> String? {
+        guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
+        guard let total = Int(exactly: seconds.rounded()) else { return nil }
+        if total < 60 { return "\(total)秒" }
+        if total < 3600 { return "\(total / 60)分钟" }
+        if total < 86400 { return "\(total / 3600)小时\((total % 3600) / 60)分钟" }
+        return "\(total / 86400)天\((total % 86400) / 3600)小时"
+    }
+
+    static func ago(_ seconds: Double?) -> String? {
+        guard let seconds else { return nil }
+        if seconds < 5 { return "刚刚" }
+        guard let d = duration(seconds) else { return nil }
+        return "\(d)前"
+    }
+
+    /// 心跳年龄：优先后端给的 age，其次用 heartbeat_at 与现在差。
+    static func heartbeatAge(ageSeconds: Double?, at raw: String?) -> String? {
+        if let text = ago(ageSeconds) { return text }
+        if let d = SuperAppTime.date(raw) {
+            return ago(max(0, Date().timeIntervalSince(d)))
+        }
+        return nil
+    }
+
+    static func points(_ v: Double?) -> String {
+        guard let v, v.isFinite else { return "暂无" }
+        if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
+        return String(format: "%.1f", v)
+    }
+}
+
+// MARK: - 脉冲状态点
+
+private struct PulseDot: View {
+    var color: Color
+    var pulse: Bool = false
+    var size: CGFloat = 10
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animate = false
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
+            .overlay(
+                Circle()
+                    .stroke(color.opacity(0.5), lineWidth: 1.2)
+                    .scaleEffect(animate ? 2.3 : 1)
+                    .opacity(animate ? 0 : 1)
+            )
+            .shadow(color: color.opacity(0.7), radius: 4)
+            .onAppear { startIfNeeded() }
+            .onChange(of: pulse) { _, _ in startIfNeeded() }
+            .onChange(of: reduceMotion) { _, _ in startIfNeeded() }
+            .onDisappear { withAnimation(nil) { animate = false } }
+    }
+
+    private func startIfNeeded() {
+        if !pulse || reduceMotion {
+            if animate {
+                withAnimation(nil) { animate = false }
+            }
+            return
+        }
+        guard !animate else { return }
+        withAnimation(.easeOut(duration: 1.5).repeatForever(autoreverses: false)) {
+            animate = true
+        }
+    }
+}
+
+// MARK: - 主视图
+
+struct DispatchVizView: View {
+    @StateObject private var store = DispatchStore()
+
+    var body: some View {
+        Group {
+            if let payload = store.payload {
+                content(payload)
+            } else if let error = store.error {
+                GlassPanel {
+                    ErrorStateView(error: APIError.offline(error.message)) {
+                        Task { await store.refresh() }
+                    }
+                }
+                .glassEntrance(index: 0)
+            } else {
+                GlassPanel { LoadingRow(text: "读取调度数据…") }
+                    .glassEntrance(index: 0)
+            }
+        }
+        .task {
+            await store.refresh()
+            // 调度页停留期间每 30 秒自动刷新；离开页面 task 取消即停
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                if Task.isCancelled { break }
+                await store.refresh()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ p: DispatchPayload) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header(p)
+            if p.ok == false {
+                Text("后端报告调度数据不完整（ok=false），以下为已返回部分。")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.amber)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let error = store.error {
+                Text("刷新失败，显示上次数据：\(error.message)")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.amber)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            statusBand(p).glassEntrance(index: 0)
+            if let items = p.queue?.items, !items.isEmpty {
+                queueCard(items).glassEntrance(index: 1)
+            }
+            membersCard(p.members).glassEntrance(index: 2)
+            timelineCard(p.orders, stats: p.stats).glassEntrance(index: 3)
+            routingCard(p.routing).glassEntrance(index: 4)
+            pointsCard(p.points).glassEntrance(index: 5)
+        }
+    }
+
+    private func header(_ p: DispatchPayload) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.cyan)
+            Text("调度跟踪")
+                .font(Typo.ui(14, .semibold))
+                .foregroundStyle(Palette.text)
+            if let updated = DispatchFmt.clock(p.generatedAt) {
+                Text("更新于 \(updated)")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.dim)
+            }
+            Spacer(minLength: 8)
+            Button {
+                Task { await store.refresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.cyan)
+                    .opacity(store.loading ? 0.35 : 1)
+            }
+            .buttonStyle(.plain)
+            .disabled(store.loading)
+            .accessibilityLabel("刷新调度数据")
+        }
+        .padding(.horizontal, 2)
+    }
+
+    // MARK: 顶部状态带
+
+    private func statusBand(_ p: DispatchPayload) -> some View {
+        let queueCount = p.queue?.count ?? p.queue?.items?.count
+        let stats = p.stats
+        return GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
+                    statCell(label: "队列积压", value: queueCount.map(Double.init),
+                             color: (queueCount ?? 0) > 0 ? Palette.amber : Palette.text)
+                    statCell(label: "运行中", value: stats?.running.map(Double.init),
+                             color: (stats?.running ?? 0) > 0 ? Palette.blue : Palette.text)
+                    statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
+                             color: Palette.green)
+                    statCell(label: "今日失败", value: stats?.todayFailed.map(Double.init),
+                             color: (stats?.todayFailed ?? 0) > 0 ? Palette.red : Palette.text)
+                }
+                Divider().overlay(Palette.stroke.opacity(0.6))
+                HStack(alignment: .top, spacing: 10) {
+                    statCell(label: "成功率", value: stats?.successPercent,
+                             decimals: 1, suffix: "%", color: Palette.cyan)
+                    statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("平均时长")
+                            .font(Typo.mono(10))
+                            .tracking(1.1)
+                            .foregroundStyle(Palette.dim)
+                        Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
+                            .font(Typo.mono(15, .semibold))
+                            .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func statCell(label: String, value: Double?, decimals: Int = 0,
+                          suffix: String = "", color: Color = Palette.text) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(Typo.mono(10))
+                .tracking(1.1)
+                .foregroundStyle(Palette.dim)
+            RollingNumber(value: value, decimals: decimals, suffix: suffix,
+                          font: Typo.mono(20, .semibold), color: color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: 队列积压明细
+
+    private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
+        GlassPanel(tint: Palette.amber) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "排队中", trailing: "\(items.count) 条",
+                              trailingColor: Palette.amber, symbol: "hourglass")
+                let shown = Array(items.prefix(50))
+                ForEach(Array(shown.enumerated()), id: \.offset) { pair in
+                    let item = pair.element
+                    let overdue = (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
+                    HStack(alignment: .top, spacing: 8) {
+                        PulseDot(color: overdue ? Palette.red : Palette.amber, size: 8)
+                            .padding(.top, 4)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title ?? item.id ?? "未命名任务")
+                                .font(Typo.ui(12.5, .medium))
+                                .foregroundStyle(Palette.text)
+                                .lineLimit(2)
+                            Text(queueMeta(item))
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(overdue ? Palette.red : Palette.dim)
+                        }
+                        Spacer(minLength: 8)
+                        if let age = DispatchFmt.duration(item.ageSeconds) {
+                            Text("已等 \(age)")
+                                .font(Typo.mono(10.5))
+                                .foregroundStyle(overdue ? Palette.red : Palette.amber)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func queueMeta(_ item: DispatchPayload.Queue.Item) -> String {
+        var parts: [String] = []
+        if let to = item.to, !to.isEmpty { parts.append("→ \(to)") }
+        if let at = DispatchFmt.clock(item.queuedAt) { parts.append("入队 \(at)") }
+        if let timeout = DispatchFmt.duration(item.timeoutS) { parts.append("超时 \(timeout)") }
+        return parts.isEmpty ? "—" : parts.joined(separator: " · ")
+    }
+
+    // MARK: 成员卡
+
+    private func membersCard(_ members: [DispatchPayload.Member]?) -> some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(
+                    title: "成员",
+                    trailing: members.flatMap { $0.isEmpty ? nil : "\($0.filter(\.isWorking).count)/\($0.count) 工作中" },
+                    symbol: "person.3.fill"
+                )
+                if let members, !members.isEmpty {
+                    ForEach(Array(members.enumerated()), id: \.offset) { pair in
+                        memberRow(pair.element)
+                        if pair.offset < members.count - 1 {
+                            Divider().overlay(Palette.stroke.opacity(0.45))
+                        }
+                    }
+                } else {
+                    emptyText("暂无成员数据")
+                }
+            }
+        }
+    }
+
+    private func memberRow(_ m: DispatchPayload.Member) -> some View {
+        let color = StatusPalette.teamColor(for: m.status)
+        return HStack(alignment: .top, spacing: 9) {
+            PulseDot(color: color, pulse: m.isWorking)
+                .padding(.top, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 7) {
+                    Text(m.name ?? "未命名成员")
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                    Text(StatusPalette.teamLabel(for: m.status))
+                        .font(Typo.mono(9.5, .medium))
+                        .foregroundStyle(color)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(color.opacity(0.12), in: Capsule())
+                }
+                Text(memberTaskText(m))
+                    .font(Typo.ui(12))
+                    .foregroundStyle(Palette.dim)
+                    .lineLimit(2)
+                if let meta = memberMeta(m) {
+                    Text(meta)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
+                }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("已工作")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.dim)
+                Text(DispatchFmt.duration(m.workingSeconds) ?? "暂无")
+                    .font(Typo.mono(12, .semibold))
+                    .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
+            }
+        }
+    }
+
+    private func memberTaskText(_ m: DispatchPayload.Member) -> String {
+        if let task = m.task, !task.isEmpty { return task }
+        return m.isWorking ? "当前任务未上报" : "暂无当前任务"
+    }
+
+    private func memberMeta(_ m: DispatchPayload.Member) -> String? {
+        var parts: [String] = []
+        if let since = DispatchFmt.dayClock(m.since) { parts.append("始于 \(since)") }
+        if let age = DispatchFmt.heartbeatAge(ageSeconds: m.heartbeatAgeSeconds, at: m.heartbeatAt) {
+            parts.append("心跳 \(age)")
+        } else {
+            parts.append("心跳暂无")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    // MARK: 任务时间线
+
+    private func timelineCard(_ orders: [DispatchPayload.Order]?,
+                              stats: DispatchPayload.Stats?) -> some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(
+                    title: "任务时间线",
+                    trailing: orders.map { "共 \($0.count) 条" },
+                    symbol: "timeline.selection"
+                )
+                if let orders, !orders.isEmpty {
+                    let shown = Array(orders.prefix(20))
+                    ZStack(alignment: .topLeading) {
+                        Rectangle()
+                            .fill(Palette.stroke)
+                            .frame(width: 2)
+                            .offset(x: 8)
+                            .padding(.vertical, 8)
+                        VStack(alignment: .leading, spacing: 16) {
+                            ForEach(Array(shown.enumerated()), id: \.offset) { pair in
+                                timelineRow(pair.element)
+                            }
+                        }
+                    }
+                    if orders.count > shown.count {
+                        Text("仅显示前 \(shown.count) 条，共 \(orders.count) 条")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                    }
+                } else {
+                    emptyText("暂无任务记录")
+                }
+            }
+        }
+    }
+
+    private func timelineRow(_ o: DispatchPayload.Order) -> some View {
+        let color = orderColor(o.status)
+        return HStack(alignment: .top, spacing: 10) {
+            PulseDot(color: color, pulse: isRunning(o.status))
+                .frame(width: 18)
+                .padding(.top, 3)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(o.title ?? o.taskId ?? "未命名任务")
+                    .font(Typo.ui(12.5, .medium))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(2)
+                Text(orderMeta(o))
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let summary = o.summary, !summary.isEmpty {
+                    Text(summary)
+                        .font(Typo.ui(11))
+                        .foregroundStyle(Palette.dim)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func orderMeta(_ o: DispatchPayload.Order) -> String {
+        var parts: [String] = []
+        if let member = o.member, !member.isEmpty { parts.append(member) }
+        parts.append(orderLabel(o.status))
+        if let start = DispatchFmt.clock(o.startedAt) {
+            if let finish = DispatchFmt.clock(o.finishedAt) {
+                parts.append("\(start) → \(finish)")
+            } else {
+                parts.append("始于 \(start)")
+            }
+        }
+        if let duration = DispatchFmt.duration(o.durationSeconds) {
+            parts.append("耗时 \(duration)")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func isRunning(_ status: String?) -> Bool {
+        ["running", "working", "executing", "in_progress"].contains((status ?? "").lowercased())
+    }
+
+    private func orderColor(_ status: String?) -> Color {
+        switch (status ?? "").lowercased() {
+        case "failed", "error", "timeout", "timed_out": return Palette.red
+        case "completed", "success", "succeeded", "done": return Palette.green
+        case "running", "working", "executing", "in_progress": return Palette.blue
+        case "queued", "pending", "waiting", "assigned": return Palette.amber
+        case "cancelled", "canceled": return Palette.dim
+        default: return Palette.dim
+        }
+    }
+
+    private func orderLabel(_ status: String?) -> String {
+        switch (status ?? "").lowercased() {
+        case "failed", "error": return "失败"
+        case "timeout", "timed_out": return "超时"
+        case "completed", "success", "succeeded", "done": return "已完成"
+        case "running", "working", "executing", "in_progress": return "运行中"
+        case "queued", "pending": return "排队中"
+        case "waiting": return "等待中"
+        case "assigned": return "已分配"
+        case "cancelled", "canceled": return "已取消"
+        case "": return "状态未知"
+        default: return status ?? "状态未知"
+        }
+    }
+
+    // MARK: 路由健康
+
+    private func routingCard(_ routing: DispatchPayload.Routing?) -> some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(
+                    title: "路由健康",
+                    trailing: healthLabel(routing?.ok),
+                    trailingColor: healthColor(routing?.ok),
+                    symbol: "arrow.triangle.branch"
+                )
+                if let routing {
+                    HStack(spacing: 16) {
+                        healthItem(name: "wb2api", ok: routing.wb2apiOk)
+                        healthItem(name: "dispatch", ok: routing.dispatchOk)
+                        Spacer(minLength: 0)
+                    }
+                    MetricRow(label: "Router 默认", value: routing.routerDefault ?? "暂无")
+                    if let routes = routing.routes, !routes.isEmpty {
+                        Divider().overlay(Palette.stroke.opacity(0.45))
+                        ForEach(Array(routes.enumerated()), id: \.offset) { pair in
+                            HStack(spacing: 8) {
+                                Text(pair.element.slot ?? "—")
+                                    .font(Typo.mono(11.5))
+                                    .foregroundStyle(Palette.dim)
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundStyle(Palette.dim)
+                                Text(pair.element.target ?? "暂无")
+                                    .font(Typo.mono(11.5, .medium))
+                                    .foregroundStyle(Palette.text)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    } else {
+                        emptyText("暂无路由表")
+                    }
+                    if let providers = routing.providers, !providers.isEmpty {
+                        Divider().overlay(Palette.stroke.opacity(0.45))
+                        ForEach(Array(providers.enumerated()), id: \.offset) { pair in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(pair.element.name ?? "未命名 provider")
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text(pair.element.models.isEmpty
+                                     ? "暂无模型列表"
+                                     : pair.element.models.joined(separator: "、"))
+                                    .font(Typo.mono(10))
+                                    .foregroundStyle(Palette.dim)
+                                    .lineLimit(3)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    } else {
+                        emptyText("暂无 provider 数据")
+                    }
+                } else {
+                    emptyText("暂无路由数据")
+                }
+            }
+        }
+    }
+
+    private func healthItem(name: String, ok: Bool?) -> some View {
+        HStack(spacing: 6) {
+            PulseDot(color: healthColor(ok), pulse: ok == true, size: 8)
+            Text(name)
+                .font(Typo.mono(11.5, .medium))
+                .foregroundStyle(Palette.text)
+            Text(healthLabel(ok))
+                .font(Typo.mono(10))
+                .foregroundStyle(healthColor(ok))
+        }
+    }
+
+    private func healthLabel(_ ok: Bool?) -> String {
+        guard let ok else { return "未知" }
+        return ok ? "正常" : "异常"
+    }
+
+    private func healthColor(_ ok: Bool?) -> Color {
+        guard let ok else { return Palette.amber }
+        return ok ? Palette.green : Palette.red
+    }
+
+    // MARK: 积分曲线
+
+    private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
+        let budget = points?.teamBudget
+        return GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(
+                    title: "积分",
+                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? ""),
+                    trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.red : Palette.dim,
+                    symbol: "chart.line.uptrend.xyaxis"
+                )
+                cumulativeChart(points, budget: budget)
+                Divider().overlay(Palette.stroke.opacity(0.45))
+                Text("近 7 天")
+                    .font(Typo.mono(10))
+                    .tracking(1.1)
+                    .foregroundStyle(Palette.dim)
+                dailyChart(points)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cumulativeChart(_ points: DispatchPayload.Points?, budget: Double?) -> some View {
+        let series = (points?.hourly ?? [])
+            .compactMap { h -> (hour: Double, cumulative: Double)? in
+                guard let hour = h.hour, let cumulative = h.cumulative else { return nil }
+                return (hour, cumulative)
+            }
+            .sorted { $0.hour < $1.hour }
+        let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
+        if series.isEmpty {
+            emptyText("暂无今日积分曲线数据")
+        } else {
+            Chart {
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    AreaMark(
+                        x: .value("小时", pair.element.hour),
+                        y: .value("累计积分", pair.element.cumulative)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Palette.cyan.opacity(0.32), Palette.cyan.opacity(0.02)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                }
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    LineMark(
+                        x: .value("小时", pair.element.hour),
+                        y: .value("累计积分", pair.element.cumulative)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(Palette.cyan)
+                    .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                }
+                if let budget {
+                    RuleMark(y: .value("预算", budget))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("预算 \(DispatchFmt.points(budget))")
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.amber)
+                        }
+                }
+            }
+            .chartXScale(domain: 0.0...23.0)
+            .chartYScale(domain: 0.0...(peak * 1.15))
+            .chartXAxis {
+                AxisMarks(values: [0.0, 6.0, 12.0, 18.0, 23.0]) { value in
+                    AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.35))
+                    AxisValueLabel {
+                        if let h = value.as(Double.self), h.isFinite,
+                           let hi = Int(exactly: h.rounded(.towardZero)) {
+                            Text("\(hi)时")
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                    AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
+                    AxisValueLabel {
+                        if let v = value.as(Double.self), v.isFinite {
+                            Text(v, format: .number.precision(.fractionLength(0...1)))
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+            .frame(height: 150)
+        }
+    }
+
+    @ViewBuilder
+    private func dailyChart(_ points: DispatchPayload.Points?) -> some View {
+        let series = (points?.daily ?? []).filter { $0.used != nil }
+        if series.isEmpty {
+            emptyText("暂无近 7 天积分数据")
+        } else {
+            Chart {
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    BarMark(
+                        x: .value("日期", pair.element.label),
+                        y: .value("积分", pair.element.used ?? 0)
+                    )
+                    .foregroundStyle(Palette.cyan.opacity(0.85))
+                    .annotation(position: .top) {
+                        Text(DispatchFmt.points(pair.element.used))
+                            .font(Typo.mono(8.5))
+                            .foregroundStyle(Palette.dim)
+                    }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
+                    AxisValueLabel {
+                        if let v = value.as(Double.self), v.isFinite {
+                            Text(v, format: .number.precision(.fractionLength(0...1)))
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisValueLabel {
+                        if let label = value.as(String.self) {
+                            Text(label)
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+            .frame(height: 96)
+        }
+    }
+
+    private func emptyText(_ text: String) -> some View {
+        Text(text)
+            .font(Typo.ui(12))
+            .foregroundStyle(Palette.dim)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 4)
+    }
+}

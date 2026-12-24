@@ -944,11 +944,11 @@ struct LifeOSHealthView: View {
     var body: some View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
             HStack(spacing: 12) {
-                metric(icon: "flame.fill", color: .orange, title: "活动消耗",
+                metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
                        value: store.activeKcal.map { "\($0) kcal" } ?? (store.healthLoading ? "读取中" : nil))
-                metric(icon: "shoeprints.fill", color: .cyan, title: "步数",
+                metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
                        value: store.steps.map { "\($0)" } ?? (store.healthLoading ? "读取中" : nil))
-                metric(icon: "moon.fill", color: .indigo, title: "睡眠",
+                metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
                        value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
@@ -1117,31 +1117,31 @@ struct LifeOSLifeView: View {
             HStack(spacing: 12) {
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "cup.and.saucer.fill").foregroundStyle(.cyan).font(.title3)
+                        Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "carrot.fill").foregroundStyle(.orange).font(.title3)
+                        Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "bed.double.fill").foregroundStyle(.indigo).font(.title3)
+                        Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3)
                         Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
                         Text(sleepText).font(.headline).foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
@@ -1149,8 +1149,8 @@ struct LifeOSLifeView: View {
                             .font(.caption2).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack {
-                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1179,7 +1179,7 @@ struct LifeOSLifeView: View {
             }
             LifeOSCard {
                 HStack(spacing: 10) {
-                    Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
+                    Image(systemName: "lightbulb.fill").foregroundStyle(Palette.warn)
                     Text("睡前一小时远离屏幕，睡眠更好")
                         .foregroundStyle(Palette.dim)
                     Spacer()
@@ -1245,7 +1245,7 @@ struct LifeOSMeView: View {
                     }
                     if let used = p.todayUsed, let budget = p.teamBudget {
                         ProgressView(value: min(used / Double(max(budget, 1)), 1))
-                            .tint(.cyan)
+                            .tint(Palette.accent)
                     }
                     HStack {
                         Text("宝宝额度").foregroundStyle(Palette.dim)
@@ -1292,7 +1292,7 @@ struct LifeOSMeView: View {
     private func menuButton(_ which: LifeOSMeSheet, icon: String, title: String, sub: String) -> some View {
         Button { sheet = which } label: {
             HStack(spacing: 12) {
-                Image(systemName: icon).foregroundStyle(.cyan).frame(width: 24)
+                Image(systemName: icon).foregroundStyle(Palette.accent).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(Palette.text)
                     Text(sub).font(.caption).foregroundStyle(Palette.dim)

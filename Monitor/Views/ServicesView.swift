@@ -58,9 +58,9 @@ struct ServicesView: View {
             SectionHeader(title: "已登记服务", trailing: (items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项", symbol: "server.rack")
 
             if items.isEmpty && store.services.isLoading {
-                GlassPanel { LoadingRow(text: "读取服务列表…") }
+                ATLoadingRow(text: "读取服务列表…")
             } else if items.isEmpty && store.services.error == nil {
-                V22Empty(symbol: "server.rack", title: "还没有服务", detail: "后端登记服务后，这里就会列出来。")
+                ATEmptyState(symbol: "server.rack", message: "还没有服务：后端登记服务后，这里就会列出来。", actionTitle: nil, action: nil)
             } else {
                 ForEach(items) { item in
                     ServiceCard(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
@@ -153,9 +153,7 @@ struct ServiceCard: View {
                             if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
                             if item.isDangerous { TagChip(text: "危险", color: Palette.danger) }
                             Spacer(minLength: 2)
-                            Text(statusText)
-                                .font(Typo.mono(10, .medium))
-                                .foregroundStyle(statusColor)
+                            ATStatusDot(color: statusColor, text: statusText)
                         }
                         if let purpose = item.purpose, !purpose.isEmpty {
                             Text(purpose)
@@ -298,15 +296,14 @@ struct ServiceDetailView: View {
                         SectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
                         ForEach(item.probes) { probe in
                             HStack(spacing: 6) {
-                                Circle().fill(probe.ok == true ? Palette.ok : (probe.ok == false ? Palette.danger : Palette.warn))
-                                    .frame(width: 7, height: 7)
                                 Text(probe.label ?? probe.name ?? "探针")
                                     .font(Typo.mono(10))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
-                                Text(probe.ok == true ? "正常" : (probe.ok == false ? "异常" : "未知"))
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(probe.ok == true ? Palette.ok : (probe.ok == false ? Palette.danger : Palette.warn))
+                                ATStatusDot(
+                                    color: probe.ok == true ? Palette.ok : (probe.ok == false ? Palette.danger : Palette.warn),
+                                    text: probe.ok == true ? "正常" : (probe.ok == false ? "异常" : "未知")
+                                )
                             }
                         }
                     }

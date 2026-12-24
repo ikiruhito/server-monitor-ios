@@ -1,0 +1,1002 @@
+import SwiftUI
+import UIKit
+
+// MARK: - AllTime 第7步：手机本地备份定时同步（设置栏）
+//
+// 只收集显式白名单键（与后端定版一致，白名单外整单 400 拒绝，绝不多带）：
+//   精确：lifeos.todos、appearanceMode
+//   日期：lifeos.water/diet/sleep.YYYY-MM-DD
+//   alltime. 仅：settings/preferences/language/locale/theme/appearance/
+//                display/backup.enabled/backup.auto/notifications.enabled
+// 键名含敏感词（token/password/secret 等）一律不收集。Token 在 Keychain，绝不备份。
+// 日记草稿未持久化且不在白名单内，暂不备份。
+// 自动备份默认开：不承诺后台定时，打开设置/本页时检查，每日最多一次。
+
+// MARK: 契约模型
+// GET  backup/status  -> {latest, versions, server_time}
+// POST backup/upload  {device_name, created_at, payload:{entries:{key:{type,value/data_base64}}}}
+//                     -> {stored, is_latest, conflict, revision, deduped}
+// GET  backup/latest  -> latest 完整 payload；无备份 404
+
+struct LocalBackupFlexString: Decodable {
+    let value: String?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { value = s }
+        else if let i = try? c.decode(Int.self) { value = String(i) }
+        else if let d = try? c.decode(Double.self) { value = String(d) }
+        else { value = nil }
+    }
+}
+
+enum LocalBackupValue: Decodable {
+    case string(String)
+    case bool(Bool)
+    case int(Int)
+    case double(Double)
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { self = .string(s) }
+        else if let b = try? c.decode(Bool.self) { self = .bool(b) }
+        else if let i = try? c.decode(Int.self) { self = .int(i) }
+        else if let d = try? c.decode(Double.self) { self = .double(d) }
+        else { throw DecodingError.dataCorruptedError(in: c, debugDescription: "不支持的备份值类型") }
+    }
+}
+
+struct LocalBackupEntry: Decodable {
+    let type: String?
+    let value: LocalBackupValue?
+    let dataBase64: String?
+    enum CodingKeys: String, CodingKey {
+        case type, value
+        case dataBase64 = "data_base64"
+    }
+}
+
+struct LocalBackupPayload: Decodable {
+    let entries: [String: LocalBackupEntry]?
+}
+
+struct LocalBackupVersionInfo: Decodable {
+    let id: LocalBackupFlexString?
+    let revision: LocalBackupFlexString?
+    let deviceName: String?
+    let createdAt: String?
+    let entryCount: Int?
+    enum CodingKeys: String, CodingKey {
+        case id, revision
+        case deviceName = "device_name"
+        case createdAt = "created_at"
+        case entryCount = "key_count"
+    }
+}
+
+struct LocalBackupStatus: Decodable {
+    let latest: LocalBackupVersionInfo?
+    let versions: [LocalBackupVersionInfo]?
+    let versionCount: Int?
+    let serverTime: String?
+    enum CodingKeys: String, CodingKey {
+        case latest, versions
+        case serverTime = "server_time"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        latest = try c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
+        if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
+            versions = list
+            versionCount = list.count
+        } else if let count = try? c.decodeIfPresent(Int.self, forKey: .versions) {
+            versions = nil
+            versionCount = count
+        } else {
+            versions = nil
+            versionCount = nil
+        }
+        serverTime = try? c.decodeIfPresent(String.self, forKey: .serverTime)
+    }
+}
+
+struct LocalBackupUploadResult: Decodable {
+    let stored: Bool?
+    let isLatest: Bool?
+    let conflict: Bool?
+    let revision: LocalBackupFlexString?
+    let deduped: Bool?
+    let message: String?
+    enum CodingKeys: String, CodingKey {
+        case stored, conflict, revision, deduped, message
+        case isLatest = "is_latest"
+    }
+}
+
+struct LocalBackupLatest: Decodable {
+    let deviceName: String?
+    let createdAt: String?
+    let revision: LocalBackupFlexString?
+    let payload: LocalBackupPayload?
+    let entries: [String: LocalBackupEntry]?
+    enum CodingKeys: String, CodingKey {
+        case payload, entries, revision
+        case deviceName = "device_name"
+        case createdAt = "created_at"
+    }
+    var resolvedEntries: [String: LocalBackupEntry] {
+        payload?.entries ?? entries ?? [:]
+    }
+}
+
+/// 恢复前本地快照（存 UserDefaults alltime.backup.preRestore，不在上传白名单内）。
+struct LocalBackupSnapshot: Decodable {
+    let createdAt: String?
+    let entries: [String: LocalBackupEntry]?
+    enum CodingKeys: String, CodingKey {
+        case entries
+        case createdAt = "created_at"
+    }
+}
+
+// MARK: 备份管理器
+
+@MainActor
+final class LocalBackupManager: ObservableObject {
+    static let shared = LocalBackupManager()
+
+    @Published private(set) var status: LocalBackupStatus?
+    @Published private(set) var isBusy = false
+    @Published private(set) var lastError: String?
+    @Published private(set) var lastNotice: String?
+    @Published private(set) var lastNoticeIsWarning = false
+    @Published private(set) var conflictWarning: String?
+    /// 已拉取、待二次确认的恢复预览（键数/版本时间先展示，确认后才写）。
+    @Published private(set) var pendingRestore: LocalBackupLatest?
+
+    // 本地元数据：均不在上传白名单内，只本地用，绝不上传。
+    private let lastAtKey = "alltime.backup.lastAt"
+    private let lastErrorKey = "alltime.backup.lastError"
+    private let lastErrorAtKey = "alltime.backup.lastErrorAt"
+    private let preRestoreKey = "alltime.backup.preRestore"
+    /// 自动开关存 alltime.backup.auto，在白名单内，随备份同步。
+    private let autoKey = "alltime.backup.auto"
+    static let autoInterval: TimeInterval = 24 * 3600
+
+    private init() {}
+
+    /// 自动备份默认开（合理默认）：从未设置过即为开。
+    var autoEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: autoKey) == nil { return true }
+            return UserDefaults.standard.bool(forKey: autoKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: autoKey)
+            objectWillChange.send()
+        }
+    }
+
+    var lastBackupDate: Date? {
+        let ts = UserDefaults.standard.double(forKey: lastAtKey)
+        return ts > 0 ? Date(timeIntervalSince1970: ts) : nil
+    }
+
+    var lastFailure: (date: Date, reason: String)? {
+        let ts = UserDefaults.standard.double(forKey: lastErrorAtKey)
+        guard ts > 0, let reason = UserDefaults.standard.string(forKey: lastErrorKey),
+              !reason.isEmpty else { return nil }
+        return (Date(timeIntervalSince1970: ts), reason)
+    }
+
+    var preRestoreSnapshot: LocalBackupSnapshot? {
+        guard let data = UserDefaults.standard.data(forKey: preRestoreKey) else { return nil }
+        return try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data)
+    }
+
+    var isConfigured: Bool { SuperAppAPI(config: AppStore.shared.config) != nil }
+
+    // MARK: 白名单（与后端定版逐字对齐）
+
+    private static let exactKeys: Set<String> = [
+        "lifeos.todos",
+        AppearanceMode.storageKey, // appearanceMode
+        "alltime.settings",
+        "alltime.preferences",
+        "alltime.language",
+        "alltime.locale",
+        "alltime.theme",
+        "alltime.appearance",
+        "alltime.display",
+        "alltime.backup.enabled",
+        "alltime.backup.auto",
+        "alltime.notifications.enabled",
+    ]
+
+    private static let sensitiveWords = [
+        "token", "password", "passwd", "secret", "credential",
+        "apikey", "api_key", "auth", "private", "keychain",
+    ]
+
+    static func isWhitelisted(_ key: String) -> Bool {
+        let lower = key.lowercased()
+        if sensitiveWords.contains(where: { lower.contains($0) }) { return false }
+        if exactKeys.contains(key) { return true }
+        // 日期模式 lifeos.water/diet/sleep.YYYY-MM-DD（严格校验格式）
+        for prefix in ["lifeos.water.", "lifeos.diet.", "lifeos.sleep."] where key.hasPrefix(prefix) {
+            return isDateSuffix(String(key.dropFirst(prefix.count)))
+        }
+        return false
+    }
+
+    private static func isDateSuffix(_ s: String) -> Bool {
+        let parts = s.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              parts.allSatisfy({ $0.allSatisfy(\.isNumber) })
+        else { return false }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        f.isLenient = false
+        guard let date = f.date(from: s) else { return false }
+        // 严格回写校验，拒绝 2024-02-31 之类不存在的日历日期
+        return f.string(from: date) == s
+    }
+
+    // MARK: 收集本地数据
+
+    func collectEntries() -> (entries: [String: [String: Any]], skipped: Int) {
+        let all = UserDefaults.standard.dictionaryRepresentation()
+        var entries: [String: [String: Any]] = [:]
+        var skipped = 0
+        for (key, raw) in all where Self.isWhitelisted(key) {
+            if let encoded = Self.encode(raw) {
+                entries[key] = encoded
+            } else {
+                skipped += 1
+            }
+        }
+        return (entries, skipped)
+    }
+
+    /// 是否含业务数据（待办、按天的喝水/饮食/睡眠）。外观/语言等设置键不算业务数据，
+    /// 避免本地无业务数据却上传一份只有设置的备份。
+    private func hasBusinessData(_ entries: [String: [String: Any]]) -> Bool {
+        for (key, encoded) in entries {
+            let isBusinessKey = key == "lifeos.todos"
+                || ["lifeos.water.", "lifeos.diet.", "lifeos.sleep."].contains { key.hasPrefix($0) }
+            guard isBusinessKey, Self.isNonEmptyEncoded(encoded) else { continue }
+            return true
+        }
+        return false
+    }
+
+    private static func isNonEmptyEncoded(_ encoded: [String: Any]) -> Bool {
+        guard let type = encoded["type"] as? String else { return false }
+        switch type {
+        case "string":
+            guard let s = encoded["value"] as? String else { return false }
+            return !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case "data":
+            guard let b64 = encoded["data_base64"] as? String,
+                  let data = Data(base64Encoded: b64) else { return false }
+            return !data.isEmpty
+        case "json":
+            guard let b64 = encoded["data_base64"] as? String,
+                  let data = Data(base64Encoded: b64),
+                  let obj = try? JSONSerialization.jsonObject(with: data) else { return false }
+            if let arr = obj as? [Any] { return !arr.isEmpty }
+            if let dict = obj as? [String: Any] { return !dict.isEmpty }
+            if let s = obj as? String { return !s.isEmpty }
+            return true
+        case "date":
+            guard let s = encoded["value"] as? String else { return false }
+            return !s.isEmpty
+        case "bool":
+            return (encoded["value"] as? Bool) != nil
+        case "int":
+            return (encoded["value"] as? Int) != nil
+        case "double":
+            return (encoded["value"] as? Double) != nil
+        default:
+            return false
+        }
+    }
+
+    private static func encode(_ raw: Any) -> [String: Any]? {
+        if let s = raw as? String { return ["type": "string", "value": s] }
+        if let data = raw as? Data {
+            return ["type": "data", "data_base64": data.base64EncodedString()]
+        }
+        if let date = raw as? Date {
+            return ["type": "date", "value": ISO8601DateFormatter().string(from: date)]
+        }
+        if let num = raw as? NSNumber {
+            if CFGetTypeID(num) == CFBooleanGetTypeID() {
+                return ["type": "bool", "value": num.boolValue]
+            }
+            let objCType = String(cString: num.objCType)
+            if objCType == "f" || objCType == "d" {
+                return ["type": "double", "value": num.doubleValue]
+            }
+            return ["type": "int", "value": num.intValue]
+        }
+        if JSONSerialization.isValidJSONObject(raw),
+           let data = try? JSONSerialization.data(withJSONObject: raw) {
+            return ["type": "json", "data_base64": data.base64EncodedString()]
+        }
+        return nil
+    }
+
+    // MARK: 状态
+
+    func refreshStatus() async {
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            recordFailure("尚未配置服务器，无法读取备份状态")
+            return
+        }
+        do {
+            let r: (data: LocalBackupStatus, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.backupStatus)
+            status = r.data
+            clearFailure()
+        } catch let e as SuperAppAPIError {
+            if Self.isCancellation(e) { return }
+            recordFailure("读取备份状态失败：\(e.message)")
+        } catch {
+            if Self.isCancellation(error) { return }
+            recordFailure("读取备份状态失败：\((error as NSError).localizedDescription)")
+        }
+    }
+
+    // MARK: 备份
+
+    func backupNow() async {
+        guard !isBusy else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            recordFailure("尚未配置服务器，备份未执行")
+            return
+        }
+        isBusy = true
+        defer { isBusy = false }
+
+        let (entries, skipped) = collectEntries()
+        if !hasBusinessData(entries) {
+            await refreshStatus()
+            if lastError != nil { return }
+            if status?.latest != nil {
+                recordFailure("本机暂无待办/健康等业务数据，服务器已有备份，已禁止上传空数据。请先点「恢复最新」把数据恢复到本机。")
+            } else {
+                recordFailure("本机暂无待办/健康等业务数据，未上传。")
+            }
+            return
+        }
+
+        if let sizeData = try? JSONSerialization.data(withJSONObject: entries),
+           sizeData.count > 2 * 1024 * 1024 {
+            recordFailure("备份数据过大（\(sizeData.count / 1024) KB），已中止上传，请清理大体积数据")
+            return
+        }
+
+        let body: [String: Any] = [
+            "device_name": UIDevice.current.model,
+            "created_at": ISO8601DateFormatter().string(from: Date()),
+            "payload": ["entries": entries],
+        ]
+
+        do {
+            let r: (data: LocalBackupUploadResult, meta: SuperAppMeta?) =
+                try await api.post(SuperAppEndpoint.backupUpload, body: body, timeout: 60)
+            let result = r.data
+
+            if result.conflict == true || result.isLatest == false {
+                conflictWarning = "服务器报告冲突：已有更新的备份版本，本次上传不是最新版"
+                    + (result.revision?.value.map { "（revision \($0)）" } ?? "")
+                    + "。建议先恢复最新版确认数据，再决定是否重新备份。"
+                await refreshStatus()
+                recordFailure("备份冲突：服务器已有更新版本，本次不是最新")
+                return
+            }
+
+            if result.deduped == true {
+                conflictWarning = nil
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastAtKey)
+                objectWillChange.send()
+                clearFailure()
+                var notice = "内容与服务器最新版相同，已去重，无需重复保存"
+                if let revision = result.revision?.value { notice += " · revision \(revision)" }
+                if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+                await refreshStatus()
+                lastNotice = notice
+                lastNoticeIsWarning = false
+                return
+            }
+
+            guard result.stored == true else {
+                conflictWarning = nil
+                lastNotice = nil
+                lastNoticeIsWarning = false
+                let storedText = result.stored == false ? "false" : "缺失"
+                recordFailure("服务器未确认保存（stored=\(storedText)）")
+                return
+            }
+
+            conflictWarning = nil
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastAtKey)
+            objectWillChange.send()
+            clearFailure()
+            var notice = "备份成功：\(entries.count) 项"
+            if let revision = result.revision?.value { notice += " · revision \(revision)" }
+            if skipped > 0 { notice += "，\(skipped) 项类型不支持已跳过" }
+            await refreshStatus()
+            guard !Task.isCancelled else { return }
+            lastNotice = notice
+            lastNoticeIsWarning = false
+        } catch let e as SuperAppAPIError {
+            if Self.isCancellation(e) { return }
+            recordFailure("备份失败：\(e.message)")
+        } catch {
+            if Self.isCancellation(error) { return }
+            recordFailure("备份失败：\((error as NSError).localizedDescription)")
+        }
+    }
+
+    /// 自动备份检查：打开设置/本页时调用（不做后台定时）。
+    /// 距上次成功超过 24 小时（或从未成功）且开关开、已配置时备份一次，每日最多一次。
+    /// 本地为空且服务器有备份时禁止自动上传空数据，提示恢复。
+    func autoBackupIfNeeded() async {
+        guard autoEnabled, !isBusy, isConfigured else { return }
+        if let last = lastBackupDate, Date().timeIntervalSince(last) < Self.autoInterval {
+            return
+        }
+        if let failure = lastFailure, Date().timeIntervalSince(failure.date) < 3600 {
+            return
+        }
+        let (entries, _) = collectEntries()
+        if !hasBusinessData(entries) {
+            await refreshStatus()
+            guard !Task.isCancelled else { return }
+            if lastError == nil, status?.latest != nil {
+                lastNotice = "本机暂无待办/健康等业务数据、服务器已有备份，已跳过自动备份以免空数据覆盖。请到「本地备份」点「恢复最新」。"
+                lastNoticeIsWarning = true
+                objectWillChange.send()
+            }
+            return
+        }
+        await backupNow()
+    }
+
+    // MARK: 恢复（先预览，二次确认后才写；写前本地快照可回退）
+
+    func prepareRestore() async {
+        guard !isBusy else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            recordFailure("尚未配置服务器，恢复未执行")
+            return
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let r: (data: LocalBackupLatest, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.backupLatest)
+            guard !r.data.resolvedEntries.isEmpty else {
+                recordFailure("服务器最新备份为空（entries 为空），未恢复任何数据")
+                return
+            }
+            let writable = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
+            guard writable > 0 else {
+                recordFailure("服务器最新备份没有可写入项（\(r.data.resolvedEntries.count) 项非白名单或类型不支持），未恢复任何数据")
+                return
+            }
+            pendingRestore = r.data
+            clearFailure()
+        } catch let e as SuperAppAPIError {
+            if Self.isCancellation(e) { return }
+            if Self.isNotFound(e) {
+                recordFailure("服务器暂无备份（404），无可恢复")
+            } else {
+                recordFailure("读取最新备份失败：\(e.message)")
+            }
+        } catch {
+            if Self.isCancellation(error) { return }
+            recordFailure("读取最新备份失败：\((error as NSError).localizedDescription)")
+        }
+    }
+
+    func cancelPendingRestore() { pendingRestore = nil }
+
+    func beginConfirmRestore() -> LocalBackupLatest? {
+        guard let pending = pendingRestore else { return nil }
+        guard !isBusy else {
+            recordFailure("当前有备份任务进行中，恢复未执行，请稍后重试")
+            return nil
+        }
+        isBusy = true
+        pendingRestore = nil
+        return pending
+    }
+
+    func confirmRestore(_ pending: LocalBackupLatest) async {
+        guard isBusy else { return }
+        defer { isBusy = false }
+
+        let writableCount = pending.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
+        guard writableCount > 0 else {
+            conflictWarning = nil
+            lastNotice = nil
+            lastNoticeIsWarning = false
+            recordFailure("恢复失败：没有可写入项（\(pending.resolvedEntries.count) 项非白名单或类型不支持），未改动任何业务数据")
+            return
+        }
+
+        guard savePreRestoreSnapshot() else {
+            recordFailure("恢复前快照保存失败，未执行恢复")
+            return
+        }
+        let (restored, skipped) = applyEntries(pending.resolvedEntries)
+
+        if restored == 0 && skipped > 0 {
+            conflictWarning = nil
+            lastNotice = nil
+            lastNoticeIsWarning = false
+            recordFailure("恢复失败：没有可写入项（\(skipped) 项非白名单或类型不支持），未改动任何业务数据")
+            return
+        }
+
+        conflictWarning = nil
+        clearFailure()
+        var notice = "恢复完成：写入 \(restored) 项"
+        if skipped > 0 { notice += "，跳过 \(skipped) 项（非白名单或类型不支持）" }
+        notice += "。恢复前的数据已存本地快照，可在本页回退。待办/健康等数据可能需要重启 App 后生效"
+        lastNotice = notice
+        lastNoticeIsWarning = false
+        objectWillChange.send()
+    }
+
+    func rollbackToPreRestore() {
+        guard let snapshot = preRestoreSnapshot else {
+            recordFailure("没有可回退的恢复前快照")
+            return
+        }
+        guard let entries = snapshot.entries else {
+            recordFailure("恢复前快照格式不完整，未回退")
+            return
+        }
+        if !entries.isEmpty {
+            let writable = entries.filter { Self.canApply($0.value, to: $0.key) }
+            guard !writable.isEmpty else {
+                recordFailure("恢复前快照中没有可写入项，未回退")
+                return
+            }
+        }
+        let (currentEntries, _) = collectEntries()
+        let defaults = UserDefaults.standard
+        var removed = 0
+        for key in currentEntries.keys {
+            defaults.removeObject(forKey: key)
+            removed += 1
+        }
+        let (restored, skipped) = applyEntries(entries)
+        conflictWarning = nil
+        clearFailure()
+        var notice = "已回退到恢复前快照：清理 \(removed) 项当前白名单键，写回 \(restored) 项"
+        if skipped > 0 { notice += "，跳过 \(skipped) 项（快照中该项损坏或类型不支持，已不保留恢复后的值）" }
+        notice += "。待办/健康等数据可能需要重启 App 后生效"
+        lastNotice = notice
+        lastNoticeIsWarning = false
+        objectWillChange.send()
+    }
+
+    private func savePreRestoreSnapshot() -> Bool {
+        let (entries, _) = collectEntries()
+        let encoder = JSONEncoder()
+        var encodedEntries: [String: Any] = [:]
+        for (key, entry) in entries {
+            guard let entryData = try? encoder.encode(entry),
+                  let obj = try? JSONSerialization.jsonObject(with: entryData) else { return false }
+            encodedEntries[key] = obj
+        }
+        let snapshot: [String: Any] = [
+            "created_at": ISO8601DateFormatter().string(from: Date()),
+            "entries": encodedEntries,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return false }
+        UserDefaults.standard.set(data, forKey: preRestoreKey)
+        return true
+    }
+
+    private func applyEntries(_ entries: [String: LocalBackupEntry]) -> (restored: Int, skipped: Int) {
+        var restored = 0
+        var skipped = 0
+        let defaults = UserDefaults.standard
+        for (key, entry) in entries {
+            guard Self.isWhitelisted(key), Self.apply(entry, to: key, defaults: defaults) else {
+                skipped += 1
+                continue
+            }
+            restored += 1
+        }
+        return (restored, skipped)
+    }
+
+    static func canApply(_ entry: LocalBackupEntry, to key: String) -> Bool {
+        guard isWhitelisted(key) else { return false }
+        switch entry.type {
+        case "string":
+            guard case .string? = entry.value else { return false }
+        case "bool":
+            guard case .bool? = entry.value else { return false }
+        case "int":
+            switch entry.value {
+            case .int?:
+                break
+            case .double(let d)?:
+                guard Int(exactly: d) != nil else { return false }
+            default:
+                return false
+            }
+        case "double":
+            switch entry.value {
+            case .double?:
+                break
+            case .int?:
+                break
+            default:
+                return false
+            }
+        case "date":
+            guard case .string(let s)? = entry.value,
+                  ISO8601DateFormatter().date(from: s) != nil else { return false }
+        case "data":
+            guard let b64 = entry.dataBase64, Data(base64Encoded: b64) != nil else { return false }
+        case "json":
+            guard let b64 = entry.dataBase64,
+                  let data = Data(base64Encoded: b64),
+                  let obj = try? JSONSerialization.jsonObject(with: data),
+                  let cleaned = Self.strippingNulls(obj),
+                  PropertyListSerialization.propertyList(cleaned, isValidFor: .binary) else { return false }
+        default:
+            return false
+        }
+        return true
+    }
+
+    private static func strippingNulls(_ value: Any) -> Any? {
+        if value is NSNull { return nil }
+        if let dict = value as? [String: Any] {
+            var out: [String: Any] = [:]
+            for (key, item) in dict {
+                if let cleaned = strippingNulls(item) { out[key] = cleaned }
+            }
+            return out
+        }
+        if let arr = value as? [Any] {
+            return arr.compactMap { strippingNulls($0) }
+        }
+        return value
+    }
+
+    private static func apply(_ entry: LocalBackupEntry, to key: String, defaults: UserDefaults) -> Bool {
+        switch entry.type {
+        case "string":
+            guard case .string(let s)? = entry.value else { return false }
+            defaults.set(s, forKey: key)
+        case "bool":
+            guard case .bool(let b)? = entry.value else { return false }
+            defaults.set(b, forKey: key)
+        case "int":
+            switch entry.value {
+            case .int(let i)?:
+                defaults.set(i, forKey: key)
+            case .double(let d)?:
+                guard let i = Int(exactly: d) else { return false }
+                defaults.set(i, forKey: key)
+            default:
+                return false
+            }
+        case "double":
+            switch entry.value {
+            case .double(let d)?:
+                defaults.set(d, forKey: key)
+            case .int(let i)?:
+                defaults.set(Double(i), forKey: key)
+            default:
+                return false
+            }
+        case "date":
+            guard case .string(let s)? = entry.value,
+                  let date = ISO8601DateFormatter().date(from: s) else { return false }
+            defaults.set(date, forKey: key)
+        case "data":
+            guard let b64 = entry.dataBase64, let data = Data(base64Encoded: b64) else { return false }
+            defaults.set(data, forKey: key)
+        case "json":
+            guard let b64 = entry.dataBase64, let data = Data(base64Encoded: b64),
+                  let obj = try? JSONSerialization.jsonObject(with: data),
+                  let cleaned = Self.strippingNulls(obj),
+                  PropertyListSerialization.propertyList(cleaned, isValidFor: .binary) else { return false }
+            defaults.set(cleaned, forKey: key)
+        default:
+            return false
+        }
+        return true
+    }
+
+    private static func isNotFound(_ e: SuperAppAPIError) -> Bool {
+        if case .http(let code) = e { return code == 404 }
+        let code = (e.code ?? "").uppercased()
+        return code.contains("404") || code.contains("NOT_FOUND") || code.contains("NO_BACKUP")
+    }
+
+    private func clearFailure() {
+        lastError = nil
+        UserDefaults.standard.removeObject(forKey: lastErrorKey)
+        UserDefaults.standard.removeObject(forKey: lastErrorAtKey)
+        objectWillChange.send()
+    }
+
+    private func recordFailure(_ reason: String) {
+        lastError = reason
+        lastNotice = nil
+        lastNoticeIsWarning = false
+        UserDefaults.standard.set(reason, forKey: lastErrorKey)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastErrorAtKey)
+        objectWillChange.send()
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let u = error as? URLError, u.code == .cancelled { return true }
+        return Task.isCancelled
+    }
+
+    static func displayTime(_ iso: String?) -> String {
+        guard let iso, !iso.isEmpty else { return "—" }
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        guard let date = withFraction.date(from: iso) ?? plain.date(from: iso) else { return iso }
+        return displayDate(date)
+    }
+
+    static func displayDate(_ date: Date?) -> String {
+        guard let date else { return "从未" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: date)
+    }
+}
+
+// MARK: 面板
+
+struct BackupSettingsView: View {
+    @ObservedObject private var manager = LocalBackupManager.shared
+    @State private var confirmRollback = false
+    @State private var showRestoreConfirm = false
+
+    var body: some View {
+        ScreenScaffold(title: "本地备份") {
+            await manager.refreshStatus()
+        } content: {
+            statusPanel
+            actionPanel
+            contentPanel
+        }
+        .task {
+            await manager.refreshStatus()
+            await manager.autoBackupIfNeeded()
+        }
+        .confirmationDialog(
+            "恢复服务器最新备份？",
+            isPresented: $showRestoreConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("确认恢复", role: .destructive) {
+                guard let pending = manager.beginConfirmRestore() else { return }
+                Task { await manager.confirmRestore(pending) }
+            }
+            Button("取消", role: .cancel) { manager.cancelPendingRestore() }
+        } message: {
+            Text(restorePreviewText)
+        }
+        .onChange(of: manager.pendingRestore != nil) { hasPending in
+            showRestoreConfirm = hasPending
+        }
+        .onChange(of: showRestoreConfirm) { shown in
+            if !shown {
+                DispatchQueue.main.async {
+                    if manager.pendingRestore != nil { manager.cancelPendingRestore() }
+                }
+            }
+        }
+        .confirmationDialog("回退到恢复前快照？", isPresented: $confirmRollback, titleVisibility: .visible) {
+            Button("确认回退", role: .destructive) { manager.rollbackToPreRestore() }
+                .disabled(manager.preRestoreSnapshot?.entries == nil)
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(rollbackPreviewText)
+        }
+    }
+
+    private var restorePreviewText: String {
+        guard let pending = manager.pendingRestore else { return "" }
+        let entries = pending.resolvedEntries
+        let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
+        var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外或类型不支持跳过）"
+        text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
+        if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
+        if let revision = pending.revision?.value, !revision.isEmpty { text += "，revision \(revision)" }
+        text += "。会覆盖本机对应的待办、喝水、饮食、睡眠、外观及语言/主题/通知/自动备份等白名单设置；恢复前会自动存一份本地快照，可回退。不碰 Token。"
+        return text
+    }
+
+    private var rollbackPreviewText: String {
+        guard let snapshot = manager.preRestoreSnapshot else { return "没有快照" }
+        guard let entries = snapshot.entries else { return "快照格式不完整，无法回退" }
+        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的本机数据。"
+    }
+
+    private var statusPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
+                MetricRow(label: "上次成功备份",
+                          value: LocalBackupManager.displayDate(manager.lastBackupDate))
+                if let failure = manager.lastFailure {
+                    MetricRow(label: "上次错误",
+                              value: LocalBackupManager.displayDate(failure.date),
+                              valueColor: Palette.red)
+                    Text(failure.reason)
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.red.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let latest = manager.status?.latest {
+                    MetricRow(label: "服务器最新版本",
+                              value: LocalBackupManager.displayTime(latest.createdAt))
+                    if let device = latest.deviceName, !device.isEmpty {
+                        MetricRow(label: "备份设备", value: device)
+                    }
+                    if let revision = latest.revision?.value, !revision.isEmpty {
+                        MetricRow(label: "revision", value: revision)
+                    }
+                    if let entryCount = latest.entryCount {
+                        MetricRow(label: "备份条目数", value: "\(entryCount)")
+                    }
+                } else if manager.status != nil {
+                    MetricRow(label: "服务器最新版本", value: "暂无备份", valueColor: Palette.amber)
+                } else if manager.lastError != nil {
+                    MetricRow(label: "服务器最新版本", value: "读取失败", valueColor: Palette.red)
+                } else {
+                    MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
+                }
+                if let count = manager.status?.versionCount {
+                    MetricRow(label: "服务器版本数", value: "\(count)")
+                }
+                if let serverTime = manager.status?.serverTime {
+                    MetricRow(label: "服务器时间", value: LocalBackupManager.displayTime(serverTime))
+                }
+                if let warning = manager.conflictWarning {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.amber,
+                                 title: "备份冲突", detail: warning)
+                }
+                if let notice = manager.lastNotice {
+                    ResultBanner(
+                        symbol: manager.lastNoticeIsWarning ? "exclamationmark.triangle.fill" : "checkmark.seal.fill",
+                        color: manager.lastNoticeIsWarning ? Palette.amber : Palette.green,
+                        title: manager.lastNoticeIsWarning ? "提示" : "完成",
+                        detail: notice
+                    )
+                }
+                if let error = manager.lastError {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.red,
+                                 title: "出错", detail: error)
+                }
+            }
+        }
+    }
+
+    private var actionPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
+                HStack(spacing: 8) {
+                    Button {
+                        Task { await manager.backupNow() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if manager.isBusy {
+                                ProgressView().controlSize(.small).tint(Palette.bg)
+                            } else {
+                                Image(systemName: "arrow.up.circle.fill")
+                            }
+                            Text(manager.isBusy ? "处理中…" : "手动备份")
+                                .font(Typo.ui(12.5, .semibold))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Palette.cyan.opacity(manager.isBusy ? 0.4 : 1),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .foregroundStyle(Palette.bg)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(manager.isBusy)
+
+                    Button {
+                        Task { await manager.prepareRestore() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down.circle.fill")
+                            Text("恢复最新")
+                                .font(Typo.ui(12.5, .semibold))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Palette.amber.opacity(manager.isBusy ? 0.08 : 0.16),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .foregroundStyle(Palette.amber)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(manager.isBusy)
+                }
+
+                if let snapshot = manager.preRestoreSnapshot {
+                    Button {
+                        confirmRollback = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.uturn.backward.circle.fill")
+                            Text("回退到恢复前快照（\(LocalBackupManager.displayTime(snapshot.createdAt))）")
+                                .font(Typo.ui(12, .medium))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Palette.stroke.opacity(0.45),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .foregroundStyle(Palette.text)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(manager.isBusy)
+                }
+
+                Toggle(isOn: Binding(
+                    get: { manager.autoEnabled },
+                    set: { manager.autoEnabled = $0 }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("自动备份（每日最多一次）")
+                            .font(Typo.ui(12.5, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("默认开。不做后台定时：打开设置或本页时检查，距上次成功备份超过 24 小时才自动备份一次。")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(Palette.cyan)
+            }
+        }
+    }
+
+    private var contentPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
+                Text("只备份显式白名单：待办、按天的喝水/饮食/睡眠、外观，以及语言/主题/通知/自动备份开关等设置项。")
+                    .font(Typo.ui(11.5))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("不包含：Token 与服务器地址（在 Keychain 里，绝不备份）；日记草稿未持久化，暂不在备份内。")
+                    .font(Typo.ui(11.5))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("恢复前会先展示将恢复的项数与版本时间并二次确认，恢复前自动存本地快照可回退；恢复时只写白名单数据。")
+                    .font(Typo.mono(9.5))
+                    .foregroundStyle(Palette.dim.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

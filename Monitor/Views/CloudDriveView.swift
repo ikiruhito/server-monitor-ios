@@ -946,7 +946,7 @@ struct CloudDriveModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     sourcePicker
                     if store.sourceOffline {
@@ -958,8 +958,8 @@ struct CloudDriveModuleView: View {
                     sharesPanel
                     statusLine
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("基础设施 · 云盘")
@@ -1280,8 +1280,8 @@ struct CloudDriveModuleView: View {
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
-                        .font(Typo.ui(14, .medium))
-                        .foregroundColor(.primary)
+                        .font(Typo.bodyText)
+                        .foregroundColor(Palette.text)
                         .lineLimit(1)
                     Text(item.modifiedAt ?? item.mime ?? (item.isDirectory ? "目录" : "文件"))
                         .font(Typo.mono(11))
@@ -1293,11 +1293,11 @@ struct CloudDriveModuleView: View {
                     .font(Typo.mono(11))
                     .foregroundColor(Palette.dim)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 10)
+            .padding(.vertical, Space.xs)
+            .padding(.horizontal, Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.panel.opacity(0.6))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
         .buttonStyle(.plain)
     }
@@ -1416,9 +1416,9 @@ struct CloudDriveModuleView: View {
 
     private func shareRow(_ share: CDShareItem) -> some View {
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(share.fileName ?? share.itemId ?? "未命名文件")
-                    .font(Typo.ui(13, .medium))
+                    .font(Typo.bodyText)
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 Text(shareSubtitle(share))
@@ -1445,9 +1445,9 @@ struct CloudDriveModuleView: View {
                     .foregroundColor(Palette.dim)
             }
         }
-        .padding(10)
+        .padding(Space.sm)
         .background(Palette.panel.opacity(0.6))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.md))
     }
 
     private func shareSubtitle(_ share: CDShareItem) -> String {
@@ -1554,11 +1554,11 @@ private struct FileDetailSheet: View {
                             .padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                                     .fill(Palette.danger.opacity(0.12))
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                                     .stroke(Palette.danger.opacity(0.35), lineWidth: 1)
                             )
                     }
@@ -1674,7 +1674,7 @@ private struct FileDetailSheet: View {
                         .resizable()
                         .scaledToFit()
                         .frame(maxHeight: 260)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
                 case .note(let note):
                     Text(note)
                         .font(Typo.ui(13))

@@ -37,7 +37,7 @@ struct AppearanceSection: View {
 
     var body: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "外观", symbol: "circle.lefthalf.filled").equatable()
                 Picker("外观", selection: $appearanceRaw) {
                     ForEach(AppearanceMode.allCases) { mode in
@@ -67,7 +67,7 @@ struct ConnectionSection: View {
 
     var body: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "基础设施", trailing: store.isConfigured ? "已配置" : "未配置",
                               trailingColor: store.isConfigured ? Palette.ok : Palette.warn,
                               symbol: "network")
@@ -252,19 +252,19 @@ struct ResultBanner: View {
                 .foregroundStyle(color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(Typo.ui(12, .semibold))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                 Text(detail)
-                    .font(Typo.ui(11))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(10)
+        .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(color.opacity(0.25), lineWidth: 0.8)
         )
     }
@@ -296,7 +296,7 @@ struct TokenSection: View {
                             .font(Typo.ui(12, .medium))
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                             .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
@@ -309,7 +309,7 @@ struct TokenSection: View {
                             .font(Typo.ui(12, .medium))
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                             .foregroundStyle(Palette.text)
                             .contentShape(Rectangle())
                     }
@@ -550,12 +550,12 @@ struct AlertPolicySection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(rule.title)
-                                .font(Typo.ui(12.5, .medium))
+                                .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
                             StatusPill(raw: rule.severity, compact: true).equatable()
                         }
                         Text(rule.detail)
-                            .font(Typo.mono(9.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -621,7 +621,7 @@ struct AboutSection: View {
 
     var body: some View {
         GlassPanel(tint: updateAvailable ? Palette.accent : nil) {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "关于",
                     trailing: updateAvailable ? "有新版本" : nil,
@@ -664,7 +664,7 @@ struct AboutSection: View {
                 }
 
                 Text("个人操作系统 · 总览/计划/学习/健康/基础设施/设置")
-                    .font(Typo.ui(12))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
@@ -758,11 +758,11 @@ struct AboutSection: View {
                         .foregroundStyle(Palette.warn.opacity(0.9))
                 }
             }
-            .padding(10)
+            .padding(Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.danger.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Palette.danger.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .strokeBorder(Palette.danger.opacity(0.22), lineWidth: 0.8)
             )
         } else {
@@ -877,9 +877,9 @@ struct DataAndAskSection: View {
                     .foregroundStyle(Palette.accent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                    Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
                     if !subtitle.isEmpty {
-                        Text(subtitle).font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                        Text(subtitle).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
                 Spacer()

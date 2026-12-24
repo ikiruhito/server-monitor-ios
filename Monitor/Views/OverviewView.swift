@@ -130,12 +130,8 @@ struct ServicesSummaryCard: View {
                 if !down.isEmpty {
                     Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
                         .font(Typo.mono(9.5, .medium))
-                        .foregroundStyle(Palette.red)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !items.isEmpty {
-                    Text("点开看每项状态与启停")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
                 }
             }
             .luxuryCard()
@@ -525,7 +521,7 @@ struct ChartCard: View {
             }
             .frame(height: 168, alignment: .top)
         } else if store.history.isLoading || !store.history.hasLoadedOnce {
-            LoadingRow(text: "读取曲线…")
+            ATLoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
         } else {
             EmptyStateView(symbol: "chart.line.downtrend.xyaxis", title: "暂无曲线数据", detail: "这段时间还没有采到数据，稍后再看。")
@@ -810,7 +806,7 @@ struct ServicesCard: View {
                 }
             } else if items.isEmpty {
                 if store.services.isLoading || !store.services.hasLoadedOnce {
-                    LoadingRow()
+                    ATLoadingRow(text: "正在读取服务…")
                 } else {
                     EmptyStateView(symbol: "tray", title: "还没读到服务状态，稍后再刷新试试")
                 }
@@ -867,10 +863,10 @@ struct ServiceRowView: View {
                     if item.core == true {
                         Text("CORE")
                             .font(Typo.mono(8, .bold))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
-                            .background(Palette.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
+                            .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
                     }
                 }
                 if item.label != nil, let unit = item.unit, !unit.isEmpty {

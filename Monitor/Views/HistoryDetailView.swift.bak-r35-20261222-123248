@@ -1,0 +1,197 @@
+import Charts
+import SwiftUI
+
+// MARK: - 24h 四指标曲线
+
+struct HistoryDetailView: View {
+    @EnvironmentObject private var store: AppStore
+
+    private let metrics: [(String, String, String, Color)] = [
+        ("cpu", "CPU", "%", Palette.cyan),
+        ("mem", "内存", "%", Palette.blue),
+        ("disk", "磁盘", "%", Palette.amber),
+        ("swap", "Swap", "%", Palette.purple)
+    ]
+
+    private var data: HistoryBatchResponse? { store.historyBatch.value }
+
+    var body: some View {
+        V22Page(title: "24h 趋势", subtitle: "四指标来自 /history 批量接口；空桶保持缺口，不连线、不插值。") {
+            if let err = store.historyBatch.error, data == nil {
+                GlassPanel { ErrorStateView(error: err) { Task { await store.loadHistoryBatch24h() } } }
+            }
+
+            if let err = store.historyBatch.error, data != nil {
+                GlassPanel {
+                    Text("刷新失败，以上为旧数据：\(err.message)")
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.amber)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            if let coverage = data?.coverage {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 6) {
+                        SectionHeader(title: "数据覆盖", trailing: coverage.stale == true ? "样本偏旧" : nil,
+                                      trailingColor: coverage.stale == true ? Palette.amber : Palette.dim,
+                                      symbol: "chart.bar.doc.horizontal")
+                        if let covered = coverage.coveredSeconds.double, let requested = coverage.requestedSeconds.double, requested > 0 {
+                            let hours = covered / 3600
+                            let total = requested / 3600
+                            Text("实际覆盖 \(String(format: "%.1f", hours))/\(String(format: "%.0f", total)) 小时 · 样本 \(coverage.sampleCount.display) 个")
+                                .font(Typo.mono(10))
+                                .foregroundStyle(Palette.text)
+                        } else {
+                            Text("覆盖信息未下发")
+                                .font(Typo.mono(10))
+                                .foregroundStyle(Palette.dim)
+                        }
+                        if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
+                            Text("存在缺口：曲线按连续段绘制，缺口处断开。coverage 与后端原值一致，不做补齐。")
+                                .font(Typo.mono(9.5))
+                                .foregroundStyle(Palette.amber)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let age = coverage.ageS.double, age.isFinite {
+                            let clamped = max(0, age)
+                            let seconds = clamped >= Double(Int.max) ? Int.max : Int(clamped)
+                            Text("最新样本 \(Fmt.ago(Int64(Date().timeIntervalSince1970) - Int64(seconds)))")
+                                .font(Typo.mono(9))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+
+            if store.historyBatch.isLoading && data == nil {
+                GlassPanel { LoadingRow(text: "读取 24h 曲线…") }
+            }
+
+            if let data {
+                if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
+                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: metrics.allSatisfy { data.series[$0.0] != nil } ? "后端明确返回空桶；不补 0。" : "后端未返回全部指标序列；不补 0。")
+                } else {
+                    ForEach(metrics, id: \.0) { key, title, unit, color in
+                        MetricChartCard(
+                            key: key,
+                            title: title,
+                            unit: unit,
+                            color: color,
+                            points: data.series[key] ?? [],
+                            meta: data.seriesMeta[key]
+                        )
+                    }
+                }
+            }
+        }
+        .task { await store.loadHistoryBatch24h() }
+    }
+}
+
+struct MetricChartCard: View {
+    let key: String
+    let title: String
+    let unit: String
+    let color: Color
+    let points: [HistoryPoint]
+    let meta: HistorySeriesMeta?
+
+    private var segments: [[HistoryPoint]] {
+        var out: [[HistoryPoint]] = []
+        var current: [HistoryPoint] = []
+        for p in points {
+            if p.value == nil {
+                if !current.isEmpty { out.append(current); current = [] }
+            } else {
+                current.append(p)
+            }
+        }
+        if !current.isEmpty { out.append(current) }
+        return out
+    }
+
+    private var latest: Double? {
+        points.last(where: { $0.value != nil })?.value
+    }
+
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(title)
+                        .font(Typo.ui(12.5, .semibold))
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    if let latest {
+                        Text("\(String(format: "%.1f", latest))\(unit)")
+                            .font(Typo.mono(11, .medium))
+                            .foregroundStyle(color)
+                    } else {
+                        Text("无样本")
+                            .font(Typo.mono(9.5))
+                            .foregroundStyle(Palette.dim)
+                    }
+                }
+
+                if segments.isEmpty {
+                    Text("没有可绘制数据；缺口不补线。")
+                        .font(Typo.mono(9.5))
+                        .foregroundStyle(Palette.dim)
+                        .frame(height: 100)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Chart {
+                        ForEach(Array(segments.enumerated()), id: \.offset) { idx, segment in
+                            if segment.count == 1, let p = segment.first, let v = p.value {
+                                PointMark(
+                                    x: .value("时间", p.date),
+                                    y: .value("值", v)
+                                )
+                                .foregroundStyle(color)
+                            }
+                            ForEach(segment) { p in
+                                if let v = p.value {
+                                    LineMark(
+                                        x: .value("时间", p.date),
+                                        y: .value("值", v),
+                                        series: .value("连续段", idx)
+                                    )
+                                    .foregroundStyle(color)
+                                    .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                                }
+                            }
+                        }
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading) { value in
+                            AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
+                            AxisValueLabel().font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                            AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.35))
+                            AxisValueLabel(format: .dateTime.hour().minute())
+                                .font(Typo.mono(8))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .frame(height: 132)
+                }
+
+                if let meta {
+                    HStack(spacing: 8) {
+                        Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 桶有数据")
+                        if !meta.gaps.isEmpty {
+                            let counts = meta.gaps.compactMap { $0.missingBuckets.int }
+                            Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 桶" : "缺口 — 桶")
+                        }
+                    }
+                    .font(Typo.mono(8.8))
+                    .foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}

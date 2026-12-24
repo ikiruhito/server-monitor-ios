@@ -1081,7 +1081,7 @@ struct DTPendingQuestionCard: View {
 
     private func skipNoticeView(_ notice: String) -> some View {
         let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换")
-        let color = isProblem ? Palette.amber : Palette.cyan
+        let color = isProblem ? Palette.warn : Palette.accent
 
         return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle.fill")
@@ -1106,27 +1106,11 @@ struct DTPendingQuestionCard: View {
     }
 
     private var loadingView: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .controlSize(.small)
-                .tint(Palette.cyan)
-            Text("当前题目加载中…")
-                .font(Typo.ui(size: 15, weight: .regular))
-                .foregroundStyle(Palette.dim)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        ATLoadingRow(text: "当前题目加载中…")
     }
 
     private var generatingView: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .controlSize(.small)
-                .tint(Palette.cyan)
-            Text("正在出题…")
-                .font(Typo.ui(size: 15, weight: .regular))
-                .foregroundStyle(Palette.dim)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        ATLoadingRow(text: "正在出题…")
     }
 
     private var emptyView: some View {
@@ -1377,6 +1361,9 @@ struct DTPendingQuestionCard: View {
         }
         .buttonStyle(.plain)
         .disabled(submitting)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("选项 \(option.label)：\(option.body)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func answerEditor(submitting: Bool) -> some View {
@@ -1469,8 +1456,8 @@ struct DTPendingQuestionCard: View {
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
                 Text(mastery)
-                    .font(Typo.ui(size: 14, weight: .medium))
-                    .foregroundStyle(Palette.cyan)
+                    .font(Typo.mono(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.accent)
             }
 
             if let fraction = masteryAfter ?? store.masteryBefore {
@@ -1503,10 +1490,10 @@ struct DTPendingQuestionCard: View {
         }
 
         if response.isCorrect == true {
-            return ("答对了", "checkmark.circle.fill", Palette.green, nil)
+            return ("答对了", "checkmark.circle.fill", Palette.ok, nil)
         }
 
-        return ("答错了", "xmark.circle.fill", Palette.red, nil)
+        return ("答错了", "xmark.circle.fill", Palette.danger, nil)
     }
 
     private func masteryLine(before: Double?, after: Double?) -> String? {

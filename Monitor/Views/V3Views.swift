@@ -22,9 +22,9 @@ struct V3TaskBuckets {
 struct V3Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        content.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.stroke, lineWidth: 1))
+        content.padding(Space.md).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg))
+            .overlay(RoundedRectangle(cornerRadius: Radius.lg).stroke(Palette.stroke, lineWidth: 1))
     }
 }
 
@@ -216,8 +216,7 @@ struct TasksView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
                             Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
-                                .font(.title3.weight(.semibold))
-                                .tracking(0.2)
+                                .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
                             Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
@@ -500,8 +499,7 @@ struct EventsView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("刚才发生了什么")
-                                .font(.title3.weight(.semibold))
-                                .tracking(0.2)
+                                .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                             UpdatedStamp(ts: v3.eventsGeneratedTs)
                             HStack(spacing: 10) {
@@ -1236,10 +1234,10 @@ private struct QuotaBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: Radius.xs)
                     .fill(Palette.stroke.opacity(0.45))
                 if let f = fraction {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: Radius.xs)
                         .fill(color)
                         .frame(width: max(CGFloat(f) * geo.size.width, f > 0 ? 3 : 0))
                 } else {
@@ -1254,7 +1252,7 @@ private struct QuotaBar: View {
                             x += step
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
                 }
             }
         }
@@ -1626,8 +1624,8 @@ struct PendingOverviewCard: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .background(Palette.bgRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+            .padding(.vertical, Space.xs)
+            .background(Palette.bgRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: Radius.md))
         }
         .buttonStyle(.plain)
     }
@@ -1700,8 +1698,8 @@ struct TaskDetailView: View {
                             Text(task.title).font(.headline)
                             Spacer()
                             Text(task.stateLabel).font(.caption.bold())
-                                .foregroundStyle(task.state == "failed" ? Palette.red
-                                                 : task.state == "completed" ? Palette.green : Palette.cyan)
+                                .foregroundStyle(task.state == "failed" ? Palette.danger
+                                                 : task.state == "completed" ? Palette.ok : Palette.accent)
                         }
                         if let goal = task.goal, !goal.isEmpty {
                             Text(goal).font(.subheadline).foregroundStyle(Palette.dim)
@@ -1769,8 +1767,8 @@ struct TaskDetailView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(run.stateLabel).font(.caption.bold())
-                                        .foregroundStyle(run.state == "failed" ? Palette.red
-                                                         : run.state == "completed" ? Palette.green : Palette.cyan)
+                                        .foregroundStyle(run.state == "failed" ? Palette.danger
+                                                         : run.state == "completed" ? Palette.ok : Palette.accent)
                                     if let a = run.agentId, !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
@@ -1832,8 +1830,8 @@ struct TaskDetailView: View {
                     Button("开始") { onTransition("running") }
                 }
                 if task.state == "awaiting_acceptance" {
-                    Button("通过") { onTransition("completed") }.foregroundStyle(Palette.green)
-                    Button("打回") { onTransition("running") }.foregroundStyle(Palette.red)
+                    Button("通过") { onTransition("completed") }.foregroundStyle(Palette.ok)
+                    Button("打回") { onTransition("running") }.foregroundStyle(Palette.danger)
                 }
                 if task.state == "failed" { Button("重试") { onTransition("queued") } }
             }
@@ -1875,9 +1873,9 @@ struct EventDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
-                                .foregroundStyle(event.severity == "warning" ? Palette.amber
+                                .foregroundStyle(event.severity == "warning" ? Palette.warn
                                                  : (event.severity == "error" || event.severity == "critical")
-                                                   ? Palette.red : Palette.cyan)
+                                                   ? Palette.danger : Palette.accent)
                             if let n = event.count, n > 1 {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.amber)
                             }
@@ -2065,7 +2063,7 @@ struct BackupRestoreView: View {
         V3Card {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(ok ? Palette.green : Palette.red)
+                    .foregroundStyle(ok ? Palette.ok : Palette.danger)
                 Text(text).font(Typo.ui(12)).foregroundStyle(Palette.text)
             }
         }

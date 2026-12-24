@@ -104,7 +104,7 @@ struct MetricRow: View, Equatable {
 /// 进度条（内存/磁盘/swap）。
 struct MeterBar: View {
     let fraction: Double
-    var color: Color = Palette.green
+    var color: Color = Palette.ok
     var height: CGFloat = 5
     var showTicks: Bool = true
 
@@ -141,7 +141,7 @@ struct BigStat: View {
     var caption: String? = nil
     var color: Color = Palette.text
     var fraction: Double? = nil
-    var meterColor: Color = Palette.green
+    var meterColor: Color = Palette.ok
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
@@ -187,15 +187,15 @@ struct EmptyStateView: View {
         VStack(spacing: Space.md) {
             ZStack {
                 Circle()
-                    .fill(Palette.cyan.opacity(0.12))
+                    .fill(Palette.accent.opacity(0.12))
                     .frame(width: 58, height: 58)
                     .overlay(
                         Circle()
-                            .strokeBorder(Palette.cyan.opacity(0.35), lineWidth: 1)
+                            .strokeBorder(Palette.accent.opacity(0.35), lineWidth: 1)
                     )
                 Image(systemName: symbol)
                     .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
             }
             Text(title)
                 .font(Typo.ui(20, .semibold))
@@ -240,7 +240,7 @@ struct ErrorStateView: View {
             HStack(spacing: Space.sm) {
                 Image(systemName: error.symbol)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Palette.red)
+                    .foregroundStyle(Palette.danger)
                 Text(error.message)
                     .font(Typo.ui(16, .semibold))
                     .foregroundStyle(Palette.text)
@@ -291,7 +291,7 @@ struct NotConfiguredView: View {
             HStack(spacing: Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right.slash")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
                 Text("尚未连接服务器")
                     .font(Typo.ui(20, .semibold))
                     .foregroundStyle(Palette.text)
@@ -302,7 +302,7 @@ struct NotConfiguredView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(ServerConfig.defaultBaseURL)
                 .font(Typo.mono(12.5, .medium))
-                .foregroundStyle(Palette.cyan)
+                .foregroundStyle(Palette.accent)
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -326,8 +326,8 @@ enum DataStateKind {
     var color: Color {
         switch self {
         case .loading, .empty: return Palette.dim
-        case .offline: return Palette.red
-        case .stale, .unknown: return Palette.amber
+        case .offline: return Palette.danger
+        case .stale, .unknown: return Palette.warn
         }
     }
 }
@@ -354,7 +354,7 @@ struct DataStateView: View {
                 Button(action: retry) {
                     Text("重试")
                         .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }

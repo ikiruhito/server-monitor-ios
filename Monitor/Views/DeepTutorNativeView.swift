@@ -1194,12 +1194,12 @@ struct DTStatCell: View {
     var color: Color = Palette.text
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: Space.xxs) {
             Text(value.map(String.init) ?? "—")
-                .font(Typo.mono(20, .semibold))
+                .font(Typo.coreNumber)
                 .foregroundStyle(color)
             Text(label)
-                .font(Typo.ui(11))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity)
@@ -1250,7 +1250,7 @@ struct DeepTutorNativeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.groupGap) {
                 overviewPanel
                 coursesSection
                 practiceEntry
@@ -1259,12 +1259,12 @@ struct DeepTutorNativeView: View {
                 sessionsSection
                 if let err = store.error {
                     Text(err)
-                        .font(Typo.mono(10)).foregroundStyle(Palette.amber)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.sm)
             .padding(.bottom, 92)
         }
         .scrollIndicators(.hidden)
@@ -1345,15 +1345,15 @@ struct DeepTutorNativeView: View {
 
     private func courseCard(_ course: DTCourseSummary) -> some View {
         GlassPanel(cornerRadius: 16, padding: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(course.displayTitle)
-                    .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                 if let desc = course.description?.value, !desc.isEmpty {
                     Text(desc)
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -1428,11 +1428,11 @@ struct DeepTutorNativeView: View {
     }
 
     private func sessionRow(_ session: DTSessionSummary) -> some View {
-        GlassPanel(cornerRadius: 16, padding: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+        GlassPanel(cornerRadius: Radius.lg, padding: Space.md) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                HStack(spacing: Space.sm) {
                     Text(session.displayTitle)
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        .font(Typo.bodyText).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -1572,13 +1572,13 @@ struct DTCourseDetailView: View {
 
     private var headerPanel: some View {
         GlassPanel(tint: Palette.cyan) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 Text(detail?.displayTitle ?? fallbackTitle)
-                    .font(Typo.ui(18, .bold)).foregroundStyle(Palette.text)
+                    .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if let desc = detail?.description, !desc.isEmpty {
                     Text(desc)
-                        .font(Typo.ui(13)).foregroundStyle(Palette.dim)
+                        .font(Typo.bodyText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 6) {
@@ -2593,11 +2593,11 @@ struct DTQuestionPracticeView: View {
     }
 
     private func questionCard(_ question: DTQuestion) -> some View {
-        GlassPanel(cornerRadius: 20, tint: Palette.purple, padding: 16) {
-            VStack(alignment: .leading, spacing: 12) {
+        GlassPanel(cornerRadius: Radius.xl, tint: Palette.purple, padding: Space.lg) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 cardMeta(question)
                 Text(question.displayQuestion)
-                    .font(Typo.ui(17, .semibold))
+                    .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 sourceLine(question)
@@ -3546,7 +3546,7 @@ struct DTNewChatView: View {
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 30))
-                            .foregroundStyle(canSend ? Color.accentColor : Color.gray.opacity(0.4))
+                            .foregroundStyle(canSend ? Palette.accent : Palette.inactive.opacity(0.4))
                     }
                 }
                 .disabled(!canSend || isSending)
@@ -3950,12 +3950,12 @@ struct DTBooksSection: View {
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(book.displayTitle)
-                        .font(Typo.ui(14, .medium))
+                        .font(Typo.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
                     if let sub = book.subtitle {
                         Text(sub)
-                            .font(Typo.ui(12, .regular))
-                            .foregroundStyle(.secondary)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

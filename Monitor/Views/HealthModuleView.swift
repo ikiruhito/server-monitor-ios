@@ -427,10 +427,7 @@ struct HealthModuleView: View {
                 SectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
                 if life.weekSteps.isEmpty {
                     if life.healthLoading {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("读取中…").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
-                        }
+                        ATLoadingRow(text: "读取中…")
                     } else {
                         Text(life.trendNote ?? "还没有近 7 日步数数据")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -462,11 +459,7 @@ struct HealthModuleView: View {
                               value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
                         .font(Typo.mono(13))
                 } else if weight.list == nil && weight.error == nil {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("体重数据读取中…")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
-                    }
+                    ATLoadingRow(text: "体重数据读取中…")
                 } else if weight.list != nil && weight.error == nil {
                     Text("还没有体重记录，录入第一条开始追踪。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -491,7 +484,7 @@ struct HealthModuleView: View {
                 if let error = weight.error {
                     Text(error)
                         .font(Typo.ui(11.5))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.danger)
                 }
                 weightChart
                 let recentItems = weight.recentItems
@@ -764,11 +757,7 @@ struct HealthModuleView: View {
                     MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
                               value: String(format: "%.1f mmol/L", latest.valueMmol))
                 } else if glucose.list == nil && glucose.error == nil {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("血糖数据读取中…")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
-                    }
+                    ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
                     Text("还没有血糖记录，录入第一条开始追踪。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -802,7 +791,7 @@ struct HealthModuleView: View {
                 }
                 .luxuryCard()
                 if let error = glucose.error {
-                    Text(error).font(Typo.ui(11.5)).foregroundStyle(.orange)
+                    Text(error).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                 }
                 glucoseChart
                 if !recentItems.isEmpty {

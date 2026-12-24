@@ -15,14 +15,14 @@ struct ServerControlCard: View {
     @State private var errorText: String?
 
     var body: some View {
-        GlassPanel(tint: isRebooting ? Palette.amber : nil) {
+        GlassPanel(tint: isRebooting ? Palette.warn : nil) {
             VStack(alignment: .leading, spacing: 9) {
                 Button {
                     expanded.toggle()
                 } label: {
                     HStack(spacing: 7) {
                         Image(systemName: "server.rack")
-                            .foregroundStyle(isRebooting ? Palette.amber : Palette.dim)
+                            .foregroundStyle(isRebooting ? Palette.warn : Palette.dim)
                         Text("服务器操作")
                             .font(Typo.ui(12.5, .semibold))
                             .foregroundStyle(Palette.text)
@@ -30,7 +30,7 @@ struct ServerControlCard: View {
                         if isRebooting {
                             Text("重启中")
                                 .font(Typo.mono(9.5, .medium))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 10, weight: .semibold))
@@ -42,20 +42,8 @@ struct ServerControlCard: View {
                 if expanded {
                     Divider().overlay(Palette.stroke)
                     if isRebooting {
-                        HStack(spacing: 7) {
-                            ProgressView().controlSize(.small).tint(Palette.amber)
-                            if tabActive {
-                                Text(reconnectText)
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(Palette.amber)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
+                        ATLoadingRow(text: tabActive ? reconnectText : "重启中…")
                     } else {
-                        Text("整台服务器重启：5 秒后执行。app 会显示重启中并自动重连；未确认成功前不会显示已恢复。")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
                         Button {
                             confirmText = ""
                             showConfirm = true
@@ -66,7 +54,7 @@ struct ServerControlCard: View {
                                 .padding(.vertical, 8)
                         }
                         .buttonStyle(.bordered)
-                        .tint(Palette.red)
+                        .tint(Palette.danger)
                         .disabled(isSubmitting)
                     }
 
@@ -154,7 +142,7 @@ private struct RebootConfirmationSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 18) {
-                GlassPanel(tint: Palette.red) {
+                GlassPanel(tint: Palette.danger) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("重启整台服务器？")
                             .font(Typo.ui(22, .bold))
@@ -166,7 +154,7 @@ private struct RebootConfirmationSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("手动输入“重启”确认")
                                 .font(Typo.mono(10.5))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                             LuxuryTextField(rebootConfirmPhrase, text: $confirmText, icon: "exclamationmark.triangle")
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -187,7 +175,7 @@ private struct RebootConfirmationSheet: View {
                     .padding(.vertical, 12)
                 }
                 .buttonStyle(LuxuryButtonStyle())
-                .tint(Palette.red)
+                .tint(Palette.danger)
                 .disabled(!confirmed)
 
                 Button("取消") { onCancel() }
@@ -201,7 +189,7 @@ private struct RebootConfirmationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { onCancel() }.foregroundStyle(Palette.cyan)
+                    Button("关闭") { onCancel() }.foregroundStyle(Palette.accent)
                 }
             }
         }

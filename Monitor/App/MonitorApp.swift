@@ -16,7 +16,7 @@ struct AllTimeApp: App {
                 .environmentObject(store)
                 .preferredColorScheme(AppearanceMode(rawValue: appearanceRaw)?.colorScheme)
                 .onChange(of: scenePhase) { _, phase in handle(phase) }
-                .tint(Palette.cyan)
+                .tint(Palette.accent)
                 .onAppear { updatePrivacyShield(scenePhase != .active) }
                 .task {
                     await store.notifications.refreshPermission()

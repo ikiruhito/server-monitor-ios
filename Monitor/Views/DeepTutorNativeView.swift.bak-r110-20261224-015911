@@ -1,0 +1,4303 @@
+import SwiftUI
+
+// MARK: - AllTime 步骤3b DeepTutor 原生手机适配页
+//
+// 禁止 WKWebView 套壳：按手机单手使用重新设计 —— 卡片流、横滑课程卡、
+// 对话气泡流 + 底部输入（键盘避让）、题卡全屏翻面判对错。
+// 后端 /learning/dt/* 契约字段可能微调，所有 Decodable 全可选 + 容错解码
+// （id/计数/时间戳兼容数字与字符串，概览的 courses/sessions 兼容计数或数组）。
+// 历史对话续聊：POST /learning/dt/chat 带上下文发送；续聊消息本地持久化并在 loadMessages 后合并显示。
+
+extension SuperAppEndpoint {
+    static let dtOverview = base + "/learning/dt/overview"
+    static let dtCourse = base + "/learning/dt/course"
+    static let dtCreateCourse = base + "/learning/dt/course/create"
+    static let dtSessions = base + "/learning/dt/sessions"
+    static let dtMessages = base + "/learning/dt/messages"
+    static let dtQuestions = base + "/learning/dt/questions"
+}
+
+// MARK: - 容错解码基础件
+
+/// 任意 JSON 值，用于吸收后端字段类型微调。
+enum DTJSONValue: Decodable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([DTJSONValue])
+    case object([String: DTJSONValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if (try? c.decodeNil()) == true {
+            self = .null
+        } else if let b = try? c.decode(Bool.self) {
+            self = .bool(b)
+        } else if let n = try? c.decode(Double.self) {
+            self = .number(n)
+        } else if let s = try? c.decode(String.self) {
+            self = .string(s)
+        } else if let a = try? c.decode([DTJSONValue].self) {
+            self = .array(a)
+        } else if let o = try? c.decode([String: DTJSONValue].self) {
+            self = .object(o)
+        } else {
+            self = .null
+        }
+    }
+
+    var stringValue: String? {
+        switch self {
+        case .string(let s): return s
+        case .number(let n):
+            return n == n.rounded() ? (Int(exactly: n).map(String.init) ?? String(n)) : String(n)
+        case .bool(let b): return b ? "true" : "false"
+        default: return nil
+        }
+    }
+
+    var doubleValue: Double? {
+        switch self {
+        case .number(let n): return n
+        case .string(let s): return Double(s)
+        default: return nil
+        }
+    }
+
+    /// 计数语义：数字本身 / 数字字符串 / 数组长度 / {count|total|value|items}。
+    var countValue: Int? {
+        switch self {
+        case .number(let n): return n.isFinite ? Int(exactly: n.rounded()) : nil
+        case .string(let s):
+            if let i = Int(s) { return i }
+            guard let d = Double(s), d.isFinite else { return nil }
+            if d >= Double(Int.max) { return Int.max }
+            if d <= Double(Int.min) { return Int.min }
+            return Int(d)
+        case .array(let a): return a.count
+        case .object(let o):
+            for key in ["count", "total", "value", "items"] {
+                if let v = o[key]?.countValue { return v }
+            }
+            return nil
+        default: return nil
+        }
+    }
+}
+
+/// 兼容 String / Int 的 id。
+struct DTFlexibleID: Decodable, Hashable {
+    let value: String
+    init(value: String) {
+        self.value = value
+    }
+    init(from decoder: Decoder) throws {
+        let v = try DTJSONValue(from: decoder)
+        value = v.stringValue ?? ""
+    }
+}
+
+/// 兼容数字 / 字符串 / 数组长度的计数。
+struct DTFlexibleCount: Decodable {
+    let value: Int?
+    init(from decoder: Decoder) throws {
+        value = try DTJSONValue(from: decoder).countValue
+    }
+}
+
+/// 兼容数字 / 字符串的浮点（掌握度、时间戳）。
+struct DTFlexibleDouble: Decodable {
+    let value: Double?
+    init(from decoder: Decoder) throws {
+        value = try DTJSONValue(from: decoder).doubleValue
+    }
+}
+
+/// 兼容字符串 / 数字 / 布尔的文本（难度、结果、时间戳文本）。
+struct DTFlexibleText: Decodable {
+    let value: String?
+    init(value: String) {
+        self.value = value
+    }
+    init(from decoder: Decoder) throws {
+        value = try DTJSONValue(from: decoder).stringValue
+    }
+}
+
+// MARK: - 接口模型（全可选容错）
+
+struct DTCourseSummary: Decodable {
+    let id: DTFlexibleID?
+    let title: DTFlexibleText?
+    let name: DTFlexibleText?
+    let description: DTFlexibleText?
+    let status: DTFlexibleText?
+    let currentStage: DTFlexibleText?
+    let interactions: DTFlexibleCount?
+    let updatedAt: DTFlexibleText?
+
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
+    var displayTitle: String { title?.value ?? name?.value ?? "未命名课程" }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, name, description, status, interactions
+        case currentStage = "current_stage"
+        case updatedAt = "updated_at"
+    }
+}
+
+struct DTCoursesResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [DTCourseSummary]?
+    let courses: [DTCourseSummary]?
+    var list: [DTCourseSummary] {
+        if let items, !items.isEmpty { return items }
+        if let courses, !courses.isEmpty { return courses }
+        return items ?? courses ?? []
+    }
+}
+
+struct DTKnowledgePoint: Decodable {
+    let id: DTFlexibleID?
+    let name: String?
+    let title: String?
+    let type: String?
+    let mastery: DTFlexibleDouble?
+
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
+    var displayName: String { name ?? title ?? "知识点" }
+    /// 掌握度归一到 0...1（后端可能是 0-1 或 0-100）。
+    var masteryFraction: Double? {
+        guard let m = mastery?.value, m.isFinite else { return nil }
+        let f = m > 1 ? m / 100 : m
+        return min(max(f, 0), 1)
+    }
+}
+
+struct DTModule: Decodable {
+    let id: DTFlexibleID?
+    let name: String?
+    let title: String?
+    let objective: String?
+    let description: String?
+    let knowledgePoints: [DTKnowledgePoint]?
+
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
+    var displayName: String { name ?? title ?? "模块" }
+    var displayObjective: String? { objective ?? description }
+    var points: [DTKnowledgePoint] { knowledgePoints ?? [] }
+    var averageMastery: Double? {
+        let vals = points.compactMap { $0.masteryFraction }
+        guard !vals.isEmpty else { return nil }
+        return vals.reduce(0, +) / Double(vals.count)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, title, objective, description
+        case knowledgePoints = "knowledge_points"
+    }
+}
+
+struct DTCourseDetail: Decodable {
+    let id: DTFlexibleID?
+    let title: String?
+    let name: String?
+    let description: String?
+    let status: String?
+    let currentModuleID: DTFlexibleID?
+    let currentStage: String?
+    let interactions: DTFlexibleCount?
+    let modules: [DTModule]?
+
+    var displayTitle: String { title ?? name ?? "课程详情" }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, name, description, status, interactions, modules
+        case currentModuleID = "current_module_id"
+        case currentStage = "current_stage"
+    }
+}
+
+struct DTCourseResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let course: DTCourseDetail?
+
+    enum CodingKeys: String, CodingKey { case ok, error, course }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        if let nested = try c.decodeIfPresent(DTCourseDetail.self, forKey: .course) {
+            course = nested
+        } else {
+            // 容错：课程字段直接平铺在 data 层；避免把 {ok:true} 解成空课程。
+            let flat = try? DTCourseDetail(from: decoder)
+            if flat?.id != nil || flat?.title != nil || flat?.name != nil || flat?.modules != nil || flat?.status != nil {
+                course = flat
+            } else {
+                course = nil
+            }
+        }
+    }
+}
+
+struct DTSessionSummary: Decodable {
+    let id: DTFlexibleID?
+    let title: String?
+    let name: String?
+    let updatedAt: DTFlexibleText?
+    let messageCount: DTFlexibleCount?
+    let preview: DTFlexibleText?
+    let lastMessage: DTFlexibleText?
+    let courseID: DTFlexibleID?
+    let courseTitle: DTFlexibleText?
+    let knowledgePointID: DTFlexibleID?
+
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
+    var displayTitle: String {
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "未命名对话"
+    }
+    var displayPreview: String? { preview?.value ?? lastMessage?.value }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, name, preview
+        case updatedAt = "updated_at"
+        case messageCount = "message_count"
+        case lastMessage = "last_message"
+        case courseID = "course_id"
+        case courseTitle = "course_title"
+        case knowledgePointID = "knowledge_point_id"
+    }
+}
+
+struct DTSessionsResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [DTSessionSummary]?
+    let sessions: [DTSessionSummary]?
+    var list: [DTSessionSummary] {
+        if let items, !items.isEmpty { return items }
+        if let sessions, !sessions.isEmpty { return sessions }
+        return items ?? sessions ?? []
+    }
+}
+
+struct DTMessage: Decodable {
+    let id: DTFlexibleID?
+    let role: String?
+    let sender: String?
+    let content: String?
+    let text: String?
+    let capability: String?
+    let createdAt: DTFlexibleText?
+
+    var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return "\(role ?? "")-\(createdAt?.value ?? "")-\(displayContent.prefix(24))" }
+    var displayContent: String { content ?? text ?? "" }
+    var isUser: Bool {
+        let r = (role ?? sender ?? "").lowercased()
+        return r == "user" || r == "human"
+    }
+
+    init(localID: String, role: String, content: String, createdAt: String) {
+        self.id = DTFlexibleID(value: localID)
+        self.role = role
+        self.sender = nil
+        self.content = content
+        self.text = nil
+        self.capability = nil
+        self.createdAt = DTFlexibleText(value: createdAt)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, role, sender, content, text, capability
+        case createdAt = "created_at"
+    }
+}
+
+struct DTMessagesResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [DTMessage]?
+    let messages: [DTMessage]?
+    let hasMoreBefore: Bool?
+    let nextBefore: DTFlexibleCount?
+    var list: [DTMessage] {
+        if let items, !items.isEmpty { return items }
+        if let messages, !messages.isEmpty { return messages }
+        return items ?? messages ?? []
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, items, messages
+        case hasMoreBefore = "has_more_before"
+        case nextBefore = "next_before"
+    }
+}
+
+struct DTOption {
+    let key: String
+    let label: String
+}
+
+struct DTQuestion: Decodable {
+    let id: DTFlexibleID?
+    let question: DTFlexibleText?
+    let text: DTFlexibleText?
+    let stem: DTFlexibleText?
+    let prompt: DTFlexibleText?
+    let questionType: String?
+    let type: String?
+    /// 归一后的选项：[(key: "A", label: "...")]，按 key 排序。
+    let options: [DTOption]
+    let correctAnswer: String?
+    let explanation: String?
+    let difficulty: String?
+    let materialTitle: String?
+    let sectionTitle: String?
+    let result: String?
+    let entryID: String?
+    let questionID: String?
+    let courseID: String?
+    let knowledgePointName: String?
+    let attemptCount: Int?
+    let practice: DTPracticeState?
+
+    var reviewEntryID: String? {
+        for candidate in [entryID, questionID, id?.value] {
+            if let v = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty {
+                return v
+            }
+        }
+        return nil
+    }
+    var stableID: String { reviewEntryID ?? displayQuestion }
+    var displayQuestion: String { question?.value ?? text?.value ?? stem?.value ?? prompt?.value ?? "（题干为空）" }
+    var displayType: String? { questionType ?? type }
+
+    /// 正确答案对应的选项 key：correct_answer 可能是 "A" 也可能是选项全文。
+    var correctKey: String? {
+        guard let ans = correctAnswer?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !ans.isEmpty else { return nil }
+        if let hit = options.first(where: { $0.key.caseInsensitiveCompare(ans) == .orderedSame }) {
+            return hit.key
+        }
+        if let hit = options.first(where: {
+            $0.label.trimmingCharacters(in: .whitespacesAndNewlines) == ans
+        }) {
+            return hit.key
+        }
+        return nil
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, question, text, stem, prompt, type, options, explanation, difficulty, result
+        case questionType = "question_type"
+        case correctAnswer = "correct_answer"
+        case answer
+        case analysis
+        case materialTitle = "material_title"
+        case sectionTitle = "section_title"
+        case entryID = "entry_id"
+        case questionID = "question_id"
+        case courseID = "course_id"
+        case knowledgePoint = "knowledge_point"
+        case knowledgePointID = "knowledge_point_id"
+        case attemptCount = "attempt_count"
+        case practice
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(DTFlexibleID.self, forKey: .id)
+        question = try c.decodeIfPresent(DTFlexibleText.self, forKey: .question)
+        text = try c.decodeIfPresent(DTFlexibleText.self, forKey: .text)
+        stem = try c.decodeIfPresent(DTFlexibleText.self, forKey: .stem)
+        prompt = try? c.decode(DTFlexibleText.self, forKey: .prompt)
+        questionType = try c.decodeIfPresent(String.self, forKey: .questionType)
+        type = try c.decodeIfPresent(String.self, forKey: .type)
+        let correct = try c.decodeIfPresent(DTFlexibleText.self, forKey: .correctAnswer)?.value
+        let answer = try c.decodeIfPresent(DTFlexibleText.self, forKey: .answer)?.value
+        correctAnswer = (correct?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ? correct : answer
+        let expl = try c.decodeIfPresent(String.self, forKey: .explanation)
+        let analysis = try c.decodeIfPresent(String.self, forKey: .analysis)
+        explanation = expl ?? analysis
+        difficulty = try c.decodeIfPresent(DTFlexibleText.self, forKey: .difficulty)?.value
+        materialTitle = try c.decodeIfPresent(String.self, forKey: .materialTitle)
+        sectionTitle = try c.decodeIfPresent(String.self, forKey: .sectionTitle)
+        result = try c.decodeIfPresent(DTFlexibleText.self, forKey: .result)?.value
+
+        let entryRaw = try? c.decode(DTFlexibleText.self, forKey: .entryID)
+        entryID = entryRaw?.value
+        let questionRaw = try? c.decode(DTFlexibleText.self, forKey: .questionID)
+        questionID = questionRaw?.value
+        let courseRaw = try? c.decode(DTFlexibleText.self, forKey: .courseID)
+        courseID = courseRaw?.value
+        let attemptRaw = try? c.decode(DTFlexibleCount.self, forKey: .attemptCount)
+        attemptCount = attemptRaw?.value
+        practice = try? c.decode(DTPracticeState.self, forKey: .practice)
+
+        var kpName: String? = nil
+        if let raw = try? c.decode(DTJSONValue.self, forKey: .knowledgePoint) {
+            switch raw {
+            case .string(let s):
+                let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { kpName = trimmed }
+            case .object(let obj):
+                let candidate = obj["name"]?.stringValue ?? obj["title"]?.stringValue
+                if let cand = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !cand.isEmpty {
+                    kpName = cand
+                }
+            default:
+                break
+            }
+        }
+        if kpName == nil {
+            let kpID = (try? c.decode(DTFlexibleText.self, forKey: .knowledgePointID))?.value
+            if let idText = kpID?.trimmingCharacters(in: .whitespacesAndNewlines), !idText.isEmpty {
+                kpName = idText
+            }
+        }
+        knowledgePointName = kpName
+
+        options = Self.decodeOptions(from: c)
+    }
+
+    private static func decodeOptions(
+        from c: KeyedDecodingContainer<CodingKeys>
+    ) -> [DTOption] {
+        // 形态一：{"A": "...", "B": "..."}
+        // 形态一：{"A": "...", "B": "..."}，值兼容数字/布尔等标量。
+        if let dict = try? c.decodeIfPresent([String: DTJSONValue].self, forKey: .options),
+           !dict.isEmpty {
+            return dict.compactMap { key, value in
+                guard let label = value.stringValue else { return nil }
+                return DTOption(key: key, label: label)
+            }.sorted { $0.key < $1.key }
+        }
+        // 形态二：["...", "..."] -> A/B/C...
+        if let arr = try? c.decodeIfPresent([String].self, forKey: .options),
+           !arr.isEmpty {
+            return arr.enumerated().map {
+                DTOption(key: Self.optionKey(for: $0.offset),
+                         label: $0.element)
+            }
+        }
+        // 形态三：[{"key":"A","label":"..."}, ...] 或 [{"label":"A","body":"..."}, ...]
+        if let arr = try? c.decodeIfPresent([[String: DTJSONValue]].self, forKey: .options),
+           !arr.isEmpty {
+            return arr.enumerated().map { idx, item in
+                let keyField = item["key"]?.stringValue ?? item["id"]?.stringValue
+                let labelField = item["label"]?.stringValue
+                let bodyField = item["body"]?.stringValue
+                let altText = item["text"]?.stringValue
+                    ?? item["value"]?.stringValue
+                    ?? item["content"]?.stringValue
+
+                // pending 形态 {label:"A", body:"选项文案"}：label 是 key，body 才是文案。
+                // 只有 label 时：key 用 key/id/序号，文案用 label。
+                if let l = labelField, let b = bodyField {
+                    return DTOption(key: l, label: b)
+                }
+                if keyField == nil, let l = labelField, let alt = altText,
+                   l.count <= 2, !l.isEmpty,
+                   l.utf8.allSatisfy({ ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) }) {
+                    return DTOption(key: l, label: alt)
+                }
+                let key = keyField ?? Self.optionKey(for: idx)
+                let label = labelField ?? altText ?? bodyField ?? ""
+                return DTOption(key: key, label: label)
+            }.sorted { $0.key < $1.key }
+        }
+        return []
+    }
+
+    /// A...Z、AA... 生成选项 key，避免超过 26 个时重复。
+    private static func optionKey(for index: Int) -> String {
+        var n = index
+        var key = ""
+        repeat {
+            key = String(UnicodeScalar(UInt8(65 + n % 26))) + key
+            n = n / 26 - 1
+        } while n >= 0
+        return key
+    }
+}
+
+struct DTQuestionsResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [DTQuestion]?
+    let questions: [DTQuestion]?
+    var list: [DTQuestion] {
+        if let items, !items.isEmpty { return items }
+        if let questions, !questions.isEmpty { return questions }
+        return items ?? questions ?? []
+    }
+}
+
+/// 概览：courses/sessions 兼容「计数」或「数组」两种形态，数组时顺带留作列表。
+struct DTOverview: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let courseCount: Int?
+    let sessionCount: Int?
+    let questionCount: Int?
+    let dueCount: Int?
+    let mistakeCount: Int?
+    let courseItems: [DTCourseSummary]?
+    let sessionItems: [DTSessionSummary]?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, courses, sessions, questions, due, mistakes
+        case courseCountAlt = "course_count"
+        case sessionCountAlt = "session_count"
+        case questionCountAlt = "question_count"
+        case dueCountAlt = "due_count"
+        case mistakeCountAlt = "mistake_count"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        courseItems = (try? c.decodeIfPresent([DTCourseSummary].self, forKey: .courses)) ?? nil
+        sessionItems = (try? c.decodeIfPresent([DTSessionSummary].self, forKey: .sessions)) ?? nil
+        courseCount = Self.count(c, .courseCountAlt)
+            ?? courseItems?.count ?? Self.count(c, .courses)
+        sessionCount = Self.count(c, .sessionCountAlt)
+            ?? sessionItems?.count ?? Self.count(c, .sessions)
+        questionCount = Self.count(c, .questionCountAlt) ?? Self.count(c, .questions)
+        dueCount = Self.count(c, .dueCountAlt) ?? Self.count(c, .due)
+        mistakeCount = Self.count(c, .mistakeCountAlt) ?? Self.count(c, .mistakes)
+    }
+
+    private static func count(
+        _ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys
+    ) -> Int? {
+        ((try? c.decodeIfPresent(DTFlexibleCount.self, forKey: key)) ?? nil)?.value
+    }
+}
+
+// MARK: - 数据层
+
+/// 历史对话续聊的本地消息（后端 chat 无状态、不写回会话库）。
+private struct DTLocalChatMessage: Codable, Sendable {
+    let id: String
+    let role: String
+    let content: String
+    let createdAt: Double
+
+    func asDTMessage() -> DTMessage {
+        DTMessage(localID: id, role: role, content: content, createdAt: String(createdAt))
+    }
+}
+
+struct DTCreateCourseSheet: View {
+    @ObservedObject var store: DeepTutorStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var description = ""
+    @State private var submitting = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("课程信息") {
+                    LuxuryTextField("课程名称", text: $title, icon: "book.fill")
+                    LuxuryTextField("课程描述（可选）", text: $description, icon: "text.alignleft")
+                }
+                if let message = store.createCourseError, !message.isEmpty {
+                    Section {
+                        Text(message).foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle("新建课程")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("创建") {
+                        submitting = true
+                        Task {
+                            let ok = await store.createCourse(title: title, description: description)
+                            submitting = false
+                            if ok { dismiss() }
+                        }
+                    }
+                    .disabled(submitting || store.isCreatingCourse || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .onAppear { store.createCourseError = nil }
+    }
+}
+
+@MainActor
+final class DeepTutorStore: ObservableObject {
+    @Published private(set) var overview: DTOverview?
+    @Published private(set) var courses: [DTCourseSummary] = []
+    @Published private(set) var sessions: [DTSessionSummary] = []
+    @Published private(set) var courseDetail: DTCourseDetail?
+    @Published private(set) var messages: [DTMessage] = []
+    @Published private(set) var questions: [DTQuestion] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var isCreatingCourse = false
+    @Published private(set) var activeSessionID: String?
+    @Published var error: String?
+    @Published var createCourseError: String?
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+    private var courseRequestID = 0
+    private var messageRequestID = 0
+    private var questionRequestID = 0
+
+    private func report(_ e: Error, _ fallback: String) {
+        if let apiError = e as? SuperAppAPIError {
+            error = apiError.message
+        } else {
+            error = fallback
+        }
+    }
+
+    func loadOverview() async {
+        guard let api else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: DTOverview, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.dtOverview)
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            } else if r.data.ok == false {
+                error = "读取 DeepTutor 概览失败"
+            } else {
+                overview = r.data
+                if courses.isEmpty, let items = r.data.courseItems { courses = items }
+                if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
+                error = nil
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            if Task.isCancelled { return }
+            report(error, "读取 DeepTutor 概览失败")
+        }
+    }
+
+    func loadHome() async {
+        error = nil
+        isLoading = true
+        defer { isLoading = false }
+        await loadOverview()
+        await loadCourses()
+        await loadSessions()
+    }
+
+    func loadCourses() async {
+        guard let api else { error = "尚未配置服务器"; return }
+        do {
+            // 复用步骤3 已通的课程列表接口；概览若带课程数组则以它为准补位。
+            let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.learningCourses)
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            } else if r.data.ok == false {
+                error = "读取课程失败"
+            } else {
+                courses = r.data.list.isEmpty ? (overview?.courseItems ?? []) : r.data.list
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            if Task.isCancelled { return }
+            report(error, "读取课程失败")
+        }
+    }
+
+    func loadSessions() async {
+        guard let api else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.dtSessions)
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+            } else if r.data.ok == false {
+                error = "读取对话列表失败"
+            } else {
+                sessions = r.data.list.isEmpty ? (overview?.sessionItems ?? []) : r.data.list
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            if Task.isCancelled { return }
+            report(error, "读取对话列表失败")
+        }
+    }
+
+    func createCourse(title: String, description: String) async -> Bool {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else {
+            createCourseError = "请输入课程名称"
+            return false
+        }
+        guard !isCreatingCourse else { return false }
+        isCreatingCourse = true
+        createCourseError = nil
+        defer { isCreatingCourse = false }
+        do {
+            let client = APIClient()
+            let r = try await client.createDeepTutorCourse(
+                config: AppStore.shared.config,
+                title: trimmedTitle,
+                description: trimmedDescription
+            )
+            if let message = r.error?.displayText, !message.isEmpty {
+                createCourseError = message
+                return false
+            }
+            if r.ok == false {
+                createCourseError = "新建课程失败"
+                return false
+            }
+            await loadOverview()
+            await loadCourses()
+            return true
+        } catch is CancellationError {
+            return false
+        } catch let e as URLError where e.code == .cancelled {
+            return false
+        } catch {
+            if Task.isCancelled { return false }
+            if let apiError = error as? APIError {
+                createCourseError = apiError.message
+            } else {
+                createCourseError = "新建课程失败"
+            }
+            return false
+        }
+    }
+
+    func loadCourse(id: String) async {
+        courseRequestID += 1
+        let token = courseRequestID
+        courseDetail = nil
+        isLoading = true
+        defer { if token == courseRequestID { isLoading = false } }
+        guard !id.isEmpty else { error = "课程标识缺失"; return }
+        guard let api else { error = "尚未配置服务器"; return }
+        do {
+            let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.dtCourse,
+                query: [URLQueryItem(name: "id", value: id)]
+            )
+            guard token == courseRequestID else { return }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                courseDetail = nil
+                error = message
+            } else if r.data.ok == false {
+                courseDetail = nil
+                error = "读取课程详情失败"
+            } else {
+                courseDetail = r.data.course
+                error = nil
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            guard token == courseRequestID else { return }
+            if Task.isCancelled { return }
+            report(error, "读取课程详情失败")
+        }
+    }
+
+    @Published private(set) var messageHasMoreBefore = false
+    private var messageBeforeCursor: Int?
+    @Published private(set) var isLoadingEarlierMessages = false
+
+    func loadMessages(sessionID: String) async {
+        messageRequestID += 1
+        let token = messageRequestID
+        activeSessionID = sessionID
+        messageBeforeCursor = nil
+        messageHasMoreBefore = false
+        isLoadingEarlierMessages = false
+        messages = []
+        isLoading = true
+        defer { if token == messageRequestID { isLoading = false } }
+        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
+        guard let api else {
+            let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID else { return }
+            messages = localMessages
+            error = "尚未配置服务器"
+            return
+        }
+        do {
+            let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.dtMessages,
+                query: [
+                    URLQueryItem(name: "session", value: sessionID),
+                    URLQueryItem(name: "limit", value: "100"),
+                ]
+            )
+            guard token == messageRequestID else { return }
+            let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID else { return }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                messages = localMessages
+                error = message
+            } else if r.data.ok == false {
+                messages = localMessages
+                error = "读取对话失败"
+            } else {
+                let serverMessages = r.data.list
+                messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
+                messageHasMoreBefore = r.data.hasMoreBefore ?? false
+                messageBeforeCursor = r.data.nextBefore?.value
+                error = nil
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            guard token == messageRequestID, !Task.isCancelled else { return }
+            let localMessages = await loadLocalDTMessages(sessionID)
+            guard token == messageRequestID, !Task.isCancelled else { return }
+            messages = localMessages
+            report(error, "读取对话失败")
+        }
+    }
+
+    private func mergeMessages(existing: [DTMessage], incoming: [DTMessage], prepend: Bool) -> [DTMessage] {
+        var merged = existing
+        var seen = Set(existing.compactMap { $0.id?.value }.filter { !$0.isEmpty })
+        var unique: [DTMessage] = []
+        for message in incoming {
+            if let id = message.id?.value, !id.isEmpty {
+                if seen.contains(id) { continue }
+                seen.insert(id)
+            }
+            unique.append(message)
+        }
+        return prepend ? unique + merged : merged + unique
+    }
+
+    func loadEarlierMessages(sessionID: String) async {
+        guard activeSessionID == sessionID,
+              messageHasMoreBefore,
+              let before = messageBeforeCursor,
+              !isLoadingEarlierMessages else { return }
+        guard let api else { error = "尚未配置服务器"; return }
+        let token = messageRequestID
+        isLoadingEarlierMessages = true
+        defer {
+            isLoadingEarlierMessages = false
+        }
+        do {
+            let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.dtMessages,
+                query: [
+                    URLQueryItem(name: "session", value: sessionID),
+                    URLQueryItem(name: "limit", value: "100"),
+                    URLQueryItem(name: "before", value: String(before)),
+                ]
+            )
+            guard token == messageRequestID, activeSessionID == sessionID else { return }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                error = message
+                return
+            }
+            if r.data.ok == false {
+                error = "读取更早对话失败"
+                return
+            }
+            let older = r.data.list
+            messages = mergeMessages(existing: messages, incoming: older, prepend: true)
+            messageHasMoreBefore = r.data.hasMoreBefore ?? false
+            messageBeforeCursor = r.data.nextBefore?.value
+            error = nil
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            guard token == messageRequestID, activeSessionID == sessionID, !Task.isCancelled else { return }
+            report(error, "读取更早对话失败")
+        }
+    }
+
+    private nonisolated static func localMessagesKey(_ sessionID: String) -> String? {
+        guard !sessionID.isEmpty else { return nil }
+        return "dt.chat.local.\(sessionID)"
+    }
+
+    private func loadLocalDTMessages(_ sessionID: String) async -> [DTMessage] {
+        let stored: [DTLocalChatMessage] = await Task.detached(priority: .userInitiated) { [sessionID] in
+            Self.decodeLocalMessages(sessionID)
+        }.value
+        return stored.map { $0.asDTMessage() }
+    }
+
+    private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+        guard let key = Self.localMessagesKey(sessionID),
+              let data = UserDefaults.standard.data(forKey: key) else {
+            return []
+        }
+        do {
+            return try JSONDecoder().decode([DTLocalChatMessage].self, from: data)
+        } catch {
+            UserDefaults.standard.removeObject(forKey: key)
+            return []
+        }
+    }
+
+    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+        Self.decodeLocalMessages(sessionID)
+    }
+
+    private func saveLocalMessages(_ list: [DTLocalChatMessage], sessionID: String) {
+        guard let key = Self.localMessagesKey(sessionID) else { return }
+        let defaults = UserDefaults.standard
+        let indexKey = "dt.chat.localIndex"
+        var order = defaults.stringArray(forKey: indexKey) ?? []
+        if order.isEmpty {
+            order = defaults.dictionaryRepresentation().keys
+                .filter { $0.hasPrefix("dt.chat.local.") }
+                .map { String($0.dropFirst("dt.chat.local.".count)) }
+        }
+        order.removeAll { $0 == sessionID }
+        if list.isEmpty {
+            defaults.removeObject(forKey: key)
+        } else {
+            guard let data = try? JSONEncoder().encode(list) else { return }
+            defaults.set(data, forKey: key)
+            order.append(sessionID)
+        }
+        let maxSessions = 50
+        while order.count > maxSessions {
+            let old = order.removeFirst()
+            if let oldKey = Self.localMessagesKey(old) {
+                defaults.removeObject(forKey: oldKey)
+            }
+        }
+        defaults.set(order, forKey: indexKey)
+    }
+
+    @discardableResult
+    func appendLocalMessage(sessionID: String, role: String, content: String) -> String {
+        let local = DTLocalChatMessage(
+            id: UUID().uuidString,
+            role: role,
+            content: content,
+            createdAt: Date().timeIntervalSince1970
+        )
+        var list = loadLocalMessages(sessionID)
+        list.append(local)
+        var droppedIDs = Set<String>()
+        if list.count > 200 {
+            let overflow = list.count - 200
+            droppedIDs = Set(list.prefix(overflow).map(\.id))
+            list = Array(list.suffix(200))
+        }
+        saveLocalMessages(list, sessionID: sessionID)
+        if activeSessionID == sessionID {
+            if !droppedIDs.isEmpty {
+                messages.removeAll { message in
+                    guard let id = message.id?.value else { return false }
+                    return droppedIDs.contains(id)
+                }
+            }
+            messages.append(local.asDTMessage())
+        }
+        return local.id
+    }
+
+    func removeLocalMessage(sessionID: String, localID: String) {
+        var list = loadLocalMessages(sessionID)
+        list.removeAll { $0.id == localID }
+        saveLocalMessages(list, sessionID: sessionID)
+        if activeSessionID == sessionID {
+            messages.removeAll { $0.id?.value == localID }
+        }
+    }
+
+    @Published private(set) var questionsKPFiltered: Bool?
+
+    func loadQuestions(filter: String, type: String? = nil, course: String? = nil, limit: Int = 50, knowledgePointID: String? = nil, knowledgePointName: String? = nil) async {
+        questionRequestID += 1
+        let token = questionRequestID
+        questions = []
+        questionsKPFiltered = nil
+        isLoading = true
+        defer { if token == questionRequestID { isLoading = false } }
+        guard let api else { error = "尚未配置服务器"; return }
+        do {
+            var query: [URLQueryItem] = [URLQueryItem(name: "filter", value: filter)]
+            if let type, !type.isEmpty { query.append(URLQueryItem(name: "type", value: type)) }
+            if let course, !course.isEmpty { query.append(URLQueryItem(name: "course", value: course)) }
+            let trimmedKPID = knowledgePointID?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let trimmedKPID, !trimmedKPID.isEmpty {
+                query.append(URLQueryItem(name: "knowledge_point_id", value: trimmedKPID))
+            }
+            query.append(URLQueryItem(name: "limit", value: String(limit)))
+            let r: (data: DTQuestionsResponse, meta: SuperAppMeta?) = try await api.get(
+                SuperAppEndpoint.dtQuestions,
+                query: query
+            )
+            guard token == questionRequestID else { return }
+            if let message = r.data.error?.displayText, !message.isEmpty {
+                questions = []
+                error = message
+            } else if r.data.ok == false {
+                questions = []
+                error = "读取题卡失败"
+            } else {
+                let all = r.data.list
+                let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let hasKP = !(kpName?.isEmpty ?? true)
+                if hasKP {
+                    let matched = all.filter { question in
+                        guard let targetName = kpName, !targetName.isEmpty,
+                              let qName = question.knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines),
+                              !qName.isEmpty else { return false }
+                        return qName == targetName
+                    }
+                    if !matched.isEmpty {
+                        questions = matched
+                        questionsKPFiltered = true
+                    } else {
+                        questions = all
+                        questionsKPFiltered = false
+                    }
+                } else {
+                    questions = all
+                    questionsKPFiltered = nil
+                }
+                error = nil
+            }
+        } catch is CancellationError {
+            return
+        } catch let e as URLError where e.code == .cancelled {
+            return
+        } catch {
+            guard token == questionRequestID else { return }
+            if Task.isCancelled { return }
+            questions = []
+            report(error, "读取题卡失败")
+        }
+    }
+
+    func submitPracticeReview(entryID: String, answer: String, rating: String,
+                              clientRequestID: String, responseTime: Double) async throws -> DTPracticeReviewResponse {
+        guard let api else { throw SuperAppAPIError.notConfigured }
+        let body: [String: Any] = [
+            "entry_id": entryID,
+            "answer": answer,
+            "rating": rating,
+            "client_request_id": clientRequestID,
+            "response_time": responseTime
+        ]
+        let r: (data: DTPracticeReviewResponse, meta: SuperAppMeta?) = try await api.post(
+            SuperAppEndpoint.dtPracticeReview,
+            body: body
+        )
+        if let err = r.data.error {
+            throw SuperAppAPIError.envelope(err)
+        }
+        if r.data.ok == false {
+            throw SuperAppAPIError.transport("服务端未计分")
+        }
+        return r.data
+    }
+
+    func refreshOverviewAndQuestions(filter: String, course: String?) async {
+        await loadOverview()
+        await loadQuestions(filter: filter, course: course)
+        if let course, !course.isEmpty {
+            await loadCourse(id: course)
+        }
+    }
+}
+
+// MARK: - 小工具
+
+enum DTFormat {
+    private static let timeTodayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    private static let timeFullFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 HH:mm"
+        return f
+    }()
+
+    private static let isoFractionalFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoBasicFormatter = ISO8601DateFormatter()
+
+    /// updated_at / created_at 可能是 epoch 秒、epoch 毫秒或 ISO 文本。
+    static func time(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let date: Date?
+        if let epoch = Double(raw) {
+            let seconds = epoch > 10_000_000_000 ? epoch / 1000 : epoch
+            date = Date(timeIntervalSince1970: seconds)
+        } else {
+            date = isoFractionalFormatter.date(from: raw) ?? isoBasicFormatter.date(from: raw)
+        }
+        if let date {
+            let f = Calendar.current.isDateInToday(date) ? timeTodayFormatter : timeFullFormatter
+            return f.string(from: date)
+        }
+        return String(raw.prefix(16))
+    }
+
+    static func percent(_ fraction: Double?) -> String {
+        guard let fraction, fraction.isFinite else { return "—" }
+        let bounded = min(max(fraction * 100, -99999), 99999)
+        return "\(Int(bounded.rounded()))%"
+    }
+}
+
+/// 概览数字格：大数字 + 小标签，单手扫读。
+struct DTStatCell: View {
+    let value: Int?
+    let label: String
+    var color: Color = Palette.text
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value.map(String.init) ?? "—")
+                .font(Typo.mono(20, .semibold))
+                .foregroundStyle(color)
+            Text(label)
+                .font(Typo.ui(11))
+                .foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - 学习栏顶部入口卡
+
+/// 学习栏顶部 DeepTutor 原生入口：概览数字 + 点进原生页（非网页套壳）。
+struct DeepTutorEntryCard: View {
+    @StateObject private var store = DeepTutorStore()
+
+    var body: some View {
+        NavigationLink {
+            DeepTutorNativeView()
+        } label: {
+            GlassPanel(tint: Palette.cyan) {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionHeader(title: "DeepTutor 原生",
+                                  trailing: "进入 ›",
+                                  symbol: "sparkles")
+                    HStack(spacing: 4) {
+                        DTStatCell(value: store.overview?.courseCount, label: "课程")
+                        DTStatCell(value: store.overview?.sessionCount, label: "对话")
+                        DTStatCell(value: store.overview?.dueCount,
+                                   label: "到期题卡", color: Palette.amber)
+                        DTStatCell(value: store.overview?.mistakeCount,
+                                   label: "错题", color: Palette.red)
+                    }
+                    if store.overview == nil || store.error != nil {
+                        Text(store.error ?? "概览加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .task { await store.loadOverview() }
+    }
+}
+
+// MARK: - DeepTutor 原生首页
+
+struct DeepTutorNativeView: View {
+    @StateObject private var store = DeepTutorStore()
+    @State private var showCreateCourse = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                overviewPanel
+                coursesSection
+                practiceEntry
+                DTChatEntryCard()
+                DTBooksSection()
+                sessionsSection
+                if let err = store.error {
+                    Text(err)
+                        .font(Typo.mono(10)).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 92)
+        }
+        .scrollIndicators(.hidden)
+        .background(Palette.bg.ignoresSafeArea())
+        .navigationTitle("DeepTutor")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showCreateCourse = true
+                } label: {
+                    Label("新建课程", systemImage: "plus")
+                }
+            }
+        }
+        .task { await store.loadHome() }
+        .refreshable { await store.loadHome() }
+        .sheet(isPresented: $showCreateCourse, onDismiss: {
+            Task { await store.loadCourses() }
+        }) {
+            DTCreateCourseSheet(store: store)
+        }
+    }
+
+    private var overviewPanel: some View {
+        GlassPanel(tint: Palette.cyan) {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "学习概览",
+                              trailing: store.isLoading ? "同步中…" : nil,
+                              symbol: "chart.bar.fill")
+                HStack(spacing: 4) {
+                    DTStatCell(value: store.overview?.courseCount, label: "课程")
+                    DTStatCell(value: store.overview?.sessionCount, label: "对话")
+                    DTStatCell(value: store.overview?.questionCount, label: "题卡")
+                    DTStatCell(value: store.overview?.dueCount,
+                               label: "到期", color: Palette.amber)
+                    DTStatCell(value: store.overview?.mistakeCount,
+                               label: "错题", color: Palette.red)
+                }
+            }
+        }
+    }
+
+    /// 顶部横滑课程卡：横向滚动与纵向页面滚动轴向分离，不抢手势。
+    private var coursesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "我的课程",
+                          trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
+                          symbol: "graduationcap.fill")
+            if store.courses.isEmpty {
+                GlassPanel {
+                    Text(store.isLoading ? "课程加载中…"
+                         : (store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程"))
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.courses, id: \.stableID) { course in
+                            NavigationLink {
+                                DTCourseDetailView(
+                                    courseID: course.id?.value ?? "",
+                                    fallbackTitle: course.displayTitle,
+                                    store: store
+                                )
+                            } label: {
+                                courseCard(course)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    private func courseCard(_ course: DTCourseSummary) -> some View {
+        GlassPanel(cornerRadius: 16, padding: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(course.displayTitle)
+                    .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                if let desc = course.description?.value, !desc.isEmpty {
+                    Text(desc)
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
+                               compact: true)
+                    Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
+                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                }
+                if let stage = course.currentStage?.value, !stage.isEmpty {
+                    Text(stage)
+                        .font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                        .lineLimit(1)
+                }
+            }
+            .frame(minWidth: 216, maxWidth: 216, minHeight: 118, alignment: .topLeading)
+        }
+    }
+
+    private var practiceEntry: some View {
+        NavigationLink {
+            DTQuestionPracticeView(store: store)
+        } label: {
+            GlassPanel(tint: Palette.purple) {
+                HStack(spacing: 12) {
+                    Image(systemName: "rectangle.stack.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Palette.purple)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("题卡练习")
+                            .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                        Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
+                             + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")"
+                             + "")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.dim)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var sessionsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "最近对话",
+                          trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
+                          symbol: "bubble.left.and.bubble.right.fill")
+            if store.sessions.isEmpty {
+                GlassPanel {
+                    Text(store.isLoading ? "对话加载中…" : (store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话"))
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                }
+            } else {
+                ForEach(store.sessions, id: \.stableID) { session in
+                    NavigationLink {
+                        DTChatView(session: session, store: store)
+                    } label: {
+                        sessionRow(session)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func sessionRow(_ session: DTSessionSummary) -> some View {
+        GlassPanel(cornerRadius: 16, padding: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(session.displayTitle)
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    if let t = DTFormat.time(session.updatedAt?.value) {
+                        Text(t).font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.dim)
+                }
+                if let preview = session.displayPreview, !preview.isEmpty {
+                    Text(preview)
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                }
+                if let count = session.messageCount?.value {
+                    Text("\(count) 条消息")
+                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 课程详情：模块 / 知识点 / 掌握度
+
+struct DTCourseDetailView: View {
+    let courseID: String
+    let fallbackTitle: String
+    @ObservedObject var store: DeepTutorStore
+    @SceneStorage("perf3.deepTutor.course.loadedCourseID") private var loadedCourseID: String?
+
+    private var detail: DTCourseDetail? {
+        loadedCourseID == courseID ? store.courseDetail : nil
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                headerPanel
+                DTPendingQuestionCard(courseID: courseID, courseTitle: detail?.displayTitle ?? fallbackTitle)
+                NavigationLink {
+                    DTQuestionPracticeView(
+                        store: store,
+                        courseID: courseID.isEmpty ? nil : courseID,
+                        courseTitle: detail?.displayTitle ?? fallbackTitle
+                    )
+                } label: {
+                    GlassPanel {
+                        HStack(spacing: 12) {
+                            Image(systemName: "rectangle.stack.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(width: 28, height: 28)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("练本课题目")
+                                    .font(Typo.ui(14, .semibold))
+                                    .foregroundStyle(Palette.text)
+
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.dim)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    DTNewChatView(
+                        courseID: courseID.isEmpty ? nil : courseID,
+                        courseTitle: detail?.displayTitle ?? fallbackTitle
+                    )
+                } label: {
+                    GlassPanel {
+                        HStack(spacing: 12) {
+                            Image(systemName: "bubble.left.and.bubble.right.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Palette.cyan)
+                                .frame(width: 28, height: 28)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(courseID.isEmpty ? "和 DeepTutor 聊聊" : "和 DeepTutor 聊本课")
+                                    .font(Typo.ui(14, .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text(courseID.isEmpty ? "课程信息不完整，将开启通用对话" : "")
+                                    .font(Typo.ui(11.5))
+                                    .foregroundStyle(Palette.dim)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.dim)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                }
+                .buttonStyle(.plain)
+                if let modules = detail?.modules, !modules.isEmpty {
+                    ForEach(modules, id: \.stableID) { module in
+                        modulePanel(module)
+                    }
+                } else if store.isLoading {
+                    GlassPanel {
+                        Text("课程详情加载中…")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    }
+                } else {
+                    GlassPanel {
+                        Text(store.error ?? "还没有模块数据")
+                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 92)
+        }
+        .scrollIndicators(.hidden)
+        .background(Palette.bg.ignoresSafeArea())
+        .navigationTitle(detail?.displayTitle ?? fallbackTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await store.loadCourse(id: courseID)
+            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
+        }
+        .refreshable {
+            await store.loadCourse(id: courseID)
+            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
+        }
+    }
+
+    private var headerPanel: some View {
+        GlassPanel(tint: Palette.cyan) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(detail?.displayTitle ?? fallbackTitle)
+                    .font(Typo.ui(18, .bold)).foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let desc = detail?.description, !desc.isEmpty {
+                    Text(desc)
+                        .font(Typo.ui(13)).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 6) {
+                    StatusPill(raw: detail?.status,
+                               text: detail?.status ?? "状态未知", compact: true)
+                    if let stage = detail?.currentStage, !stage.isEmpty {
+                        Text(stage).font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Text("互动 \((detail?.interactions?.value).map(String.init) ?? "—") 次")
+                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                }
+            }
+        }
+    }
+
+    private func modulePanel(_ module: DTModule) -> some View {
+        let isCurrent = detail?.currentModuleID?.value != nil
+            && detail?.currentModuleID?.value == module.id?.value
+        return GlassPanel(tint: isCurrent ? Palette.cyan : nil) {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(
+                    title: module.displayName,
+                    trailing: isCurrent ? "当前模块"
+                        : DTFormat.percent(module.averageMastery),
+                    trailingColor: isCurrent ? Palette.cyan : Palette.dim,
+                    symbol: isCurrent ? "location.fill" : "square.stack.3d.up.fill"
+                )
+                if let objective = module.displayObjective, !objective.isEmpty {
+                    Text(objective)
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if module.points.isEmpty {
+                    Text("还没有知识点")
+                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(module.points, id: \.stableID) { point in
+                        knowledgeRow(point, moduleName: module.displayName)
+                    }
+                }
+            }
+        }
+    }
+
+    private func knowledgeRow(_ point: DTKnowledgePoint, moduleName: String) -> some View {
+        return DTKnowledgePointRow(
+            point: point,
+            moduleName: moduleName,
+            store: store,
+            courseID: courseID,
+            courseTitle: detail?.displayTitle ?? fallbackTitle
+        )
+    }
+
+    private func masteryColor(_ fraction: Double?) -> Color {
+        guard let fraction else { return Palette.dim }
+        if fraction >= 0.8 { return Palette.green }
+        if fraction >= 0.5 { return Palette.cyan }
+        if fraction >= 0.25 { return Palette.amber }
+        return Palette.red
+    }
+}
+
+private struct DTKnowledgePointSheetItem: Identifiable {
+    let id = UUID()
+    var point: DTKnowledgePoint
+    let moduleName: String?
+}
+
+private struct DTKnowledgePointRow: View {
+    let point: DTKnowledgePoint
+    let moduleName: String?
+    let store: DeepTutorStore
+    let courseID: String
+    let courseTitle: String
+    @State private var selectedItem: DTKnowledgePointSheetItem?
+
+    var body: some View {
+        Button {
+            selectedItem = DTKnowledgePointSheetItem(point: point, moduleName: moduleName)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(point.displayName)
+                        .font(Typo.ui(13)).foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let type = point.type, !type.isEmpty {
+                        Text(type)
+                            .font(Typo.mono(9)).foregroundStyle(Palette.purple)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Palette.purple.opacity(0.12), in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                    Text(DTFormat.percent(point.masteryFraction))
+                        .font(Typo.mono(11, .medium))
+                        .foregroundStyle(masteryColor(point.masteryFraction))
+                    Image(systemName: "chevron.right")
+                        .font(Typo.ui(11))
+                        .foregroundStyle(Palette.dim)
+                }
+                if let fraction = point.masteryFraction {
+                    MeterBar(fraction: fraction,
+                             color: masteryColor(fraction),
+                             height: 5, showTicks: false)
+                }
+            }
+            .padding(.vertical, 2)
+            .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(item: $selectedItem) { item in
+            DTKnowledgePointDetailSheet(
+                item: Binding(
+                    get: { selectedItem ?? item },
+                    set: { selectedItem = $0 }
+                ),
+                store: store,
+                courseID: courseID,
+                courseTitle: courseTitle
+            )
+        }
+        .onChange(of: point.masteryFraction) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
+        .onChange(of: point.displayName) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
+        .onChange(of: point.type) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
+    }
+
+    private func masteryColor(_ fraction: Double?) -> Color {
+        guard let fraction else { return Palette.dim }
+        if fraction >= 0.8 { return Palette.green }
+        if fraction >= 0.5 { return Palette.cyan }
+        if fraction >= 0.25 { return Palette.amber }
+        return Palette.red
+    }
+}
+
+private struct DTKnowledgePointDetailSheet: View {
+    @Binding var item: DTKnowledgePointSheetItem
+    let store: DeepTutorStore
+    let courseID: String
+    let courseTitle: String
+    @Environment(\.dismiss) private var dismiss
+
+    private var point: DTKnowledgePoint { item.point }
+    private var pointIDValue: String? {
+        guard let raw = point.id?.value.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else { return nil }
+        return raw
+    }
+    private var practiceCourseID: String? {
+        courseID.isEmpty ? nil : courseID
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(point.displayName)
+                        .font(Typo.ui(20, .semibold))
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let type = point.type, !type.isEmpty {
+                        Text("类型：\(type)")
+                            .font(Typo.ui(13))
+                            .foregroundStyle(Palette.purple)
+                    }
+
+                    if let moduleName = item.moduleName, !moduleName.isEmpty {
+                        Text("所属模块：\(moduleName)")
+                            .font(Typo.ui(13))
+                            .foregroundStyle(Palette.text.opacity(0.8))
+                    } else {
+                        Text("所属模块未知")
+                            .font(Typo.ui(13))
+                            .foregroundStyle(Palette.dim)
+                    }
+
+                    if let fraction = point.masteryFraction {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("掌握度")
+                                    .font(Typo.ui(13))
+                                    .foregroundStyle(Palette.text)
+                                Spacer()
+                                Text(DTFormat.percent(fraction))
+                                    .font(Typo.mono(12, .medium))
+                                    .foregroundStyle(Palette.cyan)
+                            }
+                            MeterBar(fraction: fraction,
+                                     color: Palette.cyan,
+                                     height: 6, showTicks: false)
+                        }
+                    } else {
+                        Text("掌握度未知")
+                            .font(Typo.ui(13))
+                            .foregroundStyle(Palette.dim)
+                    }
+
+                    if pointIDValue == nil {
+                        Text("未拿到知识点编号，将按名称筛选本课题目。")
+                            .font(Typo.ui(12))
+                            .foregroundStyle(Palette.amber)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Palette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    }
+
+                    NavigationLink {
+                        DTQuestionPracticeView(
+                            store: store,
+                            courseID: practiceCourseID,
+                            courseTitle: courseTitle,
+                            knowledgePointID: pointIDValue,
+                            knowledgePointName: point.displayName
+                        )
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "pencil")
+                            Text("练本知识点题")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(Palette.dim)
+                        }
+                        .font(Typo.ui(14, .medium))
+                        .foregroundStyle(Palette.text)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
+                        DTNewChatView(
+                            courseID: practiceCourseID,
+                            courseTitle: courseTitle,
+                            knowledgePointID: pointIDValue
+                        )
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "bubble.left.and.bubble.right")
+                            Text("问 DeepTutor 这个知识点")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(Palette.dim)
+                        }
+                        .font(Typo.ui(14, .medium))
+                        .foregroundStyle(Palette.text)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("知识点")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 对话页：气泡流 + 底部输入（键盘避让）
+
+struct DTChatView: View {
+    let session: DTSessionSummary
+    @ObservedObject var store: DeepTutorStore
+    @SceneStorage("perf3.deepTutor.chat.loadedSessionID") private var loadedSessionID: String?
+    @State private var draft = ""
+    @State private var sendNotice: String?
+    @State private var isSending = false
+    @FocusState private var inputFocused: Bool
+
+    private var sessionID: String { session.id?.value ?? "" }
+    private var messages: [DTMessage] {
+        loadedSessionID == sessionID ? store.messages : []
+    }
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    if loadedSessionID == sessionID, store.messageHasMoreBefore {
+                        Button {
+                            Task { await store.loadEarlierMessages(sessionID: sessionID) }
+                        } label: {
+                            Text(store.isLoadingEarlierMessages ? "加载中…" : "加载更早消息")
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(store.isLoadingEarlierMessages ? Palette.dim : Palette.cyan)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 6)
+                        }
+                        .disabled(store.isLoadingEarlierMessages)
+                    }
+                    if messages.isEmpty {
+                        VStack(spacing: 8) {
+                            Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…")))
+                                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            if !store.isLoading && store.error != nil {
+                                Button("重试") {
+                                    Task {
+                                        await store.loadMessages(sessionID: sessionID)
+                                        if store.error == nil { loadedSessionID = sessionID }
+                                    }
+                                }
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(Palette.cyan)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 24)
+                    }
+                    ForEach(messages, id: \.stableID) { message in
+                        bubble(message)
+                    }
+                    if isSending {
+                        typingBubble
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id("dt-chat-bottom")
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: messages.last?.stableID) { _, _ in
+                scrollToBottom(proxy)
+            }
+            .onChange(of: isSending) { _, _ in
+                scrollToBottom(proxy)
+            }
+        }
+        .background(Palette.bg.ignoresSafeArea())
+        .navigationTitle(session.displayTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { inputBar }
+        .task {
+            await store.loadMessages(sessionID: sessionID)
+            if !Task.isCancelled, store.error == nil { loadedSessionID = sessionID }
+        }
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        proxy.scrollTo("dt-chat-bottom", anchor: .bottom)
+    }
+
+    private var typingBubble: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text("正在思考…")
+                .font(Typo.ui(14))
+                .foregroundStyle(Palette.dim)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
+                )
+            Spacer(minLength: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func bubble(_ message: DTMessage) -> some View {
+        let isUser = message.isUser
+        let content = message.displayContent
+        let timeText = DTFormat.time(message.createdAt?.value)
+        return HStack(alignment: .top, spacing: 0) {
+            if isUser { Spacer(minLength: 44) }
+            VStack(alignment: isUser ? .trailing : .leading, spacing: 3) {
+                if let capability = message.capability, !capability.isEmpty, !isUser {
+                    Text(capability)
+                        .font(Typo.mono(9)).foregroundStyle(Palette.purple)
+                }
+                Text(content.isEmpty ? "（空消息）" : content)
+                    .font(Typo.ui(14))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(
+                        isUser ? Palette.cyan.opacity(0.18) : Palette.panel,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(
+                                isUser ? Palette.cyan.opacity(0.35) : Palette.stroke,
+                                lineWidth: 0.8
+                            )
+                    )
+                if let t = timeText {
+                    Text(t).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                }
+            }
+            if !isUser { Spacer(minLength: 44) }
+        }
+        .frame(maxWidth: .infinity,
+               alignment: isUser ? .trailing : .leading)
+    }
+
+    /// 底部输入栏：safeAreaInset 随键盘上移避让；续聊发送带历史上下文。
+    private var inputBar: some View {
+        let trimmedDraft = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 6) {
+            if let notice = sendNotice {
+                HStack(alignment: .top, spacing: 8) {
+                    Text(notice)
+                        .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if !isSending && !trimmedDraft.isEmpty {
+                        Button("重试") {
+                            Task {
+                                if loadedSessionID == sessionID {
+                                    await send()
+                                } else if !sessionID.isEmpty, !store.isLoading {
+                                    await store.loadMessages(sessionID: sessionID)
+                                    if store.error == nil {
+                                        loadedSessionID = sessionID
+                                        sendNotice = nil
+                                        await send()
+                                    }
+                                }
+                            }
+                        }
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.cyan)
+                    }
+                }
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                LuxuryTextField("输入消息…", text: $draft)
+                    .lineLimit(1...4)
+                    .focused($inputFocused)
+                    .disabled(isSending)
+                Button {
+                    Task { await send() }
+                } label: {
+                    if isSending {
+                        ProgressView()
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 32))
+                            .foregroundStyle(
+                                trimmedDraft.isEmpty
+                                    ? Palette.dim : Palette.cyan
+                            )
+                    }
+                }
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .disabled(isSending || trimmedDraft.isEmpty)
+                .accessibilityLabel(isSending ? "发送中" : "发送")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+        .background(Palette.bg)
+    }
+
+    @MainActor
+    private func buildHistory() -> [[String: String]] {
+        var picked: [[String: String]] = []
+        var total = 0
+        let maxCount = 20
+        let maxItem = 4000
+        let maxTotal = 16000
+        for message in messages.reversed() {
+            if picked.count >= maxCount { break }
+            let role = message.isUser ? "user" : "assistant"
+            let content = message.displayContent.trimmingCharacters(in: .whitespacesAndNewlines)
+            if content.isEmpty { continue }
+            let truncated = String(content.prefix(maxItem))
+            if truncated.isEmpty { continue }
+            let remaining = maxTotal - total
+            if remaining <= 0 { break }
+            let piece = truncated.count > remaining
+                ? String(truncated.prefix(remaining))
+                : truncated
+            if piece.isEmpty { break }
+            picked.append(["role": role, "content": piece])
+            total += piece.count
+        }
+        return Array(picked.reversed())
+    }
+
+    @MainActor
+    private func send() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        guard text.count <= 4000 else {
+            sendNotice = "消息太长，最多 4000 字"
+            return
+        }
+        let sessionID = session.id?.value ?? ""
+        guard !sessionID.isEmpty else {
+            sendNotice = "对话标识缺失"
+            return
+        }
+        guard let api else {
+            sendNotice = "尚未配置服务器"
+            return
+        }
+        guard !store.isLoading else {
+            sendNotice = "消息加载中，请稍候"
+            return
+        }
+        guard loadedSessionID == sessionID, store.error == nil || !messages.isEmpty else {
+            sendNotice = "消息尚未加载，请先重试"
+            return
+        }
+
+        let originalDraft = draft
+        let history = buildHistory()
+        let sessionCourseTitleRaw = session.courseTitle?.value
+        let sessionCourseTitle = sessionCourseTitleRaw?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let courseTitleSource: String
+        if let sessionCourseTitle, !sessionCourseTitle.isEmpty {
+            courseTitleSource = sessionCourseTitle
+        } else {
+            courseTitleSource = ""
+        }
+        let courseTitle = String(courseTitleSource.prefix(200))
+
+        sendNotice = nil
+        isSending = true
+        let localUserID = store.appendLocalMessage(sessionID: sessionID, role: "user", content: text)
+        draft = ""
+
+        var payload: [String: Any] = [
+            "message": text,
+            "history": history,
+            "session_id": sessionID,
+        ]
+        if !courseTitle.isEmpty {
+            payload["course_title"] = courseTitle
+        }
+        if let courseID = session.courseID?.value, !courseID.isEmpty {
+            payload["course_id"] = courseID
+        }
+        if let knowledgePointID = session.knowledgePointID?.value, !knowledgePointID.isEmpty {
+            payload["knowledge_point_id"] = knowledgePointID
+        }
+        do {
+            let r: (data: DTChatResponse, meta: SuperAppMeta?) = try await api.post(
+                SuperAppEndpoint.dtChat,
+                body: payload,
+                timeout: 180
+            )
+            if !r.data.ok {
+                if let reply = r.data.reply, !reply.isEmpty {
+                    store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
+                    sendNotice = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                } else {
+                    store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                    draft = originalDraft
+                    sendNotice = r.data.error?.displayText ?? "对话失败，请重试"
+                }
+            } else if let reply = r.data.reply, !reply.isEmpty {
+                store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
+            } else {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                sendNotice = "没收到回复，请重试"
+            }
+        } catch {
+            if Task.isCancelled {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                isSending = false
+                return
+            }
+            store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+            draft = originalDraft
+            sendNotice = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+        }
+        isSending = false
+    }
+}
+
+// MARK: - 题卡练习：全屏卡片、点选判对错、翻面看解析
+
+enum DTQuestionFilter: String, CaseIterable, Identifiable {
+    case all, due, mistake
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .all: return "全部"
+        case .due: return "到期"
+        case .mistake: return "错题"
+        }
+    }
+}
+
+struct DTQuestionPracticeView: View {
+    @ObservedObject var store: DeepTutorStore
+    private let courseID: String?
+    private let courseTitle: String?
+    private let knowledgePointID: String?
+    private let knowledgePointName: String?
+
+    @SceneStorage("perf3.deeptutor.practice.filter") private var filterRaw: String = DTQuestionFilter.due.rawValue
+    @SceneStorage("perf3.deeptutor.practice.context") private var practiceContextKey = ""
+    @SceneStorage("perf3.deeptutor.practice.index") private var index = 0
+    @SceneStorage("perf3.deeptutor.practice.selectedKey") private var selectedKey: String?
+    @SceneStorage("perf3.deeptutor.practice.draftAnswer") private var draftAnswer = ""
+    @SceneStorage("perf3.deeptutor.practice.revealedReference") private var revealedReference = false
+    @State private var submitState: SubmitState = .answering
+    @State private var pendingRequestID: String?
+    @State private var pendingAnswer: String?
+    @State private var pendingRating: String?
+    @SceneStorage("perf3.deeptutor.practice.scoredCount") private var scoredCount = 0
+    @SceneStorage("perf3.deeptutor.practice.correctCount") private var correctCount = 0
+    @SceneStorage("perf3.deeptutor.practice.unscoredCount") private var unscoredCount = 0
+    @SceneStorage("perf3.deeptutor.practice.finished") private var finished = false
+    @SceneStorage("perf3.deeptutor.practice.totalQuestionCount") private var totalQuestionCount = 0
+    @State private var didRefreshSummary = false
+    @State private var questionShownAt = Date()
+
+    private enum SubmitState {
+        case answering
+        case submitting
+        case result(DTPracticeReviewResponse)
+        case failed(String)
+    }
+
+    private struct SchedulePill: Identifiable {
+        let id: String
+        let text: String
+        let color: Color
+    }
+
+    init(store: DeepTutorStore, courseID: String? = nil, courseTitle: String? = nil, knowledgePointID: String? = nil, knowledgePointName: String? = nil) {
+        self._store = ObservedObject(wrappedValue: store)
+        self.courseID = courseID
+        self.courseTitle = courseTitle
+        self.knowledgePointID = knowledgePointID
+        self.knowledgePointName = knowledgePointName
+    }
+
+    private var filter: DTQuestionFilter {
+        DTQuestionFilter(rawValue: filterRaw) ?? .due
+    }
+
+    private var filterBinding: Binding<DTQuestionFilter> {
+        Binding(
+            get: { filter },
+            set: { filterRaw = $0.rawValue }
+        )
+    }
+
+    private var questions: [DTQuestion] { store.questions }
+    private var current: DTQuestion? {
+        questions.indices.contains(index) ? questions[index] : nil
+    }
+    private var isSubmitting: Bool {
+        if case .submitting = submitState { return true }
+        return false
+    }
+    private var resultResponse: DTPracticeReviewResponse? {
+        if case .result(let response) = submitState { return response }
+        return nil
+    }
+    private var failureMessage: String? {
+        if case .failed(let message) = submitState { return message }
+        return nil
+    }
+    private var canChangeSelection: Bool {
+        switch submitState {
+        case .answering, .failed: return true
+        case .submitting, .result: return false
+        }
+    }
+    private var hasKnowledgePointContext: Bool {
+        let idText = knowledgePointID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let nameText = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !idText.isEmpty || !nameText.isEmpty
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Picker("题卡范围", selection: filterBinding) {
+                    ForEach(DTQuestionFilter.allCases) { f in
+                        Text(f.label).tag(f)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                if hasKnowledgePointContext {
+                    if let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines), !kpName.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "target")
+                                .font(Typo.ui(12))
+                                .foregroundStyle(Palette.cyan)
+                            Text("知识点：\(kpName)")
+                                .font(Typo.ui(13, .medium))
+                                .foregroundStyle(Palette.text)
+                        }
+                    }
+                    if store.isLoading {
+                        Text("正在加载题卡…")
+                            .font(Typo.ui(12))
+                            .foregroundStyle(Palette.dim)
+                    } else if let filtered = store.questionsKPFiltered {
+                        if filtered {
+                            Text("已按知识点过滤")
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(Palette.green)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Palette.green.opacity(0.12), in: Capsule())
+                        } else {
+                            Text((courseID ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "这个知识点还没有专属题，下面是全部题目" : "这个知识点还没有专属题，下面是本课题目")
+                                .font(Typo.ui(12, .medium))
+                                .foregroundStyle(Palette.amber)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Palette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+
+                if finished {
+                    summaryPanel
+                } else if let question = current {
+                    progressRow
+                    questionCard(question)
+                    if let response = resultResponse {
+                        resultPanel(response, question: question)
+                        nextRow()
+                    } else if let message = failureMessage {
+                        failurePanel(message, question: question)
+                    } else {
+                        actionArea(question)
+                    }
+                } else {
+                    emptyPanel
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 92)
+        }
+        .scrollIndicators(.hidden)
+        .background(Palette.bg.ignoresSafeArea())
+        .navigationTitle(courseTitle ?? "题卡练习")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await loadInitial() }
+        .onChange(of: filter) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: courseID) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: knowledgePointID) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: knowledgePointName) { _, _ in
+            Task { await reload() }
+        }
+        .onChange(of: finished) { _, newValue in
+            if newValue {
+                Task { await refreshSummaryIfNeeded() }
+            }
+        }
+    }
+
+    @State private var didInitialPracticeLoad = false
+
+    @MainActor
+    private func loadInitial() async {
+        let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        if practiceContextKey != context {
+            didInitialPracticeLoad = true
+            practiceContextKey = context
+            index = 0
+            selectedKey = nil
+            draftAnswer = ""
+            revealedReference = false
+            submitState = .answering
+            pendingRequestID = nil
+            pendingAnswer = nil
+            pendingRating = nil
+            scoredCount = 0
+            correctCount = 0
+            unscoredCount = 0
+            finished = false
+            didRefreshSummary = false
+            totalQuestionCount = 0
+        }
+        if finished {
+            questionShownAt = Date()
+            return
+        }
+        await store.loadQuestions(
+            filter: filter.rawValue,
+            type: nil,
+            course: courseID,
+            limit: 50,
+            knowledgePointID: knowledgePointID,
+            knowledgePointName: knowledgePointName
+        )
+        if store.error == nil {
+            let previousTotal = totalQuestionCount
+            totalQuestionCount = store.questions.count
+            if index >= store.questions.count || (index > 0 && previousTotal != store.questions.count) {
+                index = 0
+                scoredCount = 0
+                correctCount = 0
+                unscoredCount = 0
+                finished = false
+                didRefreshSummary = false
+                resetQuestionState()
+            }
+            if scoredCount + unscoredCount > index {
+                if index + 1 >= store.questions.count {
+                    finished = true
+                } else {
+                    index += 1
+                    finished = false
+                    resetQuestionState()
+                }
+            }
+        }
+        questionShownAt = Date()
+    }
+
+    @MainActor
+    private func reload() async {
+        practiceContextKey = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        index = 0
+        selectedKey = nil
+        draftAnswer = ""
+        revealedReference = false
+        submitState = .answering
+        pendingRequestID = nil
+        pendingAnswer = nil
+        pendingRating = nil
+        scoredCount = 0
+        correctCount = 0
+        unscoredCount = 0
+        finished = false
+        didRefreshSummary = false
+        totalQuestionCount = 0
+        questionShownAt = Date()
+        await store.loadQuestions(
+            filter: filter.rawValue,
+            type: nil,
+            course: courseID,
+            limit: 50,
+            knowledgePointID: knowledgePointID,
+            knowledgePointName: knowledgePointName
+        )
+        totalQuestionCount = store.questions.count
+        questionShownAt = Date()
+    }
+
+    private func resetQuestionState() {
+        selectedKey = nil
+        draftAnswer = ""
+        revealedReference = false
+        submitState = .answering
+        pendingRequestID = nil
+        pendingAnswer = nil
+        pendingRating = nil
+        questionShownAt = Date()
+    }
+
+    private func advance() {
+        if index + 1 >= questions.count {
+            finished = true
+        } else {
+            index += 1
+            resetQuestionState()
+        }
+    }
+
+    private func skipCurrent() {
+        unscoredCount += 1
+        advance()
+    }
+
+    @MainActor
+    private func refreshSummaryIfNeeded() async {
+        guard !didRefreshSummary else { return }
+        didRefreshSummary = true
+        await store.refreshOverviewAndQuestions(filter: filter.rawValue, course: courseID)
+        if hasKnowledgePointContext {
+            await store.loadQuestions(
+                filter: filter.rawValue,
+                type: nil,
+                course: courseID,
+                limit: 50,
+                knowledgePointID: knowledgePointID,
+                knowledgePointName: knowledgePointName
+            )
+        }
+    }
+
+    private var progressRow: some View {
+        let resolved = resultResponse != nil
+        let fraction = questions.isEmpty ? 0
+            : Double(index + (resolved ? 1 : 0)) / Double(questions.count)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("\(index + 1)/\(questions.count)")
+                    .font(Typo.mono(13, .semibold))
+                    .foregroundStyle(Palette.text)
+                Text(filter.label)
+                    .font(Typo.mono(10))
+                    .foregroundStyle(Palette.purple)
+                Spacer(minLength: 0)
+                Text("已计分 \(scoredCount) · 答对 \(correctCount)")
+                    .font(Typo.mono(10))
+                    .foregroundStyle(Palette.dim)
+            }
+            MeterBar(
+                fraction: fraction,
+                color: Palette.purple,
+                height: 5,
+                showTicks: false
+            )
+        }
+    }
+
+    private var emptyPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.isLoading ? "题卡加载中…"
+                     : (store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。"))
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.dim)
+
+                if !store.isLoading {
+                    Button("重试") {
+                        Task { await loadInitial() }
+                    }
+                    .font(Typo.ui(13, .medium))
+                    .foregroundStyle(Palette.cyan)
+                    .frame(minHeight: 44)
+                }
+            }
+        }
+    }
+
+    private var summaryPanel: some View {
+        GlassPanel(tint: Palette.green) {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "本轮完成", trailing: filter.label,
+                              symbol: "flag.checkered")
+                Text("共 \(totalQuestionCount) 题")
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(Palette.text)
+                HStack(spacing: 10) {
+                    DTStatCell(value: scoredCount, label: "已计分",
+                               color: Palette.cyan)
+                    DTStatCell(value: correctCount, label: "答对",
+                               color: Palette.green)
+                    DTStatCell(value: unscoredCount, label: "未计分",
+                               color: Palette.amber)
+                }
+                if scoredCount > 0 {
+                    Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))")
+                        .font(Typo.ui(13))
+                        .foregroundStyle(Palette.dim)
+                }
+                actionButton(title: "重新开始",
+                             systemImage: "arrow.counterclockwise",
+                             color: Palette.green) {
+                    Task { await reload() }
+                }
+            }
+        }
+    }
+
+    private func questionCard(_ question: DTQuestion) -> some View {
+        GlassPanel(cornerRadius: 20, tint: Palette.purple, padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                cardMeta(question)
+                Text(question.displayQuestion)
+                    .font(Typo.ui(17, .semibold))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                sourceLine(question)
+                if question.options.isEmpty {
+                    shortAnswerInput(question)
+                } else {
+                    ForEach(question.options, id: \.key) { option in
+                        optionRow(question, option: option)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func cardMeta(_ question: DTQuestion) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if let type = question.displayType, !type.isEmpty {
+                    metaPill(type, Palette.purple)
+                }
+                if let difficulty = question.difficulty, !difficulty.isEmpty {
+                    metaPill("难度 \(difficulty)", Palette.amber)
+                }
+                if let kp = question.knowledgePointName?
+                    .trimmingCharacters(in: .whitespacesAndNewlines),
+                   !kp.isEmpty {
+                    metaPill(kp, Palette.cyan)
+                }
+                if let attempt = question.attemptCount {
+                    metaPill("作答 \(attempt) 次", Palette.dim)
+                }
+                if let streak = question.practice?.streak {
+                    metaPill("连对 \(streak)", Palette.green)
+                }
+                if let result = question.result, !result.isEmpty {
+                    metaPill("上次：\(result)", Palette.dim)
+                }
+            }
+        }
+    }
+
+    private func metaPill(_ text: String, _ color: Color) -> some View {
+        Text(text)
+            .font(Typo.mono(9.5))
+            .foregroundStyle(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.12), in: Capsule())
+    }
+
+    private func sourceLine(_ question: DTQuestion) -> some View {
+        let parts = [question.materialTitle, question.sectionTitle]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        return Group {
+            if !parts.isEmpty {
+                Text(parts.joined(separator: " · "))
+                    .font(Typo.mono(10))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func optionRow(_ question: DTQuestion, option: DTOption) -> some View {
+        let gradedResponse: DTPracticeReviewResponse? = {
+            if let response = resultResponse, response.isCorrect != nil {
+                return response
+            }
+            return nil
+        }()
+        let correctKey = gradedResponse.flatMap {
+            revealedCorrectKey(question: question, response: $0)
+        }
+        let isSelected = selectedKey == option.key
+        let isCorrectOption = correctKey != nil && correctKey == option.key
+        let isWrongSelected = gradedResponse != nil
+            && correctKey != nil
+            && gradedResponse?.isCorrect == false
+            && isSelected
+            && correctKey != option.key
+        let border: Color = isCorrectOption ? Palette.green
+            : (isWrongSelected ? Palette.red
+               : (isSelected ? Palette.cyan : Palette.stroke))
+        let fill: Color = isCorrectOption ? Palette.green.opacity(0.14)
+            : (isWrongSelected ? Palette.red.opacity(0.14)
+               : (isSelected ? Palette.cyan.opacity(0.12)
+                  : Palette.panel.opacity(0.6)))
+        let keyColor: Color = isCorrectOption ? Palette.green
+            : (isWrongSelected ? Palette.red : Palette.cyan)
+        let interactive = question.reviewEntryID != nil && canChangeSelection
+
+        return Button {
+            selectOption(option.key, question: question)
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Text(option.key)
+                    .font(Typo.mono(13, .bold))
+                    .foregroundStyle(keyColor)
+                    .frame(width: 22, height: 22)
+                    .background(keyColor.opacity(0.14), in: Circle())
+                Text(option.label)
+                    .font(Typo.ui(14))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if isCorrectOption {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Palette.green)
+                } else if isWrongSelected {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Palette.red)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(border, lineWidth: (isCorrectOption || isWrongSelected || isSelected) ? 1.4 : 0.8)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!interactive)
+    }
+
+    private func shortAnswerInput(_ question: DTQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+
+            LuxuryTextEditor("写下你的答案…", text: $draftAnswer, minHeight: 110)
+                .disabled(isSubmitting || resultResponse != nil)
+                .onChange(of: draftAnswer) { _, _ in
+                    if case .failed = submitState {
+                        pendingRequestID = nil
+                        pendingAnswer = nil
+                        pendingRating = nil
+                        submitState = .answering
+                    }
+                }
+            if resultResponse == nil {
+                if revealedReference {
+                    referencePanel(question)
+                } else {
+                    actionButton(title: "查看参考答案",
+                                 systemImage: "eye.fill",
+                                 color: Palette.purple,
+                                 disabled: isSubmitting) {
+                        revealedReference = true
+                    }
+                }
+            }
+        }
+    }
+
+    private func referencePanel(_ question: DTQuestion) -> some View {
+        let correct = question.correctAnswer?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let explanation = question.explanation?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("参考答案")
+                .font(Typo.ui(12, .semibold))
+                .foregroundStyle(Palette.dim)
+            if let correct = correct, !correct.isEmpty {
+                Text(correct)
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("还没有参考答案")
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.amber)
+            }
+            if let explanation = explanation, !explanation.isEmpty {
+                Text(explanation)
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("还没有解析。")
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.panel.opacity(0.6),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Palette.stroke, lineWidth: 0.8)
+        )
+    }
+
+    @ViewBuilder
+    private func actionArea(_ question: DTQuestion) -> some View {
+        if question.reviewEntryID == nil {
+            missingEntryPanel()
+        } else if isSubmitting {
+            submittingPanel()
+        } else if question.options.isEmpty {
+            selfAssessArea(question)
+        } else {
+            actionButton(title: "提交答案",
+                         systemImage: "paperplane.fill",
+                         color: Palette.cyan,
+                         disabled: selectedKey == nil) {
+                submitChoice(question)
+            }
+        }
+    }
+
+    private func missingEntryPanel() -> some View {
+        GlassPanel(tint: Palette.amber) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("缺少题目标识，无法计分",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(Palette.amber)
+
+                actionButton(title: "跳过",
+                             systemImage: "forward.end.fill",
+                             color: Palette.amber) {
+                    skipCurrent()
+                }
+            }
+        }
+    }
+
+    private func submittingPanel() -> some View {
+        GlassPanel {
+            HStack(spacing: 10) {
+                ProgressView().tint(Palette.cyan)
+                Text("提交中…")
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func selfAssessArea(_ question: DTQuestion) -> some View {
+        if !revealedReference {
+            Text("先看参考答案。")
+                .font(Typo.ui(12))
+                .foregroundStyle(Palette.dim)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                if draftAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("还没写答案。")
+                        .font(Typo.ui(12))
+                        .foregroundStyle(Palette.amber)
+                }
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: 10),
+                        GridItem(.flexible(), spacing: 10)
+                    ],
+                    spacing: 10
+                ) {
+                    actionButton(title: "完全不会",
+                                 systemImage: "xmark.circle",
+                                 color: Palette.red,
+                                 disabled: isSubmitting) {
+                        submitShortAnswer(rating: "again", question: question)
+                    }
+                    actionButton(title: "想起但吃力",
+                                 systemImage: "questionmark.circle",
+                                 color: Palette.amber,
+                                 disabled: isSubmitting) {
+                        submitShortAnswer(rating: "hard", question: question)
+                    }
+                    actionButton(title: "正常答对",
+                                 systemImage: "checkmark.circle",
+                                 color: Palette.green,
+                                 disabled: isSubmitting) {
+                        submitShortAnswer(rating: "good", question: question)
+                    }
+                    actionButton(title: "秒答",
+                                 systemImage: "bolt.fill",
+                                 color: Palette.cyan,
+                                 disabled: isSubmitting) {
+                        submitShortAnswer(rating: "easy", question: question)
+                    }
+                }
+            }
+        }
+    }
+
+    private func failurePanel(_ message: String, question: DTQuestion) -> some View {
+        GlassPanel(tint: Palette.amber) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("提交失败", systemImage: "exclamationmark.triangle.fill")
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(Palette.amber)
+                Text(message)
+                    .font(Typo.ui(13))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("这次提交没有计入成绩。可以重试提交，或跳过本题。")
+                    .font(Typo.ui(12))
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    actionButton(title: "重试提交",
+                                 systemImage: "arrow.clockwise",
+                                 color: Palette.cyan) {
+                        retrySubmit(question: question)
+                    }
+                    actionButton(title: "跳过本题",
+                                 systemImage: "forward.end.fill",
+                                 color: Palette.amber) {
+                        skipCurrent()
+                    }
+                }
+            }
+        }
+    }
+
+    private func resultPanel(_ response: DTPracticeReviewResponse,
+                             question: DTQuestion) -> some View {
+        GlassPanel(cornerRadius: 20, tint: resultTint(response), padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                resultBanner(response)
+                if let correct = resolvedCorrectAnswer(response, question: question) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundStyle(Palette.green)
+                        Text("正确答案：\(correct)")
+                            .font(Typo.ui(15, .semibold))
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Text(resolvedExplanation(response, question: question))
+                    .font(Typo.ui(14))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let practice = response.practice {
+                    practiceSchedule(practice)
+                }
+            }
+        }
+    }
+
+    private func resultTint(_ response: DTPracticeReviewResponse) -> Color {
+        if response.isCorrect == true { return Palette.green }
+        if response.isCorrect == false { return Palette.red }
+        return Palette.cyan
+    }
+
+    private func resultBanner(_ response: DTPracticeReviewResponse) -> some View {
+        let isCorrect = response.isCorrect
+        let title = isCorrect == true ? "回答正确"
+            : (isCorrect == false ? "回答错误" : "已提交，未计分")
+        let symbol = isCorrect == true ? "checkmark.seal.fill"
+            : (isCorrect == false ? "xmark.seal.fill" : "info.circle.fill")
+        let color = isCorrect == true ? Palette.green
+            : (isCorrect == false ? Palette.red : Palette.cyan)
+        return Label(title, systemImage: symbol)
+            .font(Typo.ui(15, .semibold))
+            .foregroundStyle(color)
+            .padding(.vertical, 6)
+    }
+
+    private func resolvedCorrectAnswer(_ response: DTPracticeReviewResponse,
+                                       question: DTQuestion) -> String? {
+        if let s = response.correctAnswer?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+            return s
+        }
+        if let s = question.correctAnswer?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+            return s
+        }
+        return nil
+    }
+
+    private func resolvedExplanation(_ response: DTPracticeReviewResponse,
+                                     question: DTQuestion) -> String {
+        if let s = response.explanation?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+            return s
+        }
+        if let s = question.explanation?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+            return s
+        }
+        return "还没有解析。"
+    }
+
+    private func practiceSchedule(_ practice: DTPracticeState) -> some View {
+        var items: [SchedulePill] = []
+        if let due = practice.dueAt, !due.isEmpty {
+            items.append(SchedulePill(id: "due",
+                                      text: "下次到期 \(formatDue(due))",
+                                      color: Palette.cyan))
+        }
+        if let interval = practice.intervalDays {
+            items.append(SchedulePill(id: "interval",
+                                      text: "间隔 \(formatInterval(interval)) 天",
+                                      color: Palette.purple))
+        }
+        if let streak = practice.streak {
+            items.append(SchedulePill(id: "streak",
+                                      text: "连对 \(streak)",
+                                      color: Palette.green))
+        }
+        if practice.isMistake == true {
+            items.append(SchedulePill(id: "mistake",
+                                      text: "已加入错题",
+                                      color: Palette.red))
+        }
+        return Group {
+            if !items.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("复习安排")
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.dim)
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 110), spacing: 6)],
+                        alignment: .leading,
+                        spacing: 6
+                    ) {
+                        ForEach(items) { item in
+                            Text(item.text)
+                                .font(Typo.mono(10))
+                                .foregroundStyle(item.color)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(item.color.opacity(0.12), in: Capsule())
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func formatDue(_ raw: String) -> String {
+        if let formatted = DTFormat.time(raw) {
+            return formatted
+        }
+        return raw.count > 20 ? String(raw.prefix(20)) + "…" : raw
+    }
+
+    private func formatInterval(_ days: Double) -> String {
+        if days.rounded() == days {
+            return String(format: "%.0f", days)
+        }
+        return String(format: "%.1f", days)
+    }
+
+    private func nextRow() -> some View {
+        actionButton(title: index + 1 >= questions.count ? "完成" : "下一题",
+                     systemImage: "chevron.right",
+                     color: Palette.cyan) {
+            advance()
+        }
+    }
+
+    private func revealedCorrectKey(question: DTQuestion,
+                                    response: DTPracticeReviewResponse) -> String? {
+        let raw = [response.correctAnswer, question.correctAnswer]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
+        guard !raw.isEmpty else {
+            return nil
+        }
+        if let hit = question.options.first(where: {
+            $0.key.caseInsensitiveCompare(raw) == .orderedSame
+        }) {
+            return hit.key
+        }
+        if let hit = question.options.first(where: {
+            $0.label.trimmingCharacters(in: .whitespacesAndNewlines) == raw
+        }) {
+            return hit.key
+        }
+        return nil
+    }
+
+    private func selectOption(_ key: String, question: DTQuestion) {
+        guard question.reviewEntryID != nil else { return }
+        switch submitState {
+        case .answering:
+            selectedKey = key
+        case .failed:
+            selectedKey = key
+            pendingRequestID = nil
+            pendingAnswer = nil
+            pendingRating = nil
+            submitState = .answering
+        case .submitting, .result:
+            return
+        }
+    }
+
+    private func submitChoice(_ question: DTQuestion) {
+        guard case .answering = submitState else { return }
+        guard let entryID = question.reviewEntryID, let key = selectedKey else { return }
+        let requestID = pendingRequestID ?? UUID().uuidString
+        pendingRequestID = requestID
+        pendingAnswer = key
+        pendingRating = "good" // choice 由服务端判分，rating 仅为契约占位
+        submitState = .submitting
+        let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        Task {
+            await performSubmit(
+                entryID: entryID,
+                answer: key,
+                rating: "good",
+                requestID: requestID,
+                responseTime: elapsed
+            )
+        }
+    }
+
+    private func submitShortAnswer(rating: String, question: DTQuestion) {
+        guard case .answering = submitState else { return }
+        guard let entryID = question.reviewEntryID else { return }
+        let answer = draftAnswer
+        let requestID = pendingRequestID ?? UUID().uuidString
+        pendingRequestID = requestID
+        pendingAnswer = answer
+        pendingRating = rating
+        submitState = .submitting
+        let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        Task {
+            await performSubmit(
+                entryID: entryID,
+                answer: answer,
+                rating: rating,
+                requestID: requestID,
+                responseTime: elapsed
+            )
+        }
+    }
+
+    private func retrySubmit(question: DTQuestion) {
+        guard case .failed = submitState else { return }
+        guard let entryID = question.reviewEntryID,
+              let requestID = pendingRequestID,
+              let answer = pendingAnswer,
+              let rating = pendingRating else { return }
+        submitState = .submitting
+        let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        Task {
+            await performSubmit(
+                entryID: entryID,
+                answer: answer,
+                rating: rating,
+                requestID: requestID,
+                responseTime: elapsed
+            )
+        }
+    }
+
+    @MainActor
+    private func performSubmit(entryID: String,
+                               answer: String,
+                               rating: String,
+                               requestID: String,
+                               responseTime: Double) async {
+        do {
+            let response = try await store.submitPracticeReview(
+                entryID: entryID,
+                answer: answer,
+                rating: rating,
+                clientRequestID: requestID,
+                responseTime: responseTime
+            )
+            guard pendingRequestID == requestID else { return }
+            if response.ok == false || response.error != nil {
+                let message = response.error?.displayText
+                    ?? "服务端未接受这次提交，请稍后重试。"
+                submitState = .failed(message)
+                return
+            }
+            submitState = .result(response)
+            if response.isCorrect == nil {
+                unscoredCount += 1
+            } else {
+                scoredCount += 1
+                if response.isCorrect == true {
+                    correctCount += 1
+                }
+            }
+            pendingRequestID = nil
+            pendingAnswer = nil
+            pendingRating = nil
+        } catch {
+            guard pendingRequestID == requestID else { return }
+            let message: String
+            if let apiError = error as? SuperAppAPIError {
+                message = apiError.message
+            } else {
+                message = error.localizedDescription
+            }
+            submitState = .failed(message)
+        }
+    }
+
+    private func actionButton(title: String,
+                              systemImage: String,
+                              color: Color,
+                              disabled: Bool = false,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(Typo.ui(14, .semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(
+                    color.opacity(disabled ? 0.08 : 0.16),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+                .foregroundStyle(disabled ? Palette.dim : color)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+    }
+}
+
+// MARK: - 端点常量（追加到文件顶部 SuperAppEndpoint extension 内）
+extension SuperAppEndpoint {
+    static let dtChat  = base + "/learning/dt/chat"
+    static let dtBooks = base + "/learning/dt/books"
+    static let dtBookContent = base + "/learning/dt/book-content"
+}
+
+// MARK: - 对话模型
+
+struct DTChatMessage: Identifiable, Equatable {
+    let id: UUID
+    let role: String
+    let content: String
+
+    init(role: String, content: String) {
+        self.id = UUID()
+        self.role = role
+        self.content = content
+    }
+
+    var isUser: Bool { role == "user" }
+}
+
+struct DTChatResponse: Decodable {
+    let ok: Bool
+    let reply: String?
+    let error: SuperAppErrorPayload?
+    let session_id: String?
+}
+
+// MARK: - DTNewChatView
+
+struct DTNewChatView: View {
+    @StateObject private var courseStore = DeepTutorStore()
+    @State private var messages: [DTChatMessage] = []
+    @SceneStorage("perf3.deeptutor.newchat.draft") private var draft: String = ""
+    @State private var isSending = false
+    @State private var errorText: String?
+    @State private var sendTask: Task<Void, Never>?
+    @State private var sessionId: String?
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseID") private var selectedCourseID: String?
+    @SceneStorage("perf3.deeptutor.newchat.selectedCourseTitle") private var selectedCourseTitle: String?
+    @State private var isLoadingCourses = false
+    @State private var didLoadCourses = false
+    @State private var didApplyInitialCourse = false
+    @State private var courseLoadError: String?
+    private let knowledgePointID: String?
+    private let initialCourseID: String?
+    private let initialCourseTitle: String?
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    private let bottomID = "dt-chat-bottom"
+
+    init(courseID: String? = nil, courseTitle: String? = nil, knowledgePointID: String? = nil) {
+        self.knowledgePointID = knowledgePointID
+        self.initialCourseID = courseID
+        self.initialCourseTitle = courseTitle
+
+    }
+
+    private func applyInitialCourseIfNeeded() {
+        guard !didApplyInitialCourse else { return }
+        didApplyInitialCourse = true
+        if let initialCourseID {
+            selectedCourseID = initialCourseID
+            selectedCourseTitle = initialCourseTitle
+        } else if knowledgePointID != nil {
+            selectedCourseID = nil
+            selectedCourseTitle = nil
+        }
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    courseContextBar
+                    if messages.isEmpty && !isSending {
+                        emptyState
+                    }
+                    ForEach(messages) { m in
+                        messageRow(m)
+                            .id(m.id)
+                    }
+                    if isSending {
+                        typingRow
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id(bottomID)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+            .onChange(of: messages.count) { _, _ in
+                scrollToBottom(proxy)
+            }
+            .onChange(of: isSending) { _, _ in
+                scrollToBottom(proxy)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            composer
+        }
+        .onDisappear {
+            sendTask?.cancel()
+        }
+        .task {
+            applyInitialCourseIfNeeded()
+            await loadCourseOptions()
+        }
+    }
+
+    private var conversationStarted: Bool {
+        if let sessionId, !sessionId.isEmpty { return true }
+        return !messages.isEmpty
+    }
+
+    private var selectedCourseKnownTitle: String? {
+        guard let id = selectedCourseID, !id.isEmpty else { return nil }
+        if let title = selectedCourseTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+            return title
+        }
+        if let course = courseStore.courses.first(where: { $0.stableID == id }) {
+            return course.displayTitle
+        }
+        return nil
+    }
+
+    private var selectedCourseDisplayTitle: String? {
+        if let title = selectedCourseKnownTitle { return title }
+        guard let id = selectedCourseID, !id.isEmpty else { return nil }
+        return id
+    }
+
+    private var courseContextBar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "book.closed.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Palette.cyan)
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("课程上下文")
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.dim)
+                    Text(selectedCourseDisplayTitle ?? "不选课程")
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if conversationStarted || knowledgePointID != nil || isSending {
+                    Text("上下文已固定")
+                        .font(Typo.mono(10, .medium))
+                        .foregroundStyle(Palette.amber)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Palette.amber.opacity(0.12), in: Capsule())
+                } else {
+                    Menu {
+                        Button("不选课程") { selectCourse(nil) }
+                        ForEach(courseStore.courses, id: \.stableID) { course in
+                            Button(course.displayTitle) { selectCourse(course) }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("选择课程")
+                            Image(systemName: "chevron.down")
+                        }
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.cyan)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
+                        .background(Palette.cyan.opacity(0.12), in: Capsule())
+                    }
+                    .disabled(isLoadingCourses)
+                }
+            }
+            if isLoadingCourses {
+                Text("课程列表加载中…")
+                    .font(Typo.ui(11.5))
+                    .foregroundStyle(Palette.dim)
+            } else if let courseLoadError, !courseLoadError.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Text("无法加载课程列表：" + courseLoadError)
+                        .font(Typo.ui(11.5))
+                        .foregroundStyle(Palette.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("重试") {
+                        Task { await loadCourseOptions() }
+                    }
+                    .font(Typo.ui(12, .medium))
+                    .foregroundStyle(Palette.cyan)
+                    .frame(minHeight: 44)
+                    .disabled(isLoadingCourses)
+                }
+            } else if didLoadCourses && courseStore.courses.isEmpty {
+                Text("还没有可选课程")
+                    .font(Typo.ui(11.5))
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+        .padding(12)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Palette.stroke, lineWidth: 0.8)
+        )
+    }
+
+    private func selectCourse(_ course: DTCourseSummary?) {
+        guard !conversationStarted else { return }
+        selectedCourseID = course?.stableID
+        selectedCourseTitle = course?.displayTitle
+    }
+
+    @MainActor
+    private func loadCourseOptions() async {
+        guard !isLoadingCourses else { return }
+        isLoadingCourses = true
+        courseLoadError = nil
+        courseStore.error = nil
+        await courseStore.loadCourses()
+        if let error = courseStore.error, !error.isEmpty {
+            courseLoadError = error
+        } else {
+            courseLoadError = nil
+        }
+        didLoadCourses = true
+        isLoadingCourses = false
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 32))
+                .foregroundStyle(.tertiary)
+            Text("开始和 DeepTutor 对话")
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    private func messageRow(_ m: DTChatMessage) -> some View {
+        HStack(alignment: .top) {
+            if m.isUser { Spacer(minLength: 40) }
+            Text(m.content)
+                .font(Typo.ui(14, .regular))
+                .foregroundStyle(m.isUser ? Color.white : Color.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(m.isUser
+                              ? Color.accentColor
+                              : Color(.secondarySystemBackground))
+                )
+                .textSelection(.enabled)
+            if !m.isUser { Spacer(minLength: 40) }
+        }
+    }
+
+    private var typingRow: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("正在思考…")
+                .font(Typo.ui(13, .regular))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color(.secondarySystemBackground))
+                )
+            Spacer(minLength: 40)
+        }
+    }
+
+    private var composer: some View {
+        VStack(spacing: 6) {
+            if let errorText, !errorText.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.red)
+                    Text(errorText)
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    Spacer(minLength: 4)
+                    if canSend {
+                        Button("重试") {
+                            sendTask = Task { await send() }
+                        }
+                        .font(Typo.ui(12, .medium))
+                        .disabled(isSending)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                LuxuryTextField("输入消息…", text: $draft)
+                    .lineLimit(1...4)
+                    .disabled(isSending)
+                Button {
+                    sendTask = Task { await send() }
+                } label: {
+                    if isSending {
+                        ProgressView()
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundStyle(canSend ? Color.accentColor : Color.gray.opacity(0.4))
+                    }
+                }
+                .disabled(!canSend || isSending)
+                .accessibilityLabel(isSending ? "发送中" : "发送")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Palette.stroke, lineWidth: 1)
+            )
+        }
+        .background(Palette.bg)
+    }
+
+    private var canSend: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        proxy.scrollTo(bottomID, anchor: .bottom)
+    }
+
+    private func send() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        guard text.count <= 4000 else {
+            errorText = "消息太长，最多 4000 字"
+            return
+        }
+        guard let api else {
+            errorText = "尚未配置服务器"
+            return
+        }
+
+        let history: [[String: String]] = messages.suffix(20).map {
+            ["role": $0.role, "content": String($0.content.prefix(4000))]
+        }
+
+        errorText = nil
+        draft = ""
+        isSending = true
+        messages.append(DTChatMessage(role: "user", content: text))
+
+        do {
+            var payload: [String: Any] = [
+                "message": text,
+                "history": history,
+            ]
+            if let sessionId, !sessionId.isEmpty {
+                payload["session_id"] = sessionId
+            }
+            if let courseID = selectedCourseID, !courseID.isEmpty {
+                payload["course_id"] = courseID
+                if let title = selectedCourseTitle, !title.isEmpty {
+                    payload["course_title"] = title
+                }
+            }
+            if let knowledgePointID, !knowledgePointID.isEmpty {
+                payload["knowledge_point_id"] = knowledgePointID
+            }
+            let r: (data: DTChatResponse, meta: SuperAppMeta?) = try await api.post(
+                SuperAppEndpoint.dtChat,
+                body: payload,
+                timeout: 180
+            )
+            if Task.isCancelled {
+                rollback(text: text, error: errorText)
+                isSending = false
+                return
+            }
+            if !r.data.ok {
+                if let reply = r.data.reply, !reply.isEmpty {
+                    if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
+                    messages.append(DTChatMessage(role: "assistant", content: reply))
+                    errorText = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                } else {
+                    rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
+                }
+            } else if let reply = r.data.reply, !reply.isEmpty {
+                if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
+                messages.append(DTChatMessage(role: "assistant", content: reply))
+            } else {
+                rollback(text: text, error: "没收到回复，请重试")
+            }
+        } catch {
+            if Task.isCancelled {
+                rollback(text: text, error: errorText)
+                isSending = false
+                return
+            }
+            let msg = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            rollback(text: text, error: msg)
+        }
+        isSending = false
+    }
+
+    private func rollback(text: String, error: String?) {
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if let last = messages.last, last.isUser, last.content == text {
+                messages.removeLast()
+            }
+            draft = text
+        }
+        errorText = error
+    }
+}
+
+// MARK: - 资料模型
+
+struct DTBook: Decodable {
+    let name: String?
+    let title: String?
+    let kind: String?
+    let ext: String?
+
+    var displayTitle: String {
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "未命名资料"
+    }
+
+    var subtitle: String? {
+        var parts: [String] = []
+        if let k = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !k.isEmpty {
+            parts.append(k.uppercased())
+        }
+        if let e = ext?.trimmingCharacters(in: .whitespacesAndNewlines), !e.isEmpty {
+            let up = e.uppercased()
+            if parts.isEmpty || parts[0] != up { parts.append(up) }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    var iconName: String {
+        let hint = ((kind ?? "") + " " + (ext ?? "")).lowercased()
+        if hint.contains("pdf") { return "doc.richtext" }
+        if hint.contains("epub") { return "book" }
+        if hint.contains("md") || hint.contains("markdown") { return "doc.text" }
+        if hint.contains("doc") { return "doc" }
+        return "book.closed"
+    }
+}
+
+extension DTBook: Identifiable {
+    var id: String {
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty {
+            return "name:\(n)"
+        }
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+            return "title:\(t)"
+        }
+        return "fallback:\(kind ?? String())-\(ext ?? String())-\(displayTitle)"
+    }
+}
+
+struct DTBooksResponse: Decodable {
+    let ok: Bool?
+    let error: String?
+    let books: [DTBook]
+    let reading: [DTBook]
+    let decodeError: String?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, books, reading
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        let b = Self.decodeBooks(from: c, key: .books)
+        let r = Self.decodeBooks(from: c, key: .reading)
+        books = b.items
+        reading = r.items
+        decodeError = (b.failed || r.failed) ? "学习资料数据解析失败" : nil
+    }
+
+    private static func decodeBooks(
+        from c: KeyedDecodingContainer<CodingKeys>,
+        key: CodingKeys
+    ) -> (items: [DTBook], failed: Bool) {
+        guard c.contains(key) else { return ([], false) }
+        if (try? c.decodeNil(forKey: key)) == true { return ([], false) }
+        guard let raw = try? c.decode([DTJSONValue].self, forKey: key) else {
+            return ([], true)
+        }
+        var skipped = false
+        let items = raw.compactMap { value -> DTBook? in
+            guard case .object(let o) = value else {
+                skipped = true
+                return nil
+            }
+            return DTBook(
+                name: o["name"]?.stringValue,
+                title: o["title"]?.stringValue,
+                kind: o["kind"]?.stringValue,
+                ext: o["ext"]?.stringValue
+            )
+        }
+        return (items, skipped)
+    }
+}
+
+struct DTBookContentResponse: Decodable {
+    let ok: Bool?
+    let name: String?
+    let content: String?
+    let offset: Int?
+    let nextOffset: Int?
+    let totalChars: Int?
+    let truncated: Bool?
+    let error: String?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, name, content, offset, truncated, error
+        case nextOffset = "next_offset"
+        case totalChars = "total_chars"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = Self.decodeBool(c, .ok)
+        name = Self.decodeString(c, .name)
+        content = Self.decodeString(c, .content)
+        offset = Self.decodeCount(c, .offset)
+        nextOffset = Self.decodeCount(c, .nextOffset)
+        totalChars = Self.decodeCount(c, .totalChars)
+        truncated = Self.decodeBool(c, .truncated)
+        error = Self.decodeError(c)
+    }
+
+    private static func decodeBool(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Bool? {
+        guard let v = try? c.decodeIfPresent(Bool.self, forKey: key) else { return nil }
+        return v
+    }
+
+    private static func decodeString(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
+        guard let v = try? c.decodeIfPresent(DTJSONValue.self, forKey: key) else { return nil }
+        return v.stringValue
+    }
+
+    private static func decodeCount(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {
+        guard let v = try? c.decodeIfPresent(DTFlexibleCount.self, forKey: key) else { return nil }
+        return v.value
+    }
+
+    private static func decodeError(_ c: KeyedDecodingContainer<CodingKeys>) -> String? {
+        guard let v = try? c.decodeIfPresent(DTJSONValue.self, forKey: .error) else { return nil }
+        return errorText(from: v)
+    }
+
+    private static func errorText(from value: DTJSONValue?) -> String? {
+        guard let value else { return nil }
+        if let s = value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+            return s
+        }
+        if case .object(let o) = value {
+            for key in ["message", "displayText", "display_text", "detail", "msg", "error"] {
+                if let s = o[key]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+                    return s
+                }
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - DTBooksSection
+
+struct DTBooksSection: View {
+    @State private var books: [DTBook] = []
+    @State private var reading: [DTBook] = []
+    @State private var isLoading = false
+    @State private var errorText: String?
+    @State private var didLoad = false
+    @State private var readerBook: DTBook?
+    @State private var showMissingNameAlert = false
+    @State private var missingNameMessage = ""
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            content
+        }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await load()
+            }
+        }
+        .sheet(item: $readerBook, onDismiss: {
+            Task { await load() }
+        }) { book in
+            DTBookReaderView(book: book)
+        }
+        .alert("无法打开资料", isPresented: $showMissingNameAlert) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text(missingNameMessage)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "books.vertical.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(Color.accentColor)
+            Text("学习资料")
+                .font(Typo.ui(15, .semibold))
+            Spacer()
+            if isLoading {
+                ProgressView().scaleEffect(0.8)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if (!didLoad || isLoading) && books.isEmpty && reading.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
+        } else if let errorText, books.isEmpty && reading.isEmpty {
+            VStack(spacing: 8) {
+                Text(errorText)
+                    .font(Typo.ui(13, .regular))
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                Button("重试") {
+                    Task { await load() }
+                }
+                .font(Typo.ui(13, .medium))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+        } else if books.isEmpty && reading.isEmpty {
+            emptyState
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                if let errorText, !errorText.isEmpty {
+                    Text(errorText)
+                        .font(Typo.ui(12, .regular))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !reading.isEmpty {
+                    group(title: "继续阅读", items: reading)
+                }
+                if !books.isEmpty {
+                    group(title: "全部资料", items: books)
+                }
+                if !reading.isEmpty || !books.isEmpty {
+
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "book.closed")
+                .font(.system(size: 28))
+                .foregroundStyle(.tertiary)
+            Text("还没有学习资料")
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+    }
+
+    private func group(title: String, items: [DTBook]) -> some View {
+        LazyVStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+            ForEach(items) { book in
+                bookRow(book)
+            }
+        }
+    }
+
+    private func bookRow(_ book: DTBook) -> some View {
+        Button {
+            openBook(book)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: book.iconName)
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.accentColor.opacity(0.12))
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(book.displayTitle)
+                        .font(Typo.ui(14, .medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let sub = book.subtitle {
+                        Text(sub)
+                            .font(Typo.ui(12, .regular))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(10)
+            .frame(minHeight: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(.secondarySystemBackground))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开 \(book.displayTitle)")
+    }
+
+    private func openBook(_ book: DTBook) {
+        let n = book.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if n.isEmpty {
+            missingNameMessage = "该资料缺少标识（name），无法打开阅读。"
+            showMissingNameAlert = true
+            return
+        }
+        readerBook = book
+    }
+
+    private func load() async {
+        guard let api else {
+            errorText = "尚未配置服务器"
+            return
+        }
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            let r: (data: DTBooksResponse, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.dtBooks)
+            if let decodeError = r.data.decodeError, !decodeError.isEmpty {
+                errorText = decodeError
+                if !r.data.books.isEmpty {
+                    books = r.data.books
+                }
+                if !r.data.reading.isEmpty {
+                    reading = r.data.reading
+                }
+            } else if let err = r.data.error, !err.isEmpty {
+                errorText = err
+            } else if r.data.ok == false {
+                errorText = "读取学习资料失败"
+            } else {
+                books = r.data.books
+                reading = r.data.reading
+            }
+        } catch {
+            errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"
+        }
+    }
+}
+
+struct DTBookReaderView: View {
+    let book: DTBook
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var content: String = ""
+    @State private var loadedCharCount = 0
+    @State private var totalChars: Int?
+    @State private var nextOffset: Int?
+    @State private var truncated: Bool?
+    @State private var isLoading = false
+    @State private var isLoadingMore = false
+    @State private var errorText: String?
+    @State private var hasLoaded = false
+    @State private var pendingOffset = 0
+    @State private var pendingAppend = false
+
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+
+    private var bookName: String? {
+        guard let n = book.name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty else { return nil }
+        return n
+    }
+
+    private var canLoadMore: Bool {
+        truncated != false && nextOffset != nil
+    }
+
+    private var isFinished: Bool {
+        if truncated == false { return true }
+        if nextOffset == nil { return true }
+        return false
+    }
+
+    private var progressText: String {
+        let loaded = loadedCharCount
+        if let total = totalChars {
+            return "已加载 \(loaded) / \(total) 字"
+        }
+        return "已加载 \(loaded) 字"
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if isLoading && content.isEmpty {
+                        loadingView
+                    } else if let errorText, content.isEmpty {
+                        errorView(errorText)
+                    } else if content.isEmpty && errorText == nil && hasLoaded {
+                        emptyView
+                    } else {
+                        if !content.isEmpty {
+                            Text(content)
+                                .font(Typo.ui(15, .regular))
+                                .lineSpacing(5)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        footer
+                    }
+                }
+                .padding(16)
+            }
+            .navigationTitle(book.displayTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+        }
+        .task {
+            await load(offset: 0, append: false)
+        }
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Text("正在加载资料…")
+                .font(Typo.ui(13, .regular))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 22))
+                .foregroundStyle(.red)
+            Text(message)
+                .font(Typo.ui(13, .regular))
+                .foregroundStyle(.red)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("重试") {
+                Task { await load(offset: pendingOffset, append: pendingAppend) }
+            }
+            .font(Typo.ui(13, .medium))
+            .frame(minHeight: 44)
+            .disabled(isLoading || isLoadingMore)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
+    }
+
+    private var emptyView: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "doc.text")
+                .font(.system(size: 26))
+                .foregroundStyle(.tertiary)
+            Text("这份资料没有可读文本")
+                .font(Typo.ui(13, .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if isLoadingMore {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("正在加载下一段…")
+                    .font(Typo.ui(12, .regular))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 8)
+        } else if let errorText, !content.isEmpty {
+            VStack(spacing: 8) {
+                Text(errorText)
+                    .font(Typo.ui(12, .regular))
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("重试") {
+                    Task { await load(offset: pendingOffset, append: pendingAppend) }
+                }
+                .font(Typo.ui(13, .medium))
+                .frame(minHeight: 44)
+                .disabled(isLoading || isLoadingMore)
+            }
+            .frame(maxWidth: .infinity)
+        } else if canLoadMore {
+            Button {
+                guard let next = nextOffset else { return }
+                Task { await load(offset: next, append: true) }
+            } label: {
+                Text("继续加载下一段")
+                    .font(Typo.ui(14, .medium))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isLoading || isLoadingMore)
+        } else if isFinished && !content.isEmpty {
+            Text("已读完")
+                .font(Typo.ui(12, .regular))
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        }
+        if !content.isEmpty && !isLoadingMore {
+            Text(progressText)
+                .font(Typo.ui(11, .regular))
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func load(offset: Int, append: Bool) async {
+        if isLoading || isLoadingMore { return }
+        pendingOffset = offset
+        pendingAppend = append
+        guard let name = bookName else {
+            hasLoaded = true
+            errorText = "打不开这份资料，请返回重试"
+            return
+        }
+        guard let api else {
+            hasLoaded = true
+            errorText = "尚未配置服务器"
+            return
+        }
+        if append {
+            isLoadingMore = true
+        } else {
+            isLoading = true
+        }
+        errorText = nil
+        defer {
+            isLoading = false
+            isLoadingMore = false
+            hasLoaded = true
+        }
+        do {
+            let r: (data: DTBookContentResponse, meta: SuperAppMeta?) =
+                try await api.get(
+                    SuperAppEndpoint.dtBookContent,
+                    query: [
+                        URLQueryItem(name: "name", value: name),
+                        URLQueryItem(name: "offset", value: String(offset))
+                    ]
+                )
+            let data = r.data
+            if let err = data.error, !err.isEmpty {
+                errorText = err
+                return
+            }
+            if data.ok == false {
+                errorText = "读取资料失败"
+                return
+            }
+            let chunk = data.content ?? ""
+            if append {
+                content += chunk
+            } else {
+                content = chunk
+            }
+            loadedCharCount = content.count
+            if let total = data.totalChars {
+                totalChars = total
+            }
+            truncated = data.truncated
+            nextOffset = data.nextOffset
+        } catch {
+            errorText = (error as? SuperAppAPIError)?.message ?? "读取资料失败"
+        }
+    }
+}
+
+// MARK: - 主视图入口（插入点说明）
+
+/// 对话入口卡片，供主视图插入使用。
+struct DTChatEntryCard: View {
+    var body: some View {
+        NavigationLink {
+            DTNewChatView()
+                .navigationTitle("AI 对话")
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.accentColor)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("AI 对话")
+                        .font(Typo.ui(15, .semibold))
+
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color(.secondarySystemBackground))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/*
+ 【主视图插入点】
+ 在 DeepTutorNativeView 的 body 中，找到主 ScrollView 内的 VStack/LazyVStack：
+
+   1) 概览区下方、题卡/统计区上方插入：
+          DTChatEntryCard()
+
+   2) 题卡区下方、历史对话区上方插入：
+          DTBooksSection()
+
+ 若主视图改用 TabView，可替换为：
+   TabView {
+       // ...已有 Tab...
+       NavigationStack { DTNewChatView().navigationTitle("AI 对话") }
+           .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right.fill") }
+       NavigationStack { ScrollView { DTBooksSection().padding(.vertical, 12) } }
+           .tabItem { Label("资料", systemImage: "books.vertical.fill") }
+   }
+*/

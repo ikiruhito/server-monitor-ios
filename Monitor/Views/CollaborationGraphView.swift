@@ -133,18 +133,24 @@ struct CollaborationGraphView: View {
                 .padding(.horizontal, 4)
 
                 HStack(spacing: 8) {
-                    Text(focusedName.map { "已聚焦 \($0)，再点看名片" } ?? "默认只亮活链与强边，点成员高亮")
-                        .font(Typo.mono(9))
-                        .foregroundStyle(focusedName == nil ? Palette.dim : Palette.cyan)
-                        .lineLimit(1)
+                    if let focusedName {
+                        Text("已聚焦 \(focusedName)")
+                            .font(Typo.mono(10, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .lineLimit(1)
+                    }
                     Spacer(minLength: 0)
                     if focusedName != nil {
                         Button("清除聚焦") { focusedName = nil }
-                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
+                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     if mode != .watch && focusedName == nil {
                         Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
-                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.cyan)
+                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                 }
                 .padding(.horizontal, 4)
@@ -169,6 +175,11 @@ struct CollaborationGraphView: View {
                                             .frame(width: 84 * scale, height: 66 * scale)
                                     }
                                     .buttonStyle(.plain)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                                    .accessibilityLabel(name)
+                                    .accessibilityValue(employee.isWorking ? "工作中" : StatusPalette.teamLabel(for: employee.effectiveStatus))
+                                    .accessibilityHint("首次点按聚焦，再次点按查看名片")
                                     .position(position(for: name, in: geo.size))
                                 }
                             }
@@ -181,7 +192,7 @@ struct CollaborationGraphView: View {
                     .padding(.horizontal, 4)
 
                 if loading && !loadedOnce {
-                    DataStateView(kind: .loading, text: "读取协作记录…")
+                    ATLoadingRow(text: "读取协作记录…")
                         .padding(.horizontal, 4)
                 } else if let loadError, showReal {
                     DataStateView(kind: .offline,
@@ -242,6 +253,8 @@ struct CollaborationGraphView: View {
                 if dedupedWatch.count > 6 {
                     Button(showAllWatch ? "收起" : "全部 \(dedupedWatch.count) 条") { showAllWatch.toggle() }
                         .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.purple)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
             }
             ForEach(visibleWatchEdges) { edge in
@@ -257,8 +270,7 @@ struct CollaborationGraphView: View {
                     Text(edge.toName).font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.text)
                     if isWorking(edge.toName) {
-                        Text("工作中").font(Typo.mono(8.5, .semibold))
-                            .foregroundStyle(Palette.green)
+                        ATStatusDot(color: Palette.ok, text: "工作中")
                     }
                     Spacer(minLength: 0)
                 }

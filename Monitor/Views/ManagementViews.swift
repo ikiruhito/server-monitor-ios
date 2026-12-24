@@ -47,9 +47,9 @@ struct InterfacesView: View {
                     }
                 }
             } else if store.interfaces.isLoading {
-                GlassPanel { LoadingRow(text: "读取接口清单…") }
+                GlassPanel { ATLoadingRow(text: "读取接口清单…") }
             } else if data != nil {
-                V22Empty(symbol: "point.3.connected.trianglepath.dotted", title: "服务器还没下发接口清单")
+                ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务器还没下发接口清单", actionTitle: nil, action: nil)
             }
 
             if let bark = data?.bark {
@@ -63,10 +63,6 @@ struct InterfacesView: View {
                             line("测试推送", entry.testPushEndpoint ?? "未下发")
                             line("限流", entry.testPushLimit ?? "未下发")
                         }
-                        Text("Bark key 不会显示明文。")
-                            .font(Typo.mono(9.5))
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
@@ -182,7 +178,7 @@ struct TimersView: View {
                     }
                 }
             } else if store.timers.isLoading {
-                GlassPanel { LoadingRow(text: "读取定时任务…") }
+                GlassPanel { ATLoadingRow(text: "读取定时任务…") }
             }
 
             SectionHeader(title: "Cron", trailing: "\(data?.cron.count ?? 0) 项", symbol: "calendar.badge.clock")
@@ -350,9 +346,9 @@ struct KeyManagementView: View {
                     }
                 }
             } else if store.keys.isLoading {
-                GlassPanel { LoadingRow(text: "读取 Key 列表…") }
+                GlassPanel { ATLoadingRow(text: "读取 Key 列表…") }
             } else if data != nil {
-                V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "现在还没有可用的客户端 Token。")
+                ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
             SectionHeader(title: "外部服务 Key（只读）", trailing: "\(externalRows.count) 个", symbol: "key.horizontal.fill")
@@ -381,12 +377,9 @@ struct KeyManagementView: View {
             } else if let externalError = data?.externalErrorText {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
-                GlassPanel { LoadingRow(text: "读取外部 Key…") }
+                GlassPanel { ATLoadingRow(text: "读取外部 Key…") }
             } else if data != nil {
-                Text("这里还没有外部服务的 Key。")
-                    .font(Typo.ui(11))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 
             if let note = data?.note, !note.isEmpty {

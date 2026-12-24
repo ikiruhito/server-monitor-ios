@@ -1016,7 +1016,8 @@ struct BackupSettingsView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
-                        .background(Palette.cyan.opacity(manager.isBusy ? 0.4 : 1),
+                        .frame(minHeight: 44)
+                        .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
@@ -1033,9 +1034,10 @@ struct BackupSettingsView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
-                        .background(Palette.amber.opacity(manager.isBusy ? 0.08 : 0.16),
+                        .frame(minHeight: 44)
+                        .background(Palette.warn.opacity(manager.isBusy ? 0.08 : 0.16),
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                     }
                     .buttonStyle(.plain)
                     .disabled(manager.isBusy)
@@ -1051,6 +1053,7 @@ struct BackupSettingsView: View {
                                 .font(Typo.ui(12, .medium))
                         }
                         .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
                         .padding(.vertical, 8)
                         .background(Palette.stroke.opacity(0.45),
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -1071,7 +1074,7 @@ struct BackupSettingsView: View {
 
                     }
                 }
-                .tint(Palette.cyan)
+                .tint(Palette.accent)
             }
         }
     }

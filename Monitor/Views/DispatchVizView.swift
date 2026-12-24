@@ -543,13 +543,14 @@ struct DispatchVizView: View {
             if let payload = store.payload {
                 content(payload)
             } else if let error = store.error {
-                GlassPanel {
-                    ErrorStateView(error: APIError.offline(error.message)) {
-                        Task { await store.refresh() }
-                    }
-                }
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: error.message,
+                    actionTitle: "重试",
+                    action: { Task { await store.refresh() } }
+                )
             } else {
-                GlassPanel { LoadingRow(text: "读取调度数据…") }
+                ATLoadingRow(text: "读取调度数据…")
             }
         }
         .task(id: superAppTabActive) {
@@ -590,26 +591,11 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let count = p.queue?.count, count > 0 {
-                GlassPanel {
-                    Text("队列中有 \(count) 项积压，明细还没拿到。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                ATEmptyState(symbol: "hourglass", message: "队列中有 \(count) 项积压，明细还没拿到。")
             } else if p.queue?.count == 0 || (p.queue?.count == nil && p.queue?.items != nil) {
-                GlassPanel {
-                    Text("当前队列为空。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                ATEmptyState(symbol: "tray", message: "当前队列为空。")
             } else {
-                GlassPanel {
-                    Text("还没拿到队列数据。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                ATEmptyState(symbol: "tray", message: "还没拿到队列数据。")
             }
             membersCard(p.members)
             timelineCard(p.orders, stats: p.stats)
@@ -637,8 +623,10 @@ struct DispatchVizView: View {
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                     .opacity(store.loading ? 0.35 : 1)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(store.loading)
@@ -662,7 +650,7 @@ struct DispatchVizView: View {
                     statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
                              color: Palette.green)
                     statCell(label: "今日失败", value: stats?.todayFailed.map(Double.init),
-                             color: (stats?.todayFailed ?? 0) > 0 ? Palette.red : Palette.text)
+                             color: (stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                 }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: 10) {
@@ -925,10 +913,10 @@ struct DispatchVizView: View {
 
     private func orderColor(_ status: String?) -> Color {
         switch (status ?? "").lowercased() {
-        case "failed", "error", "timeout", "timed_out": return Palette.red
-        case "completed", "success", "succeeded", "done": return Palette.green
-        case "running", "working", "executing", "in_progress": return Palette.blue
-        case "queued", "pending", "waiting", "assigned": return Palette.amber
+        case "failed", "error", "timeout", "timed_out": return Palette.danger
+        case "completed", "success", "succeeded", "done": return Palette.ok
+        case "running", "working", "executing", "in_progress": return Palette.accent
+        case "queued", "pending", "waiting", "assigned": return Palette.warn
         case "cancelled", "canceled": return Palette.dim
         default: return Palette.dim
         }
@@ -1031,8 +1019,8 @@ struct DispatchVizView: View {
     }
 
     private func healthColor(_ ok: Bool?) -> Color {
-        guard let ok else { return Palette.amber }
-        return ok ? Palette.green : Palette.red
+        guard let ok else { return Palette.warn }
+        return ok ? Palette.ok : Palette.danger
     }
 
     // MARK: 积分曲线
@@ -1207,10 +1195,6 @@ struct DispatchVizView: View {
     }
 
     private func emptyText(_ text: String) -> some View {
-        Text(text)
-            .font(Typo.ui(12))
-            .foregroundStyle(Palette.dim)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
+        ATEmptyState(symbol: "tray", message: text)
     }
 }

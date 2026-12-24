@@ -58,7 +58,7 @@ struct V22WriteError: View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
-                .foregroundStyle(Palette.amber)
+                .foregroundStyle(Palette.warn)
             Text(text)
                 .font(Typo.ui(11.5))
                 .foregroundStyle(Palette.text.opacity(0.92))
@@ -66,7 +66,7 @@ struct V22WriteError: View {
             Spacer(minLength: 0)
         }
         .padding(9)
-        .background(Palette.amber.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(Palette.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 

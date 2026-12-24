@@ -701,8 +701,8 @@ struct HealthPhotoView: View {
                     case .failed: failedPanel
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 92)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.bottom, Space.xxl)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
@@ -797,11 +797,11 @@ struct HealthPhotoView: View {
 
                 if !cameraAvailable {
                     Text("当前设备没有可用相机，请从相册选择。")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
                 Text("图片仅用于本次识别。")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
 
                 if let e = localError {
@@ -823,18 +823,18 @@ struct HealthPhotoView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 44, height: 44)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                         } else {
                             Image(systemName: "photo")
                                 .frame(width: 44, height: 44)
                                 .foregroundStyle(Palette.dim)
                         }
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("第 \(index + 1) 张")
-                                .font(Typo.ui(12.5))
+                                .font(Typo.bodyText)
                                 .monospacedDigit()
                             Text(item.error ?? "识别完成，待确认")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.auxText)
                                 .foregroundStyle(item.error == nil ? Palette.ok : Palette.danger)
                         }
                         Spacer()
@@ -869,13 +869,7 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "识别中", symbol: "sparkles")
                 previewThumb
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(batchTotal > 1 ? "AI 正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "AI 正在读取图中数据…")
-                        .font(Typo.ui(12.5))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.dim)
-                }
+                ATLoadingRow(text: batchTotal > 1 ? "正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "正在读取图中数据…")
                 Text("请不要关闭页面。")
                     .font(Typo.mono(9.5))
                     .foregroundStyle(Palette.dim)
@@ -926,9 +920,6 @@ struct HealthPhotoView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     previewThumb
-                    Text("AI 只做识别，下面每一项都可以改；点「确认入库」才会写库。")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
                 }
             }
 
@@ -995,12 +986,7 @@ struct HealthPhotoView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "写入中", symbol: "arrow.down.doc.fill")
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("正在写入健康记录与个人知识库…")
-                        .font(Typo.ui(12.5))
-                        .foregroundStyle(Palette.dim)
-                }
+                ATLoadingRow(text: "正在写入健康记录与个人知识库…")
             }
         }
     }
@@ -1018,14 +1004,14 @@ struct HealthPhotoView: View {
                         .foregroundStyle(Palette.dim)
                 }
                 if let kb = result?.kbWritten {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.xs) {
                         Image(systemName: kb ? "books.vertical.fill" : "exclamationmark.triangle.fill")
                             .font(.caption)
-                            .foregroundStyle(kb ? Color.green : Color.orange)
+                            .foregroundStyle(kb ? Palette.ok : Palette.warn)
                         Text(kb ? "已写入个人知识库"
                                  : "健康记录已写入，但知识库写入失败")
-                            .font(Typo.ui(11.5))
-                            .foregroundStyle(kb ? Palette.dim : Color.orange)
+                            .font(Typo.auxText)
+                            .foregroundStyle(kb ? Palette.dim : Palette.warn)
                     }
                 }
                 Button {
@@ -1048,7 +1034,7 @@ struct HealthPhotoView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxHeight: 170)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         }
     }
 
@@ -1091,11 +1077,7 @@ struct HealthPhotoView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            if form.type == "other" {
-                Text("「其他」只记录数值与备注，数值可留空。")
-                    .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.dim)
-            }
+
         }
     }
 
@@ -1131,11 +1113,11 @@ struct HealthPhotoView: View {
     }
 
     private func numberRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.sm) {
             Text(title)
-                .font(Typo.ui(12.5))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.dim)
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -1145,9 +1127,9 @@ struct HealthPhotoView: View {
     }
 
     private func textRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text(title)
-                .font(Typo.ui(11.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             TextField(placeholder, text: text)
                 .textFieldStyle(.roundedBorder)

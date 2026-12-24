@@ -7,7 +7,7 @@ struct PriorityEntryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 9) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 15, weight: .bold))
                 VStack(alignment: .leading, spacing: 1) {
@@ -20,10 +20,10 @@ struct PriorityEntryButton: View {
                     .font(.system(size: 11, weight: .semibold))
             }
             .foregroundStyle(Palette.bg)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Space.md)
+            .padding(.vertical, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Palette.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -42,7 +42,7 @@ struct PriorityStatusCard: View {
                         Image(systemName: "bolt.fill")
                             .foregroundStyle(task.isRunning ? Palette.warn : Palette.dim)
                         Text(task.title?.isEmpty == false ? (task.title ?? "") : "最高优先级任务")
-                            .font(Typo.ui(13, .semibold))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Spacer()
@@ -128,7 +128,7 @@ struct HighestPrioritySheet: View {
                     PriorityProgressView(task: created) { dismiss() }
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: Space.lg) {
                             Picker("用法", selection: modeBinding) {
                                 ForEach(Mode.allCases) { m in Text(m.rawValue).tag(m) }
                             }
@@ -148,11 +148,11 @@ struct HighestPrioritySheet: View {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
                                             Text("任务还在加载，稍后再看或先发个新任务。")
-                                                .font(Typo.ui(11, .regular))
+                                                .font(Typo.auxText)
                                                 .foregroundStyle(Palette.dim)
                                         } else if options.isEmpty {
                                             Text("现在没有进行中的任务，先发个新任务吧。")
-                                                .font(Typo.ui(11, .regular))
+                                                .font(Typo.auxText)
                                                 .foregroundStyle(Palette.dim)
                                         } else {
                                             ForEach(options) { task in
@@ -164,7 +164,7 @@ struct HighestPrioritySheet: View {
                                                             .foregroundStyle(selectedTaskID == task.id ? Palette.accent : Palette.dim)
                                                         VStack(alignment: .leading, spacing: 2) {
                                                             Text(task.title.isEmpty ? (task.text.isEmpty ? "未命名任务" : task.text) : task.title)
-                                                                .font(Typo.ui(11.5, .medium))
+                                                                .font(Typo.bodyText)
                                                                 .foregroundStyle(Palette.text)
                                                                 .lineLimit(2)
                                                             Text(task.id)
@@ -213,7 +213,7 @@ struct HighestPrioritySheet: View {
                             .disabled(working || !canSubmitNow)
                             .opacity(canSubmitNow ? 1 : 0.5)
                         }
-                        .padding(16)
+                        .padding(Space.lg)
                     }
                     .background(Palette.bg.ignoresSafeArea())
                 }
@@ -310,7 +310,7 @@ struct PriorityProgressView: View {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
                         Text(statusText)
-                            .font(Typo.ui(14, .semibold))
+                            .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
                         Spacer()
                         TagChip(text: current.taskId ?? "无 id", color: Palette.dim)

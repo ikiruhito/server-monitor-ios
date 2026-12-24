@@ -118,18 +118,11 @@ struct TrendingPanel: View {
                               trailing: current?.stale == true ? "数据较旧" : nil,
                               symbol: "flame")
                 if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
-                    LoadingRow(text: "读取热榜…")
+                    ATLoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
-                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
-                    Button {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试") {
                         Task { await store.load() }
-                    } label: {
-                        Text("重试")
-                            .font(Typo.ui(12, .semibold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
                     }
-                    .buttonStyle(.plain)
                 } else {
                     if let err = store.error {
                         HStack(spacing: 8) {
@@ -170,7 +163,7 @@ struct TrendingPanel: View {
                         }
                         if s.items.isEmpty {
                             if s.ok {
-                                Text("这个平台现在没内容，稍后再来看看。").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                                ATEmptyState(symbol: "flame", message: "这个平台现在没内容，稍后再来看看。")
                             }
                         } else {
                             ForEach(s.items.prefix(10)) { item in

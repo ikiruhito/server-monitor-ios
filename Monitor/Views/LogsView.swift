@@ -55,7 +55,7 @@ struct LogsView: View {
                 }
                 .pickerStyle(.segmented)
 
-                GlassPanel(padding: 12) {
+                ATCard {
                     let visible = items
                     if let err = store.logs.error, !allItems.isEmpty {
                         Text("刷新失败，下面还是上一次的数据：\(err.message)")
@@ -70,7 +70,7 @@ struct LogsView: View {
                         }
                     } else if allItems.isEmpty {
                         if store.logs.isLoading || !store.logs.hasLoadedOnce {
-                            LoadingRow(text: "读取时间线…")
+                            ATLoadingRow(text: "读取时间线…")
                         } else {
                             EmptyStateView(
                                 symbol: "text.line.last.and.arrowtriangle.forward",
@@ -172,6 +172,8 @@ struct TimelineEntry: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(item.humanTitle)
+                .accessibilityHint(expanded ? "收起日志详情" : "展开日志详情")
 
                 if expanded {
                     detailBlock

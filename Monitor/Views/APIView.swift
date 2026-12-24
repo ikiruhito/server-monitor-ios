@@ -27,21 +27,17 @@ struct APIView: View {
                     .padding(.top, 2)
 
                 if let e = resError, res != nil {
-                    Text("刷新失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
+                    ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
                 }
                 if res == nil && (loading || resError == nil) {
-                    GlassPanel { LoadingRow() }
+                    GlassPanel { ATLoadingRow(text: "正在读取平台额度…") }
                 } else if let e = resError, res == nil {
                     GlassPanel {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("额度读取失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
-                            Button("重试") { Task { await load() } }.font(.caption.bold())
-                        }
+                        ATEmptyState(symbol: "server.rack", message: "额度读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                     }
                 } else if providers.isEmpty {
                     GlassPanel {
-                        EmptyStateView(symbol: "server.rack", title: "没有平台数据",
-                                       detail: "")
+                        ATEmptyState(symbol: "server.rack", message: "没有平台数据", actionTitle: nil, action: nil)
                     }
                 } else {
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
@@ -51,21 +47,19 @@ struct APIView: View {
                     .padding(.top, 6)
                 if res == nil {
                     if loading || resError == nil {
-                        GlassPanel { LoadingRow() }
+                        GlassPanel { ATLoadingRow(text: "正在读取渠道数据…") }
                     } else if let e = resError {
                         GlassPanel {
-                            Text("渠道读取失败：\(e)").font(.caption).foregroundStyle(Palette.amber)
+                            ATStatusDot(color: Palette.warn, text: "渠道读取失败：\(e)")
                         }
                     }
                 } else if channels.isEmpty {
                     GlassPanel {
-                        EmptyStateView(symbol: "link.badge.plus", title: "还没有渠道数据",
-                                       detail: "")
+                        ATEmptyState(symbol: "link.badge.plus", message: "还没有渠道数据", actionTitle: nil, action: nil)
                     }
                 } else {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                 }
-                SourcesNote()
             }
         }
         .task(id: store.isConfigured) { await load() }
@@ -93,7 +87,7 @@ struct APIManagementCard: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        GlassPanel(tint: Palette.cyan) {
+        GlassPanel(tint: Palette.accent) {
             DisclosureGroup {
               VStack(alignment: .leading, spacing: 2) {
                 NavigationLink { ServicesView() } label: { row("服务注册表", "server.rack") }
@@ -102,7 +96,7 @@ struct APIManagementCard: View {
                 NavigationLink { KeyManagementView() } label: { row("Key 管理", "key.fill") }
               }
             } label: {
-                Text("管理入口").font(.caption.bold()).foregroundStyle(Palette.cyan)
+                Text("管理入口").font(.caption.bold()).foregroundStyle(Palette.accent)
             }
         }
     }
@@ -111,7 +105,7 @@ struct APIManagementCard: View {
         HStack(spacing: 9) {
             Image(systemName: symbol)
                 .font(.system(size: 13))
-                .foregroundStyle(Palette.cyan)
+                .foregroundStyle(Palette.accent)
                 .frame(width: 20)
             Text(title).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
             Spacer()
@@ -120,6 +114,7 @@ struct APIManagementCard: View {
                 .foregroundStyle(Palette.dim)
         }
         .padding(.vertical, 4)
+        .frame(minHeight: 44)
     }
 }
 
@@ -143,26 +138,3 @@ struct StatCell: View {
     }
 }
 
-// MARK: 数据来源
-
-struct SourcesNote: View {
-    @EnvironmentObject private var store: AppStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, 4)
-    }
-
-    private func bullet(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 5) {
-            Text("·").font(Typo.mono(10)).foregroundStyle(Palette.dim)
-            Text(text)
-                .font(Typo.mono(9.5))
-                .foregroundStyle(Palette.dim)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}

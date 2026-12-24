@@ -649,8 +649,7 @@ struct LearningHomeView: View {
                               symbol: "checklist")
                 if plan.today == nil {
                     if plan.error == nil {
-                        Text("学习计划加载中…")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        ATLoadingRow(text: "学习计划加载中…")
                     }
                 } else if items.isEmpty {
                     Text("今天还没有学习计划，去计划添加或让 AI 生成。")
@@ -722,7 +721,7 @@ struct LearningHomeView: View {
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
-                    Text("课程加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    ATLoadingRow(text: "课程加载中…")
                 } else {
                     Text(library.courses?.error?.displayText ?? library.coursesError
                          ?? (library.courses?.items == nil ? "课程列表未知" : "还没有课程"))
@@ -842,7 +841,7 @@ struct LearningHomeView: View {
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                     }
                 } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
-                    Text("知识库加载中…").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    ATLoadingRow(text: "知识库加载中…")
                 } else {
                     Text(library.kbFiles?.error?.displayText ?? library.kbError
                          ?? (library.kbFiles == nil ? "知识库状态未知"
@@ -925,8 +924,7 @@ struct LearningHomeView: View {
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
             }
             if library.selectedKBFilesLoading {
-                Text("文件加载中…")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError {
                 Text(err)
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -1026,8 +1024,7 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             }
             if library.isSearchingKB {
-                Text("搜索中…")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                ATLoadingRow(text: "搜索中…")
             } else if let err = library.kbSearchError {
                 Text(err)
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
@@ -1166,8 +1163,7 @@ struct LearningKBFileViewer: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
-                        Text("加载中…")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
                         Text(message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.amber)

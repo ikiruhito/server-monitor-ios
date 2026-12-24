@@ -120,7 +120,7 @@ private struct SuperAppTabBar: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.red))
+                            .background(Capsule().fill(Palette.danger))
                             .offset(x: 9, y: -6)
                     }
                 }
@@ -219,19 +219,16 @@ struct DashboardModuleView: View {
     }
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("今日摘要")
-                .font(Typo.ui(15, .semibold))
-                .foregroundStyle(Palette.text)
-            HStack(spacing: 12) {
-                summaryValue(title: "待复习", value: dueText)
-                summaryValue(title: "今日资讯", value: newsText)
+        ATCard {
+            VStack(alignment: .leading, spacing: 12) {
+                ATSectionHeader(title: "今日摘要", symbol: "list.bullet")
+                HStack(spacing: 12) {
+                    summaryValue(title: "待复习", value: dueText)
+                    summaryValue(title: "今日资讯", value: newsText)
+                }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+        }
     }
 
     private func summaryValue(title: String, value: String) -> some View {
@@ -247,17 +244,15 @@ struct DashboardModuleView: View {
     }
 
     private var aiSummaryPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "AI 今日总结", symbol: "sparkles")
-            aiSummaryText
-                .font(Typo.ui(14))
-                .foregroundStyle(Palette.text)
-                .fixedSize(horizontal: false, vertical: true)
+        ATCard {
+            VStack(alignment: .leading, spacing: 10) {
+                ATSectionHeader(title: "AI 今日总结", symbol: "sparkles")
+                aiSummaryText
+                    .font(Typo.ui(14))
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
     }
 
     private var aiSummaryText: Text {
@@ -381,7 +376,7 @@ struct OverviewStatusBanner: View {
                 }
             }
         } else if overview.overview == nil {
-            GlassPanel { LoadingRow(text: "读取统一概览…") }
+            GlassPanel { ATLoadingRow(text: "读取统一概览…") }
         } else if overview.meta?.degraded == true {
             V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
@@ -1263,6 +1258,7 @@ struct ClusterStatusPanel: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("刷新 Agent 集群状态")
                     .disabled(cluster.inFlight)
                 }
                 if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
@@ -1284,7 +1280,7 @@ struct ClusterStatusPanel: View {
                         queueView
                     }
                 }
-                Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新 · 过期 = 心跳超时未更新" } ?? "尚未刷新 · 每 10 秒自动刷新 · 过期 = 心跳超时未更新")
+                Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新" } ?? "尚未刷新 · 每 10 秒自动刷新")
                     .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
@@ -2337,6 +2333,8 @@ struct PlanOverviewModuleView: View {
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.cyan)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .disabled(plan.isGenerating)
                     Button {
                         Task { await plan.generateTomorrow() }
@@ -2352,6 +2350,8 @@ struct PlanOverviewModuleView: View {
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.cyan)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .disabled(plan.isGenerating)
                 }
                 HStack(spacing: 8) {
@@ -2545,6 +2545,8 @@ struct PlanOverviewModuleView: View {
                                             Text("确认")
                                                 .font(Typo.mono(10, .semibold))
                                                 .foregroundStyle(Palette.amber)
+                                                .frame(minHeight: 44)
+                                                .contentShape(Rectangle())
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 4)
                                                 .background(Capsule().stroke(Palette.amber.opacity(0.7), lineWidth: 1))

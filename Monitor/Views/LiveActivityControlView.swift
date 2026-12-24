@@ -7,19 +7,16 @@ struct LiveActivitySection: View {
 
     var body: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "灵动岛", symbol: "capsule.portrait")
+            VStack(alignment: .leading, spacing: Space.md) {
+                ATSectionHeader(title: "灵动岛", symbol: "capsule.portrait")
 
-                HStack(spacing: 8) {
-                    Image(systemName: manager.isActive ? "checkmark.circle.fill" : "circle.dashed")
-                        .foregroundStyle(manager.isActive ? Color.green : Color.secondary)
-                    Text(manager.isActive ? "灵动岛进行中" : "灵动岛未开启")
-                        .font(.subheadline.weight(.medium))
+                HStack(spacing: Space.sm) {
+                    ATStatusDot(color: manager.isActive ? Palette.ok : Palette.inactive, text: manager.isActive ? "灵动岛进行中" : "灵动岛未开启")
                     Spacer(minLength: 0)
                 }
 
-                VStack(spacing: 10) {
-                    HStack(spacing: 10) {
+                VStack(spacing: Space.sm) {
+                    HStack(spacing: Space.sm) {
                         actionButton(title: "学习计时 25 分钟", symbol: "book.fill") {
                             await LiveActivityManager.shared.startStudy(minutes: 25)
                         }
@@ -41,7 +38,7 @@ struct LiveActivitySection: View {
                 if let lastError = manager.lastError, !lastError.isEmpty {
                     Label(lastError, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -58,11 +55,11 @@ struct LiveActivitySection: View {
             Task { await action() }
         } label: {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.medium))
+                .font(Typo.bodyText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, Space.sm)
         }
         .buttonStyle(.bordered)
     }

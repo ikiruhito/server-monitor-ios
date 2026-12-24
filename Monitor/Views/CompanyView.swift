@@ -116,7 +116,7 @@ struct CompanyView: View {
                 }
 
                 if employees.isEmpty && store.company.isLoading {
-                    GlassPanel { LoadingRow(text: "读取团队…") }
+                    ATLoadingRow(text: "读取团队…")
                 }
 
                 if let company, company.isStale, !employees.isEmpty {
@@ -159,13 +159,12 @@ struct CompanyView: View {
                 }
 
                 if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil {
-                    GlassPanel {
-                        EmptyStateView(
-                            symbol: "person.3",
-                            title: "没有成员数据",
-                            detail: "后端已返回，但团队名册为空。"
-                        )
-                    }
+                    ATEmptyState(
+                        symbol: "person.3",
+                        message: "没有成员数据：后端已返回，但团队名册为空。",
+                        actionTitle: nil,
+                        action: nil
+                    )
                 }
             }
         }
@@ -650,7 +649,7 @@ struct TeamMemberDetailView: View {
                             }
                             if let messageError { V22WriteError(text: messageError) }
                             if conv.isEmpty, store.teamMessages.isLoading {
-                                LoadingRow(text: "读取对话…")
+                                ATLoadingRow(text: "读取对话…")
                             } else if conv.isEmpty, store.teamMessages.error != nil {
                                 Text("对话加载失败，请稍后重试")
                                     .font(Typo.ui(11))
@@ -740,9 +739,12 @@ struct TeamMemberDetailView: View {
                             VStack(alignment: .leading, spacing: 9) {
                                 SectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
-                                    Text("24 小时内没有事件")
-                                        .font(Typo.ui(11.5))
-                                        .foregroundStyle(Palette.dim)
+                                    ATEmptyState(
+                                        symbol: "clock",
+                                        message: "24 小时内没有事件",
+                                        actionTitle: nil,
+                                        action: nil
+                                    )
                                 } else {
                                     ForEach(Array(recent.prefix(3).enumerated()), id: \.offset) { item in
                                         TeamEventRow(event: item.element)

@@ -18,7 +18,7 @@ struct HistoryDetailView: View {
     var body: some View {
         V22Page(title: "24h 趋势", subtitle: "") {
             if let err = store.historyBatch.error, data == nil {
-                GlassPanel { ErrorStateView(error: err) { Task { await store.loadHistoryBatch24h() } } }
+                ATCard { ErrorStateView(error: err) { Task { await store.loadHistoryBatch24h() } } }
             }
 
             if let err = store.historyBatch.error, data != nil {
@@ -32,7 +32,9 @@ struct HistoryDetailView: View {
                             Task { await store.loadHistoryBatch24h() }
                         }
                         .font(Typo.mono(10))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                 }
             }
@@ -72,7 +74,7 @@ struct HistoryDetailView: View {
             }
 
             if store.historyBatch.isLoading && data == nil {
-                GlassPanel { LoadingRow(text: "读取 24h 曲线…") }
+                ATCard { ATLoadingRow(text: "读取 24h 曲线…") }
             }
 
             if let data {
@@ -125,7 +127,7 @@ struct MetricChartCard: View {
     var body: some View {
         let segs = segments
         let latestPoint = latest
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(title)
@@ -187,6 +189,7 @@ struct MetricChartCard: View {
                         }
                     }
                     .frame(height: 132)
+                    .accessibilityLabel("\(title) 24 小时趋势图")
                 }
 
                 if let meta {

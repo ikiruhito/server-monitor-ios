@@ -491,10 +491,13 @@ struct ServerAIModuleView: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.accent)
                             .opacity(store.inFlight ? 0.35 : 1)
                             .scaleEffect(store.inFlight ? 0.86 : 1)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("刷新数据")
                     .disabled(store.inFlight)
                 }
             }
@@ -542,40 +545,14 @@ struct ServerAIModuleView: View {
     }
 
     private func segmentTitle(_ title: String, symbol: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Palette.accent)
-                .frame(width: 32, height: 32)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Palette.accent.opacity(0.14))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(Palette.accent.opacity(0.35), lineWidth: 1)
-                        )
-                )
-
-            Text(title)
-                .font(Typo.ui(20, .heavy))
-                .foregroundStyle(Palette.text)
-            Spacer()
-        }
-        .padding(.top, 10)
+        ATSectionHeader(title: title, symbol: symbol)
+            .padding(.top, 10)
     }
 
     private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Palette.stroke.opacity(0.08))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Palette.stroke.opacity(0.6), lineWidth: 1)
-                    )
-            )
+        ATCard {
+            content()
+        }
     }
 
     // MARK: 服务器监控
@@ -863,16 +840,7 @@ struct ServerAIModuleView: View {
                 }
             }
             Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(statusColor(svc.status))
-                    .frame(width: 8, height: 8)
-                Text(statusLabel(svc.status))
-                    .font(Typo.ui(13, .semibold))
-                    .foregroundStyle(statusColor(svc.status))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
+            ATStatusDot(color: statusColor(svc.status), text: statusLabel(svc.status))
         }
         .frame(minHeight: 44, alignment: .center)
     }
@@ -899,6 +867,7 @@ struct ServerAIModuleView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("清空搜索")
             }
         }
         .padding(.horizontal, 10)
