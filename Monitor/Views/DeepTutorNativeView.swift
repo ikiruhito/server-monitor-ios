@@ -1565,6 +1565,7 @@ struct DTCourseDetailView: View {
     @State private var loadedCourseID: String?
     @State private var detailLoadFailed = false
     @State private var isLoadingDetail = false
+    @State private var detailRequestID = 0
 
     private var detail: DTCourseDetail? {
         !courseID.isEmpty && loadedCourseID == courseID ? store.courseDetail : nil
@@ -1579,14 +1580,19 @@ struct DTCourseDetailView: View {
             detailLoadFailed = false
             return
         }
-        guard !isLoadingDetail else { return }
+        detailRequestID &+= 1
+        let requestID = detailRequestID
         isLoadingDetail = true
         detailLoadFailed = false
-        defer { isLoadingDetail = false }
+        defer {
+            if requestID == detailRequestID {
+                isLoadingDetail = false
+            }
+        }
         await store.loadCourse(id: courseID)
-        guard !Task.isCancelled else { return }
+        guard requestID == detailRequestID, !Task.isCancelled else { return }
         detailLoadFailed = store.error != nil
-        if !detailLoadFailed, !courseID.isEmpty {
+        if !detailLoadFailed {
             loadedCourseID = courseID
         }
     }
@@ -1691,16 +1697,15 @@ struct DTCourseDetailView: View {
         .background(Palette.bg.ignoresSafeArea())
         .navigationTitle(resolvedTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await loadDetail()
-        }
         .onAppear {
             if loadedCourseID != courseID {
                 Task { await loadDetail() }
             }
         }
         .onDisappear {
+            detailRequestID &+= 1
             loadedCourseID = nil
+            isLoadingDetail = false
         }
         .refreshable {
             await loadDetail()

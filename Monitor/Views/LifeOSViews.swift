@@ -273,7 +273,9 @@ final class LifeOSStore: ObservableObject {
     func restoreTodo(_ todo: LifeOSTodo) {
         refreshDayIfNeeded()
         guard !todos.contains(where: { $0.id == todo.id }) else { return }
-        todos.append(todo); saveLocal()
+        var item = todo
+        item.day = loadedDay
+        todos.append(item); saveLocal()
     }
     func addWater(_ ml: Int) {
         refreshDayIfNeeded()

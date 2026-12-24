@@ -678,7 +678,9 @@ struct ServerAIModuleView: View {
         let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
         let reportedTotal = store.servicesStats?.total ?? ov.services?.total
         let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
-        let downCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : (ov.services?.downCount ?? 0)
+        let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
+        let servicesTruncated = (reportedTotal ?? 0) > store.services.count
+        let downCount = hasServiceList ? (servicesTruncated ? max(listedDownCount, ov.services?.downCount ?? 0) : listedDownCount) : (ov.services?.downCount ?? 0)
         if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
@@ -835,7 +837,8 @@ struct ServerAIModuleView: View {
         let searching = !query.isEmpty
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
-        let servicesTruncated = (stats?.total ?? 0) > sorted.count
+        let reportedTotal = stats?.total ?? store.overview?.services?.total
+        let servicesTruncated = (reportedTotal ?? 0) > sorted.count
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
@@ -850,7 +853,7 @@ struct ServerAIModuleView: View {
                 }
                 if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
-                        Text(stats?.total.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "共 \(sorted.count)").foregroundStyle(Palette.dim)
+                        Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "共 \(sorted.count)").foregroundStyle(Palette.dim)
                         Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
                         let downCount = sorted.filter { $0.status == "down" }.count
                         if downCount > 0 {
@@ -897,7 +900,7 @@ struct ServerAIModuleView: View {
                 } else if store.services.isEmpty && !store.servicesLoaded {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
-                    if let total = stats?.total, total > 0 {
+                    if let total = reportedTotal, total > 0 {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
                     } else {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)

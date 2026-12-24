@@ -1375,7 +1375,7 @@ struct DispatchVizView: View {
             .chartXScale(domain: 0.0...24.0)
             .chartYScale(domain: 0.0...(peak * 1.15))
             .chartXAxis {
-                AxisMarks(values: [0.0, 6.0, 12.0, 18.0, 23.0]) { value in
+                AxisMarks(values: [0.0, 6.0, 12.0, 18.0, 24.0]) { value in
                     AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.35))
                     AxisValueLabel {
                         if let h = value.as(Double.self), h.isFinite,
