@@ -601,7 +601,8 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if refreshedOverview, overview.overview?.learning?.anki?.review?.ok == true {
+                if overview.overview?.learning?.anki?.review?.ok == true,
+                   refreshedOverview || ankiDataStamp == nil {
                     ankiDataStamp = Date()
                 }
             }
@@ -839,7 +840,7 @@ struct LearningHomeView: View {
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel(file.name)
+                                    .accessibilityLabel(kbFileTitle(file.name))
                                     .accessibilityHint("轻点两下打开文件预览")
                                 }
                                 if lib.ok == false || lib.error != nil {
@@ -993,12 +994,12 @@ struct LearningHomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(file.name)
+                        .accessibilityLabel(kbFileTitle(file.name))
                         .accessibilityHint("轻点两下打开文件预览")
                     }
                     if let summary = selectedSummary,
-                       let total = summary.fileCount, files.count < total {
-                        Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
+                       let total = summary.fileCount, min(files.count, 3) < total {
+                        Label("只显示了 \(min(files.count, 3))/\(total) 个文件", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }

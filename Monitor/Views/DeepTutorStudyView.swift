@@ -494,7 +494,7 @@ struct DTPracticeReviewResponse: Decodable {
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
-        correctAnswer = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
+        correctAnswer = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
         explanation = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .explanation)))
         practice = try? container.decode(DTPracticeState.self, forKey: .practice)
     }

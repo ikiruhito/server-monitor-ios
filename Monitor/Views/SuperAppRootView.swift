@@ -1265,7 +1265,7 @@ struct LearningModuleView: View {
                 } else {
                     ATStatusDot(color: learning?.deeptutor?.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : "状态未知")
                 }
-                if let err = learning?.deeptutor?.error {
+                if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
                 if overview.error != nil, learning?.deeptutor?.ok == true {
@@ -1631,7 +1631,8 @@ struct ClusterAgent: Decodable, Identifiable {
         case "waiting_human": return "等人工"
         case "error": return "出错"
         case "stale": return "⚠ 已过期/无响应"
-        default: return "待命 · 没干活"
+        case "idle": return "待命 · 没干活"
+        default: return "状态未知"
         }
     }
     var statusColor: Color {
@@ -3342,9 +3343,9 @@ struct PlanOverviewModuleView: View {
         .confirmationDialog("移除这条计划？", isPresented: Binding(
             get: { pendingGeneratedRemoval != nil },
             set: { shown in if !shown { pendingGeneratedRemoval = nil } }),
-            titleVisibility: .visible) {
+            titleVisibility: .visible,
+            presenting: pendingGeneratedRemoval) { target in
             Button("移除", role: .destructive) {
-                guard let target = pendingGeneratedRemoval else { return }
                 pendingGeneratedRemoval = nil
                 Task { await plan.removeGenerated(target) }
             }
@@ -3453,8 +3454,8 @@ struct PlanOverviewModuleView: View {
                         .background(Color.clear)
                         .frame(minHeight: 112)
                 }
-                if diarySaveAttempted, let err = plan.error, diaryDraft != (plan.today?.diary ?? "") {
-                    V22WriteError(text: "保存失败，内容已保留。\(err)")
+                if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
+                    V22WriteError(text: "保存失败，内容已保留。请稍后重试。")
                 }
                 HStack(spacing: Space.sm) {
                     if !diaryDraft.isEmpty {
@@ -3572,6 +3573,7 @@ struct PlanOverviewModuleView: View {
                                         .foregroundStyle(Palette.accent)
                                         .frame(minWidth: 44, minHeight: 44)
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel("确认目标：\(goal.title)")
                                         .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     }
                                     Menu {

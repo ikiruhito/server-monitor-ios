@@ -1845,6 +1845,9 @@ struct HealthPhotoView: View {
 
                 let draft = await store.extract(imageBase64: item.base64, mime: item.mime)
                 if !queue.contains(where: { $0.id == item.id }) { break }
+                if (cancelRequested || Task.isCancelled), draft == nil {
+                    break
+                }
                 if let draft {
                     batchItems.append(BatchPhotoItem(
                         preview: item.image,

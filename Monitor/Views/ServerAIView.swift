@@ -115,6 +115,14 @@ struct MonitorAlertItem: Decodable, Identifiable {
         case alertId = "alert_id"
         case lastAt = "last_at"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        severity = flexString(c, .severity)
+        state = flexString(c, .state)
+        message = flexString(c, .message)
+        alertId = flexString(c, .alertId)
+        lastAt = flexString(c, .lastAt)
+    }
 }
 
 struct MonitorAlertsData: Decodable {
@@ -610,11 +618,11 @@ struct ServerAIModuleView: View {
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
         if store.errors["alerts"] != nil { return nil }
-        if let alerts = store.alerts {
-            if let active = alerts.active { return max(active, store.activeAlerts.count) }
-            if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
+        if let reported = store.alerts?.active ?? ov.alerts?.active {
+            return max(reported, store.activeAlerts.count)
         }
-        return ov.alerts?.active
+        if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
+        return nil
     }
 
     private var degradedReminderCount: Int {
@@ -1165,7 +1173,7 @@ struct ServerAIModuleView: View {
                     }
                     HStack(spacing: Space.sm) {
                         metricText("路由", d.routing?.ok.map { $0 ? "正常" : "异常" } ?? "—")
-                        metricText("余额接口", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
+                        metricText("余额服务", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
                     if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
@@ -1264,9 +1272,6 @@ struct ServerAIModuleView: View {
                     }
                     if let providerUnknown, providerUnknown > 0 {
                         unknownResourceRow(kind: "provider", title: "\(providerUnknown) 个服务商用量未知")
-                    }
-                    if let channelUnknown, channelUnknown > 0 {
-                        unknownResourceRow(kind: "channel", title: "\(channelUnknown) 个渠道状态未知")
                     }
                     if (r.providers != nil && providerUnknown == nil) || (r.newApiChannels != nil && channelUnknown == nil) {
                         Text("部分用量或状态未知项数暂未获取")

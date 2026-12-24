@@ -179,7 +179,7 @@ struct CDFileListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let lossy = try c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items) {
+        if let lossy = try? c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items), let lossy {
             items = lossy.compactMap(\.value)
         } else {
             items = []
@@ -200,7 +200,7 @@ struct CDSourcesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sources = try c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)?.compactMap(\.value)
+        sources = (try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources))??.compactMap(\.value)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
     }
@@ -802,8 +802,7 @@ final class CloudDriveStore: ObservableObject {
             throw CDError.message("网络响应异常")
         }
         guard (200..<300).contains(http.statusCode) else {
-            let text = String(data: data.prefix(300), encoding: .utf8) ?? ""
-            throw CDError.message("请求失败（\(http.statusCode)）\(text.isEmpty ? "" : "：" + text)")
+            throw CDError.message("文件内容暂时读不到（错误码 \(http.statusCode)），请稍后重试")
         }
         return data
     }
@@ -828,13 +827,11 @@ final class CloudDriveStore: ObservableObject {
             throw CDError.message("网络响应异常")
         }
         guard (200..<300).contains(http.statusCode) else {
-            let text = String(data: respData.prefix(300), encoding: .utf8) ?? ""
-            throw CDError.message("上传失败（\(http.statusCode)）\(text.isEmpty ? "" : "：" + text)")
+            throw CDError.message("上传失败（错误码 \(http.statusCode)），请稍后重试")
         }
         // 严格校验 envelope：无法解析也视为失败，避免吞掉服务端错误
         guard let env = try? JSONDecoder().decode(CDEnvelope<CDEmpty>.self, from: respData) else {
-            let text = String(data: respData.prefix(200), encoding: .utf8) ?? ""
-            throw CDError.message("上传响应无法解析\(text.isEmpty ? "" : "：" + text)")
+            throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")
         }
         if env.ok == false || (env.ok == nil && env.error != nil) {
             throw CDError.message(env.error ?? "上传被拒绝")
@@ -1848,9 +1845,6 @@ private struct FileDetailSheet: View {
                 MetricRow(label: "大小", value: item.displaySize)
                 if let timeText = cdDateText(item.modifiedAt) {
                     MetricRow(label: "修改时间", value: timeText)
-                }
-                if let p = item.path, !p.isEmpty {
-                    MetricRow(label: "路径", value: p)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
             }

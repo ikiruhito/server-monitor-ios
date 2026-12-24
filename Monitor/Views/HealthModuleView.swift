@@ -378,7 +378,7 @@ struct HealthModuleView: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
-                    .disabled(life.healthLoading)
+                    .disabled(life.healthLoading || isRefreshingAll)
                     .accessibilityLabel("更新健康数据")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -556,7 +556,7 @@ struct HealthModuleView: View {
 
     private static func healthRecordDetailText(_ item: HealthRecordItem) -> String {
         let datePart: String
-        if let date = item.date, let day = parseDay(date) {
+        if let date = item.date, let day = parseDay(date) ?? parseISO8601(date) {
             datePart = humanDayFormatter.string(from: day)
         } else {
             datePart = ""

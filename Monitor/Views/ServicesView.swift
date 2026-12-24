@@ -70,7 +70,7 @@ struct ServicesView: View {
                 UpdatedStamp(ts: lastRefreshTs)
             }
 
-            if !writeEnabled, response != nil {
+            if !writeEnabled, response != nil, store.services.error == nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
                     ? "后端未开启写操作，按钮暂不可用"
                     : "没拿到写操作状态，按钮暂不可用")
@@ -530,7 +530,7 @@ struct ServiceDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if !writeEnabled {
-                            Text(policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")
+                            Text(store.services.error != nil ? "状态刷新失败，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"))
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                         }

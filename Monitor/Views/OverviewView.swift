@@ -175,7 +175,7 @@ struct ServicesSummaryCard: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else if usesSummaryFallback {
-                    Text("服务明细暂不可用，以下为摘要数据")
+                    Text(store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
@@ -401,7 +401,7 @@ struct VitalsCard: View {
                 BigStat(
                     title: "CPU",
                     value: v?.cpuPct.display ?? "—",
-                    unit: "%",
+                    unit: v?.cpuPct.double?.isFinite == true ? "%" : "",
                     caption: loadText,
                     color: cpuColor,
                     fraction: fraction(v?.cpuPct),
@@ -410,7 +410,7 @@ struct VitalsCard: View {
                 BigStat(
                     title: "内存",
                     value: v?.memPct.display ?? "—",
-                    unit: "%",
+                    unit: v?.memPct.double?.isFinite == true ? "%" : "",
                     caption: memCaption,
                     color: memColor,
                     fraction: fraction(v?.memPct),
@@ -419,7 +419,7 @@ struct VitalsCard: View {
                 BigStat(
                     title: "磁盘",
                     value: diskDisplayValue,
-                    unit: "%",
+                    unit: v?.diskPct.double?.isFinite == true || v?.diskPctDisplay.int != nil ? "%" : "",
                     caption: diskCaption,
                     color: diskColor,
                     fraction: fraction(v?.diskPct),
@@ -428,7 +428,7 @@ struct VitalsCard: View {
                 BigStat(
                     title: "Swap",
                     value: v?.swapPct.display ?? "—",
-                    unit: "%",
+                    unit: v?.swapPct.double?.isFinite == true ? "%" : "",
                     color: swapColor,
                     fraction: fraction(v?.swapPct),
                     meterColor: swapColor

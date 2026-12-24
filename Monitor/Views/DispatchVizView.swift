@@ -1251,12 +1251,12 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
                 } else {
-                    cumulativeChart(cumulative, budget: budget)
+                    cumulativeChart(cumulative, budget: budget, emptyMessage: points?.hourly == nil ? "今日积分曲线暂未获取" : "暂无今日积分曲线数据")
                     Divider().overlay(Palette.stroke.opacity(0.45))
                     Text("近 7 天")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                    dailyChart(daily)
+                    dailyChart(daily, emptyMessage: points?.daily == nil ? "近 7 天积分数据暂未获取" : "暂无近 7 天积分数据")
                 }
             }
         }
@@ -1291,10 +1291,10 @@ struct DispatchVizView: View {
     }
 
     @ViewBuilder
-    private func cumulativeChart(_ series: [CumulativePoint], budget: Double?) -> some View {
+    private func cumulativeChart(_ series: [CumulativePoint], budget: Double?, emptyMessage: String) -> some View {
         let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
-            ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: "暂无今日积分曲线数据", actionTitle: nil, action: nil)
+            ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: emptyMessage, actionTitle: nil, action: nil)
         } else {
             Chart {
                 ForEach(series) { point in
@@ -1365,9 +1365,9 @@ struct DispatchVizView: View {
     }
 
     @ViewBuilder
-    private func dailyChart(_ series: [DispatchPayload.Points.Daily]) -> some View {
+    private func dailyChart(_ series: [DispatchPayload.Points.Daily], emptyMessage: String) -> some View {
         if series.isEmpty {
-            ATEmptyState(symbol: "chart.bar", message: "暂无近 7 天积分数据", actionTitle: nil, action: nil)
+            ATEmptyState(symbol: "chart.bar", message: emptyMessage, actionTitle: nil, action: nil)
         } else {
             Chart {
                 ForEach(Array(series.enumerated()), id: \.offset) { pair in

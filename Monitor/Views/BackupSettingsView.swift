@@ -517,10 +517,11 @@ final class LocalBackupManager: ObservableObject {
         let (entries, _) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !isBusy else { return }
             let refreshFailed = lastError?.hasPrefix("读取备份状态失败") == true
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
             if !refreshFailed, status?.latest != nil {
+                clearFailure()
                 lastNotice = "本机没什么可备份的，服务器上已有备份，已跳过自动备份，免得空数据覆盖。请到「本地备份」点「恢复最新」。"
                 lastNoticeIsWarning = true
                 objectWillChange.send()
@@ -981,6 +982,15 @@ struct BackupSettingsView: View {
                           error.hasPrefix("读取备份状态失败") || error.hasPrefix("还没配置服务器，读不了备份状态") {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法获取服务器备份状态", detail: "未确认是否已有备份，不会把读取失败当作没有备份。")
+                    Button("重新读取备份状态") {
+                        Task { await manager.refreshStatus() }
+                    }
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                } else if manager.lastError != nil {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
+                                 title: "服务器备份状态尚未获取", detail: "未确认是否已有备份，可重新读取。")
                     Button("重新读取备份状态") {
                         Task { await manager.refreshStatus() }
                     }
