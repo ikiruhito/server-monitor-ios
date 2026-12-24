@@ -72,7 +72,7 @@ struct ConnectionSection: View {
                 SectionHeader(title: "基础设施", trailing: store.isConfigured ? "已配置" : "未配置",
                               trailingColor: store.isConfigured ? Palette.ok : Palette.warn,
                               symbol: "network")
-                    .equatable()
+                    
 
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("地址")
@@ -296,12 +296,12 @@ struct TokenSection: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill").equatable()
+                SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill")
 
-                MetricRow(label: "存储位置", value: "Keychain · GenericPassword").equatable()
-                MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly").equatable()
-                MetricRow(label: "客户端", value: "ios（与 web 分离）").equatable()
-                MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim).equatable()
+                MetricRow(label: "存储位置", value: "Keychain · GenericPassword")
+                MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly")
+                MetricRow(label: "客户端", value: "ios（与 web 分离）")
+                MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim)
 
                 HStack(spacing: Space.sm) {
                     Button(role: .destructive) {
@@ -373,7 +373,7 @@ struct NotificationsSection: View {
                     trailing: notifications.permission.label,
                     trailingColor: notifications.permission.isUsable ? Palette.ok : Palette.warn,
                     symbol: "bell.badge.fill"
-                ).equatable()
+                )
 
                 switch notifications.permission {
                 case .authorized, .provisional:
@@ -432,16 +432,16 @@ struct QuietHoursSection: View {
                     trailing: statusText,
                     trailingColor: statusColor,
                     symbol: "moon.zzz.fill"
-                ).equatable()
+                )
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").monospacedDigit().equatable()
+                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").monospacedDigit()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
-                              valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim)).equatable()
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit().equatable()
+                              valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
                 } else {
-                    MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim).equatable()
+                    MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim)
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
@@ -569,7 +569,7 @@ struct AlertPolicySection: View {
                             Text(rule.title)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
-                            StatusPill(raw: rule.severity, compact: true).equatable()
+                            StatusPill(raw: rule.severity, compact: true)
                         }
                         Text(rule.detail)
                             .font(Typo.auxText)
@@ -581,12 +581,12 @@ struct AlertPolicySection: View {
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
-                MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit().equatable()
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅推送过的触发发一条").equatable()
-                MetricRow(label: "推送失败", value: "只记日志，不重试轰炸").equatable()
-                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送").equatable()
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit().equatable()
-                MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
+                MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅推送过的触发发一条")
+                MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
+                MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit()
+                MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim)
                 if policy == nil {
                     Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
                         .font(Typo.auxText)
@@ -645,7 +645,7 @@ struct AboutSection: View {
                     trailing: updateAvailable ? "有新版本" : nil,
                     trailingColor: Palette.accent,
                     symbol: "info.circle"
-                ).equatable()
+                )
 
                 // 当前版本：从 Bundle 读，不硬编码
                 HStack(spacing: 8) {

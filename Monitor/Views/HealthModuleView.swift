@@ -679,7 +679,7 @@ struct HealthModuleView: View {
     }
 
     private var weightChart: some View {
-        WeightChartView(points: weight.chartPoints).equatable()
+        WeightChartView(points: weight.chartPoints)
     }
 
     // MARK: - 血糖面板
@@ -748,7 +748,7 @@ struct HealthModuleView: View {
     }
 
     private var glucoseChart: some View {
-        GlucoseChartView(points: glucose.chartPoints).equatable()
+        GlucoseChartView(points: glucose.chartPoints)
     }
 
     private var glucosePanel: some View {

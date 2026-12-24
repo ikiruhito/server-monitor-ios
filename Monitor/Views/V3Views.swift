@@ -476,8 +476,8 @@ struct TasksView: View {
             do {
                 _ = try await store.client.v3Transition(config: store.config, taskId: taskId, toState: s)
                 await v3.load(store)
-                if let current = focusedTask, let taskId = current.taskId,
-                   let updated = v3.tasks.first(where: { $0.taskId == taskId }) {
+                if let current = focusedTask,
+                   let updated = v3.tasks.first(where: { $0.taskId == current.taskId }) {
                     focusedTask = updated
                 }
             } catch {
