@@ -696,35 +696,7 @@ struct HealthPhotoView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.md) {
-                    switch stage {
-                    case .pick: pickPanel
-                    case .extracting: extractingPanel
-                    case .editing:
-                        if currentBatchIndex != nil {
-                            VStack(alignment: .leading, spacing: Space.sm) {
-                                Button("返回批量列表") {
-                                    if let idx = currentBatchIndex, idx < batchItems.count {
-                                        batchItems[idx].form = form
-                                    }
-                                    currentBatchIndex = nil
-                                    form = PhotoForm()
-                                    preview = nil
-                                }
-                                .font(Typo.bodyText)
-                                .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                                editingPanel
-                            }
-                        } else if batchItems.isEmpty {
-                            editingPanel
-                        } else {
-                            batchPanel
-                        }
-                    case .confirming: confirmingPanel
-                    case .done: donePanel
-                    case .failed: failedPanel
-                    }
+                    stageContent
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, Space.xxl)
@@ -789,6 +761,52 @@ struct HealthPhotoView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var stageContent: some View {
+        switch stage {
+        case .pick:
+            pickPanel
+        case .extracting:
+            extractingPanel
+        case .editing:
+            editingStageContent
+        case .confirming:
+            confirmingPanel
+        case .done:
+            donePanel
+        case .failed:
+            failedPanel
+        }
+    }
+
+    @ViewBuilder
+    private var editingStageContent: some View {
+        if currentBatchIndex != nil {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                Button("返回批量列表") { returnToBatchList() }
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                editingPanel
+            }
+        } else if batchItems.isEmpty {
+            editingPanel
+        } else {
+            batchPanel
+        }
+    }
+
+    private func returnToBatchList() {
+        if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+            batchItems[idx].form = form
+        }
+        currentBatchIndex = nil
+        form = PhotoForm()
+        preview = nil
+        localError = nil
     }
 
     // MARK: - 面板
@@ -1654,6 +1672,158 @@ struct HealthPhotoView: View {
             return true
         }
         return false
+    }
+    // MARK: - 关闭、清空与相机
+
+    private func requestClose() {
+        if hasUnsavedResults {
+            showDiscardConfirm = true
+        } else {
+            dismiss()
+        }
+    }
+
+    private func discardAndClose() {
+        cancelRequested = true
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        queue = []
+        batchItems = []
+        currentBatchIndex = nil
+        dismiss()
+    }
+
+    private func clearCurrentContent() {
+        cancelRequested = true
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        queue = []
+        queueNotice = nil
+        showClearConfirm = false
+        cancelRequested = false
+        resetToPick()
+    }
+
+    private func openCamera() {
+        guard cameraAvailable else {
+            cameraPermissionDenied = true
+            return
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            cameraPermissionDenied = false
+            showCamera = true
+        case .notDetermined:
+            Task { @MainActor in
+                let granted = await AVCaptureDevice.requestAccess(for: .video)
+                cameraPermissionDenied = !granted
+                if granted {
+                    showCamera = true
+                }
+            }
+        default:
+            cameraPermissionDenied = true
+        }
+    }
+
+    // MARK: - 队列识别与批量结果
+
+    private func startQueuedRecognition() {
+        guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting else { return }
+        let pending = queue
+        batchTotal = pending.count
+        batchProgress = 0
+        currentBatchIndex = nil
+        localError = nil
+        result = nil
+        cancelRequested = false
+        stage = .extracting
+
+        recognitionTask = Task { @MainActor in
+            for item in pending {
+                if cancelRequested || Task.isCancelled { break }
+                guard queue.contains(where: { $0.id == item.id }) else { continue }
+
+                let draft = await store.extract(imageBase64: item.base64, mime: item.mime)
+                if let draft {
+                    batchItems.append(BatchPhotoItem(
+                        preview: item.image,
+                        form: PhotoForm(draft: draft),
+                        base64: item.base64
+                    ))
+                } else {
+                    batchItems.append(BatchPhotoItem(
+                        preview: item.image,
+                        form: PhotoForm(),
+                        error: store.error ?? "请重试",
+                        base64: item.base64
+                    ))
+                }
+                queue.removeAll { $0.id == item.id }
+                batchProgress += 1
+            }
+
+            recognitionTask = nil
+            cancelRequested = false
+            batchTotal = batchProgress
+            if !batchItems.isEmpty {
+                stage = .editing
+            } else {
+                stage = .pick
+            }
+        }
+    }
+
+    private func allergyMessage(for form: PhotoForm) -> String? {
+        guard form.type == "food" else { return nil }
+        let text = form.foodName + " " + form.note
+        var allergens: [String] = []
+        let milkKeywords = ["牛奶", "奶粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
+        if milkKeywords.contains(where: { text.contains($0) }) {
+            allergens.append("牛奶")
+        }
+        if text.contains("牛肉") { allergens.append("牛肉") }
+        if text.contains("羊肉") { allergens.append("羊肉") }
+        guard !allergens.isEmpty else { return nil }
+        return "过敏提醒：可能含\(allergens.joined(separator: "、"))，请核对配料。"
+    }
+
+    private func editBatchItem(at index: Int, manual: Bool) {
+        guard batchItems.indices.contains(index) else { return }
+        let item = batchItems[index]
+        currentBatchIndex = index
+        form = item.form
+        if manual, item.error != nil, form.type == "other", form.valueText.isEmpty {
+            form.unitText = ""
+        }
+        preview = item.preview
+        pendingBase64 = item.base64
+        pendingMime = "image/jpeg"
+        localError = nil
+        stage = .editing
+    }
+
+    private func removeBatchResult(at index: Int) {
+        guard batchItems.indices.contains(index) else { return }
+        batchItems.remove(at: index)
+        localError = nil
+        if let current = currentBatchIndex {
+            if current == index {
+                currentBatchIndex = nil
+                form = PhotoForm()
+                preview = nil
+            } else if current > index {
+                currentBatchIndex = current - 1
+            }
+        }
+        if batchItems.isEmpty {
+            currentBatchIndex = nil
+            form = PhotoForm()
+            preview = nil
+            stage = .pick
+        } else {
+            stage = .editing
+        }
     }
 }
 

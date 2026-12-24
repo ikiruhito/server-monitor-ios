@@ -1121,9 +1121,15 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyView: some View {
-        ATEmptyState(
+        let isDefaultEmpty: Bool
+        if case .empty = store.phase {
+            isDefaultEmpty = store.emptyHint == "暂无待答题目"
+        } else {
+            isDefaultEmpty = false
+        }
+        return ATEmptyState(
             symbol: "questionmark.bubble",
-            message: store.phase == .empty && store.emptyHint == "暂无待答题目" ? "当前没有待答题目" : store.emptyHint,
+            message: isDefaultEmpty ? "当前没有待答题目" : store.emptyHint,
             actionTitle: "让 DeepTutor 出一道题",
             action: {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }

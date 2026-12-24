@@ -632,7 +632,7 @@ struct AlertPolicySection: View {
                     Divider().overlay(Palette.stroke.opacity(0.6))
                     MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
                     MetricRow(label: "恢复通知", value: policy?.recoveryNotify.map { $0 ? "告警恢复后通知一次" : "不发送恢复通知" } ?? "暂未获取")
-                    MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { $0 ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")
+                    MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { ($0.lowercased() == "true" || $0 == "1") ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")
                     MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "暂未获取").monospacedDigit()
                 }
                 .padding(.top, Space.sm)
