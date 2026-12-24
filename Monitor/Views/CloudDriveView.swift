@@ -534,10 +534,11 @@ final class CloudDriveStore: ObservableObject {
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
 
-    func loadFiles() async {
+    @discardableResult
+    func loadFiles() async -> Bool {
         guard let api = api else {
             errorText = "尚未配置服务器地址"
-            return
+            return false
         }
         loadGeneration += 1
         let gen = loadGeneration
@@ -567,15 +568,17 @@ final class CloudDriveStore: ObservableObject {
             let res: (data: CDFileListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/files", query: query)
             // 只接受最新一次请求的结果，避免旧目录/旧来源覆盖新数据
-            guard gen == loadGeneration else { return }
+            guard gen == loadGeneration else { return false }
             items = res.data.items
             breadcrumb = res.data.breadcrumb ?? []
             fileListQuota = res.data.quota
             errorText = nil
+            return true
         } catch {
-            guard gen == loadGeneration else { return }
+            guard gen == loadGeneration else { return false }
             // 刷新失败保留已有文件，配合上方内联错误与重试行；首次加载时 items 仍为空
             errorText = describeError(error)
+            return false
         }
     }
 
@@ -1359,8 +1362,7 @@ struct CloudDriveModuleView: View {
                         Button(failure.message.contains("上传结果未能确认") ? "刷新核对" : "重试") {
                             Task {
                                 if failure.message.contains("上传结果未能确认") {
-                                    await store.loadFiles()
-                                    if store.errorText == nil {
+                                    if await store.loadFiles() {
                                         uploadFailures.removeAll { $0.id == failure.id }
                                     }
                                 } else {

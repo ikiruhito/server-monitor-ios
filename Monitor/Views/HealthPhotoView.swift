@@ -733,6 +733,7 @@ struct HealthPhotoView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("清空") { showClearConfirm = true }
                             .disabled(store.isConfirming || isBatchSaving || recognitionTask != nil || store.isExtracting || retryingBatchIndex != nil)
+                            .accessibilityHint(recognitionTask != nil || store.isExtracting || retryingBatchIndex != nil ? "正在识别或重试，完成后可清空" : "清空本次待识别图片和未保存结果")
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -2074,6 +2075,7 @@ struct HealthPhotoView: View {
                         }
                         .buttonStyle(LuxuryButtonStyle())
                         .disabled(isBatchSaving || savableBatchCount == 0 || store.isExtracting || retryingBatchIndex != nil)
+                        .accessibilityHint(retryingBatchIndex != nil ? "正在重试识别，完成后可批量保存" : "保存当前可保存的识别结果")
                     }
                 }
             }

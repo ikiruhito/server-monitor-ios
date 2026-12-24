@@ -385,6 +385,10 @@ final class LifeOSStore: ObservableObject {
     }
     func healthUnavailableText(for name: String) -> String? {
         if healthLoading { return "读取中" }
+        if let note = healthNote {
+            if note.hasPrefix("健康权限申请失败") { return "读取失败" }
+            if note.hasPrefix("此设备不支持 HealthKit") { return "不可用" }
+        }
         return healthItemFailed(name) ? "读取失败" : nil
     }
 

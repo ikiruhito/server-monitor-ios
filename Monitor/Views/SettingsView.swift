@@ -827,6 +827,7 @@ struct AboutSection: View {
     @State private var isChecking = false
     @State private var downloadURL: URL? = nil
     @State private var checkResult: String? = nil
+    @State private var checkGeneration = 0
 
     private var version: VersionResponse? { store.version.value }
     private var latest: AppVersionInfo? { version?.latest }
@@ -1014,13 +1015,16 @@ struct AboutSection: View {
     }
 
     private func checkUpdate(force: Bool) async {
+        checkGeneration += 1
+        let generation = checkGeneration
         guard store.isConfigured else {
+            isChecking = false
             checkResult = "未配置服务器，无法检查更新"
             downloadURL = nil
             return
         }
-        if isChecking { return }
         if !force, store.version.error == nil, let v = store.version.value {
+            isChecking = false
             checkResult = nil
             if v.updateAvailable == true,
                let path = v.latest?.ipa?.url,
@@ -1033,9 +1037,12 @@ struct AboutSection: View {
         }
         if force { checkResult = nil }
         isChecking = true
-        defer { isChecking = false }
+        defer {
+            if checkGeneration == generation { isChecking = false }
+        }
         await store.loadVersion()
 
+        guard !Task.isCancelled, checkGeneration == generation else { return }
         guard store.version.error == nil, let v = store.version.value else {
             checkResult = "版本检查失败：\(store.version.error?.message ?? "稍后重试")"
             downloadURL = nil
