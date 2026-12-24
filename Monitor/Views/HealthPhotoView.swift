@@ -960,6 +960,7 @@ struct HealthPhotoView: View {
                                         }
                                     Button {
                                         queue.removeAll { $0.id == item.id }
+                                        if queue.count < 9 { queueNotice = nil }
                                     } label: {
                                         Image(systemName: "xmark.circle.fill")
                                             .font(Typo.ui(20))
@@ -1892,6 +1893,7 @@ struct HealthPhotoView: View {
                 return
             }
             queue.append(QueuePhoto(image: image, base64: payload.base64, mime: payload.mime))
+            queueNotice = nil
             localError = nil
         }
     }
@@ -2050,7 +2052,7 @@ struct HealthPhotoView: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(LuxuryButtonStyle())
-                        .disabled(isBatchSaving || savableBatchCount == 0 || store.isExtracting)
+                        .disabled(isBatchSaving || savableBatchCount == 0 || store.isExtracting || retryingBatchIndex != nil)
                     }
                 }
             }

@@ -618,7 +618,7 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        if store.errors["alerts"] != nil { return nil }
+        if store.errors["alerts"] != nil { return ov.alerts?.active }
         if let reported = store.alerts?.active ?? ov.alerts?.active {
             return max(reported, store.activeAlerts.count)
         }

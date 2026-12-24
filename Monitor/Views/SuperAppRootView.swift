@@ -1263,7 +1263,7 @@ struct LearningModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: learning?.deeptutor?.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : "状态未知")
+                    ATStatusDot(color: learning?.deeptutor?.error != nil || (overview.overview == nil && overview.error != nil) ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (overview.overview == nil && overview.error != nil ? "读取失败" : "状态未知"))
                 }
                 if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -2053,7 +2053,7 @@ struct ClusterStatusPanel: View {
                             if stage.key == "stale" {
                                 let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
                                 let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
-                                let agePart = maxAge.map { " · 最长已超时 \(ageText($0))" } ?? ""
+                                let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? ""
                                 Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                                 ForEach(members) { agent in
@@ -3338,15 +3338,31 @@ struct PlanOverviewModuleView: View {
             }
         }
         .confirmationDialog("移除这条计划？", isPresented: Binding(
-            get: { pendingDeleteItem != nil },
-            set: { shown in if !shown { pendingDeleteItem = nil } }),
+            get: { pendingDeleteItem != nil || pendingGeneratedRemoval != nil },
+            set: { shown in
+                if !shown {
+                    pendingDeleteItem = nil
+                    pendingGeneratedRemoval = nil
+                }
+            }),
             titleVisibility: .visible,
-            presenting: pendingDeleteItem) { target in
+            presenting: pendingDeleteItem ?? pendingGeneratedRemoval) { target in
             Button("移除", role: .destructive) {
+                let fromGenerated = pendingGeneratedRemoval != nil
                 pendingDeleteItem = nil
-                Task { await plan.delete(target) }
+                pendingGeneratedRemoval = nil
+                Task {
+                    if fromGenerated {
+                        await plan.removeGenerated(target)
+                    } else {
+                        await plan.delete(target)
+                    }
+                }
             }
-            Button("取消", role: .cancel) { pendingDeleteItem = nil }
+            Button("取消", role: .cancel) {
+                pendingDeleteItem = nil
+                pendingGeneratedRemoval = nil
+            }
         }
     }
 
@@ -3401,17 +3417,6 @@ struct PlanOverviewModuleView: View {
                     }
                 }
             }
-        }
-        .confirmationDialog("移除这条计划？", isPresented: Binding(
-            get: { pendingGeneratedRemoval != nil },
-            set: { shown in if !shown { pendingGeneratedRemoval = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingGeneratedRemoval) { target in
-            Button("移除", role: .destructive) {
-                pendingGeneratedRemoval = nil
-                Task { await plan.removeGenerated(target) }
-            }
-            Button("取消", role: .cancel) { pendingGeneratedRemoval = nil }
         }
     }
 
@@ -3519,7 +3524,7 @@ struct PlanOverviewModuleView: View {
                         .background(Color.clear)
                         .frame(minHeight: 112)
                 }
-                if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
+                if diarySaveAttempted, !plan.isSavingDiary, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
                     V22WriteError(text: "保存失败，内容已保留。请稍后重试。")
                 }
                 HStack(spacing: Space.sm) {
@@ -3532,7 +3537,10 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
                         diarySaveAttempted = true
-                        Task { await plan.saveDiary(diaryDraft) }
+                        Task {
+                            await plan.saveDiary(diaryDraft)
+                            if plan.error == nil { diarySaveAttempted = false }
+                        }
                     }
                     .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())

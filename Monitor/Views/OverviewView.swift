@@ -1076,6 +1076,15 @@ struct QuotaSummaryCard: View {
                     .font(Typo.mono(12.5, .medium))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if store.summary.error != nil {
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: "额度统计暂未获取",
+                    actionTitle: "重试",
+                    action: { Task { await store.refreshAll(force: true) } }
+                )
+            } else if store.summary.isLoading || !store.summary.hasLoadedOnce {
+                ATLoadingRow(text: "正在读取额度统计…")
             } else {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }

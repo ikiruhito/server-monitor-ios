@@ -565,6 +565,7 @@ struct LearningHomeView: View {
     @State private var selectedKBFile: LearningKBFileRef?
     @State private var ankiDataStamp: Date?
     @State private var togglingPlanIDs: Set<String> = []
+    @State private var planRetrying = false
     @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
     @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""
 
@@ -660,7 +661,7 @@ struct LearningHomeView: View {
                 }
                 if plan.today == nil {
                     if let err = plan.error {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: { Task { await plan.load() } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: planRetrying ? "重试中" : "重试", action: { retryPlan() })
                     } else {
                         ATLoadingRow(text: "学习计划加载中…")
                     }
@@ -708,15 +709,25 @@ struct LearningHomeView: View {
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Button("重试") {
-                            Task { await plan.load() }
+                        Button(planRetrying ? "重试中" : "重试") {
+                            retryPlan()
                         }
                         .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .buttonStyle(.plain)
+                        .disabled(planRetrying)
                     }
                 }
             }
+        }
+    }
+
+    private func retryPlan() {
+        guard !planRetrying else { return }
+        planRetrying = true
+        Task {
+            await plan.load()
+            planRetrying = false
         }
     }
 
