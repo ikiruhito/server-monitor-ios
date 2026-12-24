@@ -2493,7 +2493,7 @@ final class PlanStore: ObservableObject {
         guard !t.isEmpty, !isAddingItem else { return false }
         isAddingItem = true
         defer { isAddingItem = false }
-        let day = today?.day ?? dayKey
+        let day = dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
@@ -3050,6 +3050,11 @@ struct PlanOverviewModuleView: View {
                 }
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
+            .onChange(of: plan.today?.diary) { oldSaved, newSaved in
+                let day = plan.today?.day ?? todayKey()
+                guard diaryDraftDay == day, diaryDraft == (oldSaved ?? "") else { return }
+                diaryDraft = newSaved ?? ""
+            }
             .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
                 if !isEmpty { showsKBComposer = false }
             }
@@ -3097,10 +3102,6 @@ struct PlanOverviewModuleView: View {
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         var drafts = loadDiaryDrafts()
-        if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty {
-            drafts[diaryLoadedDay] = diaryDraft
-            saveDiaryDrafts(drafts)
-        }
         let isFirstLoad = diaryLoadedDay.isEmpty
         diaryLoadedDay = day
         if diaryDraftDay == day {

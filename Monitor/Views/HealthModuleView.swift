@@ -905,7 +905,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: Space.xs)
-                        Button(weight.list == nil ? "重试" : "重新读取") { Task { await weight.load() } }
+                        Button("重新读取") { Task { await weight.load() } }
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
@@ -1361,7 +1361,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: Space.xs)
-                        Button(glucose.list == nil ? "重试" : "重新读取") { Task { await glucose.load() } }
+                        Button("重新读取") { Task { await glucose.load() } }
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
