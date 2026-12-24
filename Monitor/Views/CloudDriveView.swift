@@ -1146,14 +1146,14 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: currentSourceTitle,
-                    trailing: "暂未连接",
+                    trailing: store.sourceOffline ? "暂未连接" : "状态未知",
                     trailingColor: Palette.dim,
                     symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
                 HStack(spacing: Space.sm) {
                     Image(systemName: "info.circle")
                         .foregroundColor(Palette.dim)
-                    Text("该来源暂未连接，当前无法读取文件")
+                    Text(store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : "暂未获取该来源的连接状态，请重试")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.text)
                     Spacer()

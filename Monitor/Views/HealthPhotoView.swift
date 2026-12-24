@@ -1075,7 +1075,7 @@ struct HealthPhotoView: View {
                     .tint(Palette.accent)
                     .accessibilityLabel("识别进度")
                     .accessibilityValue("已完成 \(batchProgress) 张，共 \(batchTotal) 张")
-                Text("已完成 \(batchProgress) 张，结果会保留到待核对列表；尚未开始 \(max(batchTotal - batchProgress, 0)) 张。")
+                Text("已完成 \(batchProgress) 张，结果会保留到待核对列表；尚未开始 \(max(batchTotal - batchProgress - 1, 0)) 张。")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1777,6 +1777,10 @@ struct HealthPhotoView: View {
         }
         var failedCount = 0
         for item in items.prefix(remaining) {
+            guard queue.count < 9 else {
+                queueNotice = "最多 9 张，超出的照片未加入"
+                break
+            }
             do {
                 guard let data = try await item.loadTransferable(type: Data.self) else {
                     failedCount += 1

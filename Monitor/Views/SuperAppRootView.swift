@@ -1304,8 +1304,8 @@ struct LearningModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("语言频道暂不可用").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
-                            Text("当前未开启或暂时无法使用").font(Typo.auxText).foregroundStyle(Palette.dim)
+                            Text(learning?.languageChannel?.available == false ? "语言频道暂不可用" : "语言频道状态未知").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text(learning?.languageChannel?.available == false ? "当前未开启或暂时无法使用" : "暂未上报可用状态").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
                 } else if overview.error != nil {
@@ -1467,7 +1467,7 @@ struct SettingsModuleView: View {
                                         .foregroundStyle(ratio >= 1 ? Palette.danger : Palette.text)
                                         .monospacedDigit()
                                     Spacer()
-                                    Text(String(format: "已用 %.0f%%", ratio * 100))
+                                    Text(String(format: "已用 %.0f%%", used / Double(total) * 100))
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .monospacedDigit()
@@ -2089,9 +2089,10 @@ struct ClusterStatusPanel: View {
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
         let stage = normalizedStage(agent)
+        let stageColor: Color = stage == "stale" || stage == "error" ? Palette.danger : (stage == "working" ? Palette.ok : (stage == "waiting_human" ? Palette.warn : Palette.dim))
         VStack(alignment: .leading, spacing: Space.xxs) {
             HStack(spacing: Space.sm) {
-                Circle().fill(stage == "stale" ? Palette.danger : agent.statusColor).frame(width: 9, height: 9)
+                Circle().fill(stageColor).frame(width: 9, height: 9)
                 Text(agent.name.hasPrefix("集群 · ") ? String(agent.name.dropFirst(5)) : agent.name)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -2099,7 +2100,7 @@ struct ClusterStatusPanel: View {
                 if stage != "idle" {
                     Text(displayStatus(agent, stage))
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(stage == "stale" ? Palette.danger : agent.statusColor)
+                        .foregroundStyle(stageColor)
                 }
             }
             HStack(spacing: 8) {
@@ -3610,6 +3611,8 @@ struct PlanOverviewModuleView: View {
                         Text("短期").tag("short")
                     }
                     .pickerStyle(.menu)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .font(Typo.ui(12.5))
                     LuxuryTextField("加一个目标", text: $newGoalTitle)
                         .submitLabel(.done)
@@ -3745,8 +3748,8 @@ struct PlanOverviewModuleView: View {
                         }
                     }
                 } else {
-                    if let err = plan.kbError {
-                        V22WriteError(text: err)
+                    if plan.kbError != nil {
+                        V22WriteError(text: "知识库暂时无法更新，仍显示当前内容，请稍后重试。")
                     }
                     ForEach(plan.kbEntries) { entry in
                         HStack(alignment: .top, spacing: Space.xs) {

@@ -113,7 +113,8 @@ private func dtOption(from value: DTJSONValue, index: Int) -> DTPendingOption {
             ?? object["label"]?.stringValue
             ?? ""
         let label: String
-        if let candidate = dtClean(rawLabel), candidate.count <= 8 {
+        if let candidate = dtClean(rawLabel),
+           candidate.range(of: "^[A-Za-z]{1,2}$|^[0-9]{1,2}$", options: .regularExpression) != nil {
             label = candidate
         } else {
             label = fallbackLabel
@@ -317,7 +318,7 @@ struct DTPendingResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
+        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }
@@ -434,7 +435,7 @@ struct DTNextQuestionResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
+        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }
@@ -1172,7 +1173,7 @@ struct DTPendingQuestionCard: View {
         case .nextQuestion:
             if let retained = retainedGrade, store.submittedAnswer != nil {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    failedView(message: "下一题暂时没加载出来。\(message)", action: action)
+                    skipNoticeView("下一题加载失败，下面保留上次作答结果，可点“下一题”重试。")
                     gradedView(retained)
                 }
             } else {

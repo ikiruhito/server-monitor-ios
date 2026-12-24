@@ -612,14 +612,14 @@ struct ServerAIModuleView: View {
         if store.errors["alerts"] != nil { return nil }
         if let alerts = store.alerts {
             if let active = alerts.active { return max(active, store.activeAlerts.count) }
-            return store.activeAlerts.isEmpty ? nil : store.activeAlerts.count
+            if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
         }
         return ov.alerts?.active
     }
 
     private var degradedReminderCount: Int {
         guard store.errors["alerts"] == nil else { return 0 }
-        return (store.alerts?.items ?? []).filter { $0.state?.lowercased() == "degraded" }.count
+        return (store.alerts?.items ?? []).filter { $0.state?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "degraded" }.count
     }
 
     private enum ServerHealthState {
@@ -974,7 +974,7 @@ struct ServerAIModuleView: View {
 
     private var alertsPanel: some View {
         let active = store.activeAlerts
-        let reportedActive = max(store.alerts?.active ?? 0, active.count)
+        let reportedActive = max(store.alerts?.active ?? store.overview?.alerts?.active ?? 0, active.count)
         let shouldShow = store.alerts != nil && reportedActive > 0
         return Group {
             if store.errors["alerts"] != nil {
@@ -1065,7 +1065,15 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
                 if store.errors["processes"] != nil || store.processes?.ok == false {
-                    ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Circle().fill(Palette.warn).frame(width: 8, height: 8)
+                        Text("进程数据暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await store.load() } }
+                            .font(Typo.bodyText).foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .disabled(store.inFlight)
+                    }
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: Space.xs) {

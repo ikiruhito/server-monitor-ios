@@ -284,6 +284,7 @@ struct DispatchPayload: Decodable {
         struct Provider: Decodable {
             let name: String?
             let models: [String]
+            let modelsKnown: Bool
 
             enum CodingKeys: String, CodingKey { case name, models }
 
@@ -292,6 +293,7 @@ struct DispatchPayload: Decodable {
                 name = flexString(c, .name)
                 // models 可能是字符串数组，也可能是 {name/id} 对象数组，两种都认
                 let raw = (try? c.decodeIfPresent([SuperAppFlexJSON].self, forKey: .models)) ?? nil
+                modelsKnown = raw != nil
                 models = (raw ?? []).compactMap { item in
                     switch item {
                     case .string(let s): return s
@@ -1187,9 +1189,11 @@ struct DispatchVizView: View {
                                 Text(pair.element.name ?? "未命名服务商")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
-                                Text(pair.element.models.isEmpty
-                                     ? "还没有模型列表"
-                                     : pair.element.models.joined(separator: "、"))
+                                Text(!pair.element.modelsKnown
+                                     ? "模型列表暂未获取"
+                                     : (pair.element.models.isEmpty
+                                        ? "还没有模型列表"
+                                        : pair.element.models.joined(separator: "、")))
                                     .font(Typo.mono(11))
                                     .foregroundStyle(Palette.dim)
                                     .lineLimit(3)
@@ -1238,15 +1242,22 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "积分",
-                    trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : ""),
+                    trailing: points == nil ? "暂未获取" : ("今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : "")),
                     symbol: "chart.line.uptrend.xyaxis"
                 )
-                cumulativeChart(cumulative, budget: budget)
-                Divider().overlay(Palette.stroke.opacity(0.45))
-                Text("近 7 天")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                dailyChart(daily)
+                if points == nil {
+                    Label("积分数据暂未获取", systemImage: "chart.line.uptrend.xyaxis")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(minHeight: 32, alignment: .leading)
+                } else {
+                    cumulativeChart(cumulative, budget: budget)
+                    Divider().overlay(Palette.stroke.opacity(0.45))
+                    Text("近 7 天")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    dailyChart(daily)
+                }
             }
         }
     }

@@ -1620,7 +1620,7 @@ struct DTCourseDetailView: View {
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text("练本课题目")
+                                Text(courseID.isEmpty ? "练习题卡" : "练本课题目")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
 
@@ -1670,10 +1670,10 @@ struct DTCourseDetailView: View {
                     ForEach(modules, id: \.stableID) { module in
                         modulePanel(module)
                     }
-                } else if store.isLoading {
+                } else if detail == nil && store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: store.error != nil ? "课程详情加载失败，请重试" : "还没有模块数据", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
+                    ATEmptyState(symbol: detail == nil && store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil && store.error != nil ? "课程详情加载失败，请重试" : "还没有模块数据", actionTitle: detail == nil && store.error != nil ? "重试" : nil, action: detail == nil && store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)

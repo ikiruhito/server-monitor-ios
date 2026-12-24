@@ -1028,6 +1028,9 @@ struct LearningHomeView: View {
     }
 
     private var kbSearchDisabled: Bool {
+        if library.kbSearchQuery != nil || library.isSearchingKB {
+            return false
+        }
         if library.selectedKBFiles?.isEmpty == true && !library.selectedKBFilesLoading {
             return true
         }
@@ -1047,6 +1050,11 @@ struct LearningHomeView: View {
                     .tint(Palette.accent)
                     .submitLabel(.search)
                     .disabled(kbSearchDisabled)
+                    .onChange(of: kbSearchText) { newValue in
+                        if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            library.clearKBSearch()
+                        }
+                    }
                     .onSubmit {
                         Task { await library.searchKB(query: kbSearchText) }
                     }
@@ -1141,7 +1149,7 @@ struct LearningHomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(result.library.map { "未命名资料，\($0)" } ?? "未命名资料")
+                        .accessibilityLabel(result.library.map { "\(kbFileTitle(result.name ?? ""))，\($0)" } ?? kbFileTitle(result.name ?? ""))
                         .disabled(result.name == nil || libName == nil)
                     }
                 }
@@ -1247,6 +1255,15 @@ struct LearningHomeView: View {
                     .buttonStyle(.plain)
                 } else if learning == nil {
                     ATLoadingRow(text: "Anki 状态加载中…")
+                } else if learning?.anki != nil {
+                    Text("Anki 状态暂未获取")
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                    Button("重试") {
+                        Task { await overview.refresh(force: true) }
+                    }
+                    .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .buttonStyle(.plain)
                 } else {
                     Text("Anki 未接入")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

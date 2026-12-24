@@ -88,7 +88,11 @@ struct HistoryTrendEntryCard: View {
             } else {
                 count = history.points.filter { point in point.value != nil }.count
             }
-            return count > 0 ? "\(count) 个有效采样点" : (store.history.isLoading ? "读取中" : "暂无有效采样")
+            if count > 0 {
+                return store.history.error != nil ? "\(count) 个有效采样点，刷新失败" : "\(count) 个有效采样点"
+            }
+            if store.history.error != nil { return "暂未获取" }
+            return store.history.isLoading ? "读取中" : "暂无有效采样"
         }
         if store.history.error != nil { return "暂未获取" }
         return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"
@@ -368,8 +372,8 @@ struct VitalsCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
-                if store.summary.error != nil, store.summary.value != nil {
-                    Text("数据截至上次更新")
+                if store.summary.error != nil {
+                    Text(v != nil ? "数据截至上次更新" : "暂未更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else {

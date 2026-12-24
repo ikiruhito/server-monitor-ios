@@ -334,7 +334,10 @@ struct ConnectionSection: View {
             }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
-            if !newValue.isEmpty, newValue != urlText { urlText = newValue }
+            if !newValue.isEmpty, newValue != urlText {
+                urlText = newValue
+                result = nil
+            }
         }
         .onChange(of: urlText) { _, newValue in
             if newValue != store.config.baseURLString, result != nil { result = nil }
