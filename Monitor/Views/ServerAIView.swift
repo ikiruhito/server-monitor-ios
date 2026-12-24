@@ -1163,7 +1163,7 @@ struct ServerAIModuleView: View {
                         alignment: .leading,
                         spacing: Space.md
                     ) {
-                        metricText("队列", d.queue?.count.map(String.init) ?? "—")
+                        metricText("队列", queueCountValue(d.queue).map(String.init) ?? "—")
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
                         metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
                         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1215,7 +1215,7 @@ struct ServerAIModuleView: View {
                         metricText("余额服务", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
-                    if let total = d.queue?.count, total > 0 {
+                    if let total = queueCountValue(d.queue), total > 0 {
                         let shown = min(d.queue?.items?.count ?? 0, 5)
                         if shown == 0 {
                             Text("队列明细暂未获取")
@@ -1225,7 +1225,7 @@ struct ServerAIModuleView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
                         }
                     }
-                    if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
+                    if d.queue != nil, (d.queue?.items ?? []).isEmpty, queueCountValue(d.queue) == 0 {
                         ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
@@ -1259,6 +1259,14 @@ struct ServerAIModuleView: View {
                 }
             }
         }
+    }
+
+    private func queueCountValue(_ queue: TeamDispatchQueue?) -> Int? {
+        guard let queue else { return nil }
+        if let reported = queue.count {
+            return max(reported, queue.items?.count ?? 0)
+        }
+        return queue.items?.count
     }
 
     private func balanceText(_ wb: Wb2apiBalance?) -> String {

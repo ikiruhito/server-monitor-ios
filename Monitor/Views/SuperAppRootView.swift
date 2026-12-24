@@ -1753,8 +1753,8 @@ final class ClusterStore: ObservableObject {
             let r: (data: ClusterStatus, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamCluster)
             if Task.isCancelled { return }
-            if r.data.ok == false {
-                error = "集群状态不可用"
+            if r.data.ok != true {
+                error = r.data.ok == false ? "集群状态不可用" : "集群状态未知"
                 return
             }
             agents = r.data.agents ?? []
@@ -2331,7 +2331,8 @@ struct PlanGoal: Decodable, Identifiable {
     let source: String?
     let confirmed: Bool?
     var horizonKey: String {
-        guard let h = horizon else { return "unset" }
+        guard let h = horizon, !h.isEmpty else { return "unset" }
+        if h == "unset" { return "unset" }
         return ["long", "mid", "short"].contains(h) ? h : "other"
     }
     var horizonLabel: String {
@@ -2829,8 +2830,8 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planItemDelete,
                                    body: ["day": day, "id": item.id], timeout: 30)
-            guard r.data.ok != false else {
-                error = "移除失败，请稍后重试"
+            guard r.data.ok == true else {
+                error = r.data.ok == nil ? "移除结果未确认，请刷新后核对" : "移除失败，请稍后重试"
                 return
             }
             lastGeneratedItems.removeAll { $0.id == item.id }
@@ -2865,8 +2866,8 @@ final class PlanStore: ObservableObject {
                 struct ConfigAck: Decodable { let ok: Bool? }
                 let r: (data: ConfigAck, meta: SuperAppMeta?) =
                     try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
-                if r.data.ok == false {
-                    self.error = "保存自动生成配置失败"
+                guard r.data.ok == true else {
+                    self.error = r.data.ok == nil ? "保存结果未确认，请核对开关与时间" : "保存自动生成配置失败"
                     return
                 }
                 await self.load()
@@ -3552,11 +3553,13 @@ struct PlanOverviewModuleView: View {
                                 diaryDraftDay = currentDay
                                 diarySaveAttempted = false
                             }
+                            var drafts = loadDiaryDrafts()
                             if newValue.isEmpty {
-                                var drafts = loadDiaryDrafts()
                                 drafts.removeValue(forKey: currentDay)
-                                saveDiaryDrafts(drafts)
+                            } else {
+                                drafts[currentDay] = newValue
                             }
+                            saveDiaryDrafts(drafts)
                             if newValue != diaryDraft, !plan.isSavingDiary { diarySaveAttempted = false }
                             diaryDraft = newValue
                         }))
@@ -3585,7 +3588,7 @@ struct PlanOverviewModuleView: View {
                         Task {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
-                            if plan.today?.diary == submitted { diarySaveAttempted = false }
+                            if plan.today?.diary == submitted || diaryDraft != submitted { diarySaveAttempted = false }
                         }
                     }
                     .font(Typo.ui(13, .semibold))

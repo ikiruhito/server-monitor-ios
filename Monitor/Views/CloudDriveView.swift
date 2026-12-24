@@ -411,6 +411,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var actionInfo: String?
     @Published var busyText: String?
     @Published private(set) var shareNeedsVerification = false
+    @Published private(set) var shareNeedsVerificationItemId: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -422,6 +423,7 @@ final class CloudDriveStore: ObservableObject {
 
     func acknowledgeShareVerification() {
         shareNeedsVerification = false
+        shareNeedsVerificationItemId = nil
     }
 
     // MARK: 派生状态
@@ -769,7 +771,6 @@ final class CloudDriveStore: ObservableObject {
     func createShare(item: CDFileItem) async -> CDShareResult? {
         actionError = nil
         actionInfo = nil
-        shareNeedsVerification = false
         busyText = "创建分享…"
         defer { busyText = nil }
         do {
@@ -786,12 +787,14 @@ final class CloudDriveStore: ObservableObject {
             } catch {
                 // 请求已发出后网络或响应异常均无法确认服务端是否已建分享，禁止直接重试创建
                 shareNeedsVerification = true
+                shareNeedsVerificationItemId = item.itemId
                 actionError = "分享结果未能确认，请关闭本页，在「我的分享」中核对，避免重复创建"
                 return nil
             }
             await loadShares()
             let link = exec.result?.link ?? ""
             shareNeedsVerification = link.isEmpty
+            shareNeedsVerificationItemId = link.isEmpty ? item.itemId : nil
             actionInfo = link.isEmpty ? nil : "分享已创建"
             return exec.result
         } catch {
@@ -2062,12 +2065,12 @@ private struct FileDetailSheet: View {
                             Task { await createShare() }
                         }
                         if store.shareNeedsVerification && shareResult == nil && !shareNeedsCheck {
-                            Text("上次分享结果未确认，请关闭本页，在「我的分享」中核对")
+                            Text("有分享结果未确认，请先核对「我的分享」，核对无误后再继续")
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if store.shareNeedsVerification {
+                        if store.shareNeedsVerification, store.shareNeedsVerificationItemId == item.itemId {
                             CDActionButton(title: "已核对分享列表", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
                                 store.acknowledgeShareVerification()
                             }

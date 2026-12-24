@@ -277,8 +277,8 @@ struct TrendingPanel: View {
                         if s.items.isEmpty {
                             if store.isLoading && s.ok {
                                 loadingRows
-                            } else if !s.ok {
-                                compactRetryRow(message: "暂时无法加载热榜")
+                            } else if !s.ok || store.error != nil {
+                                compactRetryRow(message: "暂时无法加载该来源热榜")
                             } else {
                                 compactRetryRow(message: "该来源暂时没有热榜内容")
                             }

@@ -191,6 +191,12 @@ final class LifeOSStore: ObservableObject {
     private func refreshDayIfNeeded() {
         guard loadedDay != todayKey else { return }
         loadLocal()
+        if healthDay != todayKey {
+            steps = nil
+            activeKcal = nil
+            sleepMinutes = nil
+            healthDay = todayKey
+        }
     }
 
     // ---- 本地记录（待办/喝水/饮食/睡眠，按天存 UserDefaults）----
@@ -407,7 +413,7 @@ final class LifeOSStore: ObservableObject {
             let q = HKStatisticsCollectionQuery(quantityType: stepType,
                                                 quantitySamplePredicate: pred,
                                                 options: .cumulativeSum,
-                                                anchorDate: today,
+                                                anchorDate: first,
                                                 intervalComponents: DateComponents(day: 1))
             q.initialResultsHandler = { _, collection, err in
                 if let err = err {

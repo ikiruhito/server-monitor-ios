@@ -317,7 +317,7 @@ final class LearningLibraryStore: ObservableObject {
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
-            if c.data.ok == false || c.data.error != nil {
+            if c.data.ok != true || c.data.error != nil {
                 let msg = c.data.error?.displayText ?? "读取课程失败"
                 error = msg
                 coursesError = msg
@@ -335,7 +335,7 @@ final class LearningLibraryStore: ObservableObject {
         do {
             let k: (data: LearningKBFiles, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBFiles)
-            if k.data.ok == false || k.data.error != nil {
+            if k.data.ok != true || k.data.error != nil {
                 let msg = k.data.error?.displayText ?? "读取知识库文件失败"
                 error = msg
                 kbError = msg
@@ -357,7 +357,7 @@ final class LearningLibraryStore: ObservableObject {
         do {
             let r: (data: LearningKBListResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBList)
-            if r.data.ok == false || r.data.error != nil {
+            if r.data.ok != true || r.data.error != nil {
                 let msg = r.data.error?.displayText ?? "读取知识库清单失败"
                 applyKBListFallback(message: "知识库清单不可用（\(msg)），已降级为全库文件列表")
                 return
@@ -459,7 +459,7 @@ final class LearningLibraryStore: ObservableObject {
                     query: [URLQueryItem(name: "kb", value: kb)]
                 )
             guard token == kbFilesToken, selectedKB == kb else { return }
-            if r.data.ok == false || r.data.error != nil {
+            if r.data.ok != true || r.data.error != nil {
                 let msg = r.data.error?.displayText ?? "读取知识库文件失败"
                 selectedKBFilesError = msg
                 return
@@ -468,7 +468,7 @@ final class LearningLibraryStore: ObservableObject {
             var libraryError: String? = nil
             if let libraries = r.data.libraries, !libraries.isEmpty {
                 if let lib = libraries.first(where: { $0.name == kb }) {
-                    if lib.ok == false || lib.error != nil {
+                    if lib.ok != true || lib.error != nil {
                         libraryError = lib.error?.displayText ?? "读取知识库文件失败"
                         files = nil
                     } else if let libFiles = lib.files {
@@ -545,7 +545,7 @@ final class LearningLibraryStore: ObservableObject {
             let r: (data: LearningKBSearchResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBSearch, query: queryItems)
             guard token == kbSearchToken else { return }
-            if r.data.ok == false || r.data.error != nil {
+            if r.data.ok != true || r.data.error != nil {
                 kbSearchError = r.data.error?.displayText ?? "搜索知识库失败"
                 return
             }

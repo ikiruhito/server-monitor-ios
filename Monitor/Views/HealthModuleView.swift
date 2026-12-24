@@ -453,7 +453,7 @@ struct HealthModuleView: View {
         do {
             let r: (data: HealthRecordsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthRecords)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 healthRecordsFailed = true
             } else {
                 let otherRecords = (r.data.items ?? []).filter { $0.type != "weight" && $0.type != "glucose" }
