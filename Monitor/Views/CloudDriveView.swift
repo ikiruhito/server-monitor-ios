@@ -1157,13 +1157,7 @@ struct CloudDriveModuleView: View {
                     symbol: store.source == "muse" ? "cloud" : "internaldrive"
                 )
                 if let q = store.fileListQuota ?? (store.source == "muse" ? store.museSource?.quota : store.section?.quota) {
-                    var parts: [String] = [
-                        "已用 \(cdCapacityText(q.usedBytes) ?? "—")",
-                        "配额 \(cdCapacityText(q.quotaBytes) ?? "未限制")"
-                    ]
-                    if let c = q.fileCount { parts.append("文件 \(c) 个") }
-                    if let f = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(f) ?? Fmt.bytes(f))") }
-                    Text(parts.joined(separator: " · "))
+                    Text(quotaSummaryText(q))
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
@@ -1175,6 +1169,16 @@ struct CloudDriveModuleView: View {
                 }
             }
         }
+    }
+
+    private func quotaSummaryText(_ q: SuperAppCloudQuota) -> String {
+        var parts: [String] = [
+            "已用 \(cdCapacityText(q.usedBytes) ?? "—")",
+            "配额 \(cdCapacityText(q.quotaBytes) ?? "未限制")"
+        ]
+        if let c = q.fileCount { parts.append("文件 \(c) 个") }
+        if let f = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(f) ?? Fmt.bytes(f))") }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: 文件浏览

@@ -1318,7 +1318,7 @@ struct SettingsModuleView: View {
                             if let babyTotal = b.babyBudget, babyTotal > 0 {
                                 let babyUsed = b.babyUsed ?? 0
                                 let babyRatio = min(1, max(0, babyUsed / Double(babyTotal)))
-                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { String(format: "%.2f / %d 分", babyUsed, babyTotal) } ?? "—")
+                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { _ in String(format: "%.2f / %d 分", babyUsed, babyTotal) } ?? "—")
                                 if b.babyUsed != nil {
                                     MetricRow(label: "剩余", value: String(format: "%.2f 分", max(0, Double(babyTotal) - babyUsed)))
                                     GeometryReader { geo in

@@ -1214,9 +1214,10 @@ struct ServerAIModuleView: View {
                     let providerUnknown = r.providers?.unknownCount ?? 0
                     let channelUnknown = r.newApiChannels?.unknownCount ?? 0
                     if providerUnknown > 0 || channelUnknown > 0 {
-                        var parts: [String] = []
-                        if providerUnknown > 0 { parts.append("模型服务 \(providerUnknown) 项") }
-                        if channelUnknown > 0 { parts.append("渠道 \(channelUnknown) 项") }
+                        let parts = [
+                            providerUnknown > 0 ? "模型服务 \(providerUnknown) 项" : nil,
+                            channelUnknown > 0 ? "渠道 \(channelUnknown) 项" : nil
+                        ].compactMap { $0 }
                         Text("用量或状态待更新：" + parts.joined(separator: "、"))
                             .font(Typo.auxText).foregroundStyle(Palette.warn).monospacedDigit()
                     }
