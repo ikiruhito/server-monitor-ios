@@ -902,6 +902,13 @@ struct CloudModuleView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onAppear {
+                        let ids = sources.map(\.id)
+                        if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
+                    }
+                    .onChange(of: sources.map(\.id)) { _, ids in
+                        if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
+                    }
                     if let s = current {
                         ATCard {
                             VStack(alignment: .leading, spacing: 8) {
@@ -1487,12 +1494,12 @@ struct ClusterStatusPanel: View {
                     Text(taskText(agent))
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
                     if let ws = agent.workingSeconds {
-                        Text("已干 \(ageText(ws))")
+                        Text("已干 \(ageText(ws + elapsed))")
                             .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else if stage == "idle" {
                     if let isec = agent.idleSeconds {
-                        Text("已待命 \(ageText(isec))")
+                        Text("已待命 \(ageText(isec + elapsed))")
                             .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     } else {
                         Text("已待命时长未上报")

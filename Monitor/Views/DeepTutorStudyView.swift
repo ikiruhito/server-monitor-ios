@@ -2,16 +2,6 @@ import SwiftUI
 import Foundation
 import Combine
 
-private extension Typo {
-    static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        Typo.ui(size, weight)
-    }
-
-    static func mono(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        Typo.mono(size, weight)
-    }
-}
-
 extension SuperAppEndpoint {
     static let dtPending = base + "/learning/dt/pending"
     static let dtAnswer = base + "/learning/dt/answer"

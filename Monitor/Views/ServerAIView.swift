@@ -912,15 +912,16 @@ struct ServerAIModuleView: View {
                               trailing: store.alerts.map { "活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.danger : Palette.dim,
                               symbol: "bell.badge")
+                if store.errors["alerts"] != nil && store.alerts != nil {
+                    Text("告警刷新失败，数据可能过期")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                }
                 if store.alerts == nil {
                     if store.errors["alerts"] != nil {
                         ATEmptyState(symbol: "bell.badge", message: "没拿到告警", actionTitle: nil, action: nil)
                     } else {
                         ATLoadingRow(text: "读取告警…")
                     }
-                } else if store.errors["alerts"] != nil && active.isEmpty {
-                    Text("告警刷新失败，数据可能过期")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     ATEmptyState(symbol: "bell.badge", message: "有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表", actionTitle: nil, action: nil)
                 } else if active.isEmpty && store.alerts?.active == nil {

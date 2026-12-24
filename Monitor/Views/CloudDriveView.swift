@@ -521,6 +521,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == loadGeneration else { return }
             items = []
             breadcrumb = []
+            fileListQuota = nil
             errorText = describeError(error)
         }
     }
@@ -1832,7 +1833,7 @@ private struct FileDetailSheet: View {
             if item.isTextLike {
                 let text = await Task.detached(priority: .userInitiated) { () -> String in
                     let decoded = String(data: data, encoding: .utf8)
-                        ?? String(decoding: data.prefix(4096), as: UTF8.self)
+                        ?? String(decoding: data, as: UTF8.self)
                     if decoded.count > 20000 {
                         return String(decoded.prefix(20000)) + "\n…（内容过长，已截断）"
                     }

@@ -1890,7 +1890,7 @@ struct DTChatView: View {
 
     private var sessionID: String { session.id?.value ?? "" }
     private var messages: [DTMessage] {
-        loadedSessionID == sessionID ? store.messages : []
+        loadedSessionID == sessionID && store.activeSessionID == sessionID ? store.messages : []
     }
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
@@ -3284,9 +3284,6 @@ struct DTNewChatView: View {
             selectedCourseID = initialCourseID
             selectedCourseTitle = initialCourseTitle
         } else if knowledgePointID != nil {
-            selectedCourseID = nil
-            selectedCourseTitle = nil
-        } else {
             selectedCourseID = nil
             selectedCourseTitle = nil
         }

@@ -899,8 +899,12 @@ struct HealthPhotoView: View {
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
                              message: localError ?? "没读出来，换张更清晰的图或重试。",
-                             actionTitle: store.retryTitle) {
-                    startExtract()
+                             actionTitle: pendingBase64 == nil ? "重新选图" : store.retryTitle) {
+                    if pendingBase64 == nil {
+                        resetToPick()
+                    } else {
+                        startExtract()
+                    }
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {
                     Button {
