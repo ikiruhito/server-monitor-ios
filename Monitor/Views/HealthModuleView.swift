@@ -846,7 +846,7 @@ struct HealthModuleView: View {
                         .monospacedDigit()
                         .foregroundStyle(Palette.dim)
                 }
-                if let latest = recentItems.first ?? weight.latestEntry {
+                if let latest = weight.latestEntry ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
                             Text(String(format: "%.1f", latest.kg))

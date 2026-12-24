@@ -858,8 +858,10 @@ struct ServerAIModuleView: View {
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
-                    } else {
+                    } else if stats?.total == 0 {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
+                    } else {
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: "服务列表暂未获取", actionTitle: nil, action: nil)
                     }
                 } else {
                     serviceSearchField

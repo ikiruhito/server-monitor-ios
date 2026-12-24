@@ -1620,8 +1620,8 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
-                                if batchItems.isEmpty {
-                        stage = .done
+                    if batchItems.isEmpty {
+                        stage = queue.isEmpty ? .done : .pick
                     } else {
                         form = PhotoForm()
                         preview = nil

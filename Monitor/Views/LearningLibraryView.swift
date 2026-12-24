@@ -399,6 +399,9 @@ final class LearningLibraryStore: ObservableObject {
     }
 
     func selectKB(_ name: String) async {
+        if selectedKB == name, selectedKBFiles != nil, selectedKBFilesError == nil {
+            return
+        }
         selectedKB = name
         selectedKBFiles = nil
         selectedKBFilesError = nil
@@ -1048,7 +1051,13 @@ struct LearningHomeView: View {
         if library.kbSearchQuery != nil || library.isSearchingKB {
             return false
         }
-        if library.selectedKBFiles?.isEmpty == true && !library.selectedKBFilesLoading {
+        let knownFileCount = library.selectedKB.flatMap { name in
+            library.kbLibraries.first(where: { $0.name == name })?.fileCount
+        }
+        if library.selectedKBFilesError == nil,
+           library.selectedKBFiles?.isEmpty == true,
+           !library.selectedKBFilesLoading,
+           (knownFileCount ?? 0) == 0 {
             return true
         }
         return false

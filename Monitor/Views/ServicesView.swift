@@ -724,10 +724,6 @@ struct ServiceActionSheet: View {
                 return
             }
             await store.loadServices()
-            if store.services.error != nil {
-                errorText = "操作已提交，但状态刷新失败，请稍后手动刷新"
-                return
-            }
             dismiss()
         } catch {
             errorText = "操作结果暂未确认，请刷新服务状态后核对，再决定是否重试"
