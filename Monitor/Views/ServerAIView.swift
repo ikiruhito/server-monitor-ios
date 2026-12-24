@@ -586,7 +586,7 @@ struct ServerAIModuleView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: Space.md) {
-                        summaryMetric("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
+                        summaryMetric("核心服务", coreServiceCountText(ov))
                         summaryMetric("活跃告警", activeAlertCount(ov).map(String.init) ?? "—")
                     }
                     if let v = ov.vitals {
@@ -701,11 +701,27 @@ struct ServerAIModuleView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func coreServiceCounts(_ ov: MonitorOverviewData) -> (ok: Int, total: Int)? {
+        if store.errors["services"] == nil, !store.services.isEmpty {
+            let cores = store.services.filter { $0.core == true }
+            if !cores.isEmpty {
+                return (cores.filter { $0.status == "ok" }.count, cores.count)
+            }
+        }
+        guard let ok = ov.coreOk, let total = ov.coreTotal, total > 0 else { return nil }
+        return (ok, total)
+    }
+
+    private func coreServiceCountText(_ ov: MonitorOverviewData) -> String {
+        guard let counts = coreServiceCounts(ov) else { return "—/—" }
+        return "\(counts.ok)/\(counts.total)"
+    }
+
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
-        guard let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0 else { return nil }
-        if coreOk >= coreTotal { return "核心服务正常" }
-        if coreOk == 0 { return "核心服务全部异常" }
-        return "核心服务异常 \(coreTotal - coreOk) 项"
+        guard let counts = coreServiceCounts(ov) else { return nil }
+        if counts.ok >= counts.total { return "核心服务正常" }
+        if counts.ok == 0 { return "核心服务全部异常" }
+        return "核心服务异常 \(counts.total - counts.ok) 项"
     }
 
     private func sampleAgeText(_ ov: MonitorOverviewData) -> String? {

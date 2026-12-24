@@ -736,8 +736,8 @@ final class CloudDriveStore: ObservableObject {
                 params: ["expires_in_s": 604800]
             )
             let exec = try await executeAction(plan, typedText: nil)
-            actionInfo = "分享已创建"
             await loadShares()
+            actionInfo = exec.result == nil ? nil : "分享已创建"
             return exec.result
         } catch {
             actionError = describeError(error)
@@ -2075,7 +2075,7 @@ private struct FileDetailSheet: View {
         } else if let e = store.actionError {
             localError = e
         } else {
-            localError = "分享已创建，但服务器未返回分享信息"
+            localError = "请求已返回，但未拿到分享信息，请关闭本页，在「我的分享」中核对，避免重复创建。"
         }
     }
 }

@@ -1592,6 +1592,8 @@ struct HealthPhotoView: View {
         result = nil
         pickedItem = nil
         pickedItems = []
+        queue = []
+        queueNotice = nil
         batchItems = []
         batchProgress = 0
         batchTotal = 0

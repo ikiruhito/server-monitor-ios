@@ -1197,6 +1197,13 @@ enum DTFormat {
         return "\(Int(bounded.rounded()))%"
     }
 
+    static func courseTitle(_ raw: String) -> String {
+        var text = raw.replacingOccurrences(of: "topik", with: "TOPIK", options: .caseInsensitive)
+        text = text.replacingOccurrences(of: "TOPIK3", with: "TOPIK 3")
+        text = text.replacingOccurrences(of: "TOPIK 3目标", with: "TOPIK 3 目标")
+        return text
+    }
+
     static func statusText(_ raw: String?) -> String {
         let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         switch value.lowercased() {
@@ -1364,7 +1371,7 @@ struct DeepTutorNativeView: View {
                     }
                     if store.error != nil {
                         HStack(spacing: Space.sm) {
-                            Text(store.overview == nil ? "部分数据加载失败" : "内容刷新失败，显示的是上次数据")
+                            Text(store.overview == nil ? "部分数据加载失败" : "部分数据刷新失败，内容可能不是最新")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1427,9 +1434,7 @@ struct DeepTutorNativeView: View {
     private func courseCard(_ course: DTCourseSummary) -> some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(course.displayTitle
-                    .replacingOccurrences(of: "topik3", with: "TOPIK 3", options: .caseInsensitive)
-                    .replacingOccurrences(of: "TOPIK 3目标", with: "TOPIK 3 目标"))
+                Text(DTFormat.courseTitle(course.displayTitle))
                     .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -1582,6 +1587,10 @@ struct DTCourseDetailView: View {
         loadedCourseID == courseID ? store.courseDetail : nil
     }
 
+    private var resolvedTitle: String {
+        DTFormat.courseTitle(detail?.displayTitle ?? fallbackTitle)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.md) {
@@ -1683,7 +1692,7 @@ struct DTCourseDetailView: View {
         }
         .scrollIndicators(.hidden)
         .background(Palette.bg.ignoresSafeArea())
-        .navigationTitle(detail?.displayTitle ?? fallbackTitle)
+        .navigationTitle(resolvedTitle)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await store.loadCourse(id: courseID)
@@ -1698,7 +1707,7 @@ struct DTCourseDetailView: View {
     private var headerPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                Text(detail?.displayTitle ?? fallbackTitle)
+                Text(resolvedTitle)
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if let desc = detail?.description, !desc.isEmpty {

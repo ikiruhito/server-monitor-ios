@@ -828,7 +828,7 @@ struct LifeOSHomeView: View {
                                 }
                             }
                         } else if news.ok == true {
-                            LifeOSCard { ATEmptyState(symbol: "tray", message: "今天还没有新闻推送", actionTitle: nil, action: nil) }
+                            LifeOSCard { ATEmptyState(symbol: "tray", message: news.todayPushes == nil ? "今日新闻列表暂未获取" : "今天还没有新闻推送", actionTitle: nil, action: nil) }
                         } else if news.ok == false {
                             LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "今日新闻暂时不可用，请稍后再试", actionTitle: nil, action: nil) }
                         } else {
@@ -920,10 +920,14 @@ struct LifeOSStudyView: View {
                             .foregroundStyle(a.todayMinutes == nil ? Palette.dim : Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今日复习数据暂无")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        if let week = a.week, !week.isEmpty {
-                            weekChart(week)
+                        if let week = a.week {
+                            if week.isEmpty {
+                                ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
+                            } else {
+                                weekChart(week)
+                            }
                         } else {
-                            ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: "本周学习记录暂未获取", actionTitle: nil, action: nil)
                         }
                         if let age = a.ageS {
                             Text("Anki 数据 \(age >= 60 ? "\(age / 60) 分钟" : "\(max(age, 0)) 秒")前更新")
@@ -1285,7 +1289,7 @@ struct LifeOSLifeView: View {
                                 .font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     } else if store.summary?.anki?.ok == true {
-                        ATEmptyState(symbol: "tray", message: "本周还没有学习数据", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "tray", message: store.summary?.anki?.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据", actionTitle: nil, action: nil)
                     } else {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")

@@ -904,9 +904,11 @@ struct LearningHomeView: View {
                 ForEach(library.kbLibraries) { summary in
                     let selected = library.selectedKB == summary.name
                     Button {
-                        selectedKBName = summary.name
-                        kbSearchText = ""
-                        Task { await library.selectKB(summary.name) }
+                        if library.selectedKB != summary.name {
+                            selectedKBName = summary.name
+                            kbSearchText = ""
+                            Task { await library.selectKB(summary.name) }
+                        }
                     } label: {
                         Text(summary.name)
                             .font(Typo.ui(14, .semibold))
@@ -1248,7 +1250,7 @@ struct LearningHomeView: View {
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
 
                         if r.ok == true {
-                            Text(ankiDataStamp.map { "数据更新于 \($0.formatted(date: .omitted, time: .shortened))" } ?? "数据时间暂未获取")
+                            Text(ankiDataStamp.map { "最近检查于 \($0.formatted(date: .omitted, time: .shortened))" } ?? "数据时间暂未获取")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else {
                             HStack(spacing: Space.sm) {
@@ -1388,11 +1390,9 @@ struct LearningHomeView: View {
             } else if learning == nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
             } else if learning?.languageChannel?.available == false
-                        || (learning?.links?.languageChannel != nil && languageChannelURL == nil)
-                        || (languageChannelURL != nil && learning?.languageChannel == nil)
-                        || learning?.languageChannel?.available == true {
+                        || (learning?.links?.languageChannel != nil && languageChannelURL == nil) {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
-            } else if learning?.languageChannel != nil {
+            } else if learning?.languageChannel != nil || learning?.links?.languageChannel != nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道状态暂未获取", detail: "当前无法确认入口是否可用")
             } else {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "尚未配置语言频道", detail: "配置后可在这里查看学习内容")
