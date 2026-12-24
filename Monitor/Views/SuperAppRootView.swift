@@ -3522,6 +3522,7 @@ struct PlanOverviewModuleView: View {
                         .foregroundStyle(Palette.text)
                         .scrollContentBackground(.hidden)
                         .background(Color.clear)
+                        .accessibilityLabel("今日日记内容")
                         .frame(minHeight: 112)
                 }
                 if diarySaveAttempted, !plan.isSavingDiary, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {

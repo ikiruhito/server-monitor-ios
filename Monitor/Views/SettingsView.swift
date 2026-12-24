@@ -341,8 +341,8 @@ struct ConnectionSection: View {
             let nextURL = newValue.isEmpty ? ServerConfig.defaultBaseURL : newValue
             if urlText == previousURL, nextURL != urlText {
                 urlText = nextURL
-                result = nil
             }
+            result = nil
         }
         .onChange(of: urlText) { _, newValue in
             if newValue != store.config.baseURLString, result != nil { result = nil }
@@ -1066,7 +1066,7 @@ struct DataAndAskSection: View {
                       subtitle: "查看服务器版本备份") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
-                      subtitle: "不包含 Token") { BackupSettingsView() }
+                      subtitle: "不包含访问令牌") { BackupSettingsView() }
                     .task {
                         try? await Task.sleep(for: .milliseconds(350))
                         guard !Task.isCancelled else { return }

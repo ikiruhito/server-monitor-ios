@@ -1008,7 +1008,8 @@ struct ServerAIModuleView: View {
 
     private var alertsPanel: some View {
         let active = store.activeAlerts
-        let reportedActive = max(store.alerts?.active ?? store.overview?.alerts?.active ?? 0, active.count)
+        let overviewActive = store.errors["overview"] == nil ? store.overview?.alerts?.active : nil
+        let reportedActive = max(store.alerts?.active ?? overviewActive ?? 0, active.count)
         let shouldShow = store.alerts != nil && reportedActive > 0
         return Group {
             if store.errors["alerts"] != nil {
@@ -1035,7 +1036,7 @@ struct ServerAIModuleView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                         if active.isEmpty {
-                            Text("有 \(reportedActive) 条活跃告警，列表暂未获取")
+                            Text("有 \(reportedActive) 条活跃告警，活跃明细暂未返回")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
