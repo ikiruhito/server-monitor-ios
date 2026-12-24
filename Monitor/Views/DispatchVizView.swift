@@ -690,6 +690,7 @@ struct DispatchVizView: View {
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
                           font: Typo.coreNumber, color: color)
+                .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -778,11 +779,11 @@ struct DispatchVizView: View {
 
     private func memberRow(_ m: DispatchPayload.Member) -> some View {
         let color = StatusPalette.color(for: m.status)
-        return HStack(alignment: .top, spacing: 9) {
+        return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: m.isWorking)
                 .padding(.top, 4)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 7) {
+                HStack(spacing: Space.xs) {
                     Text(m.name ?? "未命名成员")
                         .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.text)
@@ -839,7 +840,7 @@ struct DispatchVizView: View {
     private func timelineCard(_ orders: [DispatchPayload.Order]?,
                               stats: DispatchPayload.Stats?) -> some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "任务时间线",
                     trailing: orders.map { "共 \($0.count) 条" },
@@ -964,7 +965,7 @@ struct DispatchVizView: View {
                     symbol: "arrow.triangle.branch"
                 )
                 if let routing {
-                    HStack(spacing: 16) {
+                    HStack(spacing: Space.md) {
                         healthItem(name: "wb2api", ok: routing.wb2apiOk)
                         healthItem(name: "dispatch", ok: routing.dispatchOk)
                         Spacer(minLength: 0)
@@ -973,7 +974,7 @@ struct DispatchVizView: View {
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(routes.enumerated()), id: \.offset) { pair in
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.xs) {
                                 Text(pair.element.slot ?? "—")
                                     .font(Typo.mono(11.5))
                                     .foregroundStyle(Palette.dim)
@@ -987,6 +988,8 @@ struct DispatchVizView: View {
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
                             }
+                            .frame(minHeight: 44, alignment: .leading)
+                            .accessibilityElement(children: .combine)
                         }
                     } else {
                         ATEmptyState(symbol: "arrow.triangle.branch", message: "还没有路由表", actionTitle: nil, action: nil)

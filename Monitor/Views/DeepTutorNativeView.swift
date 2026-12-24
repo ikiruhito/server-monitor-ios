@@ -1306,17 +1306,21 @@ struct DeepTutorNativeView: View {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
-                    spacing: Space.md
-                ) {
-                    DTStatCell(value: store.overview?.courseCount, label: "课程")
-                    DTStatCell(value: store.overview?.sessionCount, label: "对话")
-                    DTStatCell(value: store.overview?.questionCount, label: "题卡")
-                    DTStatCell(value: store.overview?.dueCount,
-                               label: "到期", color: Palette.warn)
-                    DTStatCell(value: store.overview?.mistakeCount,
-                               label: "错题", color: Palette.danger)
+                if store.overview == nil && store.isLoading {
+                    ATLoadingRow(text: "学习概览加载中…")
+                } else {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
+                        spacing: Space.md
+                    ) {
+                        DTStatCell(value: store.overview?.courseCount, label: "课程")
+                        DTStatCell(value: store.overview?.sessionCount, label: "对话")
+                        DTStatCell(value: store.overview?.questionCount, label: "题卡")
+                        DTStatCell(value: store.overview?.dueCount,
+                                   label: "到期", color: Palette.warn)
+                        DTStatCell(value: store.overview?.mistakeCount,
+                                   label: "错题", color: Palette.danger)
+                    }
                 }
             }
         }
@@ -1456,7 +1460,10 @@ struct DeepTutorNativeView: View {
                         .lineLimit(2)
                     Spacer(minLength: 0)
                     if let t = DTFormat.time(session.updatedAt?.value) {
-                        Text(t).font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Text(t)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .monospacedDigit()
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
@@ -1502,13 +1509,13 @@ struct DTCourseDetailView: View {
                         courseTitle: detail?.displayTitle ?? fallbackTitle
                     )
                 } label: {
-                    GlassPanel {
-                        HStack(spacing: 12) {
+                    ATCard {
+                        HStack(spacing: Space.md) {
                             Image(systemName: "rectangle.stack.fill")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text("练本课题目")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
@@ -1529,13 +1536,13 @@ struct DTCourseDetailView: View {
                         courseTitle: detail?.displayTitle ?? fallbackTitle
                     )
                 } label: {
-                    GlassPanel {
-                        HStack(spacing: 12) {
+                    ATCard {
+                        HStack(spacing: Space.md) {
                             Image(systemName: "bubble.left.and.bubble.right.fill")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(courseID.isEmpty ? "和 DeepTutor 聊聊" : "和 DeepTutor 聊本课")
                                     .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
@@ -1772,17 +1779,17 @@ private struct DTKnowledgePointDetailSheet: View {
 
                     if let type = point.type, !type.isEmpty {
                         Text("类型：\(type)")
-                            .font(Typo.ui(13))
-                            .foregroundStyle(Palette.purple)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                     }
 
                     if let moduleName = item.moduleName, !moduleName.isEmpty {
                         Text("所属模块：\(moduleName)")
-                            .font(Typo.ui(13))
-                            .foregroundStyle(Palette.text.opacity(0.8))
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                     } else {
                         Text("所属模块未知")
-                            .font(Typo.ui(13))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
 
@@ -1836,7 +1843,7 @@ private struct DTKnowledgePointDetailSheet: View {
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
@@ -1858,7 +1865,7 @@ private struct DTKnowledgePointDetailSheet: View {
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -1936,9 +1943,9 @@ struct DTChatView: View {
                         .frame(height: 1)
                         .id("dt-chat-bottom")
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
+                .padding(.horizontal, Space.md)
+                .padding(.top, Space.sm)
+                .padding(.bottom, Space.md)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -2690,7 +2697,7 @@ struct DTQuestionPracticeView: View {
         let fill: Color = isCorrectOption ? Palette.ok.opacity(0.14)
             : (isWrongSelected ? Palette.danger.opacity(0.14)
                : (isSelected ? Palette.accent.opacity(0.12)
-                  : Palette.panel.opacity(0.6)))
+                  : Palette.fieldBackground))
         let keyColor: Color = isCorrectOption ? Palette.ok
             : (isWrongSelected ? Palette.danger : Palette.accent)
         let interactive = question.reviewEntryID != nil && canChangeSelection
@@ -2797,7 +2804,7 @@ struct DTQuestionPracticeView: View {
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.panel.opacity(0.6),
+        .background(Palette.fieldBackground,
                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -3381,7 +3388,7 @@ struct DTNewChatView: View {
                 Spacer(minLength: 0)
                 if conversationStarted || knowledgePointID != nil || isSending {
                     Text("上下文已固定")
-                        .font(Typo.mono(10, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.amber)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
@@ -3473,13 +3480,13 @@ struct DTNewChatView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
                 .padding(.horizontal, Space.md)
-                .padding(.vertical, 8)
+                .padding(.vertical, Space.xs)
                 .background(
-                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                         .fill(m.isUser ? Palette.accent.opacity(0.16) : Palette.panel)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                         .strokeBorder(m.isUser ? Palette.accent.opacity(0.35) : Palette.stroke, lineWidth: 0.8)
                 )
                 .textSelection(.enabled)
@@ -4071,7 +4078,7 @@ struct DTBookReaderView: View {
                         footer
                     }
                 }
-                .padding(16)
+                .padding(Space.pageMargin)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(book.displayTitle)
@@ -4222,7 +4229,6 @@ struct DTChatEntryCard: View {
     var body: some View {
         NavigationLink {
             DTNewChatView()
-                .navigationTitle("AI 对话")
         } label: {
             GlassPanel(tint: Palette.accent) {
                 HStack(spacing: 12) {

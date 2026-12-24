@@ -45,6 +45,7 @@ struct AppearanceSection: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .frame(minHeight: 44)
                 .accessibilityLabel("外观模式")
             }
         }
@@ -112,6 +113,7 @@ struct ConnectionSection: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .token)
+                                .accessibilityLabel("Token")
                         } else {
                             SecureField("粘贴 ios 客户端 token", text: $tokenText)
                                 .font(Typo.bodyText)
@@ -166,6 +168,7 @@ struct ConnectionSection: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTesting ? 0.45 : 1)
 
                     Button {
                         urlText = ServerConfig.defaultBaseURL
@@ -271,6 +274,7 @@ struct ResultBanner: View {
                 Text(detail)
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
+                    .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -456,6 +460,7 @@ struct QuietHoursSection: View {
                                 .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(Palette.warn)
                                 .padding(.top, Space.xxs)
+                                .accessibilityHidden(true)
                             Text(item)
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.text)
@@ -733,7 +738,7 @@ struct AboutSection: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("下载 IPA（自签覆盖安装）")
-                                .font(Typo.ui(12, .semibold))
+                                .font(Typo.ui(13, .semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -889,6 +894,7 @@ struct DataAndAskSection: View {
                     .font(Typo.ui(17, .regular))
                     .foregroundStyle(Palette.accent)
                     .frame(width: 24)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
                     if !subtitle.isEmpty {

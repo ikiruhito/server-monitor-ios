@@ -1101,9 +1101,9 @@ struct CloudDriveModuleView: View {
                     store.selectSource("server")
                 } label: {
                     Label("切回基础设施", systemImage: "arrow.left.arrow.right")
-                        .font(Typo.ui(13, .medium))
+                        .font(Typo.ui(14, .medium))
                         .foregroundColor(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1232,7 +1232,7 @@ struct CloudDriveModuleView: View {
                     Task { await store.goToRoot() }
                 } label: {
                     Text("根目录")
-                        .font(Typo.ui(12, .medium))
+                        .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -1248,7 +1248,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.openCrumb(crumb) }
                     } label: {
                         Text(crumb.name)
-                            .font(Typo.ui(12, .medium))
+                            .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -1283,8 +1283,10 @@ struct CloudDriveModuleView: View {
         } label: {
             HStack(spacing: Space.sm) {
                 Image(systemName: item.isDirectory ? "folder.fill" : (item.isImageLike ? "photo.fill" : "doc.fill"))
+                    .font(Typo.ui(17))
                     .foregroundColor(item.isDirectory ? Palette.accent : Palette.dim)
-                    .frame(width: 20)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(item.name)
                         .font(Typo.bodyText)
@@ -1343,8 +1345,8 @@ struct CloudDriveModuleView: View {
                 )
                 if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
-                        Text("分享列表刷新失败：\(err)")
-                            .font(Typo.ui(13))
+                        Label("分享列表刷新失败：\(err)", systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText)
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
@@ -1399,7 +1401,7 @@ struct CloudDriveModuleView: View {
                     Task { await store.revokeShare(share) }
                 } label: {
                     Text("撤销")
-                        .font(Typo.ui(12, .medium))
+                        .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -1459,7 +1461,16 @@ struct CloudDriveModuleView: View {
             .background(Palette.bgRaised)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(statusAccessibilityLabel)
+            .accessibilityAddTraits(.updatesFrequently)
         }
+    }
+
+    private var statusAccessibilityLabel: String {
+        if let busy = store.busyText, !busy.isEmpty { return "正在处理：\(busy)" }
+        if let error = store.actionError, !error.isEmpty { return "操作失败：\(error)" }
+        if let info = store.actionInfo, !info.isEmpty { return "操作成功：\(info)" }
+        return "云盘状态更新"
     }
 }
 
@@ -1490,11 +1501,15 @@ private struct CDActionButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(13, .medium))
+                .font(Typo.ui(14, .medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(color.opacity(0.14))
+                .background(color.opacity(0.12))
                 .foregroundColor(color)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .stroke(color.opacity(0.22), lineWidth: 1)
+                )
                 .opacity(isDisabled ? 0.4 : 1)
                 .contentShape(Rectangle())
         }
@@ -1726,9 +1741,9 @@ private struct FileDetailSheet: View {
                     Divider().opacity(0.3)
                     ShareLink(item: url) {
                         Label("分享已下载文件", systemImage: "square.and.arrow.up")
-                            .font(Typo.ui(13, .medium))
+                            .font(Typo.ui(14, .medium))
                             .foregroundColor(Palette.ok)
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     Text("已保存到临时文件：\(url.lastPathComponent)")
@@ -1750,7 +1765,8 @@ private struct FileDetailSheet: View {
                 )
                 if let link = result.link, !link.isEmpty {
                     Text(link)
-                        .font(Typo.mono(12))
+                        .font(Typo.mono(13))
+                        .lineSpacing(3)
                         .monospacedDigit()
                         .foregroundColor(Palette.accent)
                         .textSelection(.enabled)

@@ -988,7 +988,7 @@ struct BackupSettingsView: View {
                 }
                 if let error = manager.lastError {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger,
-                                 title: "出错", detail: error)
+                                 title: "备份操作未完成", detail: error)
                 }
             }
         }
@@ -1010,8 +1010,7 @@ struct BackupSettingsView: View {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
                             Text(manager.isBusy ? "处理中…" : "手动备份")
-                                .font(Typo.bodyText)
-                                .fontWeight(.semibold)
+                                .font(Typo.ui(13, .semibold))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
@@ -1030,8 +1029,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("恢复最新")
-                                .font(Typo.bodyText)
-                                .fontWeight(.semibold)
+                                .font(Typo.ui(13, .semibold))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)

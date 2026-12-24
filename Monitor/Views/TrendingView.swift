@@ -154,8 +154,8 @@ struct TrendingPanel: View {
                                         Text(s.ok ? s.label : "\(s.label) · 不可用")
                                     }
                                 }
-                                    .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
-                                    .padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
+                                    .font(Typo.ui(13, s.platform == current?.platform ? .semibold : .regular))
+                                    .padding(.horizontal, Space.md).padding(.vertical, Space.xs)
                                     .background(s.platform == current?.platform
                                                 ? Palette.accent.opacity(0.22) : Palette.dim.opacity(0.12))
                                     .clipShape(Capsule())

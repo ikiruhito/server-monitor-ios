@@ -371,7 +371,7 @@ struct HealthModuleView: View {
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
         VStack(alignment: .center, spacing: Space.xs) {
             Text(value)
-                .font(Typo.ui(22, .semibold))
+                .font(Typo.ui(28, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
             Text(label)
@@ -492,6 +492,7 @@ struct HealthModuleView: View {
                     Label(error, systemImage: "exclamationmark.circle.fill")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel("错误：\(error)")
                 }
                 weightChart
@@ -516,6 +517,7 @@ struct HealthModuleView: View {
                             }
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+                            .foregroundStyle(Palette.danger)
                             .accessibilityLabel("删除 \(item.date) 的体重记录")
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
@@ -687,7 +689,11 @@ struct HealthModuleView: View {
     }
 
     private var weightChart: some View {
-        WeightChartView(points: weight.chartPoints)
+        if weight.recentItems.isEmpty {
+            EmptyView()
+        } else {
+            WeightChartView(points: weight.chartPoints)
+        }
     }
 
     // MARK: - 血糖面板
@@ -756,7 +762,11 @@ struct HealthModuleView: View {
     }
 
     private var glucoseChart: some View {
-        GlucoseChartView(points: glucose.chartPoints)
+        if glucose.recentItems.isEmpty {
+            EmptyView()
+        } else {
+            GlucoseChartView(points: glucose.chartPoints)
+        }
     }
 
     private var glucosePanel: some View {
@@ -814,6 +824,7 @@ struct HealthModuleView: View {
                     Label(error, systemImage: "exclamationmark.circle.fill")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel("错误：\(error)")
                 }
                 glucoseChart
@@ -835,6 +846,7 @@ struct HealthModuleView: View {
                             }
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+                            .foregroundStyle(Palette.danger)
                             .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
                             .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                         }

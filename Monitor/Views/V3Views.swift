@@ -212,7 +212,7 @@ struct TasksView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: Space.md) {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取任务…")
                     } else if let e = v3.error {
@@ -464,7 +464,7 @@ struct TasksView: View {
                                         Text("重试").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                     }
                                 }
-                            }.font(.caption.bold())
+                            }.font(Typo.ui(12, .semibold))
                             .buttonStyle(.bordered)
                         }
                     }
@@ -937,7 +937,7 @@ struct ProviderQuotaCard: View {
 
     var body: some View {
         V3Card {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 HStack(spacing: Space.xs) {
@@ -1107,7 +1107,7 @@ struct ChannelQuotaCard: View {
 
     var body: some View {
         V3Card {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(spacing: 6) {
                     Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
@@ -1547,7 +1547,7 @@ struct PendingOverviewCard: View {
 
     var body: some View {
         V3Card {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "需处理", symbol: "tray.full.fill")
                     UpdatedStamp(ts: cockpit?.generatedTs)
@@ -1867,7 +1867,7 @@ struct TaskDetailView: View {
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
             }
-            .font(.caption.bold())
+            .font(Typo.ui(13, .semibold))
             .buttonStyle(.bordered)
         }
     }

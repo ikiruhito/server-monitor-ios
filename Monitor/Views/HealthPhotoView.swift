@@ -897,6 +897,7 @@ struct HealthPhotoView: View {
                 Label(localError ?? "没读出来，换张更清晰的图或重试。", systemImage: "exclamationmark.circle.fill")
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("识别失败：\(localError ?? "没读出来，换张更清晰的图或重试。")")
                 HStack(spacing: Space.sm) {
                     Button {
@@ -1153,13 +1154,16 @@ struct HealthPhotoView: View {
     }
 
     private func textRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        HStack(spacing: Space.sm) {
             Text(title)
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
+            Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
                 .font(Typo.bodyText)
+                .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 150)
                 .frame(minHeight: 44)
                 .accessibilityLabel(title)
         }
@@ -1454,13 +1458,12 @@ struct HealthPhotoEntryButton: View {
             } label: {
                 HStack(spacing: Space.sm) {
                     Image(systemName: "camera.viewfinder")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("拍照识别")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)
-
                     }
                     Spacer()
                     Image(systemName: "chevron.right")

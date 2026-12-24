@@ -111,7 +111,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Text(summaryText)
-                        .font(Typo.mono(10.5, .semibold))
+                        .font(Typo.ui(12, .semibold))
                         .monospacedDigit()
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
                     Image(systemName: "chevron.right")
@@ -187,7 +187,7 @@ struct StatusHeroCard: View {
                 }
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(headline)
-                        .font(Typo.moduleTitle)
+                        .font(Typo.pageTitle)
                         .foregroundStyle(Palette.text)
                 }
                 Spacer()
@@ -283,7 +283,7 @@ struct ProbeTile: View {
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 2)
             Text(StatusPalette.label(for: statusRaw))
-                .font(Typo.mono(10.5, .medium))
+                .font(Typo.ui(12, .medium))
                 .foregroundStyle(StatusPalette.color(for: statusRaw))
         }
         .padding(Space.sm)
@@ -872,7 +872,7 @@ struct ServiceRowView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(item.label ?? item.unit ?? "—")
-                        .font(Typo.ui(12.5, .medium))
+                        .font(Typo.bodyText.weight(.medium))
                         .foregroundStyle(Palette.text)
                     if item.core == true {
                         Text("CORE")
@@ -892,7 +892,7 @@ struct ServiceRowView: View {
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
                 Text(StatusPalette.label(for: status))
-                    .font(Typo.mono(10.5, .medium))
+                    .font(Typo.ui(12, .medium))
                     .foregroundStyle(StatusPalette.color(for: status))
                 HStack(spacing: 6) {
                     if !item.memoryMb.isUnknown {

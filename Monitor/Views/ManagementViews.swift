@@ -146,7 +146,12 @@ struct TimersView: View {
             }
 
             if let data = data, data.writeEnabled != true {
-                V22WriteError(text: data.note ?? "定时任务目前只能查看，不能修改。")
+                ATCard {
+                    Label(data.note ?? "定时任务目前只能查看，不能修改。", systemImage: "info.circle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             SectionHeader(title: "Systemd Timer", trailing: "\(data?.timers.count ?? 0) 项", symbol: "timer")
@@ -206,7 +211,7 @@ struct TimersView: View {
                     }
                 }
             } else if store.timers.isLoading {
-                GlassPanel { ATLoadingRow(text: "读取 Cron 任务…") }
+                ATCard { ATLoadingRow(text: "读取 Cron 任务…") }
             } else if data != nil {
                 ATEmptyState(symbol: "calendar.badge.clock", message: "暂无 Cron 任务", actionTitle: nil, action: nil)
             }
@@ -388,7 +393,7 @@ struct KeyManagementView: View {
             } else if let externalError = data?.externalErrorText {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
-                GlassPanel { ATLoadingRow(text: "读取外部 Key…") }
+                ATCard { ATLoadingRow(text: "读取外部 Key…") }
             } else if data != nil {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }

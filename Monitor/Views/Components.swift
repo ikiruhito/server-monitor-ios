@@ -439,7 +439,7 @@ struct ATEmptyState: View {
                 .font(Typo.ui(24))
                 .foregroundStyle(Palette.dim)
             Text(message)
-                .font(Typo.auxText)
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.dim)
                 .multilineTextAlignment(.center)
             if let actionTitle, let action {
@@ -499,6 +499,7 @@ struct ATMetric: View {
             Text(value)
                 .font(Typo.coreNumber)
                 .monospacedDigit()
+                .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }

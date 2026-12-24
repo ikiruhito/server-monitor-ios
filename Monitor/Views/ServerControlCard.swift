@@ -56,7 +56,7 @@ struct ServerControlCard: View {
                             showConfirm = true
                         } label: {
                             Label(isSubmitting ? "提交中…" : "重启服务器", systemImage: "power")
-                                .font(Typo.ui(12, .semibold))
+                                .font(Typo.ui(13, .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, Space.xs)
                                 .frame(minHeight: 44)
@@ -217,6 +217,7 @@ private struct RebootConfirmationSheet: View {
                     Button("关闭") { onCancel() }
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
             }
         }

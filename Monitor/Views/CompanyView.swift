@@ -402,7 +402,7 @@ struct TeamMemberCard: View {
                         .padding(.top, 2)
                     Text(taskLine)
                         .font(Typo.bodyText)
-                        .foregroundStyle(employee.isWorking ? Palette.text.opacity(0.9) : Palette.dim)
+                        .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -639,12 +639,12 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.sm) {
                                 Spacer()
                                 Button {
                                     showSendConfirm = true
                                 } label: {
-                                    HStack(spacing: 5) {
+                                    HStack(spacing: Space.xs) {
                                         if sending { ProgressView().controlSize(.mini).tint(Palette.bg) }
                                         else { Image(systemName: "faceid") }
                                         Text(sending ? "发送中" : "发送")

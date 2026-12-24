@@ -257,7 +257,7 @@ struct TimelineEntry: View {
                 Label("复制详情", systemImage: "doc.on.doc")
                     .font(Typo.ui(12.5, .semibold))
                     .foregroundStyle(Palette.accent)
-                    .frame(minHeight: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

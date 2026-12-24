@@ -24,7 +24,6 @@ struct PriorityEntryButton: View {
             .padding(.vertical, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
     }
@@ -204,7 +203,7 @@ struct HighestPrioritySheet: View {
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
                                         .font(Typo.ui(15, .semibold))
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .frame(maxWidth: .infinity, minHeight: 48)
                                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                                 .contentShape(Rectangle())
                                 .foregroundStyle(.white)
@@ -458,10 +457,10 @@ struct PriorityProgressView: View {
                 .disabled(working)
             } else {
                 Button("完成") { onDone() }
-                    .font(Typo.ui(12.5, .semibold))
+                    .font(Typo.ui(15, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
-                    .foregroundStyle(Palette.accent)
+                    .buttonStyle(LuxuryButtonStyle())
             }
         }
         .task(id: "\(current.id)-\(superAppTabActive)") {

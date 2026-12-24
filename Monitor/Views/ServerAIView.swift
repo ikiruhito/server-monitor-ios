@@ -676,11 +676,11 @@ struct ServerAIModuleView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(Typo.auxText)
-                .foregroundStyle(Palette.dim.opacity(0.9))
+                .foregroundStyle(Palette.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(Typo.mono(14, .semibold))
+                .font(Typo.mono(16, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
@@ -941,6 +941,7 @@ struct ServerAIModuleView: View {
                             }
                             Spacer(minLength: 0)
                         }
+                        .frame(minHeight: 44, alignment: .top)
                         .accessibilityElement(children: .combine)
                     }
                     }
@@ -1049,7 +1050,7 @@ struct ServerAIModuleView: View {
                     } else if let budget = d.points?.teamBudget {
                         metricText("今日积分", String(format: "— / %.0f", budget))
                     }
-                    HStack(spacing: 14) {
+                    HStack(spacing: Space.sm) {
                         metricText("路由", d.routing?.ok.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
@@ -1063,7 +1064,7 @@ struct ServerAIModuleView: View {
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
-                            Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.accent)
+                            Image(systemName: "clock").font(Typo.ui(11)).foregroundStyle(Palette.accent)
                             Text(item.titleText)
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()

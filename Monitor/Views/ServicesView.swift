@@ -202,7 +202,7 @@ struct ServiceActionRow: View {
                     request = ServiceActionRequest(item: item, action: action.id)
                 } label: {
                     Label(action.title, systemImage: action.symbol)
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.ui(13, .semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -210,7 +210,7 @@ struct ServiceActionRow: View {
                 .tint(action.id == "stop" ? Palette.danger : Palette.accent)
                 .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
                 .disabled(!supported)
-                .opacity(supported ? 1 : 0.45)
+                .opacity(supported ? 1 : 0.6)
             }
         }
     }
@@ -482,7 +482,7 @@ struct ServiceActionSheet: View {
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
-                        .font(Typo.ui(12, .medium))
+                        .font(Typo.ui(13, .medium))
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())

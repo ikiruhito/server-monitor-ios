@@ -207,7 +207,6 @@ struct DashboardModuleView: View {
 
                     OverviewStatusBanner()
                     summaryCard
-                    aiSummaryPanel
                     entryGrid
                 }
                 .padding(.horizontal, Space.pageMargin)
@@ -665,10 +664,10 @@ struct TeamModuleView: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(m.name ?? "—").font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.text)
                                     Text(m.currentTask ?? m.ideaText ?? m.role ?? "—")
-                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                                 }
                                 Spacer()
-                                Text(StatusPalette.teamLabel(for: m.state)).font(Typo.mono(9.5))
+                                Text(StatusPalette.teamLabel(for: m.state)).font(Typo.auxText)
                                     .foregroundStyle(StatusPalette.color(for: m.state))
                             }
                         }
@@ -1343,7 +1342,7 @@ struct ClusterStatusPanel: View {
 
     private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
         Text("\(label) \(count)")
-            .font(Typo.mono(10.5))
+            .font(Typo.ui(11, .medium))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -2190,7 +2189,6 @@ struct PlanOverviewModuleView: View {
                     OverviewStatusBanner()
                     headerPanel
                     planPanel
-                    timelinePanel
                     diaryPanel
                     goalsPanel
                     kbPanel
@@ -2413,7 +2411,7 @@ struct PlanOverviewModuleView: View {
                     ATEmptyState(symbol: "checklist", message: "今天还没有计划，可手动添加一条")
                 } else {
                     ForEach(items) { item in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        HStack(alignment: .center, spacing: 10) {
                             Button {
                                 Task { await plan.toggle(item) }
                             } label: {
@@ -2560,7 +2558,7 @@ struct PlanOverviewModuleView: View {
                             Text(group[0].horizonLabel)
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                             ForEach(group) { goal in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                HStack(alignment: .center, spacing: 8) {
                                     Text(goal.title)
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
@@ -2569,7 +2567,7 @@ struct PlanOverviewModuleView: View {
                                             Task { await plan.confirmGoal(goal) }
                                         } label: {
                                             Text("确认")
-                                                .font(Typo.mono(10, .semibold))
+                                                .font(Typo.ui(12, .semibold))
                                                 .foregroundStyle(Palette.warn)
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 4)

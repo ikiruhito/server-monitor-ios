@@ -522,7 +522,7 @@ struct GraphNodeView: View {
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
-                    .font(Typo.auxText)
+                    .font(Typo.ui(11, .medium))
                     .foregroundStyle(StatusPalette.color(for: employee.effectiveStatus))
             }
         }
@@ -533,6 +533,6 @@ struct GraphNodeView: View {
                 .strokeBorder(focused ? Palette.accent : color.opacity(employee.isWorking ? 0.95 : 0.4),
                               lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
         )
-        .opacity(dimmed ? 0.78 : 1)
+        .opacity(dimmed ? 0.9 : 1)
     }
 }

@@ -659,7 +659,10 @@ struct LearningHomeView: View {
                     }
                 }
                 if let err = plan.error {
-                    Text(err).font(Typo.auxText).foregroundStyle(Palette.danger)
+                    Label(err, systemImage: "exclamationmark.triangle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -991,7 +994,9 @@ struct LearningHomeView: View {
                     Text("搜索")
                         .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, Space.sm)
                         .frame(minWidth: 44, minHeight: 44)
+                        .background(Palette.accent.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(library.isSearchingKB)
@@ -1079,8 +1084,9 @@ struct LearningHomeView: View {
                               value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
                     MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
                 } else if let r = review {
-                    Text(r.error?.displayText ?? "Anki 不可用")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                    Label(r.error?.displayText ?? "Anki 不可用", systemImage: "exclamationmark.triangle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if learning == nil {
                     ATLoadingRow(text: "Anki 状态加载中…")
@@ -1094,9 +1100,11 @@ struct LearningHomeView: View {
                     MetricRow(label: "保持率",
                               value: stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "不可用")
                 } else if learning != nil {
-                    Text(stats == nil ? "还没拿到统计数据"
-                         : "统计不可用：\(stats?.error?.displayText ?? "加载失败")")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                    Label(stats == nil ? "还没拿到统计数据"
+                          : "统计不可用：\(stats?.error?.displayText ?? "加载失败")", systemImage: "exclamationmark.triangle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
@@ -1168,7 +1176,8 @@ struct LearningKBFileViewer: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Space.md)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(name)
@@ -1196,8 +1205,10 @@ struct LearningKBFileViewer: View {
             )
         } else {
             if content.truncated == true {
-                Text("文件太大，只显示一部分")
-                    .font(Typo.auxText).foregroundStyle(Palette.warn)
+                Label("文件太大，只显示一部分", systemImage: "exclamationmark.triangle")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let text = content.content, !text.isEmpty {
                 Text(text)

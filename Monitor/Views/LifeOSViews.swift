@@ -1001,7 +1001,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(Typo.ui(17, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                Text(value ?? "暂无").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1126,7 +1126,7 @@ struct LifeOSLifeView: View {
     }
     var body: some View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {
-            HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 LifeOSCard {
                     VStack(spacing: 6) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3).accessibilityHidden(true)
@@ -1200,9 +1200,10 @@ struct LifeOSLifeView: View {
                 }
             }
             LifeOSCard {
-                HStack(spacing: 10) {
-                    Image(systemName: "lightbulb.fill").foregroundStyle(Palette.warn)
+                HStack(spacing: Space.sm) {
+                    Image(systemName: "lightbulb.fill").foregroundStyle(Palette.warn).accessibilityHidden(true)
                     Text("睡前一小时远离屏幕，睡眠更好")
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     Spacer()
                 }
@@ -1227,7 +1228,7 @@ struct LifeOSMeView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("妈妈").font(.headline).foregroundStyle(Palette.text)
+                        Text("妈妈").font(Typo.moduleTitle).foregroundStyle(Palette.text)
 
                     }
                     Spacer()
@@ -1292,10 +1293,10 @@ struct LifeOSMeView: View {
                         }
                     }
                     if let note = p.note, !note.isEmpty {
-                        Text(note).font(.caption).foregroundStyle(Palette.dim)
+                        Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     if let bn = p.babyNote, !bn.isEmpty {
-                        Text(bn).font(.caption2).foregroundStyle(Palette.dim)
+                        Text(bn).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
             }

@@ -1323,12 +1323,12 @@ struct DTPendingQuestionCard: View {
             .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .fill(isSelected ? Palette.accent.opacity(0.18) : Palette.fieldBackground)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .fill(isSelected ? Palette.accent.opacity(0.12) : Palette.fieldBackground)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: 1)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: isSelected ? 1.4 : 0.8)
             )
         }
         .buttonStyle(.plain)
