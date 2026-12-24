@@ -1243,8 +1243,7 @@ struct LifeOSLifeView: View {
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if store.sleepMinutes != nil { return "健康 App" }
-        if store.healthLoading { return "读取中" }
-        if store.healthItemFailed("睡眠") { return "读取失败" }
+        if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
         return "未记录"
     }
     var body: some View {
