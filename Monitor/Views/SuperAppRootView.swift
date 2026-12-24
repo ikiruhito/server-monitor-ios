@@ -1771,6 +1771,18 @@ struct ClusterStatusPanel: View {
         cluster.verdict?.working ?? localCount("working")
     }
 
+    private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int, maxIdle: Int?) -> String {
+        if let maxIdle { return "最长待命 \(ageText(maxIdle))" }
+        return members.isEmpty ? "时长未上报" : "待命时长未上报"
+    }
+
+    private func idleGroupUniform(_ members: [ClusterAgent]) -> Bool {
+        guard !members.isEmpty else { return false }
+        let values = members.compactMap { $0.idleSeconds }
+        guard values.count == members.count, let first = values.first else { return false }
+        return values.allSatisfy { $0 == first }
+    }
+
     @ViewBuilder
     private var concurrencyRow: some View {
         let c = cluster.concurrency
@@ -1841,7 +1853,7 @@ struct ClusterStatusPanel: View {
                                     Text("\(count) 人")
                                         .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer()
-                                    Text(idleGroupSummary(members, elapsed: elapsed, maxIdle: maxIdle))
+                                    Text(maxIdle.map { "最长待命 \(ageText($0))" } ?? (members.isEmpty ? "时长未上报" : "待命时长未上报"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1).minimumScaleFactor(0.85)
                                     Image(systemName: showIdleMembers ? "chevron.up" : "chevron.down")
                                         .font(.system(size: 11, weight: .semibold))
@@ -1852,8 +1864,10 @@ struct ClusterStatusPanel: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(count) 名待命成员，\(showIdleMembers ? "点击收起" : "点击展开")")
                             if showIdleMembers {
+                                let idleValues = members.compactMap { $0.idleSeconds }
+                                let idleUniform = !members.isEmpty && idleValues.count == members.count && idleValues.allSatisfy { $0 == idleValues.first }
                                 ForEach(members) { agent in
-                                    agentRow(agent, showIdleMeta: !idleGroupUniform(members))
+                                    agentRow(agent, showIdleMeta: !idleUniform)
                                 }
                                 if members.isEmpty, let names = stage.names, !names.isEmpty {
                                     Text(names.joined(separator: "、"))
@@ -2887,13 +2901,11 @@ struct PlanOverviewModuleView: View {
                         .tint(Palette.accent)
                 }
 
-                let anki = overview.overview?.lifeos?.anki
-                let news = overview.overview?.lifeos?.news
                 HStack(spacing: Space.sm) {
-                    if let due = anki?.dueReview {
+                    if let due = overview.overview?.lifeos?.anki?.dueReview {
                         Text("Anki 待复习 \(due)")
                     }
-                    Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
+                    Text("今日新闻 \(overview.overview?.lifeos?.news?.todayCount.map(String.init) ?? "—") 条")
                 }
                 .font(Typo.ui(12))
                 .monospacedDigit()
@@ -2919,12 +2931,13 @@ struct PlanOverviewModuleView: View {
                                 .foregroundStyle(Palette.accent)
                                 .buttonStyle(.plain)
                         }
+                        .padding(.vertical, Space.xs)
                     } else {
                         Text("今天还没有计划，可在下方添加或让 AI 建议。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
+                            .padding(.vertical, Space.xs)
                     }
-                    .padding(.vertical, Space.xs)
                 } else {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         VStack(spacing: Space.xs) {

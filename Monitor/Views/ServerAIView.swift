@@ -970,11 +970,11 @@ struct ServerAIModuleView: View {
                 luxuryPanel(delay: 0.16) {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         SectionHeader(title: "告警",
-                                      trailing: reportedActive.map { "\($0) 条活跃" } ?? "活跃数 —",
+                                      trailing: "\(String(reportedActive)) 条活跃",
                                       trailingColor: Palette.danger,
                                       symbol: "bell.badge")
                         if active.isEmpty {
-                            Text("有 \(reportedActive ?? 0) 条活跃告警，列表暂未获取")
+                            Text("有 \(reportedActive) 条活跃告警，列表暂未获取")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
