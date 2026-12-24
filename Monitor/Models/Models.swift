@@ -80,7 +80,7 @@ enum Flex: Decodable, Hashable {
     var isUnknown: Bool {
         switch self {
         case .none: return true
-        case .text(let s): return Self.unknownTexts.contains(s.lowercased())
+        case .text(let s): return Self.unknownTexts.contains(s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
         default: return false
         }
     }

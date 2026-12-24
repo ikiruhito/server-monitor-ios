@@ -261,7 +261,7 @@ struct ServiceDetailView: View {
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
     private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
 
-    private var statusColor: Color {
+    private func statusColor(for item: ServiceItem) -> Color {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.ok
         case "down", "failed": return Palette.danger
@@ -299,7 +299,7 @@ struct ServiceDetailView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(width: 54, alignment: .leading)
-                        ATStatusDot(color: statusColor, text: serviceStatusText(item))
+                        ATStatusDot(color: statusColor(for: item), text: serviceStatusText(item))
                         Spacer(minLength: 0)
                     }
                     .frame(minHeight: 44, alignment: .center)

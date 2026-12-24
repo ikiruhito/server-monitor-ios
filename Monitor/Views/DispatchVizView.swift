@@ -1050,7 +1050,7 @@ struct DispatchVizView: View {
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
-        let daily = (points?.daily ?? []).filter { $0.used != nil }
+        let daily = Array((points?.daily ?? []).filter { $0.used != nil }.suffix(7))
         return ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(

@@ -4001,8 +4001,10 @@ struct DTBooksSection: View {
                 reading = r.data.reading
             }
         } catch is CancellationError {
+            didLoad = false
             return
         } catch let e as URLError where e.code == .cancelled {
+            didLoad = false
             return
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"

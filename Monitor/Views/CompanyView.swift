@@ -226,6 +226,12 @@ struct CompanyView: View {
                 }
             }
         }
+        .onChange(of: employees.count) { _, _ in
+            guard let name = store.focusAgentName,
+                  let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) else { return }
+            selected = emp
+            store.focusAgentName = nil
+        }
     }
 }
 

@@ -256,8 +256,8 @@ enum HealthPhotoFormat {
             }
         }
         t = t.replacingOccurrences(of: "，", with: ".")
-        guard !t.isEmpty else { return nil }
-        return Double(t)
+        guard !t.isEmpty, let value = Double(t), value.isFinite else { return nil }
+        return value
     }
 
     private static let numberFormatter: NumberFormatter = {

@@ -1668,7 +1668,7 @@ struct PendingOverviewCard: View {
                     .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
                 Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                 if let detail {
-                    Text(detail).font(Typo.ui(10).monospacedDigit()).foregroundStyle(Palette.dim)
+                    Text(detail).font(Typo.ui(10)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
