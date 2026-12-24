@@ -472,7 +472,7 @@ struct TasksView: View {
         Task {
             defer { transitioningTaskIds.remove(taskId) }
             do {
-                _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: s)
+                _ = try await store.client.v3Transition(config: store.config, taskId: taskId, toState: s)
                 await v3.load(store)
             } catch {
                 v3.error = (error as? APIError)?.message ?? "任务状态更新失败"
@@ -618,7 +618,7 @@ struct EventsView: View {
                 Task {
                     defer { transitioningTaskIds.remove(taskId) }
                     do {
-                        _ = try await store.client.v3Transition(config: store.config, taskId: t.taskId, toState: state)
+                        _ = try await store.client.v3Transition(config: store.config, taskId: taskId, toState: state)
                         await v3.load(store)
                     } catch {
                         v3.error = (error as? APIError)?.message ?? "任务状态更新失败"

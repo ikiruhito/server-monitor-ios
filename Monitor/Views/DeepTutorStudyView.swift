@@ -1072,7 +1072,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyCourseView: some View {
-        ATEemptyStatePlaceholder
+        ATEemptyState(symbol: "book.closed", message: "请先选择课程", actionTitle: nil, action: nil)
     }
 
     private func skipNoticeView(_ notice: String) -> some View {

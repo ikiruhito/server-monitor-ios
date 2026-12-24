@@ -193,6 +193,12 @@ struct DispatchPayload: Decodable {
             if let title, !title.isEmpty { return title + (startedAt ?? "") }
             return (startedAt ?? "") + (status ?? "")
         }
+
+        var titleText: String {
+            if let title, !title.isEmpty { return title }
+            if let taskId, !taskId.isEmpty { return taskId }
+            return "未命名任务"
+        }
     }
 
     struct Stats: Decodable {
@@ -703,7 +709,7 @@ struct DispatchVizView: View {
                         PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title ?? item.id ?? "未命名任务")
+                            Text(item.titleText)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
@@ -869,7 +875,7 @@ struct DispatchVizView: View {
                 .frame(width: 18)
                 .padding(.top, 3)
             VStack(alignment: .leading, spacing: 2) {
-                Text(o.title ?? o.taskId ?? "未命名任务")
+                Text(o.titleText)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .lineLimit(2)

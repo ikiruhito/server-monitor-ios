@@ -350,6 +350,7 @@ struct ServiceDetailView: View {
         }
         .sheet(item: $request) { req in
             ServiceActionSheet(request: req)
+                .environmentObject(store)
         }
     }
 

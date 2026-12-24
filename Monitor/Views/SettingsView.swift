@@ -698,7 +698,7 @@ struct AboutSection: View {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                     if let build = latest?.build.display {
                         Text("build \(build)")
-                            .font(Typo.mono(9.5))
+                            .font(Typo.mono(9.5, .regular))
                             .foregroundStyle(Palette.dim)
                     }
                     Spacer()
@@ -744,7 +744,7 @@ struct AboutSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("这次没有可下载的安装包，稍后再检查一次。")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.mono(9.5, .regular))
                         .foregroundStyle(Palette.warn.opacity(0.9))
                 }
             }

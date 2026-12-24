@@ -1394,7 +1394,7 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(stages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
-                let count = stage.count ?? max(members.count, stage.names?.count ?? 0)
+                let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
                 if count > 0 || !members.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
