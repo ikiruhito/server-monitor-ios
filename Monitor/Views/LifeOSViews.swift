@@ -263,6 +263,11 @@ final class LifeOSStore: ObservableObject {
         refreshDayIfNeeded()
         todos.removeAll { $0.id == todo.id }; saveLocal()
     }
+    func restoreTodo(_ todo: LifeOSTodo) {
+        refreshDayIfNeeded()
+        guard !todos.contains(where: { $0.id == todo.id }) else { return }
+        todos.append(todo); saveLocal()
+    }
     func addWater(_ ml: Int) { refreshDayIfNeeded(); waterRecorded = true; waterML = max(0, waterML + ml); saveLocal() }
     func addDiet(_ kcal: Int) { refreshDayIfNeeded(); dietRecorded = true; dietKcal = max(0, dietKcal + kcal); saveLocal() }
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
@@ -658,7 +663,7 @@ private struct LifeOSScreen<Content: View>: View {
 struct LifeOSHomeView: View {
     @ObservedObject var store: LifeOSStore
     @SceneStorage("perf3.lifeos.home.newTodo") private var newTodo = ""
-    @State private var removedTodoTitle: String?
+    @State private var removedTodo: LifeOSTodo?
     @AppStorage("lifeos.goal.studyMinutes") private var studyGoalMinutes = 120
     @AppStorage("lifeos.goal.steps") private var stepsGoal = 6000
     @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
@@ -751,16 +756,16 @@ struct LifeOSHomeView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.dim)
                             }
-                            if let removed = removedTodoTitle {
+                            if let removed = removedTodo {
                                 HStack(spacing: Space.sm) {
-                                    Text("已移除「\(removed)」")
+                                    Text("已移除「\(removed.title)」")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .lineLimit(1)
                                     Spacer()
                                     Button("撤销") {
-                                        store.addTodo(removed)
-                                        removedTodoTitle = nil
+                                        store.restoreTodo(removed)
+                                        removedTodo = nil
                                     }
                                     .font(Typo.ui(13, .semibold))
                                     .foregroundStyle(Palette.accent)
@@ -773,7 +778,7 @@ struct LifeOSHomeView: View {
                                     LifeOSTodoRow(todo: todo,
                                                   onToggle: { store.toggleTodo(todo) },
                                                   onDelete: {
-                                                      removedTodoTitle = todo.title
+                                                      removedTodo = todo
                                                       store.deleteTodo(todo)
                                                   })
                                     if todo.id != store.todos.last?.id {

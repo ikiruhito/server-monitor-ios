@@ -82,7 +82,13 @@ struct HistoryTrendEntryCard: View {
 
     private var pointCountText: String {
         if let history = store.history.value {
-            return "\(history.points.count) 个采样点"
+            let count: Int
+            if store.historyMetric == .net {
+                count = history.points.filter { point in point.rx != nil || point.tx != nil }.count
+            } else {
+                count = history.points.filter { point in point.value != nil }.count
+            }
+            return count > 0 ? "\(count) 个有效采样点" : "暂无有效采样"
         }
         if store.history.error != nil { return "暂未获取" }
         return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"

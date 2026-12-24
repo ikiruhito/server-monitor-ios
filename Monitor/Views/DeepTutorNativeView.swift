@@ -1325,19 +1325,33 @@ struct DeepTutorNativeView: View {
                 if store.overview == nil && store.isLoading {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
-                    if store.overview == nil {
+                    if let overview = store.overview {
+                        HStack(spacing: Space.xs) {
+                            DTStatCell(value: overview.courseCount, label: "课程")
+                            DTStatCell(value: overview.sessionCount, label: "对话")
+                            DTStatCell(value: overview.dueCount,
+                                       label: "到期题卡", color: Palette.warn)
+                            DTStatCell(value: overview.mistakeCount,
+                                       label: "错题",
+                                       color: (overview.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
+                        }
+                    } else {
                         Text("指标暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                    } else {
-                        HStack(spacing: Space.xs) {
-                            DTStatCell(value: store.overview?.courseCount, label: "课程")
-                            DTStatCell(value: store.overview?.sessionCount, label: "对话")
-                            DTStatCell(value: store.overview?.dueCount,
-                                       label: "到期题卡", color: Palette.warn)
-                            DTStatCell(value: store.overview?.mistakeCount,
-                                       label: "错题",
-                                       color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
+                    }
+                    if store.error != nil {
+                        HStack(spacing: Space.sm) {
+                            Text(store.overview == nil ? "指标加载失败" : "指标刷新失败，显示的是上次数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                            Spacer(minLength: 0)
+                            Button("重试") {
+                                Task { await store.loadOverview() }
+                            }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundStyle(Palette.accent)
+                            .disabled(store.isLoading)
                         }
                     }
                 }
@@ -1351,6 +1365,11 @@ struct DeepTutorNativeView: View {
             SectionHeader(title: "我的课程",
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
+            if !store.courses.isEmpty, store.error != nil {
+                Text("课程刷新失败，显示的是上次数据")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+            }
             if store.courses.isEmpty {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
@@ -1406,7 +1425,7 @@ struct DeepTutorNativeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .monospacedDigit()
                     } else {
-                        Text("互动 — 次")
+                        Text("互动次数 —")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
@@ -1635,8 +1654,13 @@ struct DTCourseDetailView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Text("互动 \((detail?.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    if let count = detail?.interactions?.value {
+                        Text(count == 0 ? "尚未互动" : "互动 \(count) 次")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("互动次数 —")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    }
                 }
             }
         }

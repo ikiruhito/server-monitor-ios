@@ -181,6 +181,27 @@ struct GlucoseList: Decodable {
     let latest: GlucoseEntry?
 }
 
+struct HealthRecordItem: Decodable, Identifiable {
+    let id: String
+    let type: String?
+    let date: String?
+    let time: String?
+    let value: Double?
+    let unit: String?
+    let systolic: Double?
+    let diastolic: Double?
+    let pulse: Double?
+    let context: String?
+    let food: String?
+    let note: String?
+}
+
+struct HealthRecordsResponse: Decodable {
+    let ok: Bool?
+    let error: SuperAppErrorPayload?
+    let items: [HealthRecordItem]?
+}
+
 @MainActor
 final class HealthGlucoseStore: ObservableObject {
     @Published private(set) var list: GlucoseList?
@@ -223,7 +244,7 @@ final class HealthGlucoseStore: ObservableObject {
         chartPoints = HealthModuleView.glucoseChartPoints(items)
     }
 
-    func add(value: Double, context: String) async -> Bool {
+    func add(value: Double, context: String, note: String? = nil) async -> Bool {
         guard !isSaving, !isDeleting, !isLoading else { return false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "尚未配置服务器"
@@ -231,10 +252,13 @@ final class HealthGlucoseStore: ObservableObject {
         }
         isSaving = true
         defer { isSaving = false }
+        var payload: [String: Any] = ["value_mmol": value, "context": context]
+        if let note, !note.isEmpty {
+            payload["note"] = note
+        }
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
-                try await api.post(SuperAppEndpoint.healthGlucose,
-                                   body: ["value_mmol": value, "context": context])
+                try await api.post(SuperAppEndpoint.healthGlucose, body: payload)
             if r.data.ok == false {
                 error = r.data.error?.message ?? "保存失败"
                 return false
@@ -295,6 +319,10 @@ struct HealthModuleView: View {
     @State private var showGlucoseRecords = false
     @State private var pendingWeightDelete: WeightEntry?
     @State private var pendingGlucoseDelete: GlucoseEntry?
+    @State private var postprandialDuration = ""
+    @State private var healthRecords: [HealthRecordItem] = []
+    @State private var healthRecordsFailed = false
+    @State private var isLoadingHealthRecords = false
 
     private var weightDeleteConfirmation: Binding<Bool> {
         Binding(get: { pendingWeightDelete != nil }, set: { if !$0 { pendingWeightDelete = nil } })
@@ -316,6 +344,7 @@ struct HealthModuleView: View {
                     weightPanel
                     glucosePanel
                     trendPanel
+                    healthRecordsPanel
                     Text("数据用于个人记录与趋势参考，不提供医疗诊断。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -406,6 +435,126 @@ struct HealthModuleView: View {
         await life.refreshHealth()
         await weight.load()
         await glucose.load()
+        await loadHealthRecords()
+    }
+
+    private func loadHealthRecords() async {
+        guard !isLoadingHealthRecords else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            healthRecordsFailed = true
+            return
+        }
+        isLoadingHealthRecords = true
+        defer { isLoadingHealthRecords = false }
+        do {
+            let r: (data: HealthRecordsResponse, meta: SuperAppMeta?) =
+                try await api.get(SuperAppEndpoint.healthRecords)
+            if r.data.ok == false {
+                healthRecordsFailed = true
+            } else {
+                healthRecords = Array((r.data.items ?? []).sorted { lhs, rhs in
+                    let left = "\(lhs.date ?? "")T\(lhs.time ?? "")"
+                    let right = "\(rhs.date ?? "")T\(rhs.time ?? "")"
+                    return left == right ? lhs.id > rhs.id : left > right
+                }.prefix(10))
+                healthRecordsFailed = false
+            }
+        } catch {
+            healthRecordsFailed = true
+        }
+    }
+
+    private var healthRecordsPanel: some View {
+        Group {
+            if !healthRecords.isEmpty || healthRecordsFailed {
+                ATCard {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        ATSectionHeader(title: "识别历史", symbol: "clock.arrow.circlepath")
+                        if healthRecordsFailed {
+                            HStack(spacing: Space.sm) {
+                                Label("识别历史读取失败", systemImage: "exclamationmark.circle")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                                Spacer(minLength: Space.xs)
+                                Button("重试") { Task { await loadHealthRecords() } }
+                                    .font(Typo.ui(13, .medium))
+                                    .foregroundStyle(Palette.accent)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .disabled(isLoadingHealthRecords)
+                            }
+                        }
+                        ForEach(healthRecords) { item in
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                                    Text(Self.healthRecordTypeLabel(item.type))
+                                        .font(Typo.ui(14, .semibold))
+                                        .foregroundStyle(Palette.text)
+                                    Spacer(minLength: Space.xs)
+                                    Text(Self.healthRecordValueText(item))
+                                        .font(Typo.mono(14, .regular))
+                                        .foregroundStyle(Palette.text)
+                                }
+                                let detail = Self.healthRecordDetailText(item)
+                                if !detail.isEmpty {
+                                    Text(detail)
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .padding(.vertical, Space.xxs)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static func healthRecordTypeLabel(_ type: String?) -> String {
+        switch type {
+        case "weight": return "体重"
+        case "glucose": return "血糖"
+        case "blood_pressure": return "血压"
+        case "heart_rate": return "心率"
+        case "temperature": return "体温"
+        case "food": return "饮食"
+        default: return "其他记录"
+        }
+    }
+
+    private static func recordNumberText(_ value: Double) -> String {
+        value.rounded() == value ? String(format: "%.0f", value) : String(format: "%.1f", value)
+    }
+
+    private static func healthRecordValueText(_ item: HealthRecordItem) -> String {
+        let suffix = item.unit.map { " \($0)" } ?? ""
+        if item.type == "blood_pressure" {
+            let high = item.systolic.map(recordNumberText) ?? "—"
+            let low = item.diastolic.map(recordNumberText) ?? "—"
+            return "\(high)/\(low)\(suffix.isEmpty ? " mmHg" : suffix)"
+        }
+        guard let value = item.value else { return "—" }
+        return recordNumberText(value) + suffix
+    }
+
+    private static func healthRecordDetailText(_ item: HealthRecordItem) -> String {
+        let datePart: String
+        if let date = item.date, let day = parseDay(date) {
+            datePart = humanDayFormatter.string(from: day)
+        } else {
+            datePart = ""
+        }
+        let timePart = item.time.map { String($0.prefix(5)) } ?? ""
+        let scene: String?
+        switch item.context {
+        case "fasting": scene = "空腹"
+        case "postprandial": scene = "餐后"
+        case "random": scene = "随机"
+        default: scene = nil
+        }
+        return [datePart, timePart, scene ?? "", item.food ?? "", item.note ?? ""]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     private var photoAndAllergyPanel: some View {
@@ -1101,6 +1250,12 @@ struct HealthModuleView: View {
                             .font(Typo.auxText)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.dim)
+                        if let note = latest.note, !note.isEmpty {
+                            Text(note)
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("最近血糖 \(String(format: "%.1f", latest.valueMmol)) mmol/L，\(Self.glucoseContextLabel(latest.context))，\(Self.glucoseTimeLabel(latest.measuredAt))")
@@ -1120,6 +1275,18 @@ struct HealthModuleView: View {
                     .pickerStyle(.segmented)
                     .frame(minHeight: 44)
                     .accessibilityLabel("血糖测量场景")
+                    if glucoseContext == "postprandial" {
+                        Picker("餐后时长", selection: $postprandialDuration) {
+                            Text("不填").tag("")
+                            Text("约30分钟").tag("约30分钟")
+                            Text("约1小时").tag("约1小时")
+                            Text("约1.5小时").tag("约1.5小时")
+                            Text("约2小时").tag("约2小时")
+                            Text("约3小时").tag("约3小时")
+                        }
+                        .font(Typo.auxText)
+                        .accessibilityLabel("餐后时长，可不填")
+                    }
                     HStack(spacing: Space.sm) {
                         LuxuryTextField("5.6", text: $glucoseText, keyboard: .decimalPad)
                             .frame(minHeight: 44)
@@ -1128,10 +1295,13 @@ struct HealthModuleView: View {
                         Button("记录") {
                             let submittedText = glucoseText
                             let submittedContext = glucoseContext
+                            let submittedDuration = postprandialDuration
+                            let note = submittedContext == "postprandial" && !submittedDuration.isEmpty ? "餐后\(submittedDuration)" : nil
                             guard let value = glucoseInputValue else { return }
                             Task {
-                                if await glucose.add(value: value, context: submittedContext), glucoseText == submittedText {
+                                if await glucose.add(value: value, context: submittedContext, note: note), glucoseText == submittedText {
                                     glucoseText = ""
+                                    postprandialDuration = ""
                                 }
                             }
                         }
@@ -1167,6 +1337,11 @@ struct HealthModuleView: View {
                                     .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                                if let note = item.note, !note.isEmpty {
+                                    Text(note)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                             .accessibilityElement(children: .combine)
                             Spacer(minLength: Space.xs)

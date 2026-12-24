@@ -1068,8 +1068,7 @@ struct LearningHomeView: View {
             if kbSearchDisabled {
                 Text("知识库暂无资料，暂不能搜索")
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
-            }
-            if library.isSearchingKB {
+            } else if library.isSearchingKB {
                 ProgressView()
                     .progressViewStyle(.linear)
                     .tint(Palette.accent)
@@ -1166,8 +1165,8 @@ struct LearningHomeView: View {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: review?.ok == true ? Palette.ok : (review?.ok == false ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? "服务正常" : (review?.ok == false ? "连接异常" : "状态未知")
+                        color: review?.ok == true ? (stats?.ok == false ? Palette.warn : Palette.ok) : (review?.ok == false ? Palette.warn : Palette.dim),
+                        text: review?.ok == true ? (stats?.ok == false ? "部分数据异常" : "服务正常") : (review?.ok == false ? "连接异常" : "状态未知")
                     )
                 }
 
@@ -1180,6 +1179,26 @@ struct LearningHomeView: View {
                         }
                         Text("今日学习为自动记录，只读")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
+
+                        if r.ok == true, stats?.ok == false {
+                            HStack(spacing: Space.sm) {
+                                Text("复习次数与保持率暂未更新")
+                                    .font(Typo.auxText).foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                Button("重试") {
+                                    Task {
+                                        await overview.refresh(force: true)
+                                        if overview.overview?.learning?.anki?.review?.ok == true {
+                                            ankiDataStamp = Date()
+                                        }
+                                    }
+                                }
+                                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .buttonStyle(.plain)
+                            }
+                        }
 
                         HStack(spacing: Space.md) {
                             ankiSecondaryFact(title: "学习中", value: r.learning.map { "\(ankiCount($0)) 张" } ?? "—")
@@ -1207,7 +1226,12 @@ struct LearningHomeView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                                 Button("重试") {
-                                    Task { await overview.refresh(force: true) }
+                                    Task {
+                                        await overview.refresh(force: true)
+                                        if overview.overview?.learning?.anki?.review?.ok == true {
+                                            ankiDataStamp = Date()
+                                        }
+                                    }
                                 }
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                                 .frame(minWidth: 44, minHeight: 44)

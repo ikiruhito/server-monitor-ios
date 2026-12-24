@@ -1481,22 +1481,16 @@ struct CloudDriveModuleView: View {
 
     private var actionButtons: some View {
         HStack(spacing: Space.xs) {
-            CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
+            CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil, compact: true) {
                 showImporter = true
             }
-            .frame(minWidth: 160)
-            .layoutPriority(2)
-            CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.dim, isDisabled: !store.canModify || store.busyText != nil) {
+            CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.dim, isDisabled: !store.canModify || store.busyText != nil, compact: true) {
                 newFolderName = ""
                 showNewFolderAlert = true
             }
-            .frame(maxWidth: 120)
-            .layoutPriority(1)
-            CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.dim, isDisabled: !store.canUpload || store.busyText != nil) {
+            CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.dim, isDisabled: !store.canUpload || store.busyText != nil, compact: true) {
                 showPhotoPicker = true
             }
-            .frame(maxWidth: 120)
-            .layoutPriority(1)
         }
     }
 
@@ -1684,12 +1678,13 @@ private struct CDActionButton: View {
     let symbol: String
     let color: Color
     var isDisabled: Bool = false
+    var compact: Bool = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(15, .semibold))
+                .font(Typo.ui(compact ? 13 : 15, .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, minHeight: 44)

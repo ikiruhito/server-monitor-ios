@@ -1196,7 +1196,7 @@ struct ServerAIModuleView: View {
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
         let number = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
-        return "\(number) 额度"
+        return number
     }
 
     private func humanTime(_ raw: String) -> String? {
@@ -1223,8 +1223,8 @@ struct ServerAIModuleView: View {
                 ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if let r = store.resources, r.ok != false, store.errors["resources"] == nil {
-                    let providerUnknown = r.providers?.unknownCount ?? 0
-                    let channelUnknown = r.newApiChannels?.unknownCount ?? 0
+                    let providerUnknown = r.providers?.unknownCount
+                    let channelUnknown = r.newApiChannels?.unknownCount
                     LazyVGrid(
                         columns: [GridItem(.flexible(), spacing: Space.sm), GridItem(.flexible(), spacing: Space.sm), GridItem(.flexible(), spacing: Space.sm)],
                         alignment: .leading,
@@ -1232,18 +1232,22 @@ struct ServerAIModuleView: View {
                     ) {
                         metricText("服务商", r.providers?.total.map(String.init) ?? "—")
                         metricText("渠道已启用", "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—")")
-                        metricText("wb2api 余额", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
+                        metricText("wb2api 余额（额度）", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
                     }
-                    if channelUnknown > 0 {
-                        Text("其中 \(channelUnknown) 个渠道运行状态未确认，启用状态不代表运行状态")
+                    if let channelUnknown, channelUnknown > 0 {
+                        Text("其中 \(channelUnknown) 个渠道运行状态未确认")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if providerUnknown > 0 {
+                    if let providerUnknown, providerUnknown > 0 {
                         unknownResourceRow(kind: "provider", title: "\(providerUnknown) 个服务商用量未知")
                     }
-                    if channelUnknown > 0 {
+                    if let channelUnknown, channelUnknown > 0 {
                         unknownResourceRow(kind: "channel", title: "\(channelUnknown) 个渠道状态未知")
+                    }
+                    if (r.providers != nil && providerUnknown == nil) || (r.newApiChannels != nil && channelUnknown == nil) {
+                        Text("部分用量或状态未知项数暂未获取")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     if r.wb2api?.ok == false || r.wb2api?.balance == nil {
                         HStack(spacing: Space.sm) {
@@ -1298,22 +1302,9 @@ struct ServerAIModuleView: View {
             }
             .buttonStyle(.plain)
             if expanded {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: "list.bullet")
-                            .font(Typo.ui(12))
-                            .foregroundStyle(Palette.dim)
-                            .accessibilityHidden(true)
-                        Text("具体名单")
-                            .font(Typo.auxText).foregroundStyle(Palette.text)
-                        Spacer(minLength: 0)
-                        Text("暂未获取")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
-                    }
-                    Text("未确认项不计入正常或异常，也不按 0 处理。")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("接口只提供数量，具体名单未提供")
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Space.sm)
                 .padding(.vertical, Space.xs)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -857,16 +857,11 @@ struct AboutSection: View {
     private var updateBlock: some View {
         if updateAvailable {
             VStack(alignment: .leading, spacing: Space.sm) {
-                HStack(spacing: Space.xs) {
-                    ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
+                if let build = latest?.build.display {
+                    Text("构建版本 \(build)")
+                        .font(Typo.auxText)
                         .monospacedDigit()
-                    if let build = latest?.build.display {
-                        Text("构建版本 \(build)")
-                            .font(Typo.auxText)
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.dim)
-                    }
-                    Spacer()
+                        .foregroundStyle(Palette.dim)
                 }
 
                 if let notes = latest?.notes, !notes.isEmpty {
@@ -916,25 +911,10 @@ struct AboutSection: View {
             }
             .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            if store.isConfigured && version == nil && store.version.error == nil && checkResult == nil {
-                ATLoadingRow(text: "版本检查中…")
-            } else {
-                if let error = store.version.error {
-                    ATEmptyState(symbol: error.symbol, message: "版本检查失败：\(error.message)")
-                } else {
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
-                            .foregroundStyle((latest?.latestVersion != nil && version?.updateAvailable != nil) ? Palette.ok : Palette.dim)
-                            .accessibilityHidden(true)
-                        Text(checkText)
-                            .font(Typo.bodyText)
-                            .foregroundStyle(Palette.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
+        } else if let error = store.version.error {
+            ATEmptyState(symbol: error.symbol, message: "版本检查失败：\(error.message)")
+        } else if store.isConfigured && version == nil && checkResult == nil {
+            ATLoadingRow(text: "版本检查中…")
         }
     }
 

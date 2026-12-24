@@ -544,8 +544,23 @@ private struct PulseDot: View {
 // MARK: - 主视图
 
 struct DispatchVizView: View {
+    private enum MemberFilter: String, CaseIterable, Identifiable {
+        case working, standby, timeout, failure, human
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .working: return "干活"
+            case .standby: return "待命"
+            case .timeout: return "超时"
+            case .failure: return "出错"
+            case .human: return "等人工"
+            }
+        }
+    }
+
     @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var store = DispatchStore()
+    @State private var selectedMemberFilter: MemberFilter?
 
     var body: some View {
         Group {
@@ -815,8 +830,21 @@ struct DispatchVizView: View {
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
-                    let working = members.filter(\.isPriorityMember)
-                    let notWorking = members.filter { !$0.isPriorityMember }
+                    HStack(spacing: Space.xs) {
+                        ForEach(MemberFilter.allCases) { filter in
+                            memberFilterCell(filter, members: members)
+                        }
+                    }
+
+                    let working = members.filter { $0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
+                    let notWorking = members.filter { !$0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
+                    let commonHeartbeat = commonHeartbeatText(notWorking)
+                    if working.isEmpty && notWorking.isEmpty {
+                        Text("该筛选下暂无成员")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .frame(minHeight: 32, alignment: .leading)
+                    }
                     ForEach(Array(working.enumerated()), id: \.offset) { pair in
                         memberRow(pair.element)
                         if pair.offset < working.count - 1 || !notWorking.isEmpty {
@@ -827,7 +855,7 @@ struct DispatchVizView: View {
                         DisclosureGroup {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
                                 ForEach(Array(notWorking.enumerated()), id: \.offset) { pair in
-                                    memberRow(pair.element)
+                                    memberRow(pair.element, showMeta: commonHeartbeat == nil)
                                     if pair.offset < notWorking.count - 1 {
                                         Divider().overlay(Palette.stroke.opacity(0.45))
                                     }
@@ -837,7 +865,7 @@ struct DispatchVizView: View {
                         } label: {
                             HStack(spacing: Space.xs) {
                                 PulseDot(color: Palette.inactive, size: 8)
-                                Text("其余 \(notWorking.count) 名成员未在干活或状态未知")
+                                Text(notWorkingGroupLabel(notWorking))
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -858,7 +886,55 @@ struct DispatchVizView: View {
         }
     }
 
-    private func memberRow(_ m: DispatchPayload.Member) -> some View {
+    private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
+        let count = members.filter { matchesMemberFilter($0, filter) }.count
+        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.warn))
+        let selected = selectedMemberFilter == filter
+        return Button {
+            selectedMemberFilter = selected ? nil : filter
+        } label: {
+            VStack(spacing: Space.xxs) {
+                Text("\(count)")
+                    .font(Typo.ui(16, .semibold))
+                    .foregroundStyle(count == 0 ? Palette.dim : color)
+                Text(filter.title)
+                    .font(Typo.ui(11))
+                    .foregroundStyle(Palette.dim)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(selected ? Palette.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(filter.title) \(count) 人")
+    }
+
+    private func matchesMemberFilter(_ m: DispatchPayload.Member, _ filter: MemberFilter?) -> Bool {
+        guard let filter else { return true }
+        let status = (m.status ?? "").lowercased()
+        switch filter {
+        case .working: return m.isWorking
+        case .standby: return ["idle", "standby", "available", "ready"].contains(status)
+        case .timeout: return ["timeout", "timed_out"].contains(status)
+        case .failure: return ["error", "failed"].contains(status)
+        case .human: return ["needs_approval", "waiting_human", "awaiting_human"].contains(status)
+        }
+    }
+
+    private func commonHeartbeatText(_ members: [DispatchPayload.Member]) -> String? {
+        guard !members.isEmpty else { return nil }
+        let ages = members.map { DispatchFmt.heartbeatAge(ageSeconds: $0.heartbeatAgeSeconds, at: $0.heartbeatAt) }
+        guard let first = ages.first ?? nil, ages.allSatisfy({ $0 == first }) else { return nil }
+        return first
+    }
+
+    private func notWorkingGroupLabel(_ members: [DispatchPayload.Member]) -> String {
+        let base = "其余 \(members.count) 名成员未在干活或状态未知"
+        guard let heartbeat = commonHeartbeatText(members) else { return base }
+        return "\(base) · 心跳均 \(heartbeat)"
+    }
+
+    private func memberRow(_ m: DispatchPayload.Member, showMeta: Bool = true) -> some View {
         let color = StatusPalette.color(for: m.status)
         return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: m.isWorking)
@@ -882,7 +958,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.dim)
                         .lineLimit(2)
                 }
-                if let meta = memberMeta(m) {
+                if showMeta, let meta = memberMeta(m) {
                     Text(meta)
                         .font(Typo.mono(11))
                         .foregroundStyle(Palette.dim)

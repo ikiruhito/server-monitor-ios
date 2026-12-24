@@ -1018,7 +1018,7 @@ struct HealthPhotoView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if item.error == nil {
-                            allergyNotice(allergyMessage(for: item.form))
+                            allergyNotice(allergyReviewMessage(for: item.form))
                             if item.form.type == "glucose" && item.form.context.isEmpty {
                                 Text("测量情境待选择，选择后才能保存。")
                                     .font(Typo.auxText)
@@ -1197,6 +1197,11 @@ struct HealthPhotoView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("错误：\(e)")
             }
+
+            Text(saveDestinationText)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
 
             Button {
                 startConfirm()
@@ -1491,16 +1496,18 @@ struct HealthPhotoView: View {
               !store.isExtracting,
               !store.isConfirming,
               let base64 = batchItems[index].base64 else { return }
+        let itemID = batchItems[index].id
         retryingBatchIndex = index
         localError = nil
         Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: "image/jpeg")
-            if batchItems.indices.contains(index) {
+            if let currentIndex = batchItems.firstIndex(where: { $0.id == itemID }) {
                 if let draft {
-                    batchItems[index].form = PhotoForm(draft: draft)
-                    batchItems[index].error = nil
+                    batchItems[currentIndex].form = PhotoForm(draft: draft)
+                    batchItems[currentIndex].error = nil
+                    batchItems[currentIndex].saveError = nil
                 } else {
-                    batchItems[index].error = store.error ?? "请重试"
+                    batchItems[currentIndex].error = store.error ?? "请重试"
                 }
             }
             retryingBatchIndex = nil
@@ -1880,6 +1887,42 @@ struct HealthPhotoView: View {
         return "过敏提醒：可能含\(allergens.joined(separator: "、"))，请核对配料。"
     }
 
+    private func allergyReviewMessage(for form: PhotoForm) -> String? {
+        guard form.type == "food" else { return nil }
+        let raw = form.rawText ?? ""
+        let ingredientSource = (raw.contains("配料") || raw.contains("成分")) ? raw : ""
+        let inferredSource = form.foodName + " " + form.note + " " + raw
+        let milkKeys = ["牛奶", "奶粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
+        let beefKeys = ["牛肉"]
+        let muttonKeys = ["羊肉"]
+        func matches(_ keys: [String], _ text: String) -> Bool {
+            !text.isEmpty && keys.contains(where: { text.contains($0) })
+        }
+        var explicit: [String] = []
+        if matches(milkKeys, ingredientSource) { explicit.append("牛奶") }
+        if matches(beefKeys, ingredientSource) { explicit.append("牛肉") }
+        if matches(muttonKeys, ingredientSource) { explicit.append("羊肉") }
+        var inferred: [String] = []
+        if matches(milkKeys, inferredSource), !explicit.contains("牛奶") { inferred.append("牛奶") }
+        if matches(beefKeys, inferredSource), !explicit.contains("牛肉") { inferred.append("牛肉") }
+        if matches(muttonKeys, inferredSource), !explicit.contains("羊肉") { inferred.append("羊肉") }
+        var parts: [String] = []
+        if !explicit.isEmpty {
+            parts.append("识别文字中的配料信息明确提到" + explicit.joined(separator: "、") + "相关项，请核对")
+        }
+        if !inferred.isEmpty {
+            parts.append("仅从食物名称或描述推测可能涉及" + inferred.joined(separator: "、") + "，请核对配料")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "；")
+    }
+
+    private var saveDestinationText: String {
+        if form.type == "food" {
+            return "保存去向：写入饮食健康记录，并尝试写入个人知识库；知识库未写入时会明确提示。"
+        }
+        return "保存去向：写入" + HealthPhotoFormat.typeLabel(form.type) + "健康记录，并尝试写入个人知识库；保存后会通知健康主页刷新。"
+    }
+
     private func editBatchItem(at index: Int, manual: Bool) {
         guard batchItems.indices.contains(index) else { return }
         let item = batchItems[index]
@@ -1912,6 +1955,10 @@ struct HealthPhotoView: View {
                         ProgressView(value: Double(batchSaveProgress), total: Double(max(batchSaveTotal, 1)))
                             .tint(Palette.accent)
                     }
+                    Text("保存去向：逐条写入对应健康记录并尝试写入个人知识库；已保存项会移出列表，失败项保留可重试。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let batchSaveMessage {
                         Text(batchSaveMessage)
                             .font(Typo.auxText)
