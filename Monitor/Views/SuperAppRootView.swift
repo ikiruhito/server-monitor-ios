@@ -1271,7 +1271,7 @@ struct LearningModuleView: View {
                 if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
-                if overview.error != nil, learning?.deeptutor?.ok == true {
+                if overview.error != nil, learning?.deeptutor != nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 NavigationLink { DeepTutorNativeView() } label: {
@@ -2973,7 +2973,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var diaryEntryStatusText: String {
-        guard let today = plan.today else {
+        guard let today = plan.today, today.day == todayKey() else {
             return plan.isLoading ? "读取中" : "状态未读取"
         }
         let saved = today.diary ?? ""
@@ -3539,12 +3539,12 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(displayDayText) · 今天")
+                    Text(plan.today?.day == todayKey() ? "\(displayDayText) · 今天" : displayDayText)
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Group {
-                        if plan.today == nil || diaryLoadedDay != plan.today?.day {
+                        if plan.today == nil || diaryLoadedDay != plan.today?.day || plan.today?.day != todayKey() {
                             Text(plan.isLoading ? "读取中…" : "状态未读取")
                         } else if plan.isSavingDiary {
                             Text("保存中…")
@@ -3622,7 +3622,7 @@ struct PlanOverviewModuleView: View {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
                             if plan.today?.diary == submitted {
-                                diarySaveAttempted = false
+                                if diaryDraft == submitted { diarySaveAttempted = false }
                                 var drafts = loadDiaryDrafts()
                                 if drafts[submittedDay] == submitted {
                                     drafts.removeValue(forKey: submittedDay)
