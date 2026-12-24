@@ -520,8 +520,9 @@ final class LearningLibraryStore: ObservableObject {
             }
             let hits = arrays.first(where: { !$0.isEmpty }) ?? []
             kbSearchResults = hits.map { hit in
-                LearningKBSearchResult(
-                    name: hit.name ?? hit.file ?? hit.path,
+                let rawName = hit.name ?? hit.file ?? hit.path
+                return LearningKBSearchResult(
+                    name: rawName.map { raw in (raw as NSString).lastPathComponent },
                     library: hit.library ?? hit.kb ?? selectedKB,
                     snippet: hit.snippet ?? hit.preview ?? hit.excerpt ?? hit.content,
                     score: hit.score
@@ -1075,11 +1076,9 @@ struct LearningHomeView: View {
                     .accessibilityLabel("正在搜索知识库")
             } else if let err = library.kbSearchError {
                 HStack(spacing: Space.sm) {
-                    Text("搜索暂时失败")
+                    Text("搜索暂时失败，请稍后重试")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
-                    Text(err)
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button("重试") {
                         Task { await library.searchKB(query: kbSearchText) }
@@ -1155,8 +1154,8 @@ struct LearningHomeView: View {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: review?.ok == true ? (stats?.ok == false ? Palette.warn : Palette.ok) : (review?.ok == false ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? (stats?.ok == false ? "部分数据异常" : "服务正常") : (review?.ok == false ? "连接异常" : "状态未知")
+                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review?.ok == false ? Palette.warn : Palette.dim),
+                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : "状态未知")
                     )
                 }
 
@@ -1170,9 +1169,9 @@ struct LearningHomeView: View {
                         Text("今日学习为自动记录，只读")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
 
-                        if r.ok == true, stats?.ok == false {
+                        if r.ok == true, stats?.ok != true {
                             HStack(spacing: Space.sm) {
-                                Text("复习次数与保持率暂未更新")
+                                Text("复习次数与保持率暂未获取")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
@@ -1200,8 +1199,8 @@ struct LearningHomeView: View {
                             Text("·")
                             if stats?.ok == true, let retention = stats?.retentionPct {
                                 Text("保持率 \(String(format: "%.0f", retention))%")
-                            } else if stats?.ok == false {
-                                Text("保持率暂未更新")
+                            } else if stats?.ok != true {
+                                Text("保持率暂未获取")
                             } else {
                                 Text("保持率暂无数据")
                             }
@@ -1391,7 +1390,7 @@ struct LearningKBFileViewer: View {
                 .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle(name)
+            .navigationTitle("资料预览")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -410,7 +410,7 @@ final class ServerAIStore: ObservableObject {
         return false
     }
 
-    private static let serviceStatusOrder = ["down": 0, "unknown": 1, "ok": 2, "disabled": 3]
+    private static let serviceStatusOrder = ["down": 0, "warn": 1, "warning": 1, "degraded": 1, "unknown": 2, "ok": 3, "disabled": 4]
 
     private static func sortServices(_ services: [MonitorServiceItem]) -> [MonitorServiceItem] {
         let order = serviceStatusOrder
@@ -427,7 +427,9 @@ final class ServerAIStore: ObservableObject {
     }
 
     private static func makePriorityServices(_ sorted: [MonitorServiceItem]) -> [MonitorServiceItem] {
-        Array(sorted.filter { $0.status == "down" || ($0.core ?? false) }.prefix(12))
+        Array(sorted.filter {
+            $0.status == "down" || ["warn", "warning", "degraded"].contains($0.status ?? "") || ($0.core ?? false)
+        }.prefix(12))
     }
 
     private static func filterActiveAlerts(_ items: [MonitorAlertItem]) -> [MonitorAlertItem] {
@@ -661,7 +663,7 @@ struct ServerAIModuleView: View {
         if let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0, coreOk < coreTotal {
             return .degraded
         }
-        if downCount > 0 {
+        if downCount > 0 || degradedReminderCount > 0 {
             return .degraded
         }
         if ov.ok == false {
@@ -992,6 +994,10 @@ struct ServerAIModuleView: View {
                                       trailing: "\(String(reportedActive)) 条活跃",
                                       trailingColor: Palette.danger,
                                       symbol: "bell.badge")
+                        if !active.isEmpty && active.count < reportedActive {
+                            Text("仅显示已返回的 \(active.count) 条明细")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                         if active.isEmpty {
                             Text("有 \(reportedActive) 条活跃告警，列表暂未获取")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)

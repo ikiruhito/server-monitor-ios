@@ -1300,6 +1300,14 @@ struct LearningModuleView: View {
                             Text("当前入口无法连接").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
+                } else if learning?.languageChannel != nil {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "waveform").foregroundStyle(Palette.dim)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("语言频道暂不可用").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("当前未开启或暂时无法使用").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
                 } else {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
@@ -2021,6 +2029,13 @@ struct ClusterStatusPanel: View {
                                 let agePart = maxAge.map { " · 最长已超时 \(ageText($0))" } ?? ""
                                 Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
+                                ForEach(members) { agent in
+                                    agentRow(agent)
+                                }
+                                if members.isEmpty, let names = stage.names, !names.isEmpty {
+                                    Text(names.joined(separator: "、"))
+                                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                                }
                             } else {
                                 ForEach(members) { agent in
                                     agentRow(agent)
@@ -2137,10 +2152,7 @@ struct ClusterStatusPanel: View {
         if stage == "stale" { return "⚠ 超时无响应" }
         if stage == "idle" { return "待命 · 没干活" }
         if let label = agent.stageLabel, !label.isEmpty { return label }
-        if !["working", "waiting_human", "error", "stale", "idle"].contains(stage) {
-            return stageDefaultLabel(stage)
-        }
-        return agent.statusLabel
+        return stageDefaultLabel(stage)
     }
 
     private func normalizedStage(_ agent: ClusterAgent) -> String {
@@ -2686,10 +2698,11 @@ final class PlanStore: ObservableObject {
             generatingTarget = nil
             isGenerating = false
         }
-        let ok = await post(SuperAppEndpoint.planGenerate, ["day": dayKey], timeout: 120)
+        let day = dayKey
+        let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
             lastGeneratedItems = today?.generatedItems ?? []
-            lastGeneratedDay = lastGeneratedItems.isEmpty ? nil : (today?.day ?? dayKey)
+            lastGeneratedDay = lastGeneratedItems.isEmpty ? nil : (today?.day ?? day)
             let n = today?.generatedCount ?? 0
             notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
         }
@@ -2705,6 +2718,7 @@ final class PlanStore: ObservableObject {
         }
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
+        let targetDay = tomorrowKey
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
@@ -2715,7 +2729,7 @@ final class PlanStore: ObservableObject {
             }
             let n = r.data.generatedCount ?? 0
             let generated = r.data.generatedItems ?? []
-            let generatedDay = r.data.day ?? tomorrowKey
+            let generatedDay = r.data.day ?? targetDay
             await load()
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
@@ -3258,11 +3272,19 @@ struct PlanOverviewModuleView: View {
         }
     }
 
+    private var generatedTargetDescription: String {
+        guard let day = plan.lastGeneratedDay else { return "原计划" }
+        if day == (plan.today?.day ?? todayKey()) { return "今日计划" }
+        if day == Self.dayFormatter.string(from: Date().addingTimeInterval(86_400)) { return "明日计划" }
+        guard let date = Self.dayFormatter.date(from: day) else { return "原计划" }
+        return "\(Self.displayDayFormatter.string(from: date))的计划"
+    }
+
     private var generatedConfirmationCard: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Divider()
             HStack(spacing: Space.sm) {
-                Text(plan.lastGeneratedDay == plan.today?.day ? "AI 刚生成 \(plan.lastGeneratedItems.count) 条，已加入今日计划" : "AI 刚生成 \(plan.lastGeneratedItems.count) 条明日计划，已加入明日")
+                Text("这批生成的 \(plan.lastGeneratedItems.count) 条已加入\(generatedTargetDescription)")
                     .font(Typo.ui(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()

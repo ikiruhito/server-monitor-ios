@@ -582,7 +582,7 @@ struct DispatchVizView: View {
                         }
                         .font(Typo.ui(13, .semibold))
                         .foregroundStyle(store.loading ? Palette.dim : Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .buttonStyle(.plain)
                         .disabled(store.loading)
                         .accessibilityHint(store.loading ? "正在重新读取" : error.message)
@@ -825,7 +825,8 @@ struct DispatchVizView: View {
                         if attention > 0 { return "\(attention) 名成员需要处理" }
                         let working = list.filter(\.isWorking).count
                         if working > 0 { return "\(working) 名成员正在工作" }
-                        return known.count == list.count ? "成员当前均在待命或空闲" : "部分成员状态暂未确认"
+                        let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").lowercased()) }.count
+                        return standby == list.count ? "成员当前均在待命或空闲" : "部分成员状态暂未确认"
                     },
                     symbol: "person.3.fill"
                 )

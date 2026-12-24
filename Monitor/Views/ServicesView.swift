@@ -26,7 +26,7 @@ struct ServicesView: View {
     private var filteredItems: [ServiceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
-            let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
+            let matchesFilter = !query.isEmpty || filter == "all" || servicePrimaryStatus(item) == filter
             let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
             let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
             return matchesFilter && matchesSearch
@@ -60,6 +60,8 @@ struct ServicesView: View {
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+                            .disabled(store.services.isLoading)
+                            .opacity(store.services.isLoading ? 0.5 : 1)
                     }
                 }
             }
@@ -185,7 +187,7 @@ struct ServicesView: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         DisclosureGroup {
-                            ForEach(problems, id: \.self) { p in
+                            ForEach(Array(problems.enumerated()), id: \.offset) { _, p in
                                 Text(p)
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.text)

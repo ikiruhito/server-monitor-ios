@@ -1275,7 +1275,9 @@ struct DeepTutorEntryCard: View {
                                    label: "错题",
                                    color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                     }
-                    if store.overview == nil, !store.isLoading, store.error != nil {
+                    if store.overview == nil, store.isLoading {
+                        ATLoadingRow(text: "概览加载中…")
+                    } else if store.overview == nil, store.error != nil {
                         Text("概览暂未获取")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     } else if store.overview != nil, store.error != nil {
@@ -1283,7 +1285,8 @@ struct DeepTutorEntryCard: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if store.overview == nil {
-                        ATLoadingRow(text: "概览加载中…")
+                        Text("指标暂未获取")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -1669,7 +1672,7 @@ struct DTCourseDetailView: View {
                 } else if store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: store.error != nil ? "课程详情加载失败，下拉刷新重试" : "还没有模块数据", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadCourse(id: courseID) } } : nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: store.error != nil ? "课程详情加载失败，请重试" : "还没有模块数据", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)

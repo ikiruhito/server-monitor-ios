@@ -1001,7 +1001,7 @@ struct CloudDriveModuleView: View {
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.top, Space.md)
-                .padding(.bottom, Space.xxxl)
+                .padding(.bottom, 120)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("云盘")
@@ -1025,8 +1025,14 @@ struct CloudDriveModuleView: View {
                 store.applyPersistedLocation(source: savedSource, path: savedPath)
                 await store.reload()
             }
-            .onChange(of: store.source) { _, newValue in savedSource = newValue }
-            .onChange(of: store.path) { _, newValue in savedPath = newValue }
+            .onChange(of: store.source) { _, newValue in
+                savedSource = newValue
+                uploadFailures.removeAll()
+            }
+            .onChange(of: store.path) { _, newValue in
+                savedPath = newValue
+                uploadFailures.removeAll()
+            }
             .sheet(item: $detailItem) { item in
                 FileDetailSheet(item: item, store: store)
             }
@@ -1038,18 +1044,14 @@ struct CloudDriveModuleView: View {
                 switch result {
                 case .success(let urls):
                     Task { @MainActor in
-                        var failures: [String] = []
                         for url in urls {
                             store.actionError = nil
                             await store.uploadPicked(url: url, refresh: false)
                             if let message = store.actionError {
-                                failures.append("\(url.lastPathComponent)：\(message)")
                                 uploadFailures.append(CDUploadFailure(name: url.lastPathComponent, url: url, message: message))
                             }
                         }
-                        if !failures.isEmpty {
-                            store.actionError = "部分文件上传失败：" + failures.joined(separator: "；")
-                        }
+                        store.actionError = nil
                         await store.loadFiles()
                     }
                 case .failure(let error):
@@ -1914,11 +1916,6 @@ private struct FileDetailSheet: View {
                     ATLoadingRow(text: busy)
                 }
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    if item.canPreview {
-                        CDActionButton(title: "预览", symbol: "eye", color: Palette.accent, isDisabled: isBusy || isPreviewing) {
-                            Task { await loadPreview() }
-                        }
-                    }
                     if item.canDownload {
                         CDActionButton(title: "下载", symbol: "arrow.down.circle", color: Palette.ok, isDisabled: isBusy) {
                             Task { await download() }

@@ -902,7 +902,7 @@ struct LifeOSStudyView: View {
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                             .font(Typo.coreNumber).monospacedDigit()
                             .foregroundStyle(a.todayMinutes == nil ? Palette.dim : Palette.text)
-                        Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
+                        Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今日复习数据暂无")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
                             weekChart(week)
@@ -910,7 +910,7 @@ struct LifeOSStudyView: View {
                             ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
                         }
                         if let age = a.ageS {
-                            Text("Anki 数据 \(age) 秒前更新")
+                            Text("Anki 数据 \(age >= 60 ? "\(age / 60) 分钟" : "\(max(age, 0)) 秒")前更新")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if a.stale == true {
@@ -989,8 +989,10 @@ struct LifeOSStudyView: View {
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
                         row("可用性", "可用")
-                    } else {
+                    } else if dt.ok == false {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
+                    } else {
+                        ATEmptyState(symbol: "tray", message: "DeepTutor 状态暂未获取", actionTitle: nil, action: nil)
                     }
                 } else {
                     if store.summary == nil, store.loadError == nil {

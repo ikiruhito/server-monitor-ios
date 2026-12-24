@@ -664,7 +664,6 @@ struct HealthPhotoView: View {
     @State private var stage: Stage = .pick
     @State private var queue: [QueuePhoto] = []
     @State private var queueNotice: String?
-    @State private var recognitionHint = "auto"
     @State private var recognitionTask: Task<Void, Never>?
     @State private var cancelRequested = false
     @State private var batchItems: [BatchPhotoItem] = []
@@ -730,7 +729,7 @@ struct HealthPhotoView: View {
                     }
                 }
             }
-            .interactiveDismissDisabled(hasUnsavedResults || isBatchSaving || store.isConfirming)
+            .interactiveDismissDisabled(hasUnsavedResults || isBatchSaving || store.isConfirming || recognitionTask != nil)
             .confirmationDialog("结果尚未保存", isPresented: $showDiscardConfirm, titleVisibility: .visible) {
                 Button("放弃结果") { discardAndClose() }
                 Button("继续核对", role: .cancel) {}
@@ -837,17 +836,7 @@ struct HealthPhotoView: View {
         VStack(alignment: .leading, spacing: Space.md) {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    Picker("识别类型", selection: $recognitionHint) {
-                        Text("自动识别").tag("auto")
-                        Text("体重").tag("weight")
-                        Text("血糖").tag("glucose")
-                        Text("血压").tag("blood_pressure")
-                        Text("饮食").tag("food")
-                    }
-                    .pickerStyle(.menu)
-                    .font(Typo.bodyText)
-                    .frame(minHeight: 44, alignment: .leading)
-                    Text("类型提示只辅助整理结果，最终以图片识别内容为准。")
+                    Text("识别类型由图片内容判断，识别后可修改。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
 
@@ -1726,6 +1715,8 @@ struct HealthPhotoView: View {
         if hasUnsavedResults {
             showDiscardConfirm = true
         } else {
+            cancelRequested = true
+            recognitionTask?.cancel()
             dismiss()
         }
     }
@@ -1743,11 +1734,9 @@ struct HealthPhotoView: View {
     private func clearCurrentContent() {
         cancelRequested = true
         recognitionTask?.cancel()
-        recognitionTask = nil
         queue = []
         queueNotice = nil
         showClearConfirm = false
-        cancelRequested = false
         resetToPick()
     }
 
@@ -1851,7 +1840,7 @@ struct HealthPhotoView: View {
                 guard queue.contains(where: { $0.id == item.id }) else { continue }
 
                 let draft = await store.extract(imageBase64: item.base64, mime: item.mime)
-                if cancelRequested || Task.isCancelled { break }
+                if !queue.contains(where: { $0.id == item.id }) { break }
                 if let draft {
                     batchItems.append(BatchPhotoItem(
                         preview: item.image,

@@ -343,7 +343,10 @@ struct ConnectionSection: View {
             if newValue != store.config.token, result != nil { result = nil }
         }
         .confirmationDialog("恢复默认服务器地址？", isPresented: $confirmResetAddress, titleVisibility: .visible) {
-            Button("恢复默认地址") { urlText = ServerConfig.defaultBaseURL }
+            Button("恢复默认地址") {
+                urlText = ServerConfig.defaultBaseURL
+                editingAddress = true
+            }
             Button("取消", role: .cancel) {}
         } message: {
             Text("仅替换当前地址输入，不影响访问令牌；仍需保存并校验后生效。")
@@ -502,6 +505,7 @@ struct TokenSection: View {
 struct NotificationsSection: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var notifications: NotificationManager
+    @State private var isRequestingPermission = false
 
     init(notifications: NotificationManager) {
         self.notifications = notifications
@@ -537,15 +541,22 @@ struct NotificationsSection: View {
                     .buttonStyle(.plain)
                 case .notDetermined:
                     Button {
-                        Task { await notifications.requestAuthorization() }
+                        guard !isRequestingPermission else { return }
+                        isRequestingPermission = true
+                        Task {
+                            await notifications.requestAuthorization()
+                            isRequestingPermission = false
+                        }
                     } label: {
-                        Text("开启通知")
+                        Text(isRequestingPermission ? "正在请求权限…" : "开启通知")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(isRequestingPermission)
                 case .unknown:
                     Button {
                         Task { await notifications.refreshPermission() }
