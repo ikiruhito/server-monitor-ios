@@ -696,6 +696,21 @@ struct ServerAIModuleView: View {
         return "采样 \(seconds) 秒前"
     }
 
+    private func metricText(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(Typo.mono(10))
+                .foregroundStyle(Palette.dim.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value)
+                .font(Typo.mono(14, .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
     private func summaryMetric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
