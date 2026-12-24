@@ -114,7 +114,7 @@ struct TrendingPanel: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "Trending 热榜", symbol: "flame")
+                ATSectionHeader(title: "热榜", symbol: "flame")
                 if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
                     ATLoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
@@ -165,60 +165,92 @@ struct TrendingPanel: View {
                         }
                     }
                     if let s = current {
-                        if !s.ok {
-                            ATStatusDot(color: Palette.warn, text: s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
+                        HStack(spacing: Space.xs) {
+                            Text("共 \(min(s.items.count, 10)) 条")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                            if s.items.count == 1 {
+                                Text("· 该平台本次仅返回 1 条")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            Spacer()
+                            if store.isLoading {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .accessibilityLabel("正在刷新热榜")
+                            }
                         }
                         if s.items.isEmpty {
-                            if s.ok {
-                                ATEmptyState(symbol: "flame", message: "这个平台现在没内容，稍后再来看看。")
+                            if !s.ok {
+                                ATEmptyState(symbol: "exclamationmark.triangle", message: "这个平台暂时不可用，请稍后再试。", actionTitle: "重试") {
+                                    Task { await store.load() }
+                                }
+                            } else if store.isLoading {
+                                ATLoadingRow(text: "正在读取这个平台的热榜…")
+                            } else {
+                                ATEmptyState(symbol: "flame", message: "这个平台暂时没有热榜内容。", actionTitle: "重新读取") {
+                                    Task { await store.load() }
+                                }
                             }
                         } else {
-                            ForEach(s.items.prefix(10)) { item in
-                                Button {
-                                    if let u = item.url, let url = URL(string: u), ["http","https"].contains(url.scheme?.lowercased() ?? "") { openURL(url) }
-                                } label: {
-                                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                                        Text("\(item.rank)")
-                                            .font(Typo.mono(11, .semibold))
-                                            .monospacedDigit()
-                                            .foregroundStyle(item.rank <= 3 ? Palette.accent : Palette.dim)
-                                            .frame(width: 20, alignment: .trailing)
-                                        VStack(alignment: .leading, spacing: Space.xxs) {
-                                            Text(item.title)
-                                                .font(Typo.bodyText)
-                                                .foregroundStyle(Palette.text)
-                                                .multilineTextAlignment(.leading)
-                                            if item.urlFallback == true {
-                                                Text("搜索链接")
-                                                    .font(Typo.auxText)
-                                                    .foregroundStyle(Palette.dim)
-                                            }
-                                            if let why = item.whyMatters, !why.isEmpty {
-                                                Text(why).font(Typo.auxText)
-                                                    .foregroundStyle(Palette.dim)
+                            if !s.ok {
+                                ATStatusDot(color: Palette.warn, text: "该平台暂不可用，以下为其缓存内容")
+                            }
+                            VStack(spacing: 0) {
+                                ForEach(Array(s.items.prefix(10).enumerated()), id: \.element.id) { index, item in
+                                    Button {
+                                        if let u = item.url, let url = URL(string: u), ["http","https"].contains(url.scheme?.lowercased() ?? "") { openURL(url) }
+                                    } label: {
+                                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                                            Text("\(item.rank)")
+                                                .font(Typo.mono(12, .semibold))
+                                                .monospacedDigit()
+                                                .foregroundStyle(item.rank <= 3 ? Palette.accent : Palette.dim)
+                                                .frame(width: 22, alignment: .trailing)
+                                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                                Text(item.title)
+                                                    .font(Typo.bodyText)
+                                                    .foregroundStyle(Palette.text)
+                                                    .lineLimit(2)
                                                     .multilineTextAlignment(.leading)
+                                                if item.urlFallback == true {
+                                                    Text("通过搜索打开")
+                                                        .font(Typo.auxText)
+                                                        .foregroundStyle(Palette.dim)
+                                                }
+                                                if let why = item.whyMatters, !why.isEmpty {
+                                                    Text(why)
+                                                        .font(Typo.auxText)
+                                                        .foregroundStyle(Palette.dim)
+                                                        .lineLimit(2)
+                                                        .multilineTextAlignment(.leading)
+                                                }
+                                            }
+                                            Spacer(minLength: Space.xs)
+                                            if let hot = item.hot, !hot.isEmpty {
+                                                Text(hot).font(Typo.mono(12, .medium))
+                                                    .foregroundStyle(Palette.dim)
+                                                    .lineLimit(1)
                                             }
                                         }
-                                        Spacer()
-                                        if let hot = item.hot {
-                                            Text(hot).font(Typo.mono(12, .medium))
-                                                .foregroundStyle(Palette.dim)
-                                                .lineLimit(1)
-                                        }
+                                        .padding(.vertical, Space.sm)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                     }
-                                    .padding(.vertical, Space.xs)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .buttonStyle(.plain)
+                                    .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                                    .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
+                                    .accessibilityHint((item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false) ? "轻点打开链接" : "无可用链接")
+                                    if index < min(s.items.count, 10) - 1 {
+                                        Divider().padding(.leading, Space.lg)
+                                    }
                                 }
-                                .buttonStyle(.plain)
-                                .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                                .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
-                                .accessibilityHint((item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false) ? "轻点打开链接" : "无可用链接")
                             }
                         }
-                        if (s.stale == true || !s.ok), !s.items.isEmpty {
-                            ATStatusDot(color: Palette.warn, text: s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
+                        if s.stale == true, !s.items.isEmpty {
+                            ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }
                     if sections.isEmpty {

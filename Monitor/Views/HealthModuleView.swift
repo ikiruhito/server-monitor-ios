@@ -366,6 +366,12 @@ struct HealthModuleView: View {
                     healthSummaryColumn("活动 kcal", life.activeKcal.map { "\($0)" } ?? "—")
                     healthSummaryColumn("睡眠 h", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—")
                 }
+                if life.sleepMinutes == nil {
+                    Text("睡眠暂无记录")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
             }
         }
     }
@@ -430,14 +436,55 @@ struct HealthModuleView: View {
                         ATEmptyState(symbol: "figure.walk", message: life.trendNote ?? "还没有近 7 日步数数据", actionTitle: nil, action: nil)
                     }
                 } else {
-                    ForEach(life.weekSteps) { day in
-                        MetricRow(label: Self.dayLabel(day.date),
-                                  value: day.value.map { "\($0) 步" } ?? "—")
-                            .font(Typo.mono(14))
-                            .frame(minHeight: 44)
-                            .accessibilityElement(children: .combine)
+                    let recorded = life.weekSteps.compactMap { $0.value }
+                    let average = recorded.isEmpty ? nil : recorded.reduce(0, +) / recorded.count
+                    let total = recorded.reduce(0, +)
+                    let maxSteps = max(recorded.max() ?? 0, 1)
+                    HStack(spacing: Space.lg) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(average.map { "\($0)" } ?? "—")
+                                .font(Typo.ui(22, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                            Text("有记录日均步")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(recorded.isEmpty ? "—" : "\(total)")
+                                .font(Typo.ui(22, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                            Text("累计步数")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                        Spacer(minLength: 0)
                     }
-
+                    HStack(alignment: .bottom, spacing: Space.xs) {
+                        ForEach(life.weekSteps) { day in
+                            VStack(spacing: Space.xs) {
+                                Text(day.value.map { "\($0)" } ?? "—")
+                                    .font(Typo.auxText).monospacedDigit()
+                                    .foregroundStyle(day.value == nil ? Palette.inactive : Palette.dim)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                ZStack(alignment: .bottom) {
+                                    Rectangle()
+                                        .fill(Palette.fieldBackground)
+                                        .frame(height: 88)
+                                    Rectangle()
+                                        .fill(day.value == nil ? Palette.inactive.opacity(0.35) : Palette.accent)
+                                        .frame(height: day.value.map { max(4, 88 * Double($0) / Double(maxSteps)) } ?? 3)
+                                }
+                                .frame(maxWidth: .infinity)
+                                Text(Self.shortDayLabel(day.date))
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel("\(Self.dayLabel(day.date))：\(day.value.map { "\($0) 步" } ?? "无记录")")
+                        }
+                    }
+                    Text("仅汇总已有记录，缺失日期不补零")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -476,7 +523,19 @@ struct HealthModuleView: View {
                 } else if weight.list == nil && weight.error == nil {
                     ATLoadingRow(text: "体重数据读取中…")
                 } else if weight.list != nil && weight.error == nil {
-                    ATEmptyState(symbol: "scalemass.fill", message: "还没有体重记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "scalemass")
+                            .font(Typo.ui(18))
+                            .foregroundStyle(Palette.dim)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("暂无体重记录")
+                                .font(Typo.ui(14, .medium)).foregroundStyle(Palette.text)
+                            Text(String(format: "录入后与 %.0f kg 目标对比，并形成趋势", targetKg))
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 HStack(spacing: Space.sm) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
@@ -553,6 +612,17 @@ struct HealthModuleView: View {
 
     private static func dayLabel(_ date: Date) -> String {
         dayFormatter.string(from: date)
+    }
+
+    private static let shortDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE"
+        f.locale = Locale(identifier: "zh_CN")
+        return f
+    }()
+
+    private static func shortDayLabel(_ date: Date) -> String {
+        shortDayFormatter.string(from: date)
     }
 
     // MARK: - 日期解析 / 展示
@@ -809,7 +879,20 @@ struct HealthModuleView: View {
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
-                    ATEmptyState(symbol: "drop.fill", message: "还没有血糖记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "drop")
+                            .font(Typo.ui(18))
+                            .foregroundStyle(Palette.dim)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("暂无血糖记录")
+                                .font(Typo.ui(14, .medium)).foregroundStyle(Palette.text)
+                            Text("数值单位为 mmol/L，请同时选择空腹、餐后或随机场景")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {
                     Picker("测量场景", selection: $glucoseContext) {

@@ -432,7 +432,7 @@ final class ServerAIStore: ObservableObject {
     }
 
     private static func filterActiveAlerts(_ items: [MonitorAlertItem]) -> [MonitorAlertItem] {
-        items.filter { $0.state == "active" || $0.state == "degraded" || $0.state == "firing" }
+        items.filter { $0.state == "active" || $0.state == "firing" }
     }
 
     private static func makeErrorRows(_ errors: [String: String]) -> [(key: String, label: String, message: String)] {
@@ -519,8 +519,8 @@ struct ServerAIModuleView: View {
 
     private var topErrorAndRefresh: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            if !store.errors.isEmpty {
-                let rows = store.errorRows
+            let rows = store.errorRows.filter { $0.key != "dispatch" && $0.key != "resources" }
+            if !rows.isEmpty {
                 luxuryPanel(delay: 0.04) {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         SectionHeader(title: "部分数据未刷新",
@@ -585,8 +585,8 @@ struct ServerAIModuleView: View {
                     } else {
                         Text("暂时读不到资源数据，稍后再试").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
-                    if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
-                        Text(reason).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(2)
+                    if let note = overviewNote(ov) {
+                        Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
                     statusHeader(.down)
@@ -680,6 +680,21 @@ struct ServerAIModuleView: View {
         return "采样 \(seconds) 秒前"
     }
 
+    private func overviewNote(_ ov: MonitorOverviewData) -> String? {
+        let down = ov.services?.downCount ?? 0
+        guard down > 0 else { return nil }
+        let coreTotal = ov.coreTotal ?? 0
+        let coreBad = max(coreTotal - (ov.coreOk ?? coreTotal), 0)
+        let nonCoreDown = max(down - coreBad, 0)
+        if nonCoreDown > 0, coreBad == 0 {
+            return "\(nonCoreDown) 个非核心服务已停止，核心服务运行正常"
+        }
+        if nonCoreDown > 0 {
+            return "另有 \(nonCoreDown) 个非核心服务已停止"
+        }
+        return nil
+    }
+
     private func metricText(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
@@ -755,16 +770,35 @@ struct ServerAIModuleView: View {
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : store.priorityServices)
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "服务",
-                              trailing: stats.map { s in
-                    var parts = ["正常 \(s.okCount.map(String.init) ?? "—")/\(s.total.map(String.init) ?? "—")"]
-                    if let d = s.downCount, d > 0 { parts.append("已停 \(d)") }
-                    if let u = s.unknownCount, u > 0 { parts.append("未知 \(u)") }
-                    if let d = s.disabledCount, d > 0 { parts.append("停用 \(d)") }
-                    return parts.joined(separator: " · ")
-                },
-                trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.danger : Palette.dim,
-                              symbol: "list.bullet.rectangle")
+                HStack(spacing: Space.xs) {
+                    Image(systemName: "list.bullet.rectangle")
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .accessibilityHidden(true)
+                    Text("服务")
+                        .font(Typo.moduleTitle)
+                        .foregroundStyle(Palette.text)
+                    Spacer(minLength: 0)
+                }
+                if let s = stats {
+                    HStack(spacing: Space.sm) {
+                        Text("正常 \(s.okCount.map(String.init) ?? "—")/\(s.total.map(String.init) ?? "—")")
+                            .foregroundStyle(Palette.ok)
+                        if let d = s.downCount, d > 0 {
+                            Text("已停 \(d)").foregroundStyle(Palette.danger)
+                        }
+                        if let u = s.unknownCount, u > 0 {
+                            Text("未知 \(u)").foregroundStyle(Palette.warn)
+                        }
+                        if let d = s.disabledCount, d > 0 {
+                            Text("停用 \(d)").foregroundStyle(Palette.dim)
+                        }
+                    }
+                    .font(Typo.auxText)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                }
                 if store.errors["services"] != nil && store.services.isEmpty {
                     ATEmptyState(symbol: "list.bullet.rectangle", message: "没拿到服务列表", actionTitle: nil, action: nil)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
@@ -932,16 +966,13 @@ struct ServerAIModuleView: View {
                                 text: alert.severity == "critical" ? "严重" : "警告"
                             )
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
+                                Text(alertMessage(alert))
                                     .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .lineLimit(2)
                                     .truncationMode(.tail)
-                                if let state = alert.state, !state.isEmpty {
-                                    Text(state)
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                                        .lineLimit(1)
-                                        .truncationMode(.tail)
-                                }
+                                Text(alertStateLabel(alert.state))
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    .lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }
@@ -952,6 +983,26 @@ struct ServerAIModuleView: View {
                 }
             }
         }
+    }
+
+    private func alertStateLabel(_ state: String?) -> String {
+        switch state {
+        case "active", "firing": return "告警中"
+        case "degraded": return "性能下降"
+        case "acknowledged": return "已确认"
+        case "resolved": return "已恢复"
+        case "inactive": return "未触发"
+        default: return "状态待确认"
+        }
+    }
+
+    private func alertMessage(_ alert: MonitorAlertItem) -> String {
+        let raw = alert.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let text = raw.isEmpty ? "服务运行异常" : raw
+        return text
+            .replacingOccurrences(of: "degraded", with: "性能下降", options: .caseInsensitive)
+            .replacingOccurrences(of: "unreachable", with: "无法连接", options: .caseInsensitive)
+            .replacingOccurrences(of: "timeout", with: "响应超时", options: .caseInsensitive)
     }
 
     private var processesPanel: some View {
@@ -1054,7 +1105,7 @@ struct ServerAIModuleView: View {
                     }
                     HStack(spacing: Space.sm) {
                         metricText("路由", d.routing?.ok.map { $0 ? "正常" : "异常" } ?? "—")
-                        metricText("wb2api", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
+                        metricText("余额接口", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
                     if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
@@ -1078,12 +1129,54 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .combine)
                     }
                 } else if store.dispatch?.ok == false || store.errors["dispatch"] != nil {
-                    ATEmptyState(symbol: "arrow.triangle.branch", message: "调度数据暂时读不到，稍后重试", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "arrow.triangle.branch")
+                            .foregroundStyle(Palette.dim)
+                            .accessibilityHidden(true)
+                        Text("调度暂时不可用，可稍后重试")
+                            .font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await store.load() } }
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .buttonStyle(.plain)
+                            .disabled(store.inFlight)
+                    }
+                    .accessibilityElement(children: .combine)
                 } else {
                     ATLoadingRow(text: "读取调度状态…")
                 }
             }
         }
+    }
+
+    private func balanceText(_ wb: Wb2apiBalance?) -> String {
+        guard let value = wb?.balance, value.isFinite else { return "—" }
+        let rawUnit = wb?.unit?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let unit: String
+        switch rawUnit.lowercased() {
+        case "credit", "credits": unit = "分"
+        default: unit = rawUnit
+        }
+        let number = String(format: "%.2f", value)
+        return unit.isEmpty ? number : "\(number) \(unit)"
+    }
+
+    private func humanTime(_ raw: String) -> String? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        var date = iso.date(from: value)
+        if date == nil {
+            iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            date = iso.date(from: value)
+        }
+        guard let date else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M月d日 HH:mm"
+        return formatter.string(from: date)
     }
 
     private var resourcesPanel: some View {
@@ -1097,44 +1190,54 @@ struct ServerAIModuleView: View {
                             alignment: .leading,
                             spacing: Space.md
                         ) {
-                        metricText("Providers", r.providers?.total.map(String.init) ?? "—")
-                        metricText("NewAPI 渠道",
+                        metricText("模型服务", r.providers?.total.map(String.init) ?? "—")
+                        metricText("模型渠道",
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")
-                        metricText("wb2api 余额",
-                                   r.wb2api?.ok == false ? "不可读" :
-                                   (r.wb2api?.balance.map { String(format: "%.2f %@", $0, r.wb2api?.unit ?? "").trimmingCharacters(in: .whitespaces) } ?? "—"))
+                        metricText("余额", r.wb2api?.ok == false ? "暂不可读" : balanceText(r.wb2api))
                     }
                     if let wb = r.wb2api {
-                        let src = wb.source ?? ""
-                        let updated = wb.updatedAt ?? ""
-                        let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        if hasSource || !updated.isEmpty {
-                            HStack(spacing: Space.xs) {
+                        let hasSource = !(wb.source ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        let updated = wb.updatedAt.flatMap { humanTime($0) }
+                        if hasSource || updated != nil {
+                            HStack(spacing: Space.sm) {
                                 if hasSource {
-                                    Text("来源：\(src)")
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    Text("来源：余额控制台")
                                 }
-                                if !updated.isEmpty {
+                                if let updated {
                                     Text("更新：\(updated)")
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                             }
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .monospacedDigit()
                         }
                     }
-                    if let unknown = r.providers?.unknownCount, unknown > 0 {
-                        Text("\(unknown) 个 provider 用量未知")
-                            .font(Typo.auxText).foregroundStyle(Palette.warn).monospacedDigit()
-                    }
-                    if let unknown = r.newApiChannels?.unknownCount, unknown > 0 {
-                        Text("\(unknown) 个 NewAPI 渠道状态未知")
+                    let providerUnknown = r.providers?.unknownCount ?? 0
+                    let channelUnknown = r.newApiChannels?.unknownCount ?? 0
+                    if providerUnknown > 0 || channelUnknown > 0 {
+                        var parts: [String] = []
+                        if providerUnknown > 0 { parts.append("模型服务 \(providerUnknown) 项") }
+                        if channelUnknown > 0 { parts.append("渠道 \(channelUnknown) 项") }
+                        Text("用量或状态待更新：" + parts.joined(separator: "、"))
                             .font(Typo.auxText).foregroundStyle(Palette.warn).monospacedDigit()
                     }
                     if let wb = r.wb2api, wb.ok == false {
-                        Text("wb2api 余额这次没读到。").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        Text("余额这次没读到，稍后可重试。").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 } else if store.resources?.ok == false || store.errors["resources"] != nil {
-                    ATEmptyState(symbol: "sparkles", message: "AI 资源数据暂时读不到，稍后重试", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(Palette.dim)
+                            .accessibilityHidden(true)
+                        Text("AI 资源暂时读不到")
+                            .font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await store.load() } }
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .buttonStyle(.plain)
+                            .disabled(store.inFlight)
+                    }
                 } else {
                     ATLoadingRow(text: "读取 AI 资源…")
                 }

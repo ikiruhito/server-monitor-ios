@@ -45,6 +45,34 @@ private func cdInt64<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> In
     return nil
 }
 
+private func cdDateText(_ raw: String?) -> String? {
+    guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+    let parser = ISO8601DateFormatter()
+    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    var date = parser.date(from: raw)
+    if date == nil {
+        parser.formatOptions = [.withInternetDateTime]
+        date = parser.date(from: raw)
+    }
+    guard let date else { return nil }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "zh_CN")
+    formatter.timeZone = .current
+    formatter.dateFormat = "yyyy年M月d日 HH:mm"
+    return formatter.string(from: date)
+}
+
+private func cdCapacityText(_ bytes: Int64?) -> String? {
+    guard let bytes else { return nil }
+    let gbUnit = 1024.0 * 1024.0 * 1024.0
+    if Double(bytes) >= gbUnit {
+        let value = (Double(bytes) / gbUnit * 10).rounded() / 10
+        if value.rounded() == value { return "\(Int(value)) GB" }
+        return String(format: "%.1f GB", value)
+    }
+    return Fmt.bytes(bytes)
+}
+
 private struct CDLossy<T: Decodable>: Decodable {
     let value: T?
     init(from decoder: Decoder) throws {
@@ -411,12 +439,12 @@ final class CloudDriveStore: ObservableObject {
 
     var pcLastSeenText: String {
         guard let s = pcSource, let v = s.lastSeenAt, !v.isEmpty else { return "未知" }
-        return v
+        return cdDateText(v) ?? "未知"
     }
 
     var currentLastSeenText: String {
         guard let s = currentSource, let v = s.lastSeenAt, !v.isEmpty else { return "未知" }
-        return v
+        return cdDateText(v) ?? "未知"
     }
 
     func sourceLabel(for id: String, fallback: String) -> String {
@@ -966,7 +994,7 @@ struct CloudDriveModuleView: View {
                 .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("基础设施 · 云盘")
+            .navigationTitle("云盘")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -1121,54 +1149,29 @@ struct CloudDriveModuleView: View {
 
     private var quotaPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                if store.source == "muse" {
-                    SectionHeader(
-                        title: "容量",
-                        trailing: "Muse 云盘",
-                        trailingColor: Palette.accent,
-                        symbol: "cloud"
-                    )
-                    if let q = store.fileListQuota ?? store.museSource?.quota {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("已用")
-                                .font(Typo.auxText)
-                                .foregroundColor(Palette.dim)
-                            Text(q.usedBytes.map { Fmt.bytes($0) } ?? "未知")
-                                .font(Typo.coreNumber)
-                                .monospacedDigit()
-                                .foregroundColor(Palette.text)
-                        }
-                        MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
-                        if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
-                        if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
-                    } else {
-                        ATEmptyState(symbol: "cloud", message: "暂无容量数据")
-                    }
+            VStack(alignment: .leading, spacing: Space.sm) {
+                SectionHeader(
+                    title: "容量",
+                    trailing: "",
+                    trailingColor: Palette.dim,
+                    symbol: store.source == "muse" ? "cloud" : "internaldrive"
+                )
+                if let q = store.fileListQuota ?? (store.source == "muse" ? store.museSource?.quota : store.section?.quota) {
+                    var parts: [String] = [
+                        "已用 \(cdCapacityText(q.usedBytes) ?? "—")",
+                        "配额 \(cdCapacityText(q.quotaBytes) ?? "未限制")"
+                    ]
+                    if let c = q.fileCount { parts.append("文件 \(c) 个") }
+                    if let f = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(f) ?? Fmt.bytes(f))") }
+                    Text(parts.joined(separator: " · "))
+                        .font(Typo.auxText)
+                        .monospacedDigit()
+                        .foregroundColor(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    SectionHeader(
-                        title: "容量",
-                        trailing: "基础设施",
-                        trailingColor: Palette.accent,
-                        symbol: "internaldrive"
-                    )
-                    if let q = store.fileListQuota ?? store.section?.quota {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("已用")
-                                .font(Typo.auxText)
-                                .foregroundColor(Palette.dim)
-                            Text(q.usedBytes.map { Fmt.bytes($0) } ?? "未知")
-                                .font(Typo.coreNumber)
-                                .monospacedDigit()
-                                .foregroundColor(Palette.text)
-                        }
-                        MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
-                        if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
-                        if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
-                        if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
-                    } else {
-                        ATEmptyState(symbol: "internaldrive", message: "暂无容量数据")
-                    }
+                    Text("暂无容量数据")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.dim)
                 }
             }
         }
@@ -1181,11 +1184,13 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "文件浏览",
-                    trailing: store.path.isEmpty ? "根目录" : "\(store.items.count) 项",
+                    trailing: "\(store.items.count) 项",
                     trailingColor: Palette.accent,
                     symbol: "folder"
                 )
-                breadcrumbRow
+                if !store.path.isEmpty {
+                    breadcrumbRow
+                }
                 if store.loading && store.items.isEmpty {
                     ATLoadingRow(text: "正在加载文件…")
                 } else if store.items.isEmpty, let err = store.errorText, !err.isEmpty {
@@ -1231,6 +1236,16 @@ struct CloudDriveModuleView: View {
         return "当前源不支持上传"
     }
 
+    private var visibleBreadcrumbs: [CDCrumb] {
+        var seen = Set<String>()
+        return store.breadcrumb.filter { crumb in
+            let normalized = (crumb.path ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            guard !normalized.isEmpty, !seen.contains(normalized) else { return false }
+            seen.insert(normalized)
+            return true
+        }
+    }
+
     private var breadcrumbRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.xs) {
@@ -1246,7 +1261,7 @@ struct CloudDriveModuleView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("返回根目录")
 
-                ForEach(store.breadcrumb) { crumb in
+                ForEach(visibleBreadcrumbs) { crumb in
                     Text("/")
                         .font(Typo.mono(12))
                         .foregroundColor(Palette.dim)
@@ -1300,7 +1315,7 @@ struct CloudDriveModuleView: View {
                         .font(Typo.bodyText)
                         .foregroundColor(Palette.text)
                         .lineLimit(1)
-                    Text(item.modifiedAt ?? item.mime ?? (item.isDirectory ? "目录" : "文件"))
+                    Text(cdDateText(item.modifiedAt) ?? (item.isDirectory ? "文件夹" : "文件"))
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
@@ -1442,7 +1457,7 @@ struct CloudDriveModuleView: View {
     private func shareSubtitle(_ share: CDShareItem) -> String {
         var parts: [String] = []
         if let e = share.expiresAt, !e.isEmpty {
-            parts.append("\(e) 过期")
+            parts.append(cdDateText(e).map { "\($0) 过期" } ?? "到期时间未知")
         } else {
             parts.append("长期有效")
         }
@@ -1672,8 +1687,8 @@ private struct FileDetailSheet: View {
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
                 MetricRow(label: "大小", value: item.displaySize)
-                if let m = item.modifiedAt, !m.isEmpty {
-                    MetricRow(label: "修改时间", value: m)
+                if let timeText = cdDateText(item.modifiedAt) {
+                    MetricRow(label: "修改时间", value: timeText)
                 }
                 if let p = item.path, !p.isEmpty {
                     MetricRow(label: "路径", value: p)

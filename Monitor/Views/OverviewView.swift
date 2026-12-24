@@ -114,6 +114,17 @@ struct ServicesSummaryCard: View {
         store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
     private var down: [ServiceItem] { items.filter { !$0.isOK } }
+    private var attentionDown: [ServiceItem] {
+        down.filter { item in
+            let state = (item.activeState ?? "").lowercased()
+            return state != "inactive" && state != "disabled"
+        }
+    }
+    private var summaryColor: Color {
+        if items.isEmpty { return Palette.dim }
+        if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
+        return down.isEmpty ? Palette.ok : Palette.warn
+    }
 
     var body: some View {
         NavigationLink {
@@ -123,7 +134,7 @@ struct ServicesSummaryCard: View {
                 HStack(spacing: Space.xs) {
                     Image(systemName: "server.rack")
                         .font(Typo.ui(16, .semibold))
-                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
+                        .foregroundStyle(summaryColor)
                     Text("基础设施")
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
@@ -131,7 +142,7 @@ struct ServicesSummaryCard: View {
                     Text(summaryText)
                         .font(Typo.auxText.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
+                        .foregroundStyle(summaryColor)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Palette.dim.opacity(0.8))
@@ -145,10 +156,15 @@ struct ServicesSummaryCard: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
-                if !down.isEmpty {
-                    Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
+                if !attentionDown.isEmpty {
+                    Text("需处理：\(attentionDown.prefix(3).map { $0.label ?? "未命名服务" }.joined(separator: "、"))")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
+                        .foregroundStyle(attentionDown.contains(where: { $0.core == true }) ? Palette.danger : Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if !down.isEmpty {
+                    Text("另有 \(down.count) 项非核心服务未运行，不影响核心服务判定")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -216,7 +232,7 @@ struct StatusHeroCard: View {
                 Divider().overlay(Palette.stroke)
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "整体状态读取失败：\(err.localizedDescription)",
+                    message: "整体状态暂时读取失败，请稍后重试",
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
@@ -818,6 +834,14 @@ struct ServicesCard: View {
 
     private var badCount: Int { items.filter { !$0.isOK }.count }
 
+    private var attentionBadCount: Int {
+        items.filter { item in
+            guard !item.isOK else { return false }
+            let state = (item.activeState ?? "").lowercased()
+            return state != "inactive" && state != "disabled"
+        }.count
+    }
+
     private var usesSummaryFallback: Bool {
         store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
@@ -827,7 +851,7 @@ struct ServicesCard: View {
             SectionHeader(
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
-                trailingColor: badCount > 0 ? Palette.danger : Palette.ok,
+                trailingColor: attentionBadCount > 0 ? Palette.danger : (badCount > 0 ? Palette.warn : Palette.ok),
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {
@@ -892,7 +916,11 @@ struct ServicesCard: View {
 struct ServiceRowView: View {
     let item: ServiceItem
 
-    private var status: String { item.isOK ? "active" : (item.activeState ?? "failed") }
+    private var status: String {
+        if item.isOK { return "active" }
+        let raw = (item.activeState ?? "failed").lowercased()
+        return raw == "disabled" ? "inactive" : raw
+    }
 
     var body: some View {
         HStack(spacing: Space.sm) {
@@ -910,11 +938,6 @@ struct ServiceRowView: View {
                             .padding(.vertical, 1)
                             .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.xs))
                     }
-                }
-                if item.label != nil, let unit = item.unit, !unit.isEmpty {
-                    Text(unit)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
                 }
             }
             Spacer(minLength: 6)

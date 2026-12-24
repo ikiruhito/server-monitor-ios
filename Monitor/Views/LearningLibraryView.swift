@@ -574,7 +574,9 @@ struct LearningHomeView: View {
                     coursesPanel
                     kbPanel
                     ankiPanel
-                    languagePanel
+                    if shouldShowLanguagePanel {
+                        languagePanel
+                    }
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
@@ -1128,107 +1130,179 @@ struct LearningHomeView: View {
     // 入口三：Anki
     private var ankiPanel: some View {
         LearningFlatPanel {
-            VStack(alignment: .leading, spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 let review = learning?.anki?.review
-                ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
-                ATStatusDot(
-                    color: learning == nil ? Palette.dim : (review?.ok == true ? Palette.ok : Palette.warn),
-                    text: learning == nil ? "状态未知" : (review?.ok == true ? "正常" : "不可用")
-                )
+                let stats = learning?.anki?.stats
+                HStack(spacing: Space.sm) {
+                    ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
+                    Spacer(minLength: 0)
+                    ATStatusDot(
+                        color: learning == nil ? Palette.dim : (review?.ok == true ? Palette.ok : Palette.warn),
+                        text: learning == nil ? "未知" : (review?.ok == true ? "正常" : "异常")
+                    )
+                }
+
                 if let r = review, r.ok == true {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        HStack(spacing: Space.sm) {
-                            Text("待复习")
-                                .font(Typo.bodyText)
-                                .foregroundStyle(Palette.text)
-                            Spacer(minLength: 0)
-                            Text(r.dueReview.map { "\($0) 张" } ?? "不可用")
-                                .font(Typo.coreNumber).monospacedDigit()
-                                .foregroundStyle(Palette.accent)
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                Text("待复习")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                                    Text(r.dueReview.map { "\($0)" } ?? "—")
+                                        .font(Typo.coreNumber).monospacedDigit()
+                                        .foregroundStyle(Palette.accent)
+                                    if r.dueReview != nil {
+                                        Text("张")
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                }
+                            }
+                            Spacer(minLength: Space.sm)
+                            VStack(alignment: .trailing, spacing: Space.xxs) {
+                                Text("牌库总卡片")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                Text(r.cardsTotal.map { "\($0) 张" } ?? "—")
+                                    .font(Typo.ui(15, .semibold)).monospacedDigit()
+                                    .foregroundStyle(Palette.text)
+                            }
                         }
-                        .accessibilityElement(children: .combine)
-                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")
-                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "不可用")
-                        MetricRow(label: "今日学习",
-                                  value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
-                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
+
+                        if let due = r.dueReview, let learningCards = r.learning,
+                           let newCards = r.newCards, due + learningCards + newCards > 0 {
+                            let queueTotal = due + learningCards + newCards
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                GeometryReader { proxy in
+                                    HStack(spacing: 0) {
+                                        Rectangle()
+                                            .fill(Palette.accent)
+                                            .frame(width: proxy.size.width * CGFloat(due) / CGFloat(queueTotal))
+                                        Rectangle()
+                                            .fill(Palette.amber)
+                                            .frame(width: proxy.size.width * CGFloat(learningCards) / CGFloat(queueTotal))
+                                        Rectangle()
+                                            .fill(Palette.blue)
+                                            .frame(width: proxy.size.width * CGFloat(newCards) / CGFloat(queueTotal))
+                                    }
+                                }
+                                .frame(height: 8)
+                                .clipShape(Capsule())
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("复习队列构成")
+                                .accessibilityValue("待复习 \(due) 张，学习中 \(learningCards) 张，新卡 \(newCards) 张")
+
+                                HStack(spacing: Space.md) {
+                                    Label("待复习 \(due)", systemImage: "circle.fill")
+                                        .foregroundStyle(Palette.accent)
+                                    Label("学习中 \(learningCards)", systemImage: "circle.fill")
+                                        .foregroundStyle(Palette.amber)
+                                    Label("新卡 \(newCards)", systemImage: "circle.fill")
+                                        .foregroundStyle(Palette.blue)
+                                    Spacer(minLength: 0)
+                                }
+                                .font(Typo.auxText)
+                                .monospacedDigit()
+
+                                Text("复习队列共 \(queueTotal) 张；构成比例不含其他牌状态的卡片")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                        } else {
+                            HStack(spacing: Space.md) {
+                                Label("学习中 \(r.learning.map { "\($0)" } ?? "—")", systemImage: "clock")
+                                Label("新卡 \(r.newCards.map { "\($0)" } ?? "—")", systemImage: "sparkles")
+                            }
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .monospacedDigit()
+                        }
+
+                        HStack(alignment: .top, spacing: Space.sm) {
+                            ankiFact(title: "今日学习 · 自动", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
+                            ankiFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { "\($0) 次" } ?? "—") : "—")
+                            ankiFact(title: "保持率", value: stats?.ok == true ? (stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "—") : "—")
+                        }
                     }
                     .padding(Space.md)
-                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                } else if let r = review {
-                    Label(r.error?.displayText ?? "Anki 不可用", systemImage: "exclamationmark.triangle")
+                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                } else if review != nil {
+                    Label("Anki 暂时不可用，请稍后重试", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
                 } else if learning == nil {
                     ATLoadingRow(text: "Anki 状态加载中…")
                 } else {
                     ATEmptyState(symbol: "book", message: "Anki 未接入", actionTitle: nil, action: {})
                 }
-                let stats = learning?.anki?.stats
-                if stats?.ok == true {
-                    MetricRow(label: "今日复习",
-                              value: stats?.reviewsToday.map { "\($0) 次" } ?? "不可用")
-                    MetricRow(label: "保持率",
-                              value: stats?.retentionPct.map { String(format: "%.0f%%", $0) } ?? "不可用")
-                } else if learning != nil {
-                    Label(stats == nil ? "还没拿到统计数据"
-                          : "统计不可用：\(stats?.error?.displayText ?? "加载失败")", systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link(destination: url) {
-                        Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
+                        HStack(spacing: Space.xs) {
+                            Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
+                            Spacer(minLength: 0)
+                        }
                     }
-                        .labelStyle(.titleAndIcon)
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, Space.sm)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .contentShape(Rectangle())
-                } else {
-                    Label(learning == nil ? "Anki 入口还没加载"
-                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"),
-                          systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, Space.sm)
+                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .contentShape(Rectangle())
                 }
             }
         }
     }
 
+    private func ankiFact(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(title)
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value)
+                .font(Typo.ui(16, .semibold)).monospacedDigit()
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var languageChannelURL: URL? {
+        guard let urlString = learning?.links?.languageChannel else { return nil }
+        return URL(string: urlString)
+    }
+
+    private var shouldShowLanguagePanel: Bool {
+        learning?.languageChannel?.available == true && languageChannelURL != nil
+    }
+
     private var languagePanel: some View {
         LearningFlatPanel {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "语言频道", symbol: "waveform")
-                if learning == nil {
-                    ATLoadingRow(text: "语言频道加载中…")
-                } else if learning?.languageChannel?.available != true {
-                    ATEmptyState(
-                        symbol: "waveform",
-                        message: "语言频道还没数据：\(learning?.languageChannel?.error?.displayText ?? "未配置")",
-                        actionTitle: nil,
-                        action: {}
-                    )
-                }
-                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
-                    Link(destination: url) {
-                        Label("打开语言频道", systemImage: "arrow.up.right.square")
+            if let url = languageChannelURL {
+                Link(destination: url) {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(Palette.accent)
+                        Text("语言频道")
+                            .font(Typo.ui(15, .semibold))
+                            .foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Text("打开")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        Image(systemName: "arrow.up.right")
+                            .font(Typo.ui(12, .semibold))
+                            .foregroundStyle(Palette.dim)
                     }
-                        .labelStyle(.titleAndIcon)
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, Space.sm)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .contentShape(Rectangle())
-                } else {
-                    Label(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效",
-                          systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }

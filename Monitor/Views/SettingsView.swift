@@ -35,6 +35,10 @@ struct SettingsView: View {
 struct AppearanceSection: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
 
+    private var currentMode: AppearanceMode {
+        AppearanceMode(rawValue: appearanceRaw) ?? .system
+    }
+
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
@@ -47,8 +51,55 @@ struct AppearanceSection: View {
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
                 .accessibilityLabel("外观模式")
+
+                MetricRow(label: "当前模式", value: currentMode.label, valueColor: Palette.accent)
+
+                HStack(spacing: Space.sm) {
+                    previewSample(title: "白天", background: Color.white, foreground: Color.black, border: Color.gray.opacity(0.25))
+                    previewSample(title: "夜间", background: Color(white: 0.12), foreground: Color.white, border: Color.white.opacity(0.2))
+                }
+
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    modeDescription(symbol: "circle.lefthalf.filled", title: "跟随系统", detail: "白天与夜间外观随系统设置自动切换。")
+                    modeDescription(symbol: "sun.max.fill", title: "白天", detail: "始终使用明亮的浅色界面。")
+                    modeDescription(symbol: "moon.stars.fill", title: "夜间", detail: "始终使用深色界面，适合暗光环境。")
+                }
             }
         }
+    }
+
+    private func previewSample(title: String, background: Color, foreground: Color, border: Color) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                .fill(foreground.opacity(0.75))
+                .frame(width: 48, height: 5)
+            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                .fill(foreground.opacity(0.2))
+                .frame(height: 4)
+            Text(title)
+                .font(Typo.auxText)
+                .foregroundStyle(foreground)
+        }
+        .padding(Space.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(border, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func modeDescription(symbol: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: Space.sm) {
+            Image(systemName: symbol)
+                .font(Typo.ui(15, .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 24, alignment: .center)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
+                Text(detail).font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -84,9 +135,18 @@ struct ConnectionSection: View {
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
                         .accessibilityLabel("服务器地址")
-                    Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
+                    if !urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(urlText)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .textSelection(.enabled)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("地址可长按完整文本复制；默认地址可点下方恢复按钮填入。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -110,13 +170,13 @@ struct ConnectionSection: View {
                     }
                     HStack(spacing: Space.xs) {
                         if revealToken {
-                            LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: "eye")
+                            LuxuryTextField("粘贴访问令牌", text: $tokenText, icon: "eye")
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .token)
                                 .accessibilityLabel("Token")
                         } else {
-                            SecureField("粘贴 ios 客户端 token", text: $tokenText)
+                            SecureField("粘贴访问令牌", text: $tokenText)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
                                 .textInputAutocapitalization(.never)
@@ -303,28 +363,26 @@ struct TokenSection: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill")
-                    .monospacedDigit()
+                SectionHeader(title: "Token 管理", trailing: store.config.token.isEmpty ? "未设置" : "已设置",
+                              trailingColor: store.config.token.isEmpty ? Palette.warn : Palette.ok,
+                              symbol: "key.fill")
 
-                MetricRow(label: "存储位置", value: "Keychain · GenericPassword")
-                MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly")
-                MetricRow(label: "客户端", value: "ios（与 web 分离）")
-                MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim)
+                MetricRow(label: "存储方式", value: "仅保存在本机安全存储中")
+                MetricRow(label: "保护方式", value: "本机解锁后可读取")
+                MetricRow(label: "适用范围", value: "当前手机上的 AllTime")
 
-                VStack(spacing: Space.sm) {
+                HStack(spacing: Space.sm) {
                     Button(role: .destructive) {
                         confirmClear = true
                     } label: {
                         Text("清除 Token")
-                            .font(Typo.bodyText)
-                            .padding(.vertical, Space.sm)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.danger)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.stroke.opacity(0.35), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                    .strokeBorder(Palette.danger.opacity(0.3), lineWidth: 1)
+                                    .strokeBorder(Palette.stroke, lineWidth: 1)
                             )
-                            .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -334,11 +392,13 @@ struct TokenSection: View {
                         confirmReset = true
                     } label: {
                         Text("重置全部")
-                            .font(Typo.bodyText)
-                            .padding(.vertical, Space.sm)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.danger.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.danger)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                    .strokeBorder(Palette.stroke, lineWidth: 1)
+                            )
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -356,15 +416,10 @@ struct TokenSection: View {
             Button("重置全部", role: .destructive) { store.resetAll(); LocalBackupManager.shared.resetForLogout() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("会清空 Keychain 中的地址、token 与已读位置，恢复到默认地址。")
+            Text("会清空本机保存的地址、访问令牌与已读位置，并恢复到默认地址。")
         }
     }
 
-    private var maskedToken: String {
-        let t = store.config.token
-        guard !t.isEmpty else { return "未设置" }
-        return t.count > 4 ? "••••\(t.suffix(4))" : "••••"
-    }
 }
 
 // MARK: 通知
@@ -494,8 +549,8 @@ struct QuietHoursSection: View {
                     }
                 }
 
-                if let note = quiet?.memLowNote, !note.isEmpty {
-                    Text(note)
+                if quiet?.memLowNote?.isEmpty == false {
+                    Text("内存告急在夜间会抑制推送，但仍会记录，并实时显示在面板中。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -509,9 +564,8 @@ struct QuietHoursSection: View {
         }
     }
 
-    /// 只认后端返回的名单（T09/A10）。后端没给就明说「后端未提供」，不拿本地硬编码冒充。
     private var neverSilenced: [String] {
-        guard let q = quiet else { return ["服务端版本较旧，升级基础设施服务后才有夜间静默策略。"] }
+        guard let q = quiet else { return ["服务器版本较旧，升级基础设施服务后才有夜间静默策略。"] }
         if !q.neverSilenced.isEmpty {
             let labels = Dictionary(q.silencedKinds.compactMap { k -> (String, String)? in
                 guard let kind = k.kind, let label = k.label else { return nil }
@@ -520,34 +574,30 @@ struct QuietHoursSection: View {
             var seen = Set<String>()
             return q.neverSilenced.compactMap { kind in
                 guard seen.insert(kind).inserted else { return nil }
-                let label = Self.kindLabels[kind] ?? labels[kind]
-                return label.map { "\($0)（\(kind)）" } ?? kind
+                return Self.kindLabels[kind] ?? labels[kind] ?? "其他重要告警"
             }
         }
-        return ["后端还没给出永不静默名单。"]
+        return ["服务器暂未提供永不静默名单。"]
     }
 
     private var silencedKinds: [String] {
         var seen = Set<String>()
         return (quiet?.silencedKinds ?? []).compactMap { k in
             guard let kind = k.kind, seen.insert(kind).inserted else { return nil }
-            let label = k.label ?? Self.kindLabels[kind]
-            return label.map { "\($0)（\(kind)）" } ?? kind
+            return Self.kindLabels[kind] ?? "其他一般告警"
         }
     }
 
     private static let kindLabels: [String: String] = [
-        "service_down": "核心服务 down",
-        "probe_fail": "DeepTutor 探活失败或超 5s",
-        "disk_high": "根分区已用 > 90%",
-        "mem_low": "可用内存 < 10%（连续 3 次采样）",
-        "service_degraded": "非核心服务异常",
+        "service_down": "核心服务不可用",
+        "probe_fail": "DeepTutor 连接检查失败或响应超过 5 秒",
+        "disk_high": "系统磁盘占用超过 90%",
+        "mem_low": "可用内存不足 10%（连续 3 次检测）",
+        "service_degraded": "非核心服务运行异常",
     ]
 
     private var policyFooter: String {
-        guard let q = quiet else { return "静默时段由服务器 config.json 控制。" }
-        let src = q.policySource ?? "后端 API"
-        return "策略来源：\(src)（实时读取）。"
+        quiet == nil ? "静默时段由服务器统一配置。" : "静默策略随服务器配置实时更新。"
     }
 
     private var statusText: String? {
@@ -600,12 +650,12 @@ struct AlertPolicySection: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
-                MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅推送过的触发发一条")
-                MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
+                MetricRow(label: "恢复通知", value: policy?.recoveryNotify == nil ? "仅推送过的触发发一条" : "告警恢复后通知一次")
+                MetricRow(label: "推送失败", value: "仅记录，不反复推送")
                 MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
                 MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit()
                 if policy == nil {
-                    Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
+                    Text("服务器暂未返回告警配置，以上按默认规则说明展示。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -616,7 +666,7 @@ struct AlertPolicySection: View {
 
     private var dedupeText: String {
         if let m = policy?.dedupeMinutes.int { return "同一告警 \(m) 分钟内只推一次" }
-        return "同一告警 30 分钟内只推一次（静态默认）"
+        return "同一告警 30 分钟内只推一次（默认说明）"
     }
 
     struct Rule {
@@ -626,11 +676,11 @@ struct AlertPolicySection: View {
     }
 
     static let rules: [Rule] = [
-        Rule(title: "内存告急", severity: "critical", detail: "available < 10%，连续 3 次采样"),
-        Rule(title: "磁盘将满", severity: "critical", detail: "根分区 > 90%"),
-        Rule(title: "核心服务异常", severity: "critical", detail: "deeptutor / llm-fallback / wb2api / nginx 非 active"),
-        Rule(title: "DeepTutor 探活", severity: "critical", detail: "前端或后端失败、或响应 > 5s，连续 2 次"),
-        Rule(title: "非核心服务", severity: "warning", detail: "仅面板降级黄灯，是否推送由后端配置")
+        Rule(title: "内存告急", severity: "critical", detail: "可用内存不足 10%，连续 3 次检测"),
+        Rule(title: "磁盘将满", severity: "critical", detail: "系统磁盘占用超过 90%"),
+        Rule(title: "核心服务异常", severity: "critical", detail: "关键服务停止运行或无法提供正常服务"),
+        Rule(title: "DeepTutor 连接检查", severity: "critical", detail: "连接失败或响应超过 5 秒，连续出现 2 次"),
+        Rule(title: "非核心服务", severity: "warning", detail: "仅在面板显示提醒，是否推送由服务器配置决定")
     ]
 }
 
@@ -714,7 +764,7 @@ struct AboutSection: View {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                         .monospacedDigit()
                     if let build = latest?.build.display {
-                        Text("build \(build)")
+                        Text("构建版本 \(build)")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
@@ -737,7 +787,7 @@ struct AboutSection: View {
                     Link(destination: url) {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
-                            Text("下载 IPA（自签覆盖安装）")
+                            Text("下载安装包")
                                 .font(Typo.bodyText)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -746,7 +796,7 @@ struct AboutSection: View {
                         .foregroundStyle(.white)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
-                        Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)
+                        Text("安装包大小 \(Fmt.bytes(Int64(size.double ?? 0)))")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
@@ -791,11 +841,6 @@ struct AboutSection: View {
         }
     }
 
-    private var shaLine: String {
-        guard let sha = ipa?.sha256, !sha.isEmpty else { return "" }
-        return " · sha256 \(sha.prefix(12))…"
-    }
-
     private var checkText: String {
         if !store.isConfigured { return "未配置服务器，无法检查更新" }
         if let err = store.version.error { return "版本检查失败：\(err.message)" }
@@ -803,7 +848,7 @@ struct AboutSection: View {
         if let v = version {
             guard let latestVersion = latest?.latestVersion else { return "后端未返回版本信息" }
             if v.updateAvailable == true { return "有新版本 \(latestVersion)" }
-            if v.updateAvailable == false { return "已是最新版本 \(latestVersion)" }
+            if v.updateAvailable == false { return "已是最新版本" }
             return "后端未返回是否可更新"
         }
         return "版本检查中…"
@@ -848,7 +893,7 @@ struct AboutSection: View {
         } else {
             downloadURL = nil
             if v.updateAvailable == false {
-                checkResult = (v.latest?.latestVersion).map { "已是最新版本 \($0)" } ?? "后端未返回版本信息"
+                checkResult = v.latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新版本"
             } else {
                 checkResult = "后端未返回是否可更新"
             }

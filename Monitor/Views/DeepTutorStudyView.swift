@@ -1117,21 +1117,27 @@ struct DTPendingQuestionCard: View {
 
         return VStack(alignment: .leading, spacing: Space.md) {
             Text(pending.displayPrompt)
-                .font(Typo.moduleTitle)
+                .font(Typo.ui(17, .medium))
+                .lineSpacing(3)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
 
             hintSection(submitting: submitting)
 
             if displayDifficulty != nil || displayKnowledgePoint != nil {
-                VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(alignment: .center, spacing: Space.sm) {
                     if let difficulty = displayDifficulty {
                         DTStudyPill(text: "难度 \(difficulty)", color: Palette.warn)
                     }
                     if let knowledgePoint = displayKnowledgePoint {
-                        DTStudyPill(text: "知识点 \(knowledgePoint)", color: Palette.accent)
+                        Text("知识点  \(knowledgePoint)")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if pending.isChoice {
@@ -1155,22 +1161,26 @@ struct DTPendingQuestionCard: View {
                     if submitting {
                         ProgressView()
                             .controlSize(.small)
-                            .tint(Palette.dim)
+                            .tint(Palette.accent)
                     }
-                    Text(submitting ? "提交中…" : "提交答案")
+                    Text(submitting ? "提交中…" : (canSubmit ? "提交答案" : (pending.isChoice ? "请选择答案后提交" : "请填写答案后提交")))
                         .font(Typo.ui(16, .semibold))
                 }
-                .foregroundStyle(canSubmit ? Color.white : Palette.dim)
+                .foregroundStyle(canSubmit ? Color.white : (submitting ? Palette.accent : Palette.text.opacity(0.62)))
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                         .fill(canSubmit ? Palette.accent : Palette.fieldBackground)
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .stroke(canSubmit ? Palette.accent : Palette.stroke, lineWidth: 1)
+                )
             }
             .buttonStyle(.plain)
             .disabled(!canSubmit || submitting)
             .accessibilityLabel(submitting ? "正在提交答案" : "提交答案")
-            .accessibilityHint(submitting ? "请稍候" : "提交当前题目的作答")
+            .accessibilityHint(submitting ? "请稍候" : (canSubmit ? "提交当前题目的作答" : "完成作答后才能提交"))
 
             HStack(spacing: Space.sm) {
                 secondaryActionButton(
@@ -1295,31 +1305,37 @@ struct DTPendingQuestionCard: View {
         } label: {
             HStack(alignment: .top, spacing: Space.sm) {
                 Text(option.label)
-                    .font(Typo.mono(14, .semibold))
-                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
-                    .frame(minWidth: 24, alignment: .leading)
+                    .font(Typo.ui(14, .semibold))
+                    .foregroundStyle(isSelected ? Color.white : Palette.dim)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                            .fill(isSelected ? Palette.accent : Palette.stroke.opacity(0.22))
+                    )
 
                 Text(option.body)
-                    .font(Typo.bodyText)
+                    .font(Typo.ui(16, isSelected ? .semibold : .regular))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.xxs)
 
                 Spacer(minLength: 0)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
+                    .font(.system(size: 19, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim.opacity(0.65))
+                    .padding(.top, Space.xxs)
             }
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .fill(isSelected ? Palette.accent.opacity(0.12) : Palette.fieldBackground)
+                    .fill(isSelected ? Palette.accent.opacity(0.14) : Palette.fieldBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: isSelected ? 1.4 : 0.8)
+                    .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: isSelected ? 2 : 1)
             )
         }
         .buttonStyle(.plain)

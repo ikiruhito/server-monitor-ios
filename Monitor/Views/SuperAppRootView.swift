@@ -1103,7 +1103,13 @@ struct LearningModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 ATSectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
-                MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil && overview.error == nil ? "加载中…" : "不可用"))
+                if overview.overview == nil && overview.error == nil {
+                    ATLoadingRow(text: "正在读取 DeepTutor 状态…")
+                } else if learning?.deeptutor?.ok == true {
+                    ATStatusDot(color: Palette.ok, text: "服务正常")
+                } else {
+                    ATStatusDot(color: Palette.warn, text: "服务不可用")
+                }
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
@@ -1268,22 +1274,74 @@ struct SettingsModuleView: View {
         Group {
             if let b = settings?.budget {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ATSectionHeader(title: "预算", symbol: "creditcard.fill")
-                        MetricRow(label: "今日已用", value: b.todayUsed.map { used in
-                            if let total = b.teamBudget { return String(format: "%.2f / %d 分", used, total) }
-                            return String(format: "%.2f 分（团队预算未知）", used)
-                        } ?? "暂无")
-                        MetricRow(label: "团队预算", value: b.teamBudget.map { "\($0) 分" } ?? "未知")
-                        MetricRow(label: "宝宝额度", value: b.babyUsed.map { used in
-                            if let total = b.babyBudget { return String(format: "%.2f / %d 分", used, total) }
-                            return String(format: "%.2f 分（宝宝预算未知）", used)
-                        } ?? "未单独记账")
-                        MetricRow(label: "wb2api 余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "暂无")
-                        if let note = b.note {
-                            Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        ATSectionHeader(title: "今日积分预算", symbol: "creditcard.fill")
+                        if let used = b.todayUsed, let total = b.teamBudget, total > 0 {
+                            let ratio = min(1, max(0, used / Double(total)))
+                            let remaining = max(0, Double(total) - used)
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(String(format: "剩余 %.2f 分", remaining))
+                                        .font(Typo.ui(24, .semibold))
+                                        .foregroundStyle(ratio >= 1 ? Palette.danger : Palette.text)
+                                        .monospacedDigit()
+                                    Spacer()
+                                    Text(String(format: "已用 %.0f%%", ratio * 100))
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                        .monospacedDigit()
+                                }
+                                GeometryReader { geo in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(Palette.accent.opacity(0.14))
+                                        Capsule()
+                                            .fill(ratio >= 1 ? Palette.danger : (ratio >= 0.8 ? Palette.warn : Palette.accent))
+                                            .frame(width: geo.size.width * ratio)
+                                    }
+                                }
+                                .frame(height: 8)
+                                Text("今日已用 \(String(format: "%.2f", used)) / \(total) 分")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                        } else {
+                            MetricRow(label: "今日已用", value: b.todayUsed.map { String(format: "%.2f 分", $0) } ?? "—")
+                            MetricRow(label: "团队每日预算", value: b.teamBudget.map { "\($0) 分" } ?? "—")
                         }
 
+                        Divider()
+
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Text("宝宝额度")
+                                .font(Typo.ui(14, .semibold))
+                                .foregroundStyle(Palette.text)
+                            if let babyTotal = b.babyBudget, babyTotal > 0 {
+                                let babyUsed = b.babyUsed ?? 0
+                                let babyRatio = min(1, max(0, babyUsed / Double(babyTotal)))
+                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { String(format: "%.2f / %d 分", babyUsed, babyTotal) } ?? "—")
+                                if b.babyUsed != nil {
+                                    MetricRow(label: "剩余", value: String(format: "%.2f 分", max(0, Double(babyTotal) - babyUsed)))
+                                    GeometryReader { geo in
+                                        ZStack(alignment: .leading) {
+                                            Capsule().fill(Palette.blue.opacity(0.14))
+                                            Capsule().fill(Palette.blue).frame(width: geo.size.width * babyRatio)
+                                        }
+                                    }
+                                    .frame(height: 6)
+                                }
+                            } else {
+                                Text("未单独设置宝宝预算，不单独统计进度")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                        }
+
+                        Divider()
+
+                        MetricRow(label: "积分账户余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "—")
+                        if let note = b.note, !note.isEmpty {
+                            Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                     }
                 }
             } else {
@@ -1527,6 +1585,7 @@ struct ClusterStatusPanel: View {
     @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var cluster = ClusterStore()
     @State private var heartbeatNow = Date()
+    @State private var showIdleMembers = false
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
@@ -1603,7 +1662,7 @@ struct ClusterStatusPanel: View {
         let headline: String = {
             if working == 0 && (liveConn > 0 || liveCalls > 0) {
                 let detail = liveConn > 0 ? "连接 \(liveConn)" : "近5分钟调用 \(liveCalls)"
-                return "集群待命 · wb2api 正在干活（\(detail)）"
+                return "wb2api 调用活跃（\(detail)）· Agent 成员均在待命"
             } else {
                 return v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting)
             }
@@ -1640,7 +1699,8 @@ struct ClusterStatusPanel: View {
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
         let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
-        Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
+        let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
+        return Text("wb2api 实时连接 \(established) · 近5分钟调用 \(calls5) 次 · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -1773,7 +1833,7 @@ struct ClusterStatusPanel: View {
                         Text("已待命 \(ageText(isec + elapsed))")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     } else {
-                        Text("已待命时长未上报")
+                        Text("待命时长未上报")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 } else if let task = agent.task, !task.isEmpty {
@@ -2433,6 +2493,7 @@ struct PlanOverviewModuleView: View {
     @State private var observedDayKey = ""
     @State private var sceneRefreshTask: Task<Void, Never>?
     @State private var showsPlanManagement = false
+    @State private var showsKBComposer = false
     @SceneStorage("perf3.plan.newTitle") private var newTitle = ""
     @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
     @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
@@ -2447,6 +2508,7 @@ struct PlanOverviewModuleView: View {
 
     private var items: [PlanItem] { plan.today?.items ?? [] }
     private var doneCount: Int { items.filter { $0.done }.count }
+    private var confirmedGoalCount: Int { plan.goals.filter { $0.confirmed == true }.count }
     private var planConfig: PlanConfig? { plan.today?.config }
 
     private static let dayFormatter: DateFormatter = {
@@ -2607,12 +2669,16 @@ struct PlanOverviewModuleView: View {
 
     private var headerPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "今日计划",
-                              trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
-                              symbol: "checklist")
-                if let day = plan.today?.day, !day.isEmpty {
-                    Text(day).font(Typo.mono(12)).monospacedDigit().foregroundStyle(Palette.dim)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(alignment: .firstTextBaseline) {
+                    Label("今日计划", systemImage: "checklist")
+                        .font(Typo.moduleTitle)
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Text(items.isEmpty ? "—" : "\(doneCount)/\(items.count)")
+                        .font(Typo.ui(15, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(doneCount == items.count && !items.isEmpty ? Palette.ok : Palette.accent)
                 }
                 if !items.isEmpty {
                     MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
@@ -2620,15 +2686,16 @@ struct PlanOverviewModuleView: View {
                 }
                 let anki = overview.overview?.lifeos?.anki
                 let news = overview.overview?.lifeos?.news
-                HStack(spacing: Space.md) {
+                HStack(spacing: Space.sm) {
                     if let due = anki?.dueReview {
                         Text("Anki 待复习 \(due)")
                     }
-                    Text("今日新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
+                    if anki?.dueReview != nil { Text("·").foregroundStyle(Palette.dim) }
+                    Text("新闻 \(news?.todayCount.map(String.init) ?? "—") 条")
                 }
                 .font(Typo.auxText)
                 .monospacedDigit()
-                .foregroundStyle(Palette.text)
+                .foregroundStyle(Palette.dim)
                 if let err = plan.error {
                     V22WriteError(text: err)
                 } else if let notice = plan.notice {
@@ -2710,53 +2777,67 @@ struct PlanOverviewModuleView: View {
                     ATEmptyState(symbol: "checklist", message: "今天还没有计划，可手动添加一条")
                 } else {
                     ForEach(items) { item in
-                        HStack(alignment: .center, spacing: 10) {
+                        HStack(alignment: .top, spacing: Space.xs) {
                             Button {
                                 Task { await plan.toggle(item) }
                             } label: {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 19))
+                                    .font(.system(size: 20))
                                     .foregroundStyle(item.done ? Palette.ok : Palette.dim)
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: 36, height: 36)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
                             .accessibilityLabel(item.done ? "标记为未完成" : "标记为已完成")
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text(item.title)
-                                    .font(Typo.bodyText)
+                                    .font(Typo.ui(15, .regular))
+                                    .lineSpacing(3)
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                     .strikethrough(item.done, color: Palette.dim)
-                                Text(item.categoryLabel)
-                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: Space.xs) {
+                                    Text(item.categoryLabel)
+                                        .font(Typo.ui(11, .medium))
+                                        .foregroundStyle(Palette.accent)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(Palette.accent.opacity(0.10)))
+                                    if item.done {
+                                        Text("已完成")
+                                            .font(Typo.ui(11))
+                                            .foregroundStyle(Palette.ok)
+                                    }
+                                }
                             }
-                            Spacer()
-                            Button {
-                                pendingDeleteItem = item
+                            Spacer(minLength: 0)
+                            Menu {
+                                Button(role: .destructive) { pendingDeleteItem = item } label: {
+                                    Label("删除计划", systemImage: "trash")
+                                }
                             } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 12))
+                                Image(systemName: "ellipsis")
+                                    .font(Typo.ui(14, .medium))
                                     .foregroundStyle(Palette.dim)
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: 32, height: 32)
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
-                            .accessibilityLabel("删除计划条目：\(item.title)")
-                            .confirmationDialog("删除这条计划？", isPresented: Binding(
-                                get: { pendingDeleteItem?.id == item.id },
-                                set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
-                                titleVisibility: .visible) {
-                                Button("删除", role: .destructive) {
-                                    let target = item
-                                    pendingDeleteItem = nil
-                                    Task { await plan.delete(target) }
-                                }
-                                Button("取消", role: .cancel) { pendingDeleteItem = nil }
-                            }
+                            .accessibilityLabel("更多操作：\(item.title)")
                         }
-                        .padding(.vertical, 6)
+                        .padding(.vertical, Space.xs)
+                        .confirmationDialog("删除这条计划？", isPresented: Binding(
+                            get: { pendingDeleteItem?.id == item.id },
+                            set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
+                            titleVisibility: .visible) {
+                            Button("删除", role: .destructive) {
+                                let target = item
+                                pendingDeleteItem = nil
+                                Task { await plan.delete(target) }
+                            }
+                            Button("取消", role: .cancel) { pendingDeleteItem = nil }
+                        }
                     }
                 }
                 HStack(spacing: 8) {
@@ -2792,10 +2873,8 @@ struct PlanOverviewModuleView: View {
 
     private var diaryPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "今日日记",
-                              trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
-                              symbol: "book.closed")
+            VStack(alignment: .leading, spacing: Space.sm) {
+                SectionHeader(title: "今日日记", symbol: "book.closed")
                 LuxuryTextEditor("写几句…", text: Binding(
                     get: { diaryDraft },
                     set: { newValue in
@@ -2809,13 +2888,16 @@ struct PlanOverviewModuleView: View {
                             diaryDraftDay = currentDay
                         }
                         diaryDraft = newValue
-                    }), minHeight: 88)
-                HStack {
-
+                    }), minHeight: 60)
+                HStack(spacing: Space.sm) {
+                    Text(plan.isSavingDiary ? "保存中…" : (diaryDraft == (plan.today?.diary ?? "") ? (plan.today?.diaryUpdatedAt == nil ? "尚未写内容" : "已保存") : "有未保存修改"))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                     Spacer()
-                    Button("保存日记") {
+                    Button(plan.isSavingDiary ? "保存中…" : "保存") {
                         Task { await plan.saveDiary(diaryDraft) }
                     }
+                    .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())
                     .disabled(plan.isSavingDiary || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? ""))
                 }
@@ -2827,7 +2909,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
+                              trailing: plan.goals.isEmpty ? nil : "已确认 \(confirmedGoalCount)/\(plan.goals.count)",
                               symbol: "target")
                 if let err = plan.goalsError, plan.goals.isEmpty {
                     ATEmptyState(symbol: "target", message: "目标加载失败：\(err)")
@@ -2842,55 +2924,73 @@ struct PlanOverviewModuleView: View {
                     ForEach(["long", "mid", "short", "other"], id: \.self) { horizon in
                         let group = plan.goals.filter { $0.horizonKey == horizon }
                         if !group.isEmpty {
-                            Text(group[0].horizonLabel)
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            HStack(spacing: Space.xs) {
+                                Text(group[0].horizonLabel)
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.accent)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(Palette.accent.opacity(0.10)))
+                                Text("\(group.count) 个")
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
+                            .padding(.top, Space.xs)
                             ForEach(group) { goal in
-                                HStack(alignment: .center, spacing: 8) {
-                                    Text(goal.title)
-                                        .font(Typo.bodyText)
-                                        .foregroundStyle(Palette.text)
-                                    if goal.confirmed != true {
-                                        Button {
-                                            Task { await plan.confirmGoal(goal) }
-                                        } label: {
-                                            Text("确认")
-                                                .font(Typo.ui(12, .semibold))
-                                                .foregroundStyle(Palette.warn)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 4)
-                                                .frame(minHeight: 44)
-                                                .background(Capsule().stroke(Palette.warn.opacity(0.7), lineWidth: 1))
-                                                .contentShape(Rectangle())
+                                HStack(alignment: .top, spacing: Space.xs) {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(goal.title)
+                                            .font(Typo.ui(15, .medium))
+                                            .foregroundStyle(Palette.text)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        HStack(spacing: Space.sm) {
+                                            Text(goal.confirmed == true ? "已确认" : "待确认")
+                                                .font(Typo.ui(11, .medium))
+                                                .foregroundStyle(goal.confirmed == true ? Palette.ok : Palette.warn)
+                                            if let note = goal.note, !note.isEmpty {
+                                                Text(note)
+                                                    .font(Typo.auxText)
+                                                    .foregroundStyle(Palette.dim)
+                                                    .lineLimit(2)
+                                            }
                                         }
+                                    }
+                                    Spacer(minLength: 0)
+                                    if goal.confirmed != true {
+                                        Button("确认") {
+                                            Task { await plan.confirmGoal(goal) }
+                                        }
+                                        .font(Typo.ui(12, .semibold))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(minHeight: 32)
                                         .buttonStyle(.plain)
                                         .disabled(plan.pendingGoalIDs.contains(goal.id))
                                     }
-                                    Spacer()
-                                    Button {
-                                        pendingDeleteGoal = goal
+                                    Menu {
+                                        Button(role: .destructive) { pendingDeleteGoal = goal } label: {
+                                            Label("删除目标", systemImage: "trash")
+                                        }
                                     } label: {
-                                        Image(systemName: "trash")
-                                            .font(.system(size: 12))
+                                        Image(systemName: "ellipsis")
+                                            .font(Typo.ui(14, .medium))
                                             .foregroundStyle(Palette.dim)
-                                            .frame(width: 44, height: 44)
+                                            .frame(width: 28, height: 32)
                                             .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
                                     .disabled(plan.pendingGoalIDs.contains(goal.id))
-                                    .accessibilityLabel("删除目标：\(goal.title)")
-                                    .confirmationDialog("删除这个目标？", isPresented: Binding(
-                                        get: { pendingDeleteGoal?.id == goal.id },
-                                        set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
-                                        titleVisibility: .visible) {
-                                        Button("删除", role: .destructive) {
-                                            let target = goal
-                                            pendingDeleteGoal = nil
-                                            Task { await plan.deleteGoal(target) }
-                                        }
-                                        Button("取消", role: .cancel) { pendingDeleteGoal = nil }
-                                    }
+                                    .accessibilityLabel("更多操作：\(goal.title)")
                                 }
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 4)
+                                .confirmationDialog("删除这个目标？", isPresented: Binding(
+                                    get: { pendingDeleteGoal?.id == goal.id },
+                                    set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
+                                    titleVisibility: .visible) {
+                                    Button("删除", role: .destructive) {
+                                        let target = goal
+                                        pendingDeleteGoal = nil
+                                        Task { await plan.deleteGoal(target) }
+                                    }
+                                    Button("取消", role: .cancel) { pendingDeleteGoal = nil }
+                                }
                             }
                         }
                     }
@@ -2935,19 +3035,30 @@ struct PlanOverviewModuleView: View {
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
-                    ATEmptyState(symbol: "books.vertical", message: "知识库还是空的，可添加第一条")
+                    Text("还没有内容，录入一条关于你的偏好或正在学的事。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else {
                     if let err = plan.kbError {
                         V22WriteError(text: err)
                     }
                     ForEach(plan.kbEntries) { entry in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .top, spacing: Space.xs) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(entry.title)
-                                    .font(Typo.bodyText)
+                                    .font(Typo.ui(15, .medium))
                                     .foregroundStyle(Palette.text)
-                                Text("\(entry.categoryLabel) · \(entry.embeddingLabel)")
-                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                HStack(spacing: Space.xs) {
+                                    Text(entry.categoryLabel)
+                                        .font(Typo.ui(11, .medium))
+                                        .foregroundStyle(Palette.accent)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(Palette.accent.opacity(0.10)))
+                                    Text(entry.embeddingLabel)
+                                        .font(Typo.ui(11))
+                                        .foregroundStyle(Palette.dim)
+                                }
                                 if let content = entry.content, !content.isEmpty {
                                     Text(content)
                                         .font(Typo.auxText)
@@ -2955,53 +3066,68 @@ struct PlanOverviewModuleView: View {
                                         .lineLimit(2)
                                 }
                             }
-                            Spacer()
-                            Button {
-                                pendingDeleteKB = entry
+                            Spacer(minLength: 0)
+                            Menu {
+                                Button(role: .destructive) { pendingDeleteKB = entry } label: {
+                                    Label("删除条目", systemImage: "trash")
+                                }
                             } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 12))
+                                Image(systemName: "ellipsis")
+                                    .font(Typo.ui(14, .medium))
                                     .foregroundStyle(Palette.dim)
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: 28, height: 32)
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
                             .disabled(plan.pendingKBIDs.contains(entry.id))
-                            .accessibilityLabel("删除知识库条目：\(entry.title)")
-                            .confirmationDialog("删除这条知识库条目？", isPresented: Binding(
-                                get: { pendingDeleteKB?.id == entry.id },
-                                set: { shown in if !shown && pendingDeleteKB?.id == entry.id { pendingDeleteKB = nil } }),
-                                titleVisibility: .visible) {
-                                Button("删除", role: .destructive) {
-                                    let target = entry
-                                    pendingDeleteKB = nil
-                                    Task { await plan.deleteKB(target) }
-                                }
-                                Button("取消", role: .cancel) { pendingDeleteKB = nil }
-                            }
+                            .accessibilityLabel("更多操作：\(entry.title)")
                         }
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 4)
+                        .confirmationDialog("删除这条知识库条目？", isPresented: Binding(
+                            get: { pendingDeleteKB?.id == entry.id },
+                            set: { shown in if !shown && pendingDeleteKB?.id == entry.id { pendingDeleteKB = nil } }),
+                            titleVisibility: .visible) {
+                            Button("删除", role: .destructive) {
+                                let target = entry
+                                pendingDeleteKB = nil
+                                Task { await plan.deleteKB(target) }
+                            }
+                            Button("取消", role: .cancel) { pendingDeleteKB = nil }
+                        }
                     }
                 }
-                LuxuryTextField("标题", text: $newKBTitle)
-                LuxuryTextEditor("内容：关于你的事、偏好、在学什么…", text: $newKBContent, minHeight: 88)
-                HStack(spacing: 8) {
-                    Picker("分类", selection: $newKBCategory) {
-                        Text("画像").tag("profile")
-                        Text("偏好").tag("preference")
-                        Text("学习").tag("study")
-                        Text("生活").tag("life")
-                        Text("健康").tag("health")
-                        Text("其他").tag("other")
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer.toggle() }
+                } label: {
+                    HStack {
+                        Label(showsKBComposer ? "收起录入" : "录入一条", systemImage: showsKBComposer ? "chevron.up" : "plus")
+                            .font(Typo.ui(13, .semibold))
+                        Spacer()
                     }
-                    .pickerStyle(.menu)
-                    .font(Typo.ui(12.5))
-                    Spacer()
-                    Button("加入知识库") { submitKB() }
-                        .buttonStyle(LuxuryButtonStyle())
-                        .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
-                                  || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty
-                                  || plan.isAddingKB)
+                    .foregroundStyle(Palette.accent)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if showsKBComposer {
+                    LuxuryTextField("标题", text: $newKBTitle)
+                    LuxuryTextEditor("内容：关于你的事、偏好、在学什么…", text: $newKBContent, minHeight: 64)
+                    HStack(spacing: 8) {
+                        Picker("分类", selection: $newKBCategory) {
+                            Text("画像").tag("profile")
+                            Text("偏好").tag("preference")
+                            Text("学习").tag("study")
+                            Text("生活").tag("life")
+                            Text("健康").tag("health")
+                            Text("其他").tag("other")
+                        }
+                        .pickerStyle(.menu)
+                        .font(Typo.ui(12.5))
+                        Spacer()
+                        Button("加入知识库") { submitKB() }
+                            .buttonStyle(LuxuryButtonStyle())
+                            .disabled(newKBTitle.trimmingCharacters(in: .whitespaces).isEmpty
+                                      || newKBContent.trimmingCharacters(in: .whitespaces).isEmpty
+                                      || plan.isAddingKB)
+                    }
                 }
             }
         }

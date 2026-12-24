@@ -1261,53 +1261,7 @@ struct LifeOSMeView: View {
     @ViewBuilder
     private var pointsCard: some View {
         if let p = store.summary?.points, p.ok == true {
-            LifeOSCard {
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
-                    HStack {
-                        Text("今日已用").font(Typo.bodyText).foregroundStyle(Palette.dim)
-                        Spacer()
-                        Text((p.todayUsed.map { used in
-                            p.teamBudget.map { String(format: "%.2f / %d 分", used, $0) }
-                                ?? String(format: "%.2f 分", used)
-                        } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无")))
-                            .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                    }
-                    if let used = p.todayUsed, let budget = p.teamBudget {
-                        ProgressView(value: min(used / Double(max(budget, 1)), 1))
-                            .tint(Palette.accent)
-                            .accessibilityLabel("今日积分使用进度")
-                    }
-                    HStack {
-                        Text("宝宝额度").font(Typo.bodyText).foregroundStyle(Palette.dim)
-                        Spacer()
-                        Text(p.babyUsed.map { used in
-                            p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) }
-                                ?? String(format: "%.2f 分", used)
-                        } ?? (p.babyBudget.map { "未单独记账 / \($0) 分" } ?? "未单独记账"))
-                            .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                    }
-                    if let bal = p.balance {
-                        HStack {
-                            Text("wb2api 余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
-                            Spacer()
-                            Text(String(format: "%.2f 分（快照）", bal)).font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                        }
-                    } else {
-                        HStack {
-                            Text("wb2api 余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
-                            Spacer()
-                            Text(p.balanceError.flatMap { $0.isEmpty ? nil : "暂无（\($0)）" } ?? "暂无").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
-                        }
-                    }
-                    if let note = p.note, !note.isEmpty {
-                        Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
-                    }
-                    if let bn = p.babyNote, !bn.isEmpty {
-                        Text(bn).font(Typo.auxText).foregroundStyle(Palette.dim)
-                    }
-                }
-            }
+            LifeOSCard { pointsBudgetContent(p) }
         } else {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -1318,6 +1272,106 @@ struct LifeOSMeView: View {
                         ATEmptyState(symbol: "tray", message: (store.summary?.points?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "该模块暂无数据", actionTitle: nil, action: nil)
                     }
                 }
+            }
+        }
+    }
+
+    private func pointsBudgetContent(_ p: LifeOSSummary.PointsPart) -> some View {
+        let budget = p.teamBudget.map { Double(max($0, 1)) }
+        let usedRatio = (p.todayUsed != nil && budget != nil) ? min(max(p.todayUsed! / budget!, 0), 1) : nil
+        let overBudget = p.todayUsed != nil && p.teamBudget != nil && p.todayUsed! > Double(p.teamBudget!)
+        let babyRatio: Double? = {
+            guard let used = p.babyUsed, let total = p.babyBudget, total > 0 else { return nil }
+            return min(max(used / Double(total), 0), 1)
+        }()
+        return VStack(alignment: .leading, spacing: Space.md) {
+            ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
+
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(alignment: .bottom, spacing: Space.md) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text("今日已用").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Text(p.todayUsed.map { String(format: "%.2f", $0) } ?? "—")
+                            .font(Typo.coreNumber).monospacedDigit()
+                            .foregroundStyle(p.todayUsed == nil ? Palette.dim : Palette.text)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: Space.xxs) {
+                        Text("团队预算").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Text(p.teamBudget.map { "\($0) 分" } ?? "—")
+                            .font(Typo.mono(18, .semibold)).monospacedDigit()
+                            .foregroundStyle(p.teamBudget == nil ? Palette.dim : Palette.text)
+                    }
+                }
+                if let usedRatio {
+                    ProgressView(value: usedRatio)
+                        .tint(overBudget ? Palette.warn : Palette.accent)
+                        .accessibilityLabel("今日积分预算使用进度")
+                    HStack(spacing: Space.sm) {
+                        if let used = p.todayUsed, let rawBudget = p.teamBudget {
+                            Text(overBudget
+                                 ? "已超出 \(String(format: "%.2f", used - Double(rawBudget))) 分"
+                                 : "剩余 \(String(format: "%.2f", max(Double(rawBudget) - used, 0))) 分")
+                                .font(Typo.ui(13, .semibold)).monospacedDigit()
+                                .foregroundStyle(overBudget ? Palette.warn : Palette.text)
+                        }
+                        Spacer()
+                        Text("已用 \(Int((usedRatio * 100).rounded()))%")
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                    }
+                } else {
+                    Text(p.teamBudget == nil ? "暂无团队预算，暂不计算剩余额度" : "今日用量暂无，暂不计算使用进度")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                }
+            }
+
+            Divider().overlay(Palette.stroke)
+
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack(spacing: Space.sm) {
+                    Text("宝宝额度").font(Typo.bodyText).foregroundStyle(Palette.dim)
+                    Spacer()
+                    if let used = p.babyUsed {
+                        Text(p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) } ?? String(format: "已用 %.2f 分", used))
+                            .font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                    } else {
+                        Text("未单独记账").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                    }
+                }
+                if let babyRatio {
+                    ProgressView(value: babyRatio).tint(Palette.accent)
+                        .accessibilityLabel("宝宝额度使用进度")
+                } else if p.babyUsed == nil, let babyBudget = p.babyBudget {
+                    Text("每日额度 \(babyBudget) 分，今日用量未单独统计")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                }
+                if let bn = p.babyNote, !bn.isEmpty {
+                    Text(bn).font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Divider().overlay(Palette.stroke)
+
+            HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                Text("账户余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
+                Spacer()
+                if let bal = p.balance {
+                    Text(String(format: "%.2f 分", bal))
+                        .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                } else {
+                    Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } ?? "暂无")
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
+                        .lineLimit(2).multilineTextAlignment(.trailing)
+                }
+            }
+            if p.balance != nil {
+                Text("余额为服务端快照，不是今日预算的剩余部分")
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
+            if let note = p.note, !note.isEmpty {
+                Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

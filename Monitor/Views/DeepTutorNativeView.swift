@@ -1205,7 +1205,7 @@ enum DTFormat {
         case "draft": return "草稿"
         case "paused": return "已暂停"
         case "pending": return "待开始"
-        default: return value.isEmpty ? "状态未知" : value
+        default: return "状态未知"
         }
     }
 }
@@ -1252,9 +1252,9 @@ struct DeepTutorEntryCard: View {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
                         DTStatCell(value: store.overview?.sessionCount, label: "对话")
                         DTStatCell(value: store.overview?.dueCount,
-                                   label: "到期题卡", color: Palette.warn)
+                                   label: "到期题卡")
                         DTStatCell(value: store.overview?.mistakeCount,
-                                   label: "错题", color: Palette.danger)
+                                   label: "错题记录")
                     }
                     if let error = store.error {
                         Text(error)
@@ -1328,9 +1328,9 @@ struct DeepTutorNativeView: View {
                         DTStatCell(value: store.overview?.sessionCount, label: "对话")
                         DTStatCell(value: store.overview?.questionCount, label: "题卡")
                         DTStatCell(value: store.overview?.dueCount,
-                                   label: "到期", color: Palette.warn)
+                                   label: "到期题卡")
                         DTStatCell(value: store.overview?.mistakeCount,
-                                   label: "错题", color: Palette.danger)
+                                   label: "错题记录")
                     }
                 }
             }
@@ -1417,8 +1417,8 @@ struct DeepTutorNativeView: View {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("题卡练习")
                             .font(Typo.moduleTitle).foregroundStyle(Palette.text)
-                        Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
-                             + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
+                        Text("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—") · "
+                             + "错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)

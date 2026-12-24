@@ -780,44 +780,58 @@ struct HealthPhotoView: View {
     }
 
     private var pickPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "拍照识别", symbol: "camera.viewfinder")
+        VStack(alignment: .leading, spacing: Space.md) {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.md) {
+                    ATSectionHeader(title: "选择照片", symbol: "camera.viewfinder")
 
-                Button {
-                    localError = nil
-                    showCamera = true
-                } label: {
-                    Label("拍照", systemImage: "camera.fill")
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    Button {
+                        localError = nil
+                        showCamera = true
+                    } label: {
+                        Label("拍照", systemImage: "camera.fill")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(LuxuryButtonStyle())
+                    .controlSize(.large)
+                    .disabled(!cameraAvailable)
+
+                    Button {
+                        localError = nil
+                        showLibrary = true
+                    } label: {
+                        Label("从相册选择（最多 9 张）", systemImage: "photo.on.rectangle")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+
+                    if !cameraAvailable {
+                        ATStatusDot(color: Palette.warn, text: "当前设备没有可用相机，请从相册选择")
+                    }
+
+                    if let e = localError {
+                        Label(e, systemImage: "exclamationmark.circle.fill")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel("错误：\(e)")
+                    }
                 }
-                .buttonStyle(LuxuryButtonStyle())
-                .controlSize(.large)
-                .disabled(!cameraAvailable)
+            }
 
-                Button {
-                    localError = nil
-                    showLibrary = true
-                } label: {
-                    Label("从相册选择（最多 9 张）", systemImage: "photo.on.rectangle")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-
-                if !cameraAvailable {
-                    ATStatusDot(color: Palette.warn, text: "当前设备没有可用相机，请从相册选择")
-                }
-                Text("图片仅用于本次识别。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-
-                if let e = localError {
-                    Label(e, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    ATSectionHeader(title: "识别说明", symbol: "doc.text.magnifyingglass")
+                    Text("支持体重、血糖、血压、心率、体温和饮食照片。识别后先核对类型、数值和时间，点「确认入库」才会保存。")
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("错误：\(e)")
+                    Text("拍清数字和单位，避开反光与遮挡；图片仅用于本次识别。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ATStatusDot(color: Palette.warn, text: "过敏提醒：牛奶 / 牛羊肉过敏，饮食结果请核对食材")
                 }
             }
         }
@@ -1532,6 +1546,8 @@ struct HealthPhotoEntryButton: View {
         }
         .sheet(isPresented: $show) {
             HealthPhotoView(onConfirmed: onConfirmed)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 }

@@ -147,7 +147,8 @@ struct ServiceCard: View {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.ok
         case "down", "failed": return Palette.danger
-        case "inactive", "disabled": return Palette.inactive
+        case "inactive": return Palette.warn
+        case "disabled": return Palette.inactive
         default: return Palette.warn
         }
     }
@@ -253,10 +254,10 @@ private func serviceStatusText(_ item: ServiceItem) -> String {
     case "down", "failed": return "异常"
     case "inactive": return "已停止"
     case "disabled": return "已停用"
-    case "unknown": return "未知"
-    default:
-        let raw = item.status ?? item.activeState ?? ""
-        return raw.isEmpty ? "未知" : raw
+    case "degraded": return "降级运行"
+    case "restarting": return "重启中"
+    case "activating", "starting": return "启动中"
+    default: return "未知"
     }
 }
 
@@ -278,7 +279,8 @@ struct ServiceDetailView: View {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.ok
         case "down", "failed": return Palette.danger
-        case "inactive", "disabled": return Palette.inactive
+        case "inactive": return Palette.warn
+        case "disabled": return Palette.inactive
         default: return Palette.warn
         }
     }
@@ -307,7 +309,7 @@ struct ServiceDetailView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
-                    detailLine("Unit", item.unit ?? "—")
+                    detailLine("服务单元", item.unit ?? "—")
                     HStack(spacing: Space.sm) {
                         Text("状态")
                             .font(Typo.auxText)

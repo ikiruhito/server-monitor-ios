@@ -551,16 +551,29 @@ struct DispatchVizView: View {
                 content(payload)
             } else if let error = store.error {
                 ATCard {
-                    ATEmptyState(
-                        symbol: "exclamationmark.triangle",
-                        message: error.message,
-                        actionTitle: "重试",
-                        action: { Task { await store.refresh() } }
-                    )
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(Typo.ui(14, .semibold))
+                            .foregroundStyle(Palette.warn)
+                            .accessibilityHidden(true)
+                        Text("暂时读不到调度数据")
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.text)
+                        Spacer(minLength: Space.xs)
+                        Button("重试") {
+                            Task { await store.refresh() }
+                        }
+                        .font(Typo.ui(13, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minHeight: 36)
+                        .buttonStyle(.plain)
+                        .accessibilityHint(error.message)
+                    }
+                    .frame(minHeight: 36)
                 }
             } else {
                 ATCard {
-                    ATLoadingRow(text: "读取调度数据…")
+                    ATLoadingRow(text: "正在读取调度数据…")
                 }
             }
         }
@@ -664,17 +677,27 @@ struct DispatchVizView: View {
     private func statusBand(_ p: DispatchPayload) -> some View {
         let queueCount = p.queue?.count ?? p.queue?.items?.count
         let stats = p.stats
+        let memberWorking = p.members.map { list in list.filter(\.isWorking).count }
+        let memberIdle = p.members.map { list in list.filter { !$0.isWorking }.count }
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 HStack(alignment: .top, spacing: Space.sm) {
+                    statCell(label: "真实并发", value: stats?.running.map(Double.init),
+                             color: (stats?.running ?? 0) > 0 ? Palette.accent : Palette.text)
+                    statCell(label: "干活成员", value: memberWorking.map(Double.init),
+                             color: (memberWorking ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
                              color: (queueCount ?? 0) > 0 ? Palette.warn : Palette.text)
-                    statCell(label: "运行中", value: stats?.running.map(Double.init),
-                             color: (stats?.running ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
                              color: Palette.ok)
-                    statCell(label: "今日失败", value: stats?.todayFailed.map(Double.init),
-                             color: (stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
+                }
+                if let memberIdle {
+                    Text(memberIdle > 0
+                         ? "另有 \(memberIdle) 名成员当前未在干活；待命或空闲不代表有并发任务。"
+                         : "所有已上报成员都在干活。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: Space.sm) {
@@ -784,14 +807,46 @@ struct DispatchVizView: View {
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
-                    ForEach(Array(members.enumerated()), id: \.offset) { pair in
+                    let working = members.filter(\.isWorking)
+                    let notWorking = members.filter { !$0.isWorking }
+                    ForEach(Array(working.enumerated()), id: \.offset) { pair in
                         memberRow(pair.element)
-                        if pair.offset < members.count - 1 {
+                        if pair.offset < working.count - 1 || !notWorking.isEmpty {
                             Divider().overlay(Palette.stroke.opacity(0.45))
                         }
                     }
+                    if !notWorking.isEmpty {
+                        DisclosureGroup {
+                            LazyVStack(alignment: .leading, spacing: Space.sm) {
+                                ForEach(Array(notWorking.enumerated()), id: \.offset) { pair in
+                                    memberRow(pair.element)
+                                    if pair.offset < notWorking.count - 1 {
+                                        Divider().overlay(Palette.stroke.opacity(0.45))
+                                    }
+                                }
+                            }
+                            .padding(.top, Space.xs)
+                        } label: {
+                            HStack(spacing: Space.xs) {
+                                PulseDot(color: Palette.inactive, size: 8)
+                                Text("\(notWorking.count) 名成员当前未在干活")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                Spacer(minLength: Space.xs)
+                                Text("展开查看")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.accent)
+                            }
+                            .frame(minHeight: 36)
+                            .contentShape(Rectangle())
+                        }
+                        .tint(Palette.accent)
+                    }
                 } else {
-                    ATEmptyState(symbol: "person.3", message: "暂无成员数据", actionTitle: nil, action: nil)
+                    Label("成员数据暂时没拿到", systemImage: "person.3")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(minHeight: 32, alignment: .leading)
                 }
             }
         }
@@ -826,14 +881,16 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: Space.sm)
-            VStack(alignment: .trailing, spacing: Space.xxs) {
-                Text(m.isWorking ? "已工作" : "工作时长")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
-                    .font(Typo.mono(12, .semibold))
-                    .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
+            if m.isWorking {
+                Spacer(minLength: Space.sm)
+                VStack(alignment: .trailing, spacing: Space.xxs) {
+                    Text("已工作")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                    Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
+                        .font(Typo.mono(12, .semibold))
+                        .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
+                }
             }
         }
         .frame(minHeight: 44, alignment: .top)
@@ -842,7 +899,7 @@ struct DispatchVizView: View {
 
     private func memberTaskText(_ m: DispatchPayload.Member) -> String {
         if let task = m.task, !task.isEmpty { return task }
-        return m.isWorking ? "还没上报当前任务" : "还没有当前任务"
+        return m.isWorking ? "正在干活，任务内容还没上报" : "当前没有任务，不在干活"
     }
 
     private func memberMeta(_ m: DispatchPayload.Member) -> String? {
@@ -887,7 +944,10 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    ATEmptyState(symbol: "timeline.selection", message: "还没有任务记录", actionTitle: nil, action: nil)
+                    Label("暂时没有任务记录", systemImage: "timeline.selection")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(minHeight: 32, alignment: .leading)
                 }
             }
         }
@@ -1017,7 +1077,10 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        ATEmptyState(symbol: "arrow.triangle.branch", message: "还没有路由表", actionTitle: nil, action: nil)
+                        Label("路由表还没拿到", systemImage: "arrow.triangle.branch")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .frame(minHeight: 32, alignment: .leading)
                     }
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
@@ -1037,10 +1100,16 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        ATEmptyState(symbol: "cube", message: "还没有 provider 数据", actionTitle: nil, action: nil)
+                        Label("服务商信息还没拿到", systemImage: "cube")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .frame(minHeight: 32, alignment: .leading)
                     }
                 } else {
-                    ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无路由数据", actionTitle: nil, action: nil)
+                    Label("路由数据暂时读不到", systemImage: "arrow.triangle.branch")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(minHeight: 32, alignment: .leading)
                 }
             }
         }
