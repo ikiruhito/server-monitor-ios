@@ -356,7 +356,7 @@ struct HealthModuleView: View {
     }
 
     private var healthSummaryPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "健康总览", symbol: "heart.text.square")
                 HStack(spacing: 0) {
@@ -384,7 +384,7 @@ struct HealthModuleView: View {
     }
 
     private var todayPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
                 MetricRow(label: "步数",
@@ -406,6 +406,7 @@ struct HealthModuleView: View {
                         }
                         .font(Typo.ui(12.5))
                         .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
                         Button("前往系统设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
@@ -413,6 +414,7 @@ struct HealthModuleView: View {
                         }
                         .font(Typo.ui(12.5))
                         .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
                     }
                 }
             }
@@ -420,15 +422,14 @@ struct HealthModuleView: View {
     }
 
     private var trendPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
                 if life.weekSteps.isEmpty {
                     if life.healthLoading {
                         ATLoadingRow(text: "读取中…")
                     } else {
-                        Text(life.trendNote ?? "还没有近 7 日步数数据")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "figure.walk", message: life.trendNote ?? "还没有近 7 日步数数据", actionTitle: nil, action: nil)
                     }
                 } else {
                     ForEach(life.weekSteps) { day in
@@ -443,7 +444,7 @@ struct HealthModuleView: View {
     }
 
     private var weightPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
                 if let latest = latestWeight {
@@ -747,7 +748,7 @@ struct HealthModuleView: View {
 
     private var glucosePanel: some View {
         let recentItems = glucose.recentItems
-        return GlassPanel {
+        return ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
                 if let latest = glucose.list?.latest ?? recentItems.first {
@@ -757,8 +758,7 @@ struct HealthModuleView: View {
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
-                    Text("还没有血糖记录，录入第一条开始追踪。")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "drop.fill", message: "还没有血糖记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("测量场景", selection: $glucoseContext) {
@@ -767,6 +767,7 @@ struct HealthModuleView: View {
                         Text("随机").tag("random")
                     }
                     .pickerStyle(.segmented)
+                    .frame(minHeight: 44)
                     HStack(spacing: 10) {
                         LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
                         Button("记录血糖") {

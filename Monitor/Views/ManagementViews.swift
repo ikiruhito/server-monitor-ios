@@ -32,7 +32,7 @@ struct InterfacesView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
                                 Text(item.service ?? item.serviceId ?? "服务")
-                                    .font(Typo.ui(12.5, .semibold))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
                                 if (item.danger ?? "").lowercased() == "high" { TagChip(text: "危险", color: Palette.danger) }
@@ -112,9 +112,9 @@ struct InterfacesView: View {
     }
 
     private func line(_ key: String, _ value: String, _ color: Color = Palette.text) -> some View {
-        HStack(alignment: .top, spacing: 7) {
-            Text(key).font(Typo.mono(9)).foregroundStyle(Palette.dim).frame(width: 50, alignment: .leading)
-            Text(value).font(Typo.mono(9.5)).foregroundStyle(color.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: Space.sm) {
+            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 50, alignment: .leading)
+            Text(value).font(Typo.auxText).foregroundStyle(color.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }
@@ -153,10 +153,10 @@ struct TimersView: View {
             if let timers = data?.timers, !timers.isEmpty {
                 ForEach(timers) { timer in
                     GlassPanel {
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            HStack(spacing: Space.xs) {
                                 Text(timer.unit ?? "—")
-                                    .font(Typo.mono(10.5, .medium))
+                                    .font(Typo.mono(11, .medium))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer(minLength: 2)
@@ -192,7 +192,7 @@ struct TimersView: View {
                                 V22ReadonlyBadge(text: "只读")
                             }
                             Text(c.line ?? "—")
-                                .font(Typo.mono(8.8))
+                                .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                                 .lineLimit(3)
                                 .textSelection(.enabled)
@@ -209,7 +209,7 @@ struct TimersView: View {
                 ForEach(external) { e in
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(e.source ?? "外部").font(Typo.ui(11.5, .medium)).foregroundStyle(Palette.text)
+                            Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
                             Text(e.available == true ? "可用" : "不可用 / 未提供清单")
                                 .font(Typo.mono(9)).foregroundStyle(e.available == true ? Palette.ok : Palette.warn)
                             if let note = e.note, !note.isEmpty {
@@ -252,10 +252,10 @@ struct KeyManagementView: View {
             GlassPanel(tint: Palette.warn) {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("审计提示", systemImage: "doc.badge.clock")
-                        .font(Typo.ui(12.5, .semibold))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.warn)
                     Text("操作需 Face ID；完整 Key 仅显示一次，之后只显示尾号。")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -294,7 +294,7 @@ struct KeyManagementView: View {
                     }
                     .pickerStyle(.segmented)
                     Text("admin 可管理 Key 并重启服务器")
-                        .font(Typo.mono(8.8))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     Button {
                         showCreateConfirm = true
@@ -384,7 +384,7 @@ struct KeyManagementView: View {
 
             if let note = data?.note, !note.isEmpty {
                 Text(note)
-                    .font(Typo.mono(9))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }

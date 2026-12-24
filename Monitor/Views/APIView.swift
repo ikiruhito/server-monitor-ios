@@ -24,7 +24,7 @@ struct APIView: View {
                 APIManagementCard()
 
                 SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
-                    .padding(.top, 2)
+                    .padding(.top, Space.xxs)
 
                 if let e = resError, res != nil {
                     ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
@@ -44,7 +44,7 @@ struct APIView: View {
                 }
 
                 SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
-                    .padding(.top, 6)
+                    .padding(.top, Space.xs)
                 if res == nil {
                     if loading || resError == nil {
                         GlassPanel { ATLoadingRow(text: "正在读取渠道数据…") }
@@ -89,31 +89,31 @@ struct APIManagementCard: View {
     var body: some View {
         GlassPanel(tint: Palette.accent) {
             DisclosureGroup {
-              VStack(alignment: .leading, spacing: 2) {
+              VStack(alignment: .leading, spacing: Space.xxs) {
                 NavigationLink { ServicesView() } label: { row("服务注册表", "server.rack") }
                 NavigationLink { InterfacesView() } label: { row("接口 / Bark", "point.3.connected.trianglepath.dotted") }
                 NavigationLink { TimersView() } label: { row("定时任务", "timer") }
                 NavigationLink { KeyManagementView() } label: { row("Key 管理", "key.fill") }
               }
             } label: {
-                Text("管理入口").font(.caption.bold()).foregroundStyle(Palette.accent)
+                Text("管理入口").font(Typo.auxText).foregroundStyle(Palette.accent)
             }
         }
     }
 
     private func row(_ title: String, _ symbol: String) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: Space.xs) {
             Image(systemName: symbol)
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.accent)
                 .frame(width: 20)
-            Text(title).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
+            Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(Palette.dim)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.xs)
         .frame(minHeight: 44)
     }
 }
@@ -124,12 +124,12 @@ struct StatCell: View {
     var accent: Color = Palette.text
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(title)
-                .font(Typo.mono(9))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             Text(value)
-                .font(Typo.mono(12.5, .semibold))
+                .font(Typo.coreNumber)
                 .foregroundStyle(accent)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

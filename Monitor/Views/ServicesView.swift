@@ -70,7 +70,7 @@ struct ServicesView: View {
             if let extras = response?.unregistered, !extras.isEmpty {
                 SectionHeader(title: "未登记单元", trailing: "\(extras.count) 项只读", symbol: "questionmark.folder")
                 ForEach(extras) { extra in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
                                 Text(extra.unit ?? extra.id ?? "未知单元")
@@ -92,7 +92,7 @@ struct ServicesView: View {
             if let problems = response?.registry?.problems, !problems.isEmpty {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 5) {
-                        SectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
+                        ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
                             Text("· \(p)").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                         }
@@ -277,7 +277,7 @@ struct ServiceDetailView: View {
                 }
             }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 7) {
                     SectionHeader(title: "状态", trailing: serviceStatusText(item), symbol: "waveform.path.ecg")
                     detailLine("Unit", item.unit ?? "—")
@@ -291,9 +291,9 @@ struct ServiceDetailView: View {
             }
 
             if !item.probes.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
+                        ATSectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
                         ForEach(item.probes) { probe in
                             HStack(spacing: 6) {
                                 Text(probe.label ?? probe.name ?? "探针")
@@ -311,9 +311,9 @@ struct ServiceDetailView: View {
             }
 
             if !item.ports.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 7) {
-                        SectionHeader(title: "端口", symbol: "network")
+                        ATSectionHeader(title: "端口", symbol: "network")
                         ForEach(item.ports) { p in
                             detailLine("\(p.bind ?? "—"):\(p.port.display)", p.role ?? "")
                         }
@@ -322,9 +322,9 @@ struct ServiceDetailView: View {
             }
 
             if !item.deps.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 7) {
-                        SectionHeader(title: "依赖", symbol: "link")
+                        ATSectionHeader(title: "依赖", symbol: "link")
                         Text(item.deps.joined(separator: " · "))
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.dim)

@@ -484,9 +484,9 @@ struct GraphNodeView: View {
     var focused: Bool = false
 
     private var color: Color {
-        if employee.isWorking { return Palette.green }
+        if employee.isWorking { return Palette.ok }
         if employee.isResting { return Palette.blue }
-        return Palette.amber
+        return Palette.warn
     }
 
     var body: some View {
@@ -501,20 +501,20 @@ struct GraphNodeView: View {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     Text("工作中 · \(Fmt.workDuration(since: employee.workStartTs, now: ctx.date))")
                         .font(Typo.mono(7.5, .semibold))
-                        .foregroundStyle(Palette.green)
+                        .foregroundStyle(Palette.ok)
                         .lineLimit(1)
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
                     .font(Typo.mono(7.5))
-                    .foregroundStyle(employee.isResting ? Palette.blue : Palette.amber)
+                    .foregroundStyle(employee.isResting ? Palette.blue : Palette.warn)
             }
         }
         .frame(width: 84, height: 66)
         .background(Palette.panel.opacity(0.85), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(focused ? Palette.cyan : color.opacity(employee.isWorking ? 0.95 : 0.4),
+                .strokeBorder(focused ? Palette.accent : color.opacity(employee.isWorking ? 0.95 : 0.4),
                               lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
         )
         .opacity(dimmed ? 0.45 : 1)

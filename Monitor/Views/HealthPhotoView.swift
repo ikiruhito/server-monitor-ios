@@ -812,7 +812,7 @@ struct HealthPhotoView: View {
     }
 
     private var batchPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "批量识别结果", trailing: "共 \(batchItems.count) 张", symbol: "photo.stack")
 
@@ -992,9 +992,9 @@ struct HealthPhotoView: View {
     }
 
     private var donePanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "已入库", trailing: "", symbol: "checkmark.seal.fill")
+                ATSectionHeader(title: "已入库", symbol: "checkmark.seal.fill")
                 Text(form.summaryText)
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.text)

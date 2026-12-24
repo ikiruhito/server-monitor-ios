@@ -14,7 +14,7 @@ struct SectionHeader: View, Equatable {
             if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
             }
             Text(title)
                 .font(Typo.ui(20, .semibold))
@@ -69,6 +69,7 @@ struct StatusPill: View, Equatable {
                 .font(Typo.mono(compact ? 11 : 12, .medium))
         }
         .foregroundStyle(color)
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 2 : 3)
         .background(color.opacity(0.14), in: Capsule())
@@ -130,6 +131,8 @@ struct MeterBar: View {
         }
         .frame(height: height)
         .clipShape(Capsule())
+        .accessibilityLabel("占用比例")
+        .accessibilityValue("\(Int((min(max(fraction, 0), 1) * 100).rounded()))%")
     }
 }
 
@@ -172,6 +175,7 @@ struct BigStat: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -259,10 +263,11 @@ struct ErrorStateView: View {
                 } label: {
                     Label("重试", systemImage: "arrow.clockwise")
                         .font(Typo.ui(13, .semibold))
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(LuxuryButtonStyle())
+                .accessibilityLabel("重试")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -468,6 +473,8 @@ struct ATEmptyState: View {
                 .multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .buttonStyle(LuxuryButtonStyle())
             }
         }

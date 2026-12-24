@@ -567,14 +567,10 @@ struct LifeOSCard<Content: View>: View {
     }
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Space.md)
-            .background(LifeOSStyle.card)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .stroke(LifeOSStyle.stroke, lineWidth: 1))
-            .modifier(LifeOSCardPressModifier(cornerRadius: Radius.lg, enabled: interactive))
+        ATCard {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -643,7 +639,7 @@ private struct LifeOSScreen<Content: View>: View {
         // （嵌套曾导致健康/生活屏滑不动、内容横向溢出，2026-12-21 真机反馈）。
         VStack(alignment: .leading, spacing: Space.lg) {
             HStack(spacing: Space.sm) {
-                Image(systemName: icon).font(Typo.moduleTitle)
+                Image(systemName: icon).font(Typo.moduleTitle).accessibilityHidden(true)
                 Text(title).font(Typo.pageTitle)
                 Spacer()
             }
@@ -746,6 +742,7 @@ struct LifeOSHomeView: View {
                                     .buttonStyle(LuxuryButtonStyle())
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())
+                                    .accessibilityLabel("添加待办")
                             }
                         }
                     }
@@ -1122,8 +1119,10 @@ struct LifeOSLifeView: View {
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addWater(250) } label: { Text("+250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
-                            Button { store.addWater(-250) } label: { Text("-250").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("增加 250 毫升水")
+                            Button { store.addWater(-250) } label: { Text("-250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("减少 250 毫升水")
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1134,8 +1133,10 @@ struct LifeOSLifeView: View {
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
-                            Button { store.addDiet(100) } label: { Text("+100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
-                            Button { store.addDiet(-100) } label: { Text("-100").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("增加 100 千卡饮食热量")
+                            Button { store.addDiet(-100) } label: { Text("-100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("减少 100 千卡饮食热量")
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1149,8 +1150,10 @@ struct LifeOSLifeView: View {
                             .font(.caption2).foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack {
-                            Button { store.adjustSleep(30) } label: { Text("+30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
-                            Button { store.adjustSleep(-30) } label: { Text("-30").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { store.adjustSleep(30) } label: { Text("+30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("增加 30 分钟睡眠记录")
+                            Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
+                                .accessibilityLabel("减少 30 分钟睡眠记录")
                         }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1304,6 +1307,7 @@ struct LifeOSMeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(sub.isEmpty ? title : "\(title)，\(sub)")
     }
 
     private func meDetail(_ which: LifeOSMeSheet) -> some View {
@@ -1344,7 +1348,6 @@ private struct LifeOSMeDetailView: View {
                 case .report:
                     Section("数据报告") {
                         Text("第二期功能，尚未上线。")
-                        Text("当前可在学习/健康/生活页查看今日与本周真实数据。")
                     }
                 case .reminders:
                     Section("智能提醒") {

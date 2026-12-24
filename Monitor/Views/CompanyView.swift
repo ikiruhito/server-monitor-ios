@@ -98,8 +98,8 @@ struct CompanyView: View {
     }
 
     private let columns = [
-        GridItem(.flexible(), spacing: 12, alignment: .top),
-        GridItem(.flexible(), spacing: 12, alignment: .top)
+        GridItem(.flexible(), spacing: Space.sm, alignment: .top),
+        GridItem(.flexible(), spacing: Space.sm, alignment: .top)
     ]
 
     var body: some View {
@@ -140,7 +140,7 @@ struct CompanyView: View {
                     .pickerStyle(.segmented)
 
                     if mode == .cards {
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.sm) {
                             ForEach(sortedEmployees) { employee in
                                 Button {
                                     selected = employee
@@ -347,11 +347,11 @@ struct TeamMemberCard: View {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
-                            .font(Typo.ui(14, .semibold))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Text(employee.roleDisplay)
-                            .font(Typo.mono(9.2))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -381,7 +381,7 @@ struct TeamMemberCard: View {
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
                         .padding(.top, 2)
                     Text(ideaText)
-                        .font(Typo.ui(11.5))
+                        .font(Typo.bodyText)
                         .foregroundStyle(ideaIsPlaceholder ? Palette.dim : Palette.text.opacity(0.92))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -393,7 +393,7 @@ struct TeamMemberCard: View {
                         .foregroundStyle(Palette.dim)
                         .padding(.top, 2)
                     Text(taskLine)
-                        .font(Typo.mono(9.5))
+                        .font(Typo.bodyText)
                         .foregroundStyle(employee.isWorking ? Palette.text.opacity(0.9) : Palette.dim)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -415,9 +415,9 @@ struct TeamConclusionStrip: View {
         GlassPanel(padding: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
-                    .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                 Text(conclusionLine)
-                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -490,11 +490,11 @@ struct AgentCardSummaryView: View {
     private func summaryRow(label: String, value: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text(label)
-                .font(Typo.mono(9.5, .semibold))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 44, alignment: .leading)
             Text(value)
-                .font(Typo.ui(12))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -571,17 +571,17 @@ struct TeamMemberDetailView: View {
         let older = Array(events.dropFirst(min(3, recent.count)))
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     GlassPanel(tint: StatusPalette.teamColor(for: status)) {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top, spacing: 10) {
                                 TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.teamColor(for: status))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(employee.name ?? "—")
-                                        .font(Typo.ui(20, .semibold))
+                                        .font(Typo.moduleTitle)
                                         .foregroundStyle(Palette.text)
                                     Text(employee.roleDisplay)
-                                        .font(Typo.mono(10.5))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -612,7 +612,7 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
                             Text(detailIdeaText)
-                                .font(Typo.ui(13))
+                                .font(Typo.bodyText)
                                 .foregroundStyle(detailIdeaIsPlaceholder ? Palette.dim : Palette.text)
                                 .lineLimit(2)
                         }

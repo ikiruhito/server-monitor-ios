@@ -113,7 +113,7 @@ struct TrendingPanel: View {
 
     var body: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "Trending 热榜",
                               trailing: current?.stale == true ? "数据较旧" : nil,
                               symbol: "flame")
@@ -146,7 +146,7 @@ struct TrendingPanel: View {
                             ForEach(sections) { s in
                                 Button(s.ok ? s.label : "\(s.label) · 不可用") { selected = s.platform }
                                     .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
-                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                    .padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
                                     .background(s.platform == current?.platform
                                                 ? Palette.accent.opacity(0.22) : Palette.dim.opacity(0.12))
                                     .clipShape(Capsule())
@@ -159,7 +159,7 @@ struct TrendingPanel: View {
                     if let s = current {
                         if !s.ok {
                             Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
-                                .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                                .font(Typo.auxText).foregroundStyle(Palette.warn)
                         }
                         if s.items.isEmpty {
                             if s.ok {
@@ -178,7 +178,7 @@ struct TrendingPanel: View {
                                             .frame(width: 20, alignment: .trailing)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(item.title)
-                                                .font(Typo.ui(13))
+                                                .font(Typo.bodyText)
                                                 .foregroundStyle(Palette.text)
                                                 .multilineTextAlignment(.leading)
                                             if item.urlFallback == true {
@@ -187,7 +187,7 @@ struct TrendingPanel: View {
                                                     .foregroundStyle(Palette.dim)
                                             }
                                             if let why = item.whyMatters, !why.isEmpty {
-                                                Text(why).font(Typo.ui(11.5))
+                                                Text(why).font(Typo.auxText)
                                                     .foregroundStyle(Palette.dim)
                                                     .multilineTextAlignment(.leading)
                                             }
@@ -208,7 +208,7 @@ struct TrendingPanel: View {
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {
                             Text(s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
-                                .font(Typo.ui(11)).foregroundStyle(Palette.warn)
+                                .font(Typo.auxText).foregroundStyle(Palette.warn)
                         }
                     }
                     if sections.isEmpty {

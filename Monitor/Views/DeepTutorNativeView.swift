@@ -1315,10 +1315,10 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                GlassPanel {
-                    Text(store.isLoading ? "课程加载中…"
-                         : (store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程"))
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                if store.isLoading {
+                    ATLoadingRow(text: "课程加载中…")
+                } else {
+                    ATEmptyState(symbol: "graduationcap", message: store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程", actionTitle: nil, action: nil)
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -1410,9 +1410,10 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                GlassPanel {
-                    Text(store.isLoading ? "对话加载中…" : (store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话"))
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                if store.isLoading {
+                    ATLoadingRow(text: "对话加载中…")
+                } else {
+                    ATEmptyState(symbol: "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话", actionTitle: nil, action: nil)
                 }
             } else {
                 ForEach(store.sessions, id: \.stableID) { session in
@@ -1540,16 +1541,9 @@ struct DTCourseDetailView: View {
                         modulePanel(module)
                     }
                 } else if store.isLoading {
-                    GlassPanel {
-                        Text("课程详情加载中…")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    }
+                    ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    GlassPanel {
-                        Text(store.error ?? "还没有模块数据")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    ATEmptyState(symbol: "square.stack.3d.up", message: store.error ?? "还没有模块数据", actionTitle: nil, action: nil)
                 }
             }
             .padding(.horizontal, 16)
@@ -1898,23 +1892,18 @@ struct DTChatView: View {
                         .disabled(store.isLoadingEarlierMessages)
                     }
                     if messages.isEmpty {
-                        VStack(spacing: 8) {
-                            Text(store.isLoading ? "对话加载中…" : (store.error ?? (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…")))
-                                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                            if !store.isLoading && store.error != nil {
-                                Button("重试") {
-                                    Task {
-                                        await store.loadMessages(sessionID: sessionID)
-                                        if store.error == nil { loadedSessionID = sessionID }
-                                    }
+                        if store.isLoading {
+                            ATLoadingRow(text: "对话加载中…")
+                                .padding(.top, Space.lg)
+                        } else {
+                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error ?? (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
+                                Task {
+                                    await store.loadMessages(sessionID: sessionID)
+                                    if store.error == nil { loadedSessionID = sessionID }
                                 }
-                                .font(Typo.ui(12, .medium))
-                                .foregroundStyle(Palette.cyan)
-                                .frame(minHeight: 44)
-                            }
+                            } : nil)
+                            .padding(.top, Space.lg)
                         }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 24)
                     }
                     ForEach(messages, id: \.stableID) { message in
                         bubble(message)
@@ -2546,22 +2535,12 @@ struct DTQuestionPracticeView: View {
     }
 
     private var emptyPanel: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(store.isLoading ? "题卡加载中…"
-                     : (store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。"))
-                    .font(Typo.ui(13))
-                    .foregroundStyle(Palette.dim)
-
-                if !store.isLoading {
-                    Button("重试") {
-                        Task { await loadInitial() }
-                    }
-                    .font(Typo.ui(13, .medium))
-                    .foregroundStyle(Palette.cyan)
-                    .frame(minHeight: 44)
-                }
-            }
+        if store.isLoading {
+            ATLoadingRow(text: "题卡加载中…")
+        } else {
+            ATEmptyState(symbol: "rectangle.stack", message: store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。", actionTitle: "重试", action: {
+                Task { await loadInitial() }
+            })
         }
     }
 
@@ -3468,17 +3447,7 @@ struct DTNewChatView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "bubble.left.and.bubble.right")
-                .font(.system(size: 32))
-                .foregroundStyle(.tertiary)
-            Text("开始和 DeepTutor 对话")
-                .font(Typo.ui(13, .medium))
-                .foregroundStyle(.secondary)
-
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        ATEmptyState(symbol: "bubble.left.and.bubble.right", message: "开始和 DeepTutor 对话", actionTitle: nil, action: nil)
     }
 
     private func messageRow(_ m: DTChatMessage) -> some View {
@@ -3883,19 +3852,9 @@ struct DTBooksSection: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
         } else if let errorText, books.isEmpty && reading.isEmpty {
-            VStack(spacing: 8) {
-                Text(errorText)
-                    .font(Typo.ui(13, .regular))
-                    .foregroundStyle(Palette.danger)
-                    .multilineTextAlignment(.center)
-                Button("重试") {
-                    Task { await load() }
-                }
-                .font(Typo.ui(13, .medium))
-                .frame(minHeight: 44)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
+            ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
+                Task { await load() }
+            })
         } else if books.isEmpty && reading.isEmpty {
             emptyState
         } else {
@@ -3912,25 +3871,13 @@ struct DTBooksSection: View {
                 if !books.isEmpty {
                     group(title: "全部资料", items: books)
                 }
-                if !reading.isEmpty || !books.isEmpty {
-
-                }
             }
             .padding(.horizontal, 16)
         }
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "book.closed")
-                .font(.system(size: 28))
-                .foregroundStyle(.tertiary)
-            Text("还没有学习资料")
-                .font(Typo.ui(13, .medium))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
+        ATEmptyState(symbol: "book.closed", message: "还没有学习资料", actionTitle: nil, action: nil)
     }
 
     private func group(title: String, items: [DTBook]) -> some View {
@@ -4108,48 +4055,19 @@ struct DTBookReaderView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text("正在加载资料…")
-                .font(Typo.ui(13, .regular))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        ATLoadingRow(text: "正在加载资料…")
+            .padding(.vertical, Space.xl)
     }
 
     private func errorView(_ message: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 22))
-                .foregroundStyle(.red)
-            Text(message)
-                .font(Typo.ui(13, .regular))
-                .foregroundStyle(.red)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("重试") {
-                Task { await load(offset: pendingOffset, append: pendingAppend) }
-            }
-            .font(Typo.ui(13, .medium))
-            .frame(minHeight: 44)
-            .disabled(isLoading || isLoadingMore)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
+        ATEmptyState(symbol: "exclamationmark.triangle", message: message, actionTitle: "重试", action: {
+            Task { await load(offset: pendingOffset, append: pendingAppend) }
+        })
+        .disabled(isLoading || isLoadingMore)
     }
 
     private var emptyView: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "doc.text")
-                .font(.system(size: 26))
-                .foregroundStyle(.tertiary)
-            Text("这份资料没有可读文本")
-                .font(Typo.ui(13, .medium))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        ATEmptyState(symbol: "doc.text", message: "这份资料没有可读文本", actionTitle: nil, action: nil)
     }
 
     @ViewBuilder

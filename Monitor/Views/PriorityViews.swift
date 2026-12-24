@@ -147,13 +147,9 @@ struct HighestPrioritySheet: View {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
-                                            Text("任务还在加载，稍后再看或先发个新任务。")
-                                                .font(Typo.auxText)
-                                                .foregroundStyle(Palette.dim)
+                                            ATLoadingRow(text: "任务还在加载，稍后再看或先发个新任务。")
                                         } else if options.isEmpty {
-                                            Text("现在没有进行中的任务，先发个新任务吧。")
-                                                .font(Typo.auxText)
-                                                .foregroundStyle(Palette.dim)
+                                            ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
                                         } else {
                                             ForEach(options) { task in
                                                 Button {
@@ -338,13 +334,13 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        Text("还没分工，任务下发后这里会列出谁做什么。").font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "person.2", message: "还没有任务分工")
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
                                     Text(a.member ?? "—").font(Typo.ui(11.5, .semibold)).foregroundStyle(Palette.text)
-                                    TagChip(text: a.model ?? "模型未知", color: Palette.cyan)
+                                    TagChip(text: a.model ?? "模型未知", color: Palette.accent)
                                     TagChip(text: a.provider ?? "平台未知", color: Palette.blue)
                                     Spacer()
                                     Text(progressText(a)).font(Typo.mono(9)).foregroundStyle(Palette.dim)
@@ -396,7 +392,7 @@ struct PriorityProgressView: View {
                         .padding(.vertical, 2)
                     }
                     if current.allocation.isEmpty {
-                        Text("还没有人回报进度，稍等一会儿再看。").font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "clock", message: "还没有人回报进度")
                     }
                 }
             }
@@ -406,10 +402,10 @@ struct PriorityProgressView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ATSectionHeader(title: "暂停 / 恢复清单", symbol: "pause.circle")
                         ForEach(current.paused) { p in
-                            Text("暂停 · \(p.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            Text("暂停 · \(p.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                         }
                         ForEach(current.resumed) { r in
-                            Text("恢复 · \(r.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.green)
+                            Text("恢复 · \(r.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.ok)
                         }
                     }
                 }

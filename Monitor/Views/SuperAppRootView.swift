@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.72)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Color.white : Palette.text.opacity(colorScheme == .dark ? 0.72 : 0.62))
+            .foregroundStyle(selected ? Palette.bg : Palette.text.opacity(colorScheme == .dark ? 0.72 : 0.62))
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -138,7 +138,7 @@ private struct SuperAppTabBar: View {
             .background {
                 if selected {
                     Capsule(style: .continuous)
-                        .fill(Palette.cyan)
+                        .fill(Palette.accent)
                 }
             }
             .contentShape(Capsule(style: .continuous))
@@ -282,7 +282,7 @@ struct DashboardModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: symbol)
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                 Text(title)
                     .font(Typo.ui(14, .semibold))
                     .foregroundStyle(Palette.text)
@@ -343,7 +343,7 @@ struct ModuleCapsuleBar: View {
                             .contentShape(Rectangle())
                             .background {
                                 if selected {
-                                    Capsule().fill(Palette.cyan)
+                                    Capsule().fill(Palette.accent)
                                 } else {
                                     Capsule().fill(Palette.panel)
                                 }
@@ -510,7 +510,7 @@ struct LifeOSModuleView: View {
                     SectionHeader(title: "今日待办", symbol: "checklist")
                     Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
-                    Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -792,7 +792,7 @@ struct LearningModuleView: View {
                                         Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
                                             .font(.system(size: 8)).foregroundStyle(Palette.dim)
                                         RoundedRectangle(cornerRadius: 3)
-                                            .fill(Palette.cyan.opacity(0.75))
+                                            .fill(Palette.accent.opacity(0.75))
                                             .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
                                         Text(String((d.date ?? "").suffix(5)))
                                             .font(.system(size: 8)).foregroundStyle(Palette.dim)
@@ -805,11 +805,11 @@ struct LearningModuleView: View {
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                        Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        Link("打开 Anki 入口", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                     } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                     } else {
-                        Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                     }
                 }
             }
@@ -834,15 +834,15 @@ struct LearningModuleView: View {
                     V22WriteError(text: err.displayText)
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                    Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
-                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
                 NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
                     .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
             }
         }
     }
@@ -858,11 +858,11 @@ struct LearningModuleView: View {
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                    Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
-                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -895,7 +895,7 @@ struct CloudModuleView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionHeader(title: s.label ?? s.id,
                                               trailing: s.isReachable ? "在线" : "不可达",
-                                              trailingColor: s.isReachable ? Palette.green : Palette.red,
+                                              trailingColor: s.isReachable ? Palette.ok : Palette.danger,
                                               symbol: "externaldrive")
                                 if s.isReachable {
                                     MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "未知")
@@ -1004,8 +1004,8 @@ struct SettingsModuleView: View {
                             Label("重新加载", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(12, .medium))
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Palette.cyan.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                .foregroundStyle(Palette.cyan)
+                                .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .foregroundStyle(Palette.accent)
                         }
                         .buttonStyle(.plain)
                     }

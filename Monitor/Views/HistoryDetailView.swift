@@ -7,9 +7,9 @@ struct HistoryDetailView: View {
     @EnvironmentObject private var store: AppStore
 
     private let metrics: [(String, String, String, Color)] = [
-        ("cpu", "CPU", "%", Palette.cyan),
+        ("cpu", "CPU", "%", Palette.accent),
         ("mem", "内存", "%", Palette.blue),
-        ("disk", "磁盘", "%", Palette.amber),
+        ("disk", "磁盘", "%", Palette.warn),
         ("swap", "Swap", "%", Palette.purple)
     ]
 
@@ -26,7 +26,7 @@ struct HistoryDetailView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("刷新失败，以上为旧数据：\(err.message)")
                             .font(Typo.mono(10))
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button("重试") {
                             Task { await store.loadHistoryBatch24h() }
@@ -43,7 +43,7 @@ struct HistoryDetailView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 6) {
                         SectionHeader(title: "数据覆盖", trailing: coverage.stale == true ? "样本偏旧" : nil,
-                                      trailingColor: coverage.stale == true ? Palette.amber : Palette.dim,
+                                      trailingColor: coverage.stale == true ? Palette.warn : Palette.dim,
                                       symbol: "chart.bar.doc.horizontal")
                         if let covered = coverage.coveredSeconds.double, let requested = coverage.requestedSeconds.double, requested > 0 {
                             let hours = covered / 3600
@@ -59,7 +59,7 @@ struct HistoryDetailView: View {
                         if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
                             Text("部分时段没有数据，曲线在缺口处断开。")
                                 .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let age = coverage.ageS.double, age.isFinite {

@@ -620,7 +620,7 @@ struct AboutSection: View {
     private var updateAvailable: Bool { store.isConfigured && store.hasAppUpdate && store.version.error == nil }
 
     var body: some View {
-        GlassPanel(tint: updateAvailable ? Palette.accent : nil) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "关于",
@@ -695,13 +695,7 @@ struct AboutSection: View {
         if updateAvailable {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
-                    Circle()
-                        .fill(Palette.accent)
-                        .frame(width: 7, height: 7)
-                    Text("有新版本 \(latest?.latestVersion ?? "—")")
-                        .font(Typo.ui(12.5, .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.text)
+                    ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                     if let build = latest?.build.display {
                         Text("build \(build)")
                             .font(Typo.mono(9.5))
@@ -756,20 +750,24 @@ struct AboutSection: View {
             }
             .padding(Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.danger.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .background(Palette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(Palette.danger.opacity(0.22), lineWidth: 0.8)
+                    .strokeBorder(Palette.accent.opacity(0.22), lineWidth: 0.8)
             )
         } else {
-            HStack(spacing: 6) {
-                Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
-                Text(checkText)
-                    .font(Typo.mono(10))
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+            if store.isConfigured && version == nil && store.version.error == nil && checkResult == nil {
+                ATLoadingRow(text: "版本检查中…")
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
+                    Text(checkText)
+                        .font(Typo.mono(10))
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }

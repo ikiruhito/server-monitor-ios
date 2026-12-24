@@ -16,7 +16,7 @@ struct ServerControlCard: View {
 
     var body: some View {
         GlassPanel(tint: isRebooting ? Palette.warn : nil) {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 Button {
                     expanded.toggle()
                 } label: {
@@ -24,7 +24,7 @@ struct ServerControlCard: View {
                         Image(systemName: "server.rack")
                             .foregroundStyle(isRebooting ? Palette.warn : Palette.dim)
                         Text("服务器操作")
-                            .font(Typo.ui(12.5, .semibold))
+                            .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
                         Spacer()
                         if isRebooting {
@@ -60,7 +60,7 @@ struct ServerControlCard: View {
                         .disabled(isSubmitting)
                     }
 
-                    if let note { Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim) }
+                    if let note { Text(note).font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if let errorText { V22WriteError(text: errorText) }
                 }
             }
@@ -143,14 +143,14 @@ private struct RebootConfirmationSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: Space.lg) {
                 GlassPanel(tint: Palette.danger) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("重启整台服务器？")
-                            .font(Typo.ui(22, .bold))
+                            .font(Typo.pageTitle)
                             .foregroundStyle(Palette.text)
                         Text("所有服务会短暂中断，5 秒后执行。")
-                            .font(Typo.mono(9.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                         VStack(alignment: .leading, spacing: 8) {
@@ -186,7 +186,7 @@ private struct RebootConfirmationSheet: View {
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
             }
-            .padding(16)
+            .padding(Space.lg)
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("二次确认")
             .navigationBarTitleDisplayMode(.inline)

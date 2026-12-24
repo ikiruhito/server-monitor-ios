@@ -163,6 +163,15 @@ struct TimelineEntry: View {
                             Text(Fmt.dayTime(item.ts))
                             Text("·")
                             Text(item.whoLabel)
+                            if item.isRecovered {
+                                Text("·")
+                                Text("已恢复")
+                                    .foregroundStyle(Palette.ok)
+                            } else if item.isCleanup {
+                                Text("·")
+                                Text("清理")
+                                    .foregroundStyle(Palette.warn)
+                            }
                             Spacer(minLength: 2)
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                                 .font(.system(size: 8, weight: .semibold))

@@ -1154,28 +1154,11 @@ struct CloudDriveModuleView: View {
                 )
                 breadcrumbRow
                 if store.loading && store.items.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("加载中…").font(Typo.ui(13)).foregroundColor(Palette.dim)
-                    }
+                    ATLoadingRow(text: "加载中…")
                 } else if store.items.isEmpty, let err = store.errorText, !err.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("加载失败：\(err)")
-                            .font(Typo.ui(13))
-                            .foregroundColor(Palette.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button {
-                            Task { await store.loadFiles() }
-                        } label: {
-                            Label("重试", systemImage: "arrow.clockwise")
-                                .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.accent)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(store.loading)
-                    }
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: "加载失败：\(err)", actionTitle: "重试", action: {
+                        Task { await store.loadFiles() }
+                    })
                 } else if store.items.isEmpty {
                     ATEmptyState(symbol: "folder", message: "这个文件夹还是空的，上传文件后会显示在这里。")
                 } else {
@@ -1386,22 +1369,9 @@ struct CloudDriveModuleView: View {
                     }
                 }
                 if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("分享列表加载失败：\(err)")
-                            .font(Typo.ui(13))
-                            .foregroundColor(Palette.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button {
-                            Task { await store.loadShares() }
-                        } label: {
-                            Label("重试", systemImage: "arrow.clockwise")
-                                .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.accent)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: "分享列表加载失败：\(err)", actionTitle: "重试", action: {
+                        Task { await store.loadShares() }
+                    })
                 } else if store.shares.isEmpty {
                     ATEmptyState(symbol: "link", message: "还没有分享过文件，创建分享后会出现在这里。")
                 } else {
@@ -1654,9 +1624,7 @@ private struct FileDetailSheet: View {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
-                    Text(item.canPreview ? "点下面的「预览」按钮查看内容。" : "这种文件暂时看不了，可以下载后用其他 App 打开。")
-                        .font(Typo.ui(13))
-                        .foregroundColor(Palette.dim)
+                    ATEmptyState(symbol: item.canPreview ? "eye" : "doc", message: item.canPreview ? "尚未加载预览" : "此文件类型不支持内联预览，可下载后查看")
                 case .loading:
                     ATLoadingRow(text: "加载中…")
                 case .text(let content):
@@ -1695,10 +1663,7 @@ private struct FileDetailSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "操作", symbol: "slider.horizontal.3")
                 if let busy = busyText {
-                    Text(busy)
-                        .font(Typo.mono(11))
-                        .monospacedDigit()
-                        .foregroundColor(Palette.warn)
+                    ATLoadingRow(text: busy)
                 }
                 HStack(spacing: 10) {
                     if item.canPreview {

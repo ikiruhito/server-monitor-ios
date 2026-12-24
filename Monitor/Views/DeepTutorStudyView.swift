@@ -1153,10 +1153,10 @@ struct DTPendingQuestionCard: View {
             if displayDifficulty != nil || displayKnowledgePoint != nil {
                 HStack(spacing: 8) {
                     if let difficulty = displayDifficulty {
-                        DTStudyPill(text: "难度 \(difficulty)", color: Palette.amber)
+                        DTStudyPill(text: "难度 \(difficulty)", color: Palette.warn)
                     }
                     if let knowledgePoint = displayKnowledgePoint {
-                        DTStudyPill(text: "知识点 \(knowledgePoint)", color: Palette.cyan)
+                        DTStudyPill(text: "知识点 \(knowledgePoint)", color: Palette.accent)
                     }
                 }
             }
@@ -1191,7 +1191,7 @@ struct DTPendingQuestionCard: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(canSubmit ? Palette.cyan : Palette.stroke)
+                        .fill(canSubmit ? Palette.accent : Palette.stroke)
                 )
             }
             .buttonStyle(.plain)
@@ -1239,7 +1239,7 @@ struct DTPendingQuestionCard: View {
                 if let used = store.hintsUsed {
                     Text("已用提示 \(used) 次")
                         .font(Typo.ui(size: 12, weight: .medium))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                 } else if !store.displayedHints.isEmpty {
                     Text("已展示 \(store.displayedHints.count) 条提示")
                         .font(Typo.ui(size: 12, weight: .regular))
@@ -1253,7 +1253,7 @@ struct DTPendingQuestionCard: View {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Palette.amber)
+                                    .foregroundStyle(Palette.warn)
                                     .padding(.top, 2)
                                 Text("提示 \(index + 1)：\(store.displayedHints[index])")
                                     .font(Typo.ui(size: 14, weight: .regular))
@@ -1266,11 +1266,11 @@ struct DTPendingQuestionCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Palette.amber.opacity(0.08))
+                            .fill(Palette.warn.opacity(0.08))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Palette.amber.opacity(0.25), lineWidth: 1)
+                            .stroke(Palette.warn.opacity(0.25), lineWidth: 1)
                     )
                 }
 
@@ -1282,7 +1282,7 @@ struct DTPendingQuestionCard: View {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.warn)
                         Text(error)
                             .font(Typo.ui(size: 13, weight: .regular))
                             .foregroundStyle(Palette.text)
@@ -1299,7 +1299,7 @@ struct DTPendingQuestionCard: View {
                             Text("重试提示")
                                 .font(Typo.ui(size: 13, weight: .semibold))
                         }
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
@@ -1320,7 +1320,7 @@ struct DTPendingQuestionCard: View {
             HStack(alignment: .top, spacing: 10) {
                 Text(option.label)
                     .font(Typo.mono(size: 14, weight: .semibold))
-                    .foregroundStyle(isSelected ? Palette.cyan : Palette.dim)
+                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
                     .frame(minWidth: 24, alignment: .leading)
 
                 Text(option.body)
@@ -1335,11 +1335,11 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isSelected ? Palette.cyan.opacity(0.18) : Palette.panel)
+                    .fill(isSelected ? Palette.accent.opacity(0.18) : Palette.panel)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(isSelected ? Palette.cyan : Palette.stroke, lineWidth: 1)
+                    .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -1444,7 +1444,7 @@ struct DTPendingQuestionCard: View {
             }
 
             if let fraction = masteryAfter ?? store.masteryBefore {
-                MeterBar(fraction: fraction, color: Palette.cyan, height: 8, showTicks: false)
+                MeterBar(fraction: fraction, color: Palette.accent, height: 8, showTicks: false)
             }
 
             primaryButton(title: "下一题", symbol: "arrow.right") {
@@ -1525,7 +1525,7 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(disabled ? Palette.stroke : Palette.cyan)
+                    .fill(disabled ? Palette.stroke : Palette.accent)
             )
         }
         .buttonStyle(.plain)

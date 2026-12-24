@@ -85,6 +85,7 @@ struct HistoryTrendEntryCard: View {
             .luxuryCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
+        .accessibilityHint("查看 24 小时趋势详情")
     }
 }
 
@@ -134,9 +135,12 @@ struct ServicesSummaryCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .luxuryCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
+        .accessibilityHint("查看基础设施详情")
     }
 
     private var summaryText: String {
@@ -285,6 +289,7 @@ struct ProbeTile: View {
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
         .background(Palette.bgRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -490,6 +495,8 @@ struct ChartCard: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(OverviewPressButtonStyle())
+                    .accessibilityLabel("曲线时间范围 \(r.title)")
+                    .accessibilityHint(store.historyRange == r ? "当前已选中" : "切换曲线时间范围")
                 }
                 Spacer()
                 if store.history.isLoading {
@@ -524,7 +531,7 @@ struct ChartCard: View {
             ATLoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
         } else {
-            EmptyStateView(symbol: "chart.line.downtrend.xyaxis", title: "暂无曲线数据", detail: "这段时间还没有采到数据，稍后再看。")
+            ATEmptyState(symbol: "chart.line.downtrend.xyaxis", message: "暂无曲线数据，这段时间还没有采到数据，稍后再看。")
                 .frame(height: 168)
         }
     }
@@ -808,7 +815,7 @@ struct ServicesCard: View {
                 if store.services.isLoading || !store.services.hasLoadedOnce {
                     ATLoadingRow(text: "正在读取服务…")
                 } else {
-                    EmptyStateView(symbol: "tray", title: "还没读到服务状态，稍后再刷新试试")
+                    ATEmptyState(symbol: "tray", message: "还没读到服务状态，稍后再刷新试试")
                 }
             } else {
                 if store.services.error != nil {
@@ -893,6 +900,7 @@ struct ServiceRowView: View {
             }
         }
         .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -992,7 +1000,7 @@ struct FooterStamp: View {
 struct OverviewSkeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LoadingRow(text: "还没配置服务器，去设置里填一下地址")
+            ATLoadingRow(text: "还没配置服务器，去设置里填一下地址")
 
         }
         .luxuryCard()

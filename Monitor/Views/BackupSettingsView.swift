@@ -934,7 +934,7 @@ struct BackupSettingsView: View {
     }
 
     private var statusPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
                 MetricRow(label: "上次成功备份",
@@ -957,6 +957,7 @@ struct BackupSettingsView: View {
                     }
                     if let revision = latest.revision?.value, !revision.isEmpty {
                         MetricRow(label: "revision", value: revision)
+                            .monospacedDigit()
                     }
                     if let entryCount = latest.entryCount {
                         MetricRow(label: "备份条目数", value: "\(entryCount)")
@@ -998,7 +999,7 @@ struct BackupSettingsView: View {
     }
 
     private var actionPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
                 HStack(spacing: Space.sm) {
@@ -1075,12 +1076,13 @@ struct BackupSettingsView: View {
                     }
                 }
                 .tint(Palette.accent)
+                .frame(minHeight: 44)
             }
         }
     }
 
     private var contentPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
 

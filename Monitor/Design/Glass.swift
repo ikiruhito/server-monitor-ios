@@ -9,7 +9,7 @@ import UIKit
 /// 用 `#if compiler(>=6.2)` 而不是只看 `#available`，是为了让工程在
 /// 没有 iOS 26 SDK 的 Xcode（例如 GitHub macos-latest 上的 Xcode 16）也能编译。
 struct GlassSurface: ViewModifier {
-    var cornerRadius: CGFloat = 14
+    var cornerRadius: CGFloat = Radius.md
     var tint: Color? = nil
 
     func body(content: Content) -> some View {
@@ -28,15 +28,15 @@ struct GlassSurface: ViewModifier {
 
 /// 带内边距的玻璃面板，页面里所有区块的外壳。
 struct GlassPanel<Content: View>: View {
-    var cornerRadius: CGFloat = 14
+    var cornerRadius: CGFloat = Radius.md
     var tint: Color? = nil
-    var padding: CGFloat = 14
+    var padding: CGFloat = Space.md
     var content: Content
 
     init(
-        cornerRadius: CGFloat = 14,
+        cornerRadius: CGFloat = Radius.md,
         tint: Color? = nil,
-        padding: CGFloat = 14,
+        padding: CGFloat = Space.md,
         @ViewBuilder content: () -> Content
     ) {
         self.cornerRadius = cornerRadius
@@ -91,7 +91,7 @@ struct LuxuryTextField: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.sm) {
             if let icon {
                 Image(systemName: icon)
                     .font(Typo.ui(15, .semibold))
@@ -131,7 +131,7 @@ struct LuxuryTextField: View {
                 .accessibilityLabel("清除")
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.md)
         .frame(minHeight: 52)
         .background(
             LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.cyan : nil)
@@ -162,8 +162,8 @@ struct LuxuryTextEditor: View {
                 Text(placeholder)
                     .font(Typo.ui(16, .regular))
                     .foregroundStyle(Palette.dim.opacity(0.85))
-                    .padding(.top, 8)
-                    .padding(.leading, 5)
+                    .padding(.top, Space.xs)
+                    .padding(.leading, Space.xxs)
                     .allowsHitTesting(false)
             }
 
@@ -177,7 +177,7 @@ struct LuxuryTextEditor: View {
                 .tint(Palette.accent)
                 .frame(minHeight: minHeight)
         }
-        .padding(12)
+        .padding(Space.sm)
         .background(
             LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.cyan : nil)
         )
@@ -251,11 +251,11 @@ struct ScreenScaffold<Content: View>: View {
 
     var body: some View {
         ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                     content
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.top, Space.xxs)
                 .padding(.bottom, 92)  // 底部导航不遮挡末尾内容
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -291,7 +291,7 @@ extension View {
     }
 
     /// 华丽卡片外壳：玻璃材质 + 渐变描边 + 柔和辉光。
-    func luxuryCard(cornerRadius: CGFloat = 20, tint: Color? = nil) -> some View {
+    func luxuryCard(cornerRadius: CGFloat = Radius.xl, tint: Color? = nil) -> some View {
         modifier(LuxuryCardModifier(cornerRadius: cornerRadius, tint: tint))
     }
 
@@ -301,7 +301,7 @@ extension View {
     }
 
     /// 二级层级：现有卡片（功能模块）。
-    func cardTier2(cornerRadius: CGFloat = 20, tint: Color? = nil) -> some View {
+    func cardTier2(cornerRadius: CGFloat = Radius.xl, tint: Color? = nil) -> some View {
         luxuryCard(cornerRadius: cornerRadius, tint: tint)
     }
 

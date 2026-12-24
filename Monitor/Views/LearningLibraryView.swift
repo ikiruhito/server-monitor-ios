@@ -564,7 +564,7 @@ struct LearningHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
                     DeepTutorEntryCard()
                     if let first = library.courses?.items?.first {
@@ -577,7 +577,7 @@ struct LearningHomeView: View {
                     ankiPanel
                     languagePanel
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -617,7 +617,7 @@ struct LearningHomeView: View {
     private var languageOverviewPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "多语言", symbol: "globe")
+                ATSectionHeader(title: "多语言", symbol: "globe")
                 languageRow("英语", "雅思备考")
                 languageRow("日语", "JLPT N2")
                 languageRow("韩语", "TOPIK 3 · 目标 2027-04")
@@ -627,12 +627,12 @@ struct LearningHomeView: View {
     }
 
     private func languageRow(_ name: String, _ status: String) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.sm) {
             Text(name)
-                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                .font(Typo.bodyText).foregroundStyle(Palette.text)
             Spacer(minLength: 0)
             Text(status)
-                .font(Typo.ui(12)).monospacedDigit()
+                .font(Typo.auxText).monospacedDigit()
                 .foregroundStyle(Palette.dim)
         }
     }
@@ -757,7 +757,7 @@ struct LearningHomeView: View {
     private var kbPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "知识库文件", symbol: "folder.fill")
+                ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
                     Text(notice)
                         .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
@@ -774,7 +774,7 @@ struct LearningHomeView: View {
                             } label: {
                                 HStack(spacing: 8) {
                                     Text(lib.name)
-                                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                                        .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     Text(lib.fileCount.map { "\($0) 个文件" }
                                          ?? lib.files.map { "\($0.count) 个文件" }
                                          ?? "文件数没拿到")
@@ -784,6 +784,7 @@ struct LearningHomeView: View {
                                           ? "chevron.up" : "chevron.down")
                                         .font(.system(size: 10)).foregroundStyle(Palette.dim)
                                 }
+                                .frame(minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -994,8 +995,8 @@ struct LearningHomeView: View {
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
+                    .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
                     .submitLabel(.search)
                     .disabled(library.isSearchingKB)
                     .onSubmit {
@@ -1134,7 +1135,7 @@ struct LearningHomeView: View {
     private var languagePanel: some View {
         LearningFlatPanel {
             VStack(alignment: .leading, spacing: 6) {
-                SectionHeader(title: "语言频道", symbol: "waveform")
+                ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
                     Text("语言频道还没加载")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -1264,9 +1265,9 @@ private struct LearningFlatPanel<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
         content
-            .padding(12)
+            .padding(Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
+            .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
     }
 }

@@ -872,7 +872,7 @@ struct ServerAIModuleView: View {
         }
         .padding(.horizontal, 10)
         .frame(minHeight: 44)
-        .background(Palette.dim.opacity(0.1))
+        .background(Palette.fieldBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
@@ -910,19 +910,21 @@ struct ServerAIModuleView: View {
                     LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
                         HStack(alignment: .top, spacing: 8) {
-                            Circle()
-                                .fill(alert.severity == "critical" ? Palette.danger : Palette.warn)
-                                .frame(width: 9, height: 9)
-                                .padding(.top, 4)
+                            ATStatusDot(
+                                color: alert.severity == "critical" ? Palette.danger : Palette.warn,
+                                text: alert.severity == "critical" ? "严重" : "警告"
+                            )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
                                     .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
                                     .lineLimit(2)
                                     .truncationMode(.tail)
-                                Text([alert.severity, alert.state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
+                                if let state = alert.state, !state.isEmpty {
+                                    Text(state)
+                                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                }
                             }
                             Spacer(minLength: 0)
                         }

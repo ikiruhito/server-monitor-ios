@@ -76,7 +76,7 @@ struct V22Empty: View {
     var detail: String? = nil
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             EmptyStateView(symbol: symbol, title: title, detail: detail)
         }
     }

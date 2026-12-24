@@ -567,7 +567,7 @@ struct DispatchVizView: View {
 
     @ViewBuilder
     private func content(_ p: DispatchPayload) -> some View {
-        LazyVStack(alignment: .leading, spacing: 14) {
+        LazyVStack(alignment: .leading, spacing: Space.md) {
             header(p)
             if p.ok == false {
                 Text("调度数据不完整，以下是已返回的部分。")
@@ -610,7 +610,7 @@ struct DispatchVizView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.accent)
             Text("调度跟踪")
-                .font(Typo.ui(14, .semibold))
+                .font(Typo.pageTitle)
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.clock(p.generatedAt) {
                 Text("更新于 \(updated)")
@@ -676,13 +676,12 @@ struct DispatchVizView: View {
 
     private func statCell(label: String, value: Double?, decimals: Int = 0,
                           suffix: String = "", color: Color = Palette.text) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
-                .font(Typo.mono(10))
-                .tracking(1.1)
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
-                          font: Typo.mono(20, .semibold), color: color)
+                          font: Typo.coreNumber, color: color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -704,7 +703,7 @@ struct DispatchVizView: View {
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title ?? item.id ?? "未命名任务")
-                                .font(Typo.ui(12.5, .medium))
+                                .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                             Text(queueMeta(item))
@@ -788,7 +787,7 @@ struct DispatchVizView: View {
                         .background(color.opacity(0.12), in: Capsule())
                 }
                 Text(memberTaskText(m))
-                    .font(Typo.ui(12))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.dim)
                     .lineLimit(2)
                 if let meta = memberMeta(m) {
@@ -870,7 +869,7 @@ struct DispatchVizView: View {
                 .padding(.top, 3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(o.title ?? o.taskId ?? "未命名任务")
-                    .font(Typo.ui(12.5, .medium))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .lineLimit(2)
                 Text(orderMeta(o))
@@ -1045,8 +1044,7 @@ struct DispatchVizView: View {
                 cumulativeChart(cumulative, budget: budget)
                 Divider().overlay(Palette.stroke.opacity(0.45))
                 Text("近 7 天")
-                    .font(Typo.mono(10))
-                    .tracking(1.1)
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 dailyChart(daily)
             }
@@ -1108,17 +1106,17 @@ struct DispatchVizView: View {
                         y: .value("累计积分", point.cumulative)
                     )
                     .interpolationMethod(.monotone)
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                     .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 }
                 if let budget {
                     RuleMark(y: .value("预算", budget))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .foregroundStyle(Palette.warn.opacity(0.85))
                         .annotation(position: .top, alignment: .leading) {
                             Text("预算 \(DispatchFmt.points(budget))")
                                 .font(Typo.mono(9))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                         }
                 }
             }
