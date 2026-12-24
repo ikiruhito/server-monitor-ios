@@ -376,7 +376,7 @@ struct TeamMemberCard: View {
                         WorkDurationText(startTs: employee.workStartTs)
                     } else if let hb = heartbeatText {
                         Text(hb)
-                            .font(Typo.mono(10))
+                            .font(Typo.mono(11))
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -553,6 +553,7 @@ struct TeamStaleBanner: View {
         .foregroundStyle(Palette.warn)
         .padding(Space.sm)
         .background(Palette.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -895,6 +896,7 @@ struct TeamOutputRow: View {
             Image(systemName: "doc.text")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.blue)
+                .accessibilityHidden(true)
             // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化
             Text(output.kind == "delivery"
                  ? TeamTextClean.oneLine(output.name.flatMap { $0.isEmpty ? nil : $0 } ?? "交付", limit: 36)

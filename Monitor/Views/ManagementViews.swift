@@ -10,7 +10,7 @@ struct InterfacesView: View {
     var body: some View {
         V22Page(title: "统一接口", subtitle: "") {
             if let err = store.interfaces.error, data == nil {
-                GlassPanel { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
+                ATCard { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
             } else if let err = store.interfaces.error {
                 V22WriteError(text: err.localizedDescription)
             }
@@ -47,7 +47,7 @@ struct InterfacesView: View {
                     }
                 }
             } else if store.interfaces.isLoading {
-                GlassPanel { ATLoadingRow(text: "读取接口清单…") }
+                ATCard { ATLoadingRow(text: "读取接口清单…") }
             } else if data != nil {
                 ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务器还没下发接口清单", actionTitle: nil, action: nil)
             }
@@ -130,7 +130,7 @@ struct TimersView: View {
     var body: some View {
         V22Page(title: "定时任务", subtitle: "") {
             if let err = store.timers.error, data == nil {
-                GlassPanel { ErrorStateView(error: err) { Task { await store.loadTimers() } } }
+                ATCard { ErrorStateView(error: err) { Task { await store.loadTimers() } } }
             } else if let err = store.timers.error {
                 V22WriteError(text: err.localizedDescription)
             }
@@ -179,7 +179,7 @@ struct TimersView: View {
                     }
                 }
             } else if store.timers.isLoading {
-                GlassPanel { ATLoadingRow(text: "读取定时任务…") }
+                ATCard { ATLoadingRow(text: "读取定时任务…") }
             } else if data != nil {
                 ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
             }
@@ -251,7 +251,7 @@ struct KeyManagementView: View {
     var body: some View {
         V22Page(title: "Key 管理", subtitle: "") {
             if let err = store.keys.error, data == nil {
-                GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
+                ATCard { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
                 V22WriteError(text: err.localizedDescription)
             }
@@ -273,7 +273,7 @@ struct KeyManagementView: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)
-                            .font(Typo.mono(11.5))
+                            .font(Typo.mono(13))
                             .foregroundStyle(Palette.text)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -357,7 +357,7 @@ struct KeyManagementView: View {
                     }
                 }
             } else if store.keys.isLoading {
-                GlassPanel { ATLoadingRow(text: "读取 Key 列表…") }
+                ATCard { ATLoadingRow(text: "读取 Key 列表…") }
             } else if data != nil {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }

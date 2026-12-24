@@ -74,7 +74,7 @@ struct ServicesView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack {
                                 Text(extra.unit ?? extra.id ?? "未知单元")
-                                    .font(Typo.mono(11, .medium))
+                                    .font(Typo.mono(13, .medium))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer()
@@ -425,7 +425,7 @@ struct ServiceActionSheet: View {
                     GlassPanel(tint: extraDanger ? Palette.danger : Palette.accent) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
-                                .font(Typo.pageTitle)
+                                .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.85)
@@ -475,7 +475,7 @@ struct ServiceActionSheet: View {
                                 .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, Space.sm)
                     }
                     .buttonStyle(LuxuryButtonStyle())
                     .tint((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent)

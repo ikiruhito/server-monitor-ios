@@ -18,7 +18,9 @@ struct ServerControlCard: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 Button {
-                    expanded.toggle()
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        expanded.toggle()
+                    }
                 } label: {
                     HStack(spacing: Space.xs) {
                         Image(systemName: "server.rack")
@@ -191,7 +193,7 @@ private struct RebootConfirmationSheet: View {
                             .font(Typo.ui(14, .semibold))
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.md)
+                    .padding(.vertical, Space.sm)
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(LuxuryButtonStyle())

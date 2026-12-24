@@ -162,7 +162,7 @@ struct ConnectionSection: View {
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(Color.white)
                     }
                     .buttonStyle(.plain)
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -454,7 +454,7 @@ struct QuietHoursSection: View {
                         HStack(alignment: .top, spacing: Space.xs) {
                             Image(systemName: "exclamationmark.shield.fill")
                                 .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.danger)
+                                .foregroundStyle(Palette.warn)
                                 .padding(.top, Space.xxs)
                             Text(item)
                                 .font(Typo.auxText)
@@ -651,12 +651,7 @@ struct AboutSection: View {
                     Text("AllTime \(AppVersion.full)")
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("v\(AppVersion.display)")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, Space.xs)
-                        .padding(.vertical, Space.xxs)
-                        .background(Palette.accent.opacity(0.12), in: Capsule())
+
                     Spacer()
                     Button {
                         Task { await checkUpdate(force: true) }
@@ -715,7 +710,7 @@ struct AboutSection: View {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                     if let build = latest?.build.display {
                         Text("build \(build)")
-                            .font(Typo.mono(11, .regular))
+                            .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                     }
@@ -743,7 +738,7 @@ struct AboutSection: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(Color.white)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
                         Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)
@@ -870,7 +865,7 @@ struct DataAndAskSection: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "数据与问答", symbol: "externaldrive")
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
-                      subtitle: "") { BackupRestoreView() }
+                      subtitle: "服务器版本备份") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
                       subtitle: "不含 Token") { BackupSettingsView() }

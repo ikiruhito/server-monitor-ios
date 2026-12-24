@@ -195,8 +195,7 @@ struct DashboardModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.md)
-                {
+                VStack(alignment: .leading, spacing: Space.groupGap) {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(greeting)
                             .font(Typo.pageTitle)
@@ -464,7 +463,7 @@ struct LifeOSModuleView: View {
             VStack(spacing: 0) {
                 ModuleCapsuleBar(items: [("home", "首页圆环"), ("health", "健康"), ("life", "生活"), ("todo", "待办")], selection: $sub)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.groupGap) {
                         OverviewStatusBanner()
                         switch sub {
                         case "health": lifeHealthPage
@@ -506,7 +505,7 @@ struct LifeOSModuleView: View {
                     MetricRow(label: "活动消耗（HealthKit · 设备端）",
                               value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
                     if let note = life.healthNote {
-                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     if let err = section?.error {
                         V22WriteError(text: err.displayText)
@@ -598,7 +597,7 @@ struct TeamModuleView: View {
                     CompanyView()
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: Space.groupGap) {
                             OverviewStatusBanner()
                             switch sub {
                             case "monitor": teamMonitorPage
@@ -757,7 +756,7 @@ struct LearningModuleView: View {
             VStack(spacing: 0) {
                 ModuleCapsuleBar(items: [("anki", "Anki 复习"), ("deeptutor", "DeepTutor"), ("language", "语言频道")], selection: $sub)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.groupGap) {
                         OverviewStatusBanner()
                         switch sub {
                         case "deeptutor": deeptutorPage
@@ -955,7 +954,7 @@ struct SettingsModuleView: View {
             VStack(spacing: 0) {
                 ModuleCapsuleBar(items: [("account", "账号"), ("budget", "预算"), ("notify", "通知"), ("appearance", "外观")], selection: $sub)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.groupGap) {
                         OverviewStatusBanner()
                         switch sub {
                         case "budget": budgetPage

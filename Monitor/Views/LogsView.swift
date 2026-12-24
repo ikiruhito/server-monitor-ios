@@ -153,7 +153,9 @@ struct TimelineEntry: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Button {
-                    expanded.toggle()
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        expanded.toggle()
+                    }
                 } label: {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(item.humanTitle)

@@ -661,7 +661,7 @@ struct DispatchVizView: View {
                              color: (stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                 }
                 Divider().overlay(Palette.stroke.opacity(0.6))
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: Space.sm) {
                     statCell(label: "成功率", value: stats?.successPercent,
                              decimals: 1, suffix: "%", color: Palette.accent)
                     statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
@@ -706,7 +706,7 @@ struct DispatchVizView: View {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: Space.sm) {
                         PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 1) {
@@ -1028,7 +1028,7 @@ struct DispatchVizView: View {
     }
 
     private func healthColor(_ ok: Bool?) -> Color {
-        guard let ok else { return Palette.warn }
+        guard let ok else { return Palette.dim }
         return ok ? Palette.ok : Palette.danger
     }
 

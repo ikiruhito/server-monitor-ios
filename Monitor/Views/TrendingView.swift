@@ -144,7 +144,16 @@ struct TrendingPanel: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: Space.xs) {
                             ForEach(sections) { s in
-                                Button(s.ok ? s.label : "\(s.label) · 不可用") { selected = s.platform }
+                                Button { selected = s.platform } label: {
+                                    HStack(spacing: Space.xxs) {
+                                        if s.platform == current?.platform {
+                                            Image(systemName: "checkmark")
+                                                .font(Typo.ui(11, .semibold))
+                                                .accessibilityHidden(true)
+                                        }
+                                        Text(s.ok ? s.label : "\(s.label) · 不可用")
+                                    }
+                                }
                                     .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
                                     .padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
                                     .background(s.platform == current?.platform

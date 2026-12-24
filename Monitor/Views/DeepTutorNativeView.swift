@@ -1211,6 +1211,7 @@ struct DTStatCell: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1376,11 +1377,12 @@ struct DeepTutorNativeView: View {
                     StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
                                compact: true)
                     Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .monospacedDigit()
                 }
                 if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)
-                        .font(Typo.mono(11)).foregroundStyle(Palette.accent)
+                        .font(Typo.auxText).foregroundStyle(Palette.accent)
                         .lineLimit(1)
                 }
             }
@@ -1396,13 +1398,14 @@ struct DeepTutorNativeView: View {
                 HStack(spacing: Space.md) {
                     Image(systemName: "rectangle.stack.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(Palette.purple)
+                        .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("题卡练习")
                             .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
                              + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
-                            .font(Typo.mono(12)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                     }
@@ -1672,8 +1675,8 @@ private struct DTKnowledgePointRow: View {
         Button {
             selectedItem = DTKnowledgePointSheetItem(point: point, moduleName: moduleName)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                HStack(spacing: Space.xs) {
                     Text(point.displayName)
                         .font(Typo.ui(13)).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1859,7 +1862,7 @@ private struct DTKnowledgePointDetailSheet: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(16)
+                .padding(Space.pageMargin)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("知识点")
@@ -2657,7 +2660,7 @@ struct DTQuestionPracticeView: View {
         return Group {
             if !parts.isEmpty {
                 Text(parts.joined(separator: " · "))
-                    .font(Typo.mono(10))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -2714,12 +2717,12 @@ struct DTQuestionPracticeView: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Palette.danger)
                 } else if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: "circle.inset.filled")
                         .foregroundStyle(Palette.accent)
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Space.sm)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(fill, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -3364,7 +3367,7 @@ struct DTNewChatView: View {
             HStack(alignment: .center, spacing: 10) {
                 Image(systemName: "book.closed.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("课程上下文")
@@ -3395,11 +3398,11 @@ struct DTNewChatView: View {
                             Image(systemName: "chevron.down")
                         }
                         .font(Typo.ui(12, .medium))
-                        .foregroundStyle(Palette.cyan)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                        .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, Space.sm)
+                        .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
-                        .background(Palette.cyan.opacity(0.12), in: Capsule())
+                        .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                     .disabled(isLoadingCourses)
                 }
@@ -3550,9 +3553,9 @@ struct DTNewChatView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .strokeBorder(Palette.stroke, lineWidth: 1)
             )
         }

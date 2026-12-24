@@ -1173,7 +1173,7 @@ struct DTPendingQuestionCard: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .fill(canSubmit ? Palette.accent : Palette.accent.opacity(0.14))
+                        .fill(canSubmit ? Palette.accent : Palette.stroke)
                 )
             }
             .buttonStyle(.plain)
@@ -1545,7 +1545,7 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .fill(Palette.panel.opacity(0.6))
+                    .fill(Palette.fieldBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)

@@ -546,7 +546,7 @@ struct EventsView: View {
                             .buttonStyle(LuxuryButtonStyle())
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
-                            if let a = v3.analysis { Text(a).font(.caption).foregroundStyle(Palette.dim) }
+                            if let a = v3.analysis { Text(a).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true) }
                             if let ae = v3.analysisError {
                                 DataStateView(kind: .unknown, text: ae)
                             }
@@ -711,7 +711,7 @@ struct QuotaMetric: View {
     var subAmber = false
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(Palette.dim)
+            Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.85)
             Text(value).font(.caption.bold()).lineLimit(1)
                 .monospacedDigit()
@@ -1864,6 +1864,7 @@ struct TaskDetailView: View {
                 }
             }
             .font(.caption.bold())
+            .buttonStyle(.bordered)
         }
     }
 
@@ -2055,7 +2056,7 @@ struct BackupRestoreView: View {
                             Text("\(Fmt.dayTime(backup.mtime)) · \(Fmt.ago(backup.mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                             Text("\(Fmt.bytes(backup.size)) · \(backup.filename)")
-                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 .lineLimit(1).truncationMode(.middle)
                             if !backup.canRestore {
                                 Text("这份读不完整，不能恢复")

@@ -199,7 +199,7 @@ struct HighestPrioritySheet: View {
                                 showConfirm = true
                             } label: {
                                 HStack(spacing: Space.xs) {
-                                    if working { ProgressView().controlSize(.small).tint(Palette.bg) }
+                                    if working { ProgressView().controlSize(.small).tint(.white) }
                                     else { Image(systemName: "bolt.fill") }
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
                                         .font(Typo.ui(15, .semibold))
@@ -429,7 +429,7 @@ struct PriorityProgressView: View {
                                 }
                             }
                             Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "结束后会补上消耗差值；当前只有开始前快照。" : "还没有消耗差值；当前只有开始前快照。")
-                                .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(current.quotaReport) { q in
                                 HStack {

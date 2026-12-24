@@ -1060,6 +1060,7 @@ struct CloudDriveModuleView: View {
         }
         .pickerStyle(.segmented)
         .frame(minHeight: 44)
+        .accessibilityLabel("云盘来源")
     }
 
     // MARK: 离线面板
@@ -1188,7 +1189,7 @@ struct CloudDriveModuleView: View {
                 } else if store.items.isEmpty {
                     ATEmptyState(symbol: "folder", message: "这个文件夹还是空的，上传文件后会显示在这里。")
                 } else {
-                    LazyVStack(spacing: Space.xs) {
+                    LazyVStack(spacing: Space.sm) {
                         ForEach(store.items) { item in
                             itemRow(item)
                         }
@@ -1263,7 +1264,7 @@ struct CloudDriveModuleView: View {
                         Label("上级", systemImage: "arrow.up")
                             .font(Typo.ui(12))
                             .foregroundColor(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -1299,6 +1300,7 @@ struct CloudDriveModuleView: View {
                     .font(Typo.auxText)
                     .monospacedDigit()
                     .foregroundColor(Palette.dim)
+                    .frame(minWidth: 64, alignment: .trailing)
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
@@ -1454,8 +1456,9 @@ struct CloudDriveModuleView: View {
             }
             .padding(Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.panel)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.md))
+            .background(Palette.bgRaised)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -1657,7 +1660,9 @@ private struct FileDetailSheet: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxHeight: 240)
+                    .frame(maxWidth: .infinity, maxHeight: 240, alignment: .topLeading)
+                    .background(Palette.fieldBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                 case .image(let image):
                     Image(uiImage: image)
                         .resizable()
@@ -1723,7 +1728,7 @@ private struct FileDetailSheet: View {
                         Label("分享已下载文件", systemImage: "square.and.arrow.up")
                             .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.ok)
-                            .frame(minHeight: 44, alignment: .leading)
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     Text("已保存到临时文件：\(url.lastPathComponent)")

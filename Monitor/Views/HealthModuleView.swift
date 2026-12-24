@@ -369,16 +369,16 @@ struct HealthModuleView: View {
     }
 
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        VStack(alignment: .center, spacing: Space.xs) {
             Text(value)
-                .font(Typo.coreNumber)
+                .font(Typo.ui(size: 22, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
     }
 
@@ -388,13 +388,13 @@ struct HealthModuleView: View {
                 ATSectionHeader(title: "今日", symbol: "heart.fill")
                 MetricRow(label: "步数",
                           value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(13))
+                    .font(Typo.mono(14))
                 MetricRow(label: "活动消耗",
                           value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(13))
+                    .font(Typo.mono(14))
                 MetricRow(label: "睡眠",
                           value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(13))
+                    .font(Typo.mono(14))
                 if let note = life.healthNote, !note.contains("未授权") {
                     Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
@@ -435,7 +435,7 @@ struct HealthModuleView: View {
                     ForEach(life.weekSteps) { day in
                         MetricRow(label: Self.dayLabel(day.date),
                                   value: day.value.map { "\($0) 步" } ?? "—")
-                            .font(Typo.mono(13))
+                            .font(Typo.mono(14))
                     }
 
                 }
@@ -455,6 +455,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.text)
                         Text("最近体重 kg · \(latest.date)")
                             .font(Typo.auxText)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
@@ -484,12 +485,12 @@ struct HealthModuleView: View {
                         }
                     }
                     .buttonStyle(LuxuryButtonStyle())
-                    .frame(minHeight: 44)
+                    .frame(minWidth: 96, minHeight: 44)
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
                     Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.danger)
                         .accessibilityLabel("错误：\(error)")
                 }
@@ -805,13 +806,13 @@ struct HealthModuleView: View {
                             }
                         }
                         .buttonStyle(LuxuryButtonStyle())
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 96, minHeight: 44)
                         .disabled(glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
                     }
                 }
                 if let error = glucose.error {
                     Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.danger)
                         .accessibilityLabel("错误：\(error)")
                 }

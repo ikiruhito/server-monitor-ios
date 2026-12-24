@@ -61,7 +61,7 @@ struct V22WriteError: View {
                 .foregroundStyle(Palette.warn)
             Text(text)
                 .font(Typo.auxText)
-                .foregroundStyle(Palette.text.opacity(0.92))
+                .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

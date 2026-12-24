@@ -470,7 +470,7 @@ struct ChartCard: View {
                         Task { await store.loadHistory() }
                     } label: {
                         Text(r.title)
-                            .font(Typo.mono(10.5, .semibold))
+                            .font(Typo.ui(12, .semibold))
                             .monospacedDigit()
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
@@ -924,7 +924,7 @@ struct QuotaSummaryCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "额度",
                 trailing: store.summary.value?.llm?.statsDate,

@@ -475,7 +475,7 @@ struct CollaborationGraphView: View {
             context.stroke(Path(roundedRect: rect, cornerRadius: Radius.xs),
                            with: .color(Palette.accent.opacity(0.45)), lineWidth: 0.7)
             let text = Text(label.text)
-                .font(Typo.mono(9, .semibold))
+                .font(Typo.mono(10, .semibold))
                 .foregroundColor(Palette.text)
             context.draw(text, at: center, anchor: .center)
         }
@@ -508,7 +508,7 @@ struct GraphNodeView: View {
         VStack(spacing: Space.xxs) {
             TeamAvatarView(name: employee.name, size: 38, resting: employee.isResting, ring: color)
             Text(employee.name ?? "—")
-                .font(Typo.ui(11.5, .semibold))
+                .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

@@ -56,7 +56,6 @@ struct LiveActivitySection: View {
                 .font(Typo.bodyText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.vertical, Space.sm)
         }
         .buttonStyle(.bordered)
         .tint(role == .destructive ? Palette.danger : Palette.accent)

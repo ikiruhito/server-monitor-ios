@@ -836,7 +836,7 @@ struct LearningHomeView: View {
 
     private var kbLibraryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 8) {
+            LazyHStack(spacing: Space.sm) {
                 ForEach(library.kbLibraries) { summary in
                     let selected = library.selectedKB == summary.name
                     Button {
@@ -844,9 +844,17 @@ struct LearningHomeView: View {
                         Task { await library.selectKB(summary.name) }
                     } label: {
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(summary.name)
-                                .font(Typo.ui(14, .semibold))
-                                .foregroundStyle(selected ? Palette.accent : Palette.text)
+                            HStack(spacing: Space.xxs) {
+                                Text(summary.name)
+                                    .font(Typo.ui(14, .semibold))
+                                    .foregroundStyle(selected ? Palette.accent : Palette.text)
+                                if selected {
+                                    Image(systemName: "checkmark")
+                                        .font(Typo.ui(12, .semibold))
+                                        .foregroundStyle(Palette.accent)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                             if let count = summary.fileCount {
                                 Text("\(count) 个文件")
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -868,7 +876,7 @@ struct LearningHomeView: View {
                     .accessibilityValue(selected ? "已选中" : "未选中")
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, Space.xxs)
         }
     }
 
@@ -882,6 +890,7 @@ struct LearningHomeView: View {
                 HStack(spacing: Space.xs) {
                     Text(selected)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        .accessibilityAddTraits(.isHeader)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1118,6 +1127,9 @@ struct LearningHomeView: View {
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
+                } else {
+                    Text(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效")
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1160,6 +1172,7 @@ struct LearningKBFileViewer: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
+                        .accessibilityLabel("关闭文件预览")
                 }
             }
             .task { await load() }

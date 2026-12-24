@@ -728,7 +728,7 @@ struct ServerAIModuleView: View {
                     }
                 }
             }
-            .frame(height: 4)
+            .frame(height: 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -1074,10 +1074,8 @@ struct ServerAIModuleView: View {
                         .frame(minHeight: 44, alignment: .center)
                         .accessibilityElement(children: .combine)
                     }
-                } else if store.dispatch?.ok == false {
-                    Text("调度数据暂时读不到。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
-                } else if store.errors["dispatch"] != nil {
-                    Text("调度状态暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                } else if store.dispatch?.ok == false || store.errors["dispatch"] != nil {
+                    ATEmptyState(symbol: "arrow.triangle.branch", message: "调度数据暂时读不到，稍后重试", actionTitle: nil, action: nil)
                 } else {
                     ATLoadingRow(text: "读取调度状态…")
                 }
@@ -1131,10 +1129,8 @@ struct ServerAIModuleView: View {
                     if let wb = r.wb2api, wb.ok == false {
                         Text("wb2api 余额这次没读到。").font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                     }
-                } else if store.resources?.ok == false {
-                    Text("AI 资源数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
-                } else if store.errors["resources"] != nil {
-                    Text("AI 资源数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                } else if store.resources?.ok == false || store.errors["resources"] != nil {
+                    ATEmptyState(symbol: "sparkles", message: "AI 资源数据暂时读不到，稍后重试", actionTitle: nil, action: nil)
                 } else {
                     ATLoadingRow(text: "读取 AI 资源…")
                 }

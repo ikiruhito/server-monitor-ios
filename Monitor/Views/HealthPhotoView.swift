@@ -929,7 +929,8 @@ struct HealthPhotoView: View {
                                   symbol: "sparkles")
                     if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
                         Text("图中文字：\(raw)")
-                            .font(Typo.mono(12))
+                            .font(Typo.auxText)
+                            .lineLimit(3)
                             .foregroundStyle(Palette.dim)
                     }
                     previewThumb
@@ -941,8 +942,8 @@ struct HealthPhotoView: View {
                     ATSectionHeader(title: "类型与数值", symbol: "slider.horizontal.3")
                     HStack {
                         Text("类型")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.text)
                         Spacer()
                         Picker("类型", selection: $form.type) {
                             ForEach(HealthPhotoFormat.typeOptions, id: \.key) { opt in
@@ -951,6 +952,7 @@ struct HealthPhotoView: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
+                        .frame(minHeight: 44)
                         .accessibilityLabel("识别类型")
                     }
                     .frame(minHeight: 44)
@@ -1020,11 +1022,6 @@ struct HealthPhotoView: View {
                     .font(Typo.bodyText)
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
-                if let id = result?.record?.id, !id.isEmpty {
-                    Text("记录 ID：\(id)")
-                        .font(Typo.mono(12))
-                        .foregroundStyle(Palette.dim)
-                }
                 if let kb = result?.kbWritten {
                     ATStatusDot(color: kb ? Palette.ok : Palette.warn,
                                 text: kb ? "已写入个人知识库" : "健康记录已写入，但知识库写入失败")
@@ -1108,8 +1105,8 @@ struct HealthPhotoView: View {
     private var dateFields: some View {
         HStack {
             Text("日期")
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
             Spacer()
             DatePicker("日期", selection: $form.date, displayedComponents: .date)
                 .labelsHidden()
@@ -1119,8 +1116,8 @@ struct HealthPhotoView: View {
         }
         Toggle(isOn: $form.includeTime) {
             Text("包含时间")
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
         }
         .frame(minHeight: 44)
         if form.includeTime {
@@ -1141,8 +1138,8 @@ struct HealthPhotoView: View {
     private func numberRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
         HStack(spacing: Space.sm) {
             Text(title)
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
             Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
                 .font(Typo.mono(15))
@@ -1158,8 +1155,8 @@ struct HealthPhotoView: View {
     private func textRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(title)
-                .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
             TextField(placeholder, text: text)
                 .font(Typo.bodyText)
                 .textFieldStyle(.roundedBorder)

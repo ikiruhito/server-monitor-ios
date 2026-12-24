@@ -875,7 +875,6 @@ struct BackupSettingsView: View {
         } content: {
             statusPanel
             actionPanel
-            contentPanel
         }
         .task {
             await manager.autoBackupIfNeeded()
@@ -963,9 +962,7 @@ struct BackupSettingsView: View {
                     }
                 } else if manager.status != nil {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
-                } else if manager.lastError != nil {
-                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger, title: "备份状态读取失败", detail: "稍后再试，或使用手动备份重新发起请求。")
-                } else {
+                } else if manager.lastError == nil {
                     ATLoadingRow(text: "正在读取备份状态…")
                 }
                 if let count = manager.status?.versionCount {
@@ -1021,7 +1018,7 @@ struct BackupSettingsView: View {
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
                                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(Color.white)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")
@@ -1058,6 +1055,8 @@ struct BackupSettingsView: View {
                             Text("回退到恢复前快照（\(LocalBackupManager.displayTime(snapshot.createdAt))）")
                                 .font(Typo.bodyText)
                                 .fontWeight(.medium)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
@@ -1074,12 +1073,10 @@ struct BackupSettingsView: View {
                     get: { manager.autoEnabled },
                     set: { manager.autoEnabled = $0 }
                 )) {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text("自动备份（每日最多一次）")
-                            .font(Typo.bodyText)
-                            .fontWeight(.medium)
-                            .foregroundStyle(Palette.text)
-                    }
+                    Text("自动备份（每日最多一次）")
+                        .font(Typo.bodyText)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
                 .frame(minHeight: 44)
@@ -1087,17 +1084,4 @@ struct BackupSettingsView: View {
         }
     }
 
-    private var contentPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
-
-                Text("Token 与服务器地址不会备份。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-
-            }
-        }
-    }
 }
