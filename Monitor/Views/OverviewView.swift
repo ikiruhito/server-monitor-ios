@@ -252,9 +252,9 @@ struct DeepTutorCard: View {
                 symbol: "graduationcap.fill"
             )
             if store.summary.error != nil, dt != nil {
-                Text("DeepTutor 数据刷新失败，以下为上次数据")
+                Text("刷新失败，下面还是上一次的数据")
                     .font(Typo.mono(9.5, .medium))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
             }
             HStack(spacing: 12) {
                 ProbeTile(title: "前端", probe: dt?.frontend)
@@ -311,9 +311,9 @@ struct VitalsCard: View {
                 UpdatedStamp(ts: store.summary.value?.generatedTs)
             }
             if store.summary.error != nil, v != nil {
-                Text("体征数据刷新失败，以下为上次数据")
+                Text("刷新失败，下面还是上一次的数据")
                     .font(Typo.mono(9.5, .medium))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
             }
 
             LazyVGrid(
@@ -400,22 +400,22 @@ struct VitalsCard: View {
 
     private var cpuColor: Color {
         guard let p = v?.cpuPct.double, p.isFinite else { return Palette.dim }
-        return p > 85 ? Palette.red : (p > 60 ? Palette.amber : Palette.green)
+        return p > 85 ? Palette.danger : (p > 60 ? Palette.warn : Palette.ok)
     }
 
     private var memColor: Color {
         guard let avail = v?.memAvailablePct.double, avail.isFinite else { return Palette.dim }
-        return avail < 10 ? Palette.red : (avail < 20 ? Palette.amber : Palette.green)
+        return avail < 10 ? Palette.danger : (avail < 20 ? Palette.warn : Palette.ok)
     }
 
     private var diskColor: Color {
         guard let p = v?.diskPct.double, p.isFinite else { return Palette.dim }
-        return p > 90 ? Palette.red : (p > 80 ? Palette.amber : Palette.green)
+        return p > 90 ? Palette.danger : (p > 80 ? Palette.warn : Palette.ok)
     }
 
     private var swapColor: Color {
         guard let p = v?.swapPct.double, p.isFinite else { return Palette.dim }
-        return p > 80 ? Palette.amber : Palette.cyan
+        return p > 80 ? Palette.warn : Palette.accent
     }
 }
 
@@ -470,25 +470,28 @@ struct ChartCard: View {
                     } label: {
                         Text(r.title)
                             .font(Typo.mono(10.5, .semibold))
+                            .monospacedDigit()
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
                                 store.historyRange == r
-                                    ? Palette.cyan.opacity(0.18)
+                                    ? Palette.accent.opacity(0.18)
                                     : Color.clear,
                                 in: Capsule()
                             )
                             .overlay(
                                 Capsule().strokeBorder(
                                     store.historyRange == r
-                                        ? Palette.cyan.opacity(0.55)
+                                        ? Palette.accent.opacity(0.55)
                                         : Palette.stroke.opacity(0.9),
                                     lineWidth: 0.8
                                 )
                             )
                             .foregroundStyle(
-                                store.historyRange == r ? Palette.cyan : Palette.dim
+                                store.historyRange == r ? Palette.accent : Palette.dim
                             )
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(OverviewPressButtonStyle())
                 }

@@ -780,15 +780,15 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
-                    Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
                     LoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
                         Text("有 \(total) 个服务，但没拿到列表")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                     } else {
-                        Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        Text("还没有服务数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
                     serviceSearchField
@@ -806,7 +806,9 @@ struct ServerAIModuleView: View {
                         Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
                             showAllServices.toggle()
                         }
-                        .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
+                        .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                         .buttonStyle(.plain)
                     }
                 }
@@ -816,9 +818,9 @@ struct ServerAIModuleView: View {
 
     private func statusColor(_ status: String?) -> Color {
         switch status {
-        case "ok": return Palette.green
-        case "down": return Palette.red
-        case "warn", "warning", "degraded": return Palette.amber
+        case "ok": return Palette.ok
+        case "down": return Palette.danger
+        case "warn", "warning", "degraded": return Palette.warn
         case "disabled", "unknown": return Palette.dim
         default: return Palette.dim
         }
@@ -850,7 +852,7 @@ struct ServerAIModuleView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if svc.core == true {
-                        Text("核心").font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                        Text("核心").font(Typo.ui(10, .semibold)).foregroundStyle(Palette.accent)
                     }
                 }
                 if let mem = svc.memoryMb, mem > 0 {
@@ -893,6 +895,8 @@ struct ServerAIModuleView: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(Typo.ui(13))
                         .foregroundStyle(Palette.dim)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -909,11 +913,11 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "告警",
                               trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
-                              trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.red : Palette.dim,
+                              trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.danger : Palette.dim,
                               symbol: "bell.badge")
                 if store.errors["alerts"] != nil {
                     Text(store.alerts == nil ? "没拿到告警" : "告警刷新失败，数据可能过期")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 }
                 if store.alerts == nil {
                     if store.errors["alerts"] == nil {
@@ -921,24 +925,24 @@ struct ServerAIModuleView: View {
                     }
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     Text("有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
                 } else if active.isEmpty && store.alerts?.active == nil {
-                    Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty {
-                    Text("无活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.green)
+                    Text("现在没有活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.ok)
                     if let total = store.alerts?.items?.count, total > 0 {
                         Text("共 \(total) 条历史告警").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
                     if let total = store.alerts?.active, active.count < total {
                         Text("仅显示 \(active.count)/\(total) 条活跃告警")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.mono(11.5)).foregroundStyle(Palette.warn)
                     }
                     LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
-                                .fill(alert.severity == "critical" ? Palette.red : Palette.amber)
+                                .fill(alert.severity == "critical" ? Palette.danger : Palette.warn)
                                 .frame(width: 9, height: 9)
                                 .padding(.top, 4)
                             VStack(alignment: .leading, spacing: 2) {
@@ -968,10 +972,10 @@ struct ServerAIModuleView: View {
                    let oldTop = store.processes?.topMemory, !oldTop.isEmpty,
                    store.processes?.ok != false {
                     Text("进程列表刷新失败，以下为上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if store.processes?.ok == false {
-                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: 8) {
@@ -990,7 +994,7 @@ struct ServerAIModuleView: View {
                         }
                     }
                 } else if store.errors["processes"] != nil {
-                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.processes == nil {
                     LoadingRow(text: "读取进程列表…")
                 } else {
@@ -1010,7 +1014,7 @@ struct ServerAIModuleView: View {
                               symbol: "arrow.triangle.branch")
                 if store.errors["dispatch"] != nil, let d = store.dispatch, d.ok != false {
                     Text("调度刷新失败，以下为上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let d = store.dispatch, d.ok != false {
                     HStack(spacing: 14) {
@@ -1025,7 +1029,7 @@ struct ServerAIModuleView: View {
                                 Text("/").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.dim)
                                 Text(d.stats?.todayFailed.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold))
-                                    .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.red : Palette.text)
+                                    .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                             }
                         }
                     }

@@ -377,7 +377,7 @@ struct DTQuestion: Decodable {
         return nil
     }
     var stableID: String { reviewEntryID ?? displayQuestion }
-    var displayQuestion: String { question?.value ?? text?.value ?? stem?.value ?? prompt?.value ?? "（题干为空）" }
+    var displayQuestion: String { question?.value ?? text?.value ?? stem?.value ?? prompt?.value ?? "这道题还没有题干内容" }
     var displayType: String? { questionType ?? type }
 
     /// 正确答案对应的选项 key：correct_answer 可能是 "A" 也可能是选项全文。
@@ -471,7 +471,6 @@ struct DTQuestion: Decodable {
     private static func decodeOptions(
         from c: KeyedDecodingContainer<CodingKeys>
     ) -> [DTOption] {
-        // 形态一：{"A": "...", "B": "..."}
         // 形态一：{"A": "...", "B": "..."}，值兼容数字/布尔等标量。
         if let dict = try? c.decodeIfPresent([String: DTJSONValue].self, forKey: .options),
            !dict.isEmpty {

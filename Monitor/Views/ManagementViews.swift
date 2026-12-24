@@ -253,11 +253,11 @@ struct KeyManagementView: View {
                 V22WriteError(text: err.localizedDescription)
             }
 
-            GlassPanel(tint: Palette.amber) {
+            GlassPanel(tint: Palette.warn) {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("审计提示", systemImage: "doc.badge.clock")
                         .font(Typo.ui(12.5, .semibold))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                     Text("操作需 Face ID；完整 Key 仅显示一次，之后只显示尾号。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
@@ -266,7 +266,7 @@ struct KeyManagementView: View {
             }
 
             if let key = newKeyOnce {
-                GlassPanel(tint: Palette.green) {
+                GlassPanel(tint: Palette.ok) {
                     VStack(alignment: .leading, spacing: 7) {
                         SectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)
@@ -276,7 +276,9 @@ struct KeyManagementView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Button("我已保存，隐藏") { newKeyOnce = nil }
                             .font(Typo.ui(11, .medium))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -303,8 +305,7 @@ struct KeyManagementView: View {
                     } label: {
                         Label(working ? "处理中…" : "新增 Key", systemImage: "faceid")
                             .font(Typo.ui(12, .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(LuxuryButtonStyle())
                     .disabled(working || newKeyOnce != nil || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -323,7 +324,7 @@ struct KeyManagementView: View {
                                 TagChip(text: token.tailDisplay, color: Palette.cyan)
                                 TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
                                 Spacer(minLength: 2)
-                                TagChip(text: statusText(token), color: token.disabled == true || token.deleted == true ? Palette.dim : Palette.green)
+                                TagChip(text: statusText(token), color: token.disabled == true || token.deleted == true ? Palette.dim : Palette.ok)
                             }
                             if token.managed != true {
                                 Text("内置客户端 Token，不可经 API 停用或删除（防自锁）。")
@@ -334,11 +335,13 @@ struct KeyManagementView: View {
                                 HStack(spacing: 7) {
                                     Button("停用") { pendingDisable = token }
                                         .buttonStyle(.bordered)
-                                        .tint(Palette.amber)
+                                        .tint(Palette.warn)
+                                        .frame(minHeight: 44)
                                         .disabled(working || token.disabled == true || token.deleted == true)
                                     Button("软删除") { pendingDelete = token }
                                         .buttonStyle(.bordered)
-                                        .tint(Palette.red)
+                                        .tint(Palette.danger)
+                                        .frame(minHeight: 44)
                                         .disabled(working || token.deleted == true)
                                 }
                                 .font(Typo.ui(11, .medium))
@@ -349,7 +352,7 @@ struct KeyManagementView: View {
             } else if store.keys.isLoading {
                 GlassPanel { LoadingRow(text: "读取 Key 列表…") }
             } else if data != nil {
-                V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "后端未返回 AllTime 客户端 Token。")
+                V22Empty(symbol: "key.slash", title: "没有客户端 Token", detail: "现在还没有可用的客户端 Token。")
             }
 
             SectionHeader(title: "外部服务 Key（只读）", trailing: "\(externalRows.count) 个", symbol: "key.horizontal.fill")
@@ -364,13 +367,14 @@ struct KeyManagementView: View {
                                 TagChip(text: row.tailDisplay, color: Palette.cyan)
                                 Spacer(minLength: 2)
                                 V22ReadonlyBadge(text: "只读")
-                                TagChip(text: row.disabled == true ? "已停用" : "启用中", color: row.disabled == true ? Palette.dim : Palette.green)
+                                TagChip(text: row.disabled == true ? "已停用" : "启用中", color: row.disabled == true ? Palette.dim : Palette.ok)
                             }
                             HStack(spacing: 0) {
-                                StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.amber)
+                                StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)
                                 StatCell(title: "已用", value: row.usedQuota.display, accent: Palette.text)
                                 StatCell(title: "过期", value: row.expiredTime.int == -1 ? "永不过期" : (row.expiredTime.int.map { Fmt.dayTime(Int64($0)) } ?? row.expiredTime.display), accent: Palette.dim)
                             }
+                            .monospacedDigit()
                         }
                     }
                 }
@@ -379,8 +383,8 @@ struct KeyManagementView: View {
             } else if store.keys.isLoading {
                 GlassPanel { LoadingRow(text: "读取外部 Key…") }
             } else if data != nil {
-                Text("还没有外部服务 Key")
-                    .font(Typo.mono(9))
+                Text("这里还没有外部服务的 Key。")
+                    .font(Typo.ui(11))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }

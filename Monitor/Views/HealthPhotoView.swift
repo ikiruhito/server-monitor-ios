@@ -440,7 +440,7 @@ final class HealthPhotoStore: ObservableObject {
     func extract(imageBase64: String, mime: String) async -> PhotoDraft? {
         guard !isExtracting, !isConfirming else { return nil }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "尚未配置服务器"
+            error = "还没配置服务器，请先去「基础设施」填好"
             return nil
         }
         isExtracting = true
@@ -478,7 +478,7 @@ final class HealthPhotoStore: ObservableObject {
     func confirm(draftBody: [String: Any]) async -> PhotoConfirmResult? {
         guard !isConfirming, !isExtracting else { return nil }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "尚未配置服务器"
+            error = "还没配置服务器，请先去「基础设施」填好"
             return nil
         }
         isConfirming = true

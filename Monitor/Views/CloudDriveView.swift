@@ -1311,7 +1311,7 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Label("新建文件夹", systemImage: "folder.badge.plus")
                         .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canModify ? Palette.green : Palette.dim)
+                        .foregroundColor(store.canModify ? Palette.ok : Palette.dim)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -1323,7 +1323,7 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Label("上传文件", systemImage: "arrow.up.doc")
                         .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
+                        .foregroundColor(store.canUpload ? Palette.accent : Palette.dim)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -1336,7 +1336,7 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Label("上传照片", systemImage: "photo.on.rectangle")
                         .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canUpload ? Palette.cyan : Palette.dim)
+                        .foregroundColor(store.canUpload ? Palette.accent : Palette.dim)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -1363,21 +1363,21 @@ struct CloudDriveModuleView: View {
                 SectionHeader(
                     title: "我的分享",
                     trailing: "\(store.activeShareCount) 个有效",
-                    trailingColor: Palette.green,
+                    trailingColor: Palette.ok,
                     symbol: "link"
                 )
                 if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("分享列表刷新失败：\(err)")
                             .font(Typo.ui(13))
-                            .foregroundColor(Palette.red)
+                            .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             Task { await store.loadShares() }
                         } label: {
                             Label("重试", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.cyan)
+                                .foregroundColor(Palette.accent)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -1388,21 +1388,21 @@ struct CloudDriveModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("分享列表加载失败：\(err)")
                             .font(Typo.ui(13))
-                            .foregroundColor(Palette.red)
+                            .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             Task { await store.loadShares() }
                         } label: {
                             Label("重试", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.cyan)
+                                .foregroundColor(Palette.accent)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                 } else if store.shares.isEmpty {
-                    Text("还没有分享记录").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    Text("还没有分享过文件，创建分享后会出现在这里。").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(store.shares) { share in
@@ -1433,7 +1433,9 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Text("撤销")
                         .font(Typo.ui(12, .medium))
-                        .foregroundColor(Palette.red)
+                        .foregroundColor(Palette.danger)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
@@ -1464,7 +1466,7 @@ struct CloudDriveModuleView: View {
         if let i = store.actionInfo, !i.isEmpty {
             Text(i)
                 .font(Typo.ui(12))
-                .foregroundColor(Palette.green)
+                .foregroundColor(Palette.ok)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1504,6 +1506,8 @@ private struct CDActionButton: View {
                 .foregroundColor(color)
                 .clipShape(Capsule())
                 .opacity(isDisabled ? 0.4 : 1)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)

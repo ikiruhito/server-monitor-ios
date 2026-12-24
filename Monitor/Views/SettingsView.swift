@@ -294,11 +294,10 @@ struct TokenSection: View {
                     } label: {
                         Text("清除 Token")
                             .font(Typo.ui(12, .medium))
-                            .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(Palette.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .foregroundStyle(Palette.red)
-                            .frame(minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -308,11 +307,10 @@ struct TokenSection: View {
                     } label: {
                         Text("重置全部")
                             .font(Typo.ui(12, .medium))
-                            .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .foregroundStyle(Palette.text)
-                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -356,7 +354,7 @@ struct NotificationsSection: View {
                 SectionHeader(
                     title: "本地通知",
                     trailing: notifications.permission.label,
-                    trailingColor: notifications.permission.isUsable ? Palette.green : Palette.amber,
+                    trailingColor: notifications.permission.isUsable ? Palette.ok : Palette.warn,
                     symbol: "bell.badge.fill"
                 ).equatable()
 
@@ -366,7 +364,7 @@ struct NotificationsSection: View {
                 case .denied:
                     ResultBanner(
                         symbol: "bell.slash.fill",
-                        color: Palette.amber,
+                        color: Palette.warn,
                         title: "通知权限已拒绝",
                         detail: "到 系统设置 → 通知 → AllTime 打开即可。"
                     )
@@ -378,8 +376,8 @@ struct NotificationsSection: View {
                         Label("打开系统设置", systemImage: "gearshape.fill")
                             .font(Typo.ui(12, .medium))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.amber.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .foregroundStyle(Palette.amber)
+                            .background(Palette.warn.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .foregroundStyle(Palette.warn)
                     }
                     .buttonStyle(.plain)
                 case .notDetermined, .unknown:
@@ -391,8 +389,8 @@ struct NotificationsSection: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .frame(minHeight: 44)
-                            .background(Palette.blue.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .foregroundStyle(Palette.blue)
+                            .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
 
@@ -423,7 +421,7 @@ struct QuietHoursSection: View {
                     MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").equatable()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
-                              valueColor: q.inQuiet == true ? Palette.purple : (q.inQuiet == false ? Palette.green : Palette.dim)).equatable()
+                              valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim)).equatable()
                     MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).equatable()
                 } else {
                     MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim).equatable()
@@ -434,12 +432,12 @@ struct QuietHoursSection: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("静默期间仍会推送")
                         .font(Typo.mono(10, .semibold))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                     ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "exclamationmark.shield.fill")
                                 .font(.system(size: 8))
-                                .foregroundStyle(Palette.red.opacity(0.85))
+                                .foregroundStyle(Palette.danger.opacity(0.85))
                                 .padding(.top, 2)
                             Text(item)
                                 .font(Typo.mono(10))
@@ -480,7 +478,7 @@ struct QuietHoursSection: View {
 
     /// 只认后端返回的名单（T09/A10）。后端没给就明说「后端未提供」，不拿本地硬编码冒充。
     private var neverSilenced: [String] {
-        guard let q = quiet else { return ["旧版本服务器没有这项策略，请升级 server-monitor"] }
+        guard let q = quiet else { return ["服务端版本较旧，升级基础设施服务后才有夜间静默策略。"] }
         if !q.neverSilenced.isEmpty {
             let labels = Dictionary(q.silencedKinds.compactMap { k -> (String, String)? in
                 guard let kind = k.kind, let label = k.label else { return nil }
@@ -493,7 +491,7 @@ struct QuietHoursSection: View {
                 return label.map { "\($0)（\(kind)）" } ?? kind
             }
         }
-        return ["后端未返回永不静默名单（列表为空）"]
+        return ["后端还没给出永不静默名单。"]
     }
 
     private var silencedKinds: [String] {

@@ -328,7 +328,7 @@ final class LifeOSStore: ObservableObject {
         if !failed.isEmpty {
             healthNote = "HealthKit 查询失败：" + failed.joined(separator: "；")
         } else if steps == nil && sleepMinutes == nil && activeKcal == nil {
-            healthNote = "健康 App 里暂无今日数据（或未授权读取）"
+            healthNote = "今天还没有健康数据，允许读取健康 App 后再刷新试试。"
         } else {
             healthNote = nil
         }
@@ -338,7 +338,7 @@ final class LifeOSStore: ObservableObject {
         if let err = trendRes.error {
             trendNote = "近 7 日步数查询失败：\(err)"
         } else if trendRes.value.allSatisfy({ $0.value == nil }) {
-            trendNote = "近 7 日暂无步数数据（或未授权读取）"
+            trendNote = "最近 7 天没有步数记录，允许读取健康 App 后再刷新试试。"
         } else {
             trendNote = nil
         }
@@ -453,9 +453,9 @@ final class LifeOSStore: ObservableObject {
 // MARK: 视觉组件
 
 enum LifeOSStyle {
-    static let bg = LinearGradient(colors: [Color(red: 0.16, green: 0.25, blue: 0.55),
-                                            Color(red: 0.35, green: 0.30, blue: 0.65),
-                                            Color(red: 0.55, green: 0.45, blue: 0.75)],
+    static let bg = LinearGradient(colors: [Palette.accent.opacity(0.85),
+                                            Palette.accent.opacity(0.65),
+                                            Palette.accent.opacity(0.45)],
                                    startPoint: .top, endPoint: .bottom)
     static let card = Palette.panel
     static let stroke = Palette.stroke

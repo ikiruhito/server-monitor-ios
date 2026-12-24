@@ -263,9 +263,9 @@ struct ServiceDetailView: View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
         V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
-                GlassPanel(tint: Palette.red) {
+                GlassPanel(tint: Palette.danger) {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.red)
+                        Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.danger)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("危险服务")
                                 .font(Typo.ui(12.5, .semibold))
@@ -298,7 +298,7 @@ struct ServiceDetailView: View {
                         SectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
                         ForEach(item.probes) { probe in
                             HStack(spacing: 6) {
-                                Circle().fill(probe.ok == true ? Palette.green : (probe.ok == false ? Palette.red : Palette.amber))
+                                Circle().fill(probe.ok == true ? Palette.ok : (probe.ok == false ? Palette.danger : Palette.warn))
                                     .frame(width: 7, height: 7)
                                 Text(probe.label ?? probe.name ?? "探针")
                                     .font(Typo.mono(10))
@@ -306,7 +306,7 @@ struct ServiceDetailView: View {
                                 Spacer()
                                 Text(probe.ok == true ? "正常" : (probe.ok == false ? "异常" : "未知"))
                                     .font(Typo.mono(9.5))
-                                    .foregroundStyle(probe.ok == true ? Palette.green : (probe.ok == false ? Palette.red : Palette.amber))
+                                    .foregroundStyle(probe.ok == true ? Palette.ok : (probe.ok == false ? Palette.danger : Palette.warn))
                             }
                         }
                     }
@@ -343,7 +343,7 @@ struct ServiceDetailView: View {
                        !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {
                         Text("核心服务暂不允许启停。")
                             .font(Typo.mono(9))
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -418,7 +418,7 @@ struct ServiceActionSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    GlassPanel(tint: extraDanger ? Palette.red : Palette.cyan) {
+                    GlassPanel(tint: extraDanger ? Palette.danger : Palette.accent) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
                                 .font(Typo.ui(22, .bold))
@@ -432,22 +432,23 @@ struct ServiceActionSheet: View {
                             if extraDanger {
                                 Text("危险服务：可能影响监控自身、公网入口或依赖服务。")
                                     .font(Typo.ui(13))
-                                    .foregroundStyle(Palette.red)
+                                    .foregroundStyle(Palette.danger)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(10)
-                                    .background(Palette.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.red.opacity(0.18), lineWidth: 1))
+                                    .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
                                     .font(Typo.ui(12.5, .medium))
-                                    .tint(Palette.red)
+                                    .tint(Palette.danger)
                                     .disabled(working)
                                     .padding(.top, 2)
+                                    .frame(minHeight: 44)
                             }
                             if let expected = expectedConfirmText, !expected.isEmpty {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("输入服务名确认：\(expected)")
                                         .font(Typo.mono(10.5))
-                                        .foregroundStyle(Palette.amber)
+                                        .foregroundStyle(Palette.warn)
                                     LuxuryTextField(expected, text: $confirmText)
                                         .textInputAutocapitalization(.never)
                                         .autocorrectionDisabled()
@@ -469,17 +470,18 @@ struct ServiceActionSheet: View {
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")
                                 .font(Typo.ui(14, .semibold))
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
                         .font(Typo.ui(12, .medium))
                         .foregroundStyle(Palette.dim)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                         .disabled(working)
                 }
                 .padding(16)
@@ -489,7 +491,7 @@ struct ServiceActionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan).disabled(working)
+                    Button("关闭") { dismiss() }.foregroundStyle(Palette.accent).disabled(working)
                 }
             }
         }

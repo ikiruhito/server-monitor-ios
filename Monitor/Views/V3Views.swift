@@ -257,10 +257,10 @@ struct TasksView: View {
                             }.font(.subheadline)
                         }
                     }
-                    taskSection("执行中", running, Palette.green)
+                    taskSection("执行中", running, Palette.ok)
                     if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty {
                         V3Card {
-                            Text("当前无进行中任务")
+                            Text("现在没有正在执行的任务")
                                 .font(.subheadline).foregroundStyle(Palette.dim)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -268,30 +268,32 @@ struct TasksView: View {
                     // 真失败清单直接展示（不折叠隐藏）；只含后端默认回的真需处理失败。
                     if !failed.isEmpty {
                         HStack {
-                            Text("失败待处理 \(failed.count)").font(.subheadline.bold()).foregroundStyle(Palette.red)
+                            Text("失败待处理 \(failed.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.danger)
                             Spacer()
                             Image(systemName: "exclamationmark.triangle")
-                                .font(.caption).foregroundStyle(Palette.amber)
+                                .font(.caption).foregroundStyle(Palette.warn)
                         }
                         .accessibilityElement(children: .combine)
                         ForEach(failed) { taskRow($0) }
                     }
-                    taskSection("待验收 / 等输入 / 等鉴权", otherNeeds, Palette.amber)
-                    taskSection("排队 / 等待", queued + other, Palette.cyan)
+                    taskSection("待验收 / 等输入 / 等鉴权", otherNeeds, Palette.warn)
+                    taskSection("排队 / 等待", queued + other, Palette.accent)
                     archivedSection
                     if !done.isEmpty {
                         HStack {
-                            Text("已完成/已取消 \(done.count)").font(.subheadline.bold()).foregroundStyle(Palette.dim)
+                            Text("已完成/已取消 \(done.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.dim)
                             Spacer()
                             if done.count > 5 {
-                                Button(showAllDone ? "收起" : "全部") { showAllDone.toggle() }
-                                    .font(.caption.bold()).foregroundStyle(Palette.cyan)
+                                Button { showAllDone.toggle() } label: {
+                                    Text(showAllDone ? "收起" : "全部").frame(minHeight: 44).contentShape(Rectangle())
+                                }
+                                .font(.caption.bold()).foregroundStyle(Palette.accent)
                             }
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
                     if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
-                        V3Card { DataStateView(kind: .empty, text: "还没有任务") }
+                        V3Card { DataStateView(kind: .empty, text: "还没有任务，新建一个就会出现在这里") }
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
@@ -312,7 +314,7 @@ struct TasksView: View {
     @ViewBuilder func taskSection(_ title: String, _ tasks: [V3Task], _ color: Color) -> some View {
         if !tasks.isEmpty {
             HStack {
-                Text("\(title) \(tasks.count)").font(.subheadline.bold()).foregroundStyle(color)
+                Text("\(title) \(tasks.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(color)
                 Spacer()
             }
             ForEach(tasks) { t in taskRow(t) }
@@ -352,11 +354,11 @@ struct TasksView: View {
                         Image(systemName: "archivebox")
                             .font(.caption).foregroundStyle(Palette.dim)
                         Text("历史失败归档 \(archivedCount)（不计入需处理）")
-                            .font(.subheadline.bold()).foregroundStyle(Palette.dim)
+                            .font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.dim)
                         Spacer()
                     }
                 }
-                .tint(Palette.cyan)
+                .tint(Palette.accent)
                 .accessibilityLabel("历史失败归档 \(archivedCount) 条，不计入需处理，\(showArchived ? "展开" : "折叠")")
             }
         }
@@ -373,9 +375,9 @@ struct TasksView: View {
                 Spacer(minLength: 4)
                 Text(t.classificationLabel)
                     .font(Typo.mono(9, .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                     .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(Palette.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+                    .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
             }
             if !t.archiveReasonText.isEmpty {
                 Text("依据：\(t.archiveReasonText)")
@@ -407,12 +409,12 @@ struct TasksView: View {
                                         .foregroundStyle(Palette.text)
                                         .multilineTextAlignment(.leading); Spacer()
                                     Text(t.stateLabel).font(.caption.bold())
-                                        .foregroundStyle(t.state == "failed" ? Palette.red : t.state == "completed" ? Palette.green : Palette.cyan)
+                                        .foregroundStyle(t.state == "failed" ? Palette.danger : t.state == "completed" ? Palette.ok : Palette.accent)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
                             Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
-                                .font(.caption).foregroundStyle(Palette.dim)
+                                .font(.caption).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
                                 let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.min()
@@ -422,7 +424,7 @@ struct TasksView: View {
                                     return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
                                 } ?? "未知"
                                 Text("开始 \(startedLabel) · 已进行 \(elapsedLabel)")
-                                    .font(.caption2).foregroundStyle(Palette.green)
+                                    .font(.caption2).monospacedDigit().foregroundStyle(Palette.ok)
                                 if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
                                     Text("当前步骤 \(step)").font(.caption2)
                                         .foregroundStyle(Palette.dim)
@@ -430,20 +432,30 @@ struct TasksView: View {
                                 }
                             }
                             if let deps = t.dependsOn, !deps.isEmpty {
-                                Text("依赖 \(deps.count) 项").font(.caption).foregroundStyle(Palette.amber)
+                                Text("依赖 \(deps.count) 项").font(.caption).monospacedDigit().foregroundStyle(Palette.warn)
                             }
                             if let arts = t.artifacts, !arts.isEmpty {
                                 Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", ")).font(.caption)
                             }
                             HStack(spacing: 10) {
                                 if t.state == "assigned" || t.state == "queued" {
-                                    Button("开始") { transition(t, "running") }
+                                    Button { transition(t, "running") } label: {
+                                        Text("开始").frame(minHeight: 44).contentShape(Rectangle())
+                                    }
                                 }
                                 if t.state == "awaiting_acceptance" {
-                                    Button("通过") { transition(t, "completed") }.foregroundStyle(Palette.green)
-                                    Button("打回") { transition(t, "running") }.foregroundStyle(Palette.red)
+                                    Button { transition(t, "completed") } label: {
+                                        Text("通过").frame(minHeight: 44).contentShape(Rectangle())
+                                    }.foregroundStyle(Palette.ok)
+                                    Button { transition(t, "running") } label: {
+                                        Text("打回").frame(minHeight: 44).contentShape(Rectangle())
+                                    }.foregroundStyle(Palette.danger)
                                 }
-                                if t.state == "failed" { Button("重试") { transition(t, "queued") } }
+                                if t.state == "failed" {
+                                    Button { transition(t, "queued") } label: {
+                                        Text("重试").frame(minHeight: 44).contentShape(Rectangle())
+                                    }
+                                }
                             }.font(.caption.bold())
                         }
                     }
@@ -914,10 +926,10 @@ struct ProviderQuotaCard: View {
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.provider(p))
                     .accessibilityIdentifier("quota-bar-provider-\(p.providerId ?? p.name ?? "unknown")")
                 Text(summaryLine)
-                    .font(.caption2)
-                    .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
-                DisclosureGroup("详情", isExpanded: $showDetail) {
+                DisclosureGroup(isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
                         detailRow("口径", "\(caliberDetail) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
 
@@ -936,11 +948,14 @@ struct ProviderQuotaCard: View {
                         if let n = p.note, !n.isEmpty { detailRow("note", n) }
                     }
                     .padding(.top, 3)
+                } label: {
+                    Text("详情")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .font(.caption2)
                 .foregroundStyle(Palette.dim)
                 .accessibilityLabel("\(p.name ?? p.providerId ?? "—") 详情")
-                .padding(.vertical, 4)
             }
         }
     }
@@ -948,7 +963,7 @@ struct ProviderQuotaCard: View {
     private func detailRow(_ title: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 4) {
             Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
-            Text(value).font(.caption2).foregroundStyle(Palette.dim)
+            Text(value).font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -967,7 +982,7 @@ struct ChannelQuotaCard: View {
     }
     private var statusColor: Color {
         if c.enabled != true { return Palette.dim }
-        return unverified ? Palette.amber : Palette.green
+        return unverified ? Palette.warn : Palette.ok
     }
     private var callsUnknown: Bool { c.callsToday == nil }
     private var tokensUnknown: Bool { c.tokensToday == nil }
@@ -1085,8 +1100,8 @@ struct ChannelQuotaCard: View {
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.channel(c))
                     .accessibilityIdentifier("quota-bar-channel-\(c.channelId ?? 0)")
                 Text(summaryLine)
-                    .font(.caption2)
-                    .foregroundStyle(anyUnknown ? Palette.amber : Palette.dim)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup("详情", isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {

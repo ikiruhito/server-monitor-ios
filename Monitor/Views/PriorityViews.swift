@@ -306,7 +306,7 @@ struct PriorityProgressView: View {
 
     var body: some View {
         V22Page(title: "最高优先级", subtitle: current.title ?? current.text) {
-            GlassPanel(tint: current.isRunning ? Palette.amber : Palette.dim) {
+            GlassPanel(tint: current.isRunning ? Palette.warn : Palette.dim) {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
                         Text(statusText)
@@ -317,7 +317,7 @@ struct PriorityProgressView: View {
                     }
                     if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.mono(9)).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
-                        Text("整体进度 \(current.progress.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        Text("整体进度 \(current.progress.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.accent)
                     }
                     if let result = current.result, !result.isEmpty {
                         Text(result).font(Typo.ui(12)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
@@ -337,7 +337,7 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        Text("还没有分配表。").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        Text("还没分工，任务下发后这里会列出谁做什么。").font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
@@ -395,7 +395,7 @@ struct PriorityProgressView: View {
                         .padding(.vertical, 2)
                     }
                     if current.allocation.isEmpty {
-                        Text("还没有进度上报。").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text("还没有人回报进度，稍等一会儿再看。").font(Typo.ui(11)).foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -449,17 +449,18 @@ struct PriorityProgressView: View {
                 } label: {
                     Label(working ? "取消中…" : "取消最高优先级", systemImage: "xmark.octagon.fill")
                         .font(Typo.ui(12.5, .semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.bordered)
-                .tint(Palette.red)
+                .tint(Palette.danger)
                 .disabled(working)
             } else {
                 Button("完成") { onDone() }
                     .font(Typo.ui(12.5, .semibold))
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(Palette.cyan)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .foregroundStyle(Palette.accent)
             }
         }
         .task(id: "\(current.id)-\(superAppTabActive)") {
