@@ -510,7 +510,7 @@ final class HealthPhotoStore: ObservableObject {
             error = e.message
             return nil
         } catch {
-            self.error = "保存失败"
+            self.error = "网络中断或响应超时，是否写入未确认；请先查看健康记录，确认未写入后再重试"
             return nil
         }
     }
@@ -2118,7 +2118,7 @@ struct HealthPhotoView: View {
                     sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : ""))
                     if confirmResult.kbWritten == false { kbFailedCount += 1 }
                 } else {
-                    batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"
+                    batchItems[index].saveError = store.error ?? "保存未成功，请核对后重试"
                     failedCount += 1
                 }
                 batchSaveProgress += 1

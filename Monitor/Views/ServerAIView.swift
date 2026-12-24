@@ -611,7 +611,7 @@ struct ServerAIModuleView: View {
                         Spacer(minLength: 0)
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
                 } else {
@@ -884,7 +884,7 @@ struct ServerAIModuleView: View {
                         Spacer(minLength: 0)
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
                 } else if store.services.isEmpty && store.fetchedAt == nil {
@@ -1031,7 +1031,7 @@ struct ServerAIModuleView: View {
                         Spacer(minLength: 0)
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
                 }
@@ -1117,7 +1117,7 @@ struct ServerAIModuleView: View {
                         Spacer(minLength: 0)
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
@@ -1249,7 +1249,7 @@ struct ServerAIModuleView: View {
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
@@ -1323,7 +1323,7 @@ struct ServerAIModuleView: View {
                             Button("重试") { Task { await store.load() } }
                                 .font(Typo.auxText).foregroundStyle(Palette.accent)
                                 .buttonStyle(.plain)
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .disabled(store.inFlight)
                         }
                     }

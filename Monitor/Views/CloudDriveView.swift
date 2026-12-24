@@ -507,8 +507,10 @@ final class CloudDriveStore: ObservableObject {
             await loadFiles()
         }
         await loadShares()
+        if loadFilesActive == 0 {
+            loading = false
+        }
         loadingOwnedByReload = false
-        loading = false
     }
 
     func loadOverview() async {

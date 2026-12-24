@@ -670,9 +670,6 @@ struct LearningHomeView: View {
                 }
                 await plan.load()
                 await overview.refresh(force: true)
-                if overview.overview?.learning?.anki?.review?.ok == true {
-                    ankiDataStamp = Date()
-                }
             }
             .sheet(item: $selectedKBFile) { item in
                 LearningKBFileViewer(library: item.library, name: item.name)
@@ -769,9 +766,6 @@ struct LearningHomeView: View {
         ankiRetrying = true
         Task {
             await overview.refresh(force: true)
-            if overview.overview?.learning?.anki?.review?.ok == true {
-                ankiDataStamp = Date()
-            }
             ankiRetrying = false
         }
     }

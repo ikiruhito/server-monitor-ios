@@ -519,7 +519,7 @@ final class LocalBackupManager: ObservableObject {
     /// 距上次成功超过 24 小时（或从未成功）且开关开、已配置时备份一次，每日最多一次。
     /// 本地为空且服务器有备份时禁止自动上传空数据，提示恢复。
     func autoBackupIfNeeded() async {
-        guard autoEnabled, !isBusy, isConfigured else { return }
+        guard autoEnabled, !isBusy, isConfigured, conflictWarning == nil else { return }
         if let last = lastBackupDate, Date().timeIntervalSince(last) < Self.autoInterval {
             return
         }
@@ -867,7 +867,7 @@ final class LocalBackupManager: ObservableObject {
         let f = DateFormatter()
         f.locale = Locale(identifier: "zh_CN")
         f.timeZone = TimeZone.current
-        f.dateFormat = "M月d日 HH:mm"
+        f.dateFormat = "yyyy年M月d日 HH:mm"
         return f
     }()
 
