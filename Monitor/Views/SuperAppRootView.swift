@@ -1504,7 +1504,7 @@ struct ClusterStatusPanel: View {
                     HStack(spacing: 6) {
                         ProgressView(value: min(max(p, 0), 100), total: 100)
                             .frame(width: 90).tint(Palette.ok)
-                        Text("\(Int(p.rounded()))%")
+                        Text("\(Int(min(max(p, 0), 100).rounded()))%")
                             .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
                 } else {

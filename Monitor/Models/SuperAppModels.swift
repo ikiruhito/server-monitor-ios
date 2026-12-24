@@ -253,6 +253,7 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
                 }
                 if arr.currentIndex == idx {
                     _ = try? arr.decode(SuperAppFlexJSON.self)
+                    if arr.currentIndex == idx { break }
                 }
             }
             items = decoded

@@ -3447,8 +3447,15 @@ struct DTNewChatView: View {
 
     private func selectCourse(_ course: DTCourseSummary?) {
         guard !conversationStarted else { return }
-        selectedCourseID = course?.stableID
-        selectedCourseTitle = course?.displayTitle
+        guard let course else {
+            selectedCourseID = nil
+            selectedCourseTitle = nil
+            return
+        }
+        let id = course.id?.value.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !id.isEmpty else { return }
+        selectedCourseID = id
+        selectedCourseTitle = course.displayTitle
     }
 
     @MainActor
@@ -3669,6 +3676,13 @@ struct DTBook: Decodable {
     let title: String?
     let kind: String?
     let ext: String?
+
+    init(name: String?, title: String?, kind: String?, ext: String?) {
+        self.name = name
+        self.title = title
+        self.kind = kind
+        self.ext = ext
+    }
 
     var displayTitle: String {
         if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }

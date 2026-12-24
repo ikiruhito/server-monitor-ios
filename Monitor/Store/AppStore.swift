@@ -67,22 +67,28 @@ final class AppStore: ObservableObject {
     @Published var focusAgentName: String?
     @Published var logSource: LogSource = .all {
         didSet {
-            logs = .idle
-            Task { await loadLogs() }
+            if oldValue != logSource {
+                logs = .idle
+                Task { await loadLogs() }
+            }
         }
     }
 
     // 曲线选择
     @Published var historyMetric: HistoryMetric = .cpu {
         didSet {
-            history = .idle
-            Task { await loadHistory() }
+            if oldValue != historyMetric {
+                history = .idle
+                Task { await loadHistory() }
+            }
         }
     }
     @Published var historyRange: HistoryRange = .h1 {
         didSet {
-            history = .idle
-            Task { await loadHistory() }
+            if oldValue != historyRange {
+                history = .idle
+                Task { await loadHistory() }
+            }
         }
     }
 

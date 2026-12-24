@@ -27,7 +27,7 @@ final class AgentCardStore: ObservableObject {
         if let backendWatchEdges, !backendWatchEdges.isEmpty { return backendWatchEdges }
         let derived = TeamAgentCards.watchEdges(fromCards: backendCards)
         if !derived.isEmpty { return derived }
-        if backendWatchEdges != nil, !backendCards.isEmpty { return [] }
+        if let backendWatchEdges { return backendWatchEdges }
         return TeamAgentCards.watchEdges
     }
     var watchIsBackend: Bool {
