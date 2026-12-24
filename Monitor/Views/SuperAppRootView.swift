@@ -1291,7 +1291,7 @@ struct LearningModuleView: View {
                     ATStatusDot(color: Palette.ok, text: "语言频道可用")
                 } else if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "语言频道加载中…")
-                } else if learning?.languageChannel?.error != nil {
+                } else if learning?.languageChannel?.error != nil, overview.error == nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(Palette.warn)

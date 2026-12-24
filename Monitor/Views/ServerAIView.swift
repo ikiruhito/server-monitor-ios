@@ -734,13 +734,8 @@ struct ServerAIModuleView: View {
     }
 
     private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int {
-        if store.errors["services"] == nil, !store.services.isEmpty {
-            return store.services.filter { $0.status == "down" && $0.core != true }.count
-        }
-        let down = ov.services?.downCount ?? 0
-        let coreTotal = ov.coreTotal ?? 0
-        let coreBad = max(coreTotal - (ov.coreOk ?? coreTotal), 0)
-        return max(down - coreBad, 0)
+        guard store.errors["services"] == nil, !store.services.isEmpty else { return 0 }
+        return store.services.filter { $0.status == "down" && $0.core == false }.count
     }
 
     private func metricText(_ label: String, _ value: String) -> some View {
