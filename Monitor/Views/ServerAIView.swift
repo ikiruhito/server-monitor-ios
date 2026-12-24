@@ -828,6 +828,7 @@ struct ServerAIModuleView: View {
         let searching = !query.isEmpty
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
+        let servicesTruncated = (stats?.total ?? 0) > sorted.count
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
@@ -847,6 +848,9 @@ struct ServerAIModuleView: View {
                         let downCount = sorted.filter { $0.status == "down" }.count
                         if downCount > 0 {
                             Text("已停 \(downCount)").foregroundStyle(Palette.danger)
+                        }
+                        if servicesTruncated {
+                            Text("计数仅含已返回").foregroundStyle(Palette.dim)
                         }
                     }
                     .font(Typo.auxText)
@@ -905,7 +909,7 @@ struct ServerAIModuleView: View {
                         }
                     }
                     if !searching && (sorted.count > visible.count || showAllServices) {
-                        Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
+                        Button(showAllServices ? "收起" : (servicesTruncated ? "展开已返回的 \(sorted.count) 个" : "展开全部 \(sorted.count) 个")) {
                             showAllServices.toggle()
                         }
                             .font(Typo.bodyText)
@@ -913,7 +917,7 @@ struct ServerAIModuleView: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
-                        .accessibilityLabel(showAllServices ? "收起服务列表" : "展开全部 \(sorted.count) 个服务")
+                        .accessibilityLabel(showAllServices ? "收起服务列表" : (servicesTruncated ? "展开已返回的 \(sorted.count) 个服务" : "展开全部 \(sorted.count) 个服务"))
                     }
                 }
             }

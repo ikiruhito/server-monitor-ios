@@ -3528,6 +3528,12 @@ struct PlanOverviewModuleView: View {
                                     saveDiaryDrafts(drafts)
                                 }
                                 diaryDraftDay = currentDay
+                                diarySaveAttempted = false
+                            }
+                            if newValue.isEmpty {
+                                var drafts = loadDiaryDrafts()
+                                drafts.removeValue(forKey: currentDay)
+                                saveDiaryDrafts(drafts)
                             }
                             if newValue != diaryDraft, !plan.isSavingDiary { diarySaveAttempted = false }
                             diaryDraft = newValue
