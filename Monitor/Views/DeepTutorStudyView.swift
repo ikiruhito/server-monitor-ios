@@ -1625,7 +1625,7 @@ struct DTPendingQuestionCard: View {
         let correct = dtClean(response.correctAnswer) ?? ""
         let isSelected = !submitted.isEmpty && (submitted.caseInsensitiveCompare(label) == .orderedSame || submitted == option.body)
         let matchesCorrect = !correct.isEmpty && (correct.caseInsensitiveCompare(label) == .orderedSame || correct == option.body)
-        let isCorrectOption = matchesCorrect || (correct.isEmpty && isSelected && response.isCorrect == true)
+        let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true)
         let isGraded = response.graded != false && response.isCorrect != nil
         let highlight: Color? = isGraded ? (isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)) : (isSelected ? Palette.accent : nil)
 

@@ -931,6 +931,7 @@ final class CloudDriveStore: ObservableObject {
         let stamp = formatter.string(from: Date())
 
         var failures: [String] = []
+        var unconfirmed: [String] = []
         var successCount = 0
         for (index, item) in items.enumerated() {
             busyText = "读取照片 \(index + 1)/\(items.count)…"
@@ -947,7 +948,11 @@ final class CloudDriveStore: ObservableObject {
                 }
                 let name = "IMG_\(stamp)_\(index + 1).\(ext)"
                 if let err = await uploadData(data: data, name: name, refresh: false) {
-                    failures.append("\(name)：\(err)")
+                    if err.contains("上传结果未能确认") {
+                        unconfirmed.append(name)
+                    } else {
+                        failures.append("\(name)：\(err)")
+                    }
                 } else {
                     successCount += 1
                 }
@@ -959,12 +964,15 @@ final class CloudDriveStore: ObservableObject {
             await loadFiles()
         }
         busyText = nil
+        var messages: [String] = []
+        if !unconfirmed.isEmpty {
+            messages.append("\(unconfirmed.count) 张照片上传结果未确认，请刷新文件列表核对，勿重复上传")
+        }
         if !failures.isEmpty {
-            actionError = "部分照片上传失败：" + failures.joined(separator: "；")
+            messages.append("部分照片上传失败：" + failures.joined(separator: "；"))
         }
-        if successCount > 0 {
-            actionInfo = "已上传 \(successCount) 张照片"
-        }
+        actionError = messages.isEmpty ? nil : messages.joined(separator: "。")
+        actionInfo = successCount > 0 && messages.isEmpty ? "已上传 \(successCount) 张照片" : nil
     }
 }
 

@@ -699,7 +699,8 @@ struct LifeOSHomeView: View {
     private var studyFallback: String {
         if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
         guard let a = store.summary?.anki else { return "暂未获取" }
-        return a.ok == false ? "暂不可用" : "暂无"
+        if a.ok == false { return "暂不可用" }
+        return a.ok == true ? "暂无" : "暂未获取"
     }
     private var doneTodoCount: Int {
         store.todos.reduce(0) { $0 + ($1.done ? 1 : 0) }

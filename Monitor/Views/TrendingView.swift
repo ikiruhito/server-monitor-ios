@@ -248,19 +248,28 @@ struct TrendingPanel: View {
                         }
                     }
                     if let s = current {
-                        if s.updatedAt != nil || store.isLoading {
-                            HStack(spacing: Space.xs) {
-                                if let updatedAt = s.updatedAt {
-                                    Text("\(s.label) · 更新于 \(timeText(updatedAt))")
-                                        .font(Typo.auxText)
-                                        .foregroundStyle(Palette.dim)
+                        HStack(spacing: Space.xs) {
+                            if let updatedAt = s.updatedAt {
+                                Text("\(s.label) · 更新于 \(timeText(updatedAt))")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
+                            Spacer(minLength: Space.xs)
+                            if store.isLoading {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .accessibilityLabel("正在刷新热榜")
+                            } else {
+                                Button {
+                                    Task { await store.load() }
+                                } label: {
+                                    Text("刷新")
+                                        .font(Typo.ui(12, .semibold))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(minWidth: 44, minHeight: 44)
                                 }
-                                Spacer(minLength: Space.xs)
-                                if store.isLoading {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                        .accessibilityLabel("正在刷新热榜")
-                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("刷新热榜")
                             }
                         }
                         if s.items.isEmpty {

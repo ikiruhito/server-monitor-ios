@@ -1388,12 +1388,6 @@ struct CloudModuleView: View {
                     } else {
                         ATCard { ATEmptyState(symbol: "externaldrive", message: overview.error != nil ? "云盘源读取失败" : "暂无可用云盘源") }
                     }
-                    ATCard {
-                        VStack(alignment: .leading, spacing: Space.sm) {
-                            ATSectionHeader(title: "文件浏览", symbol: "folder")
-                            ATEmptyState(symbol: "folder", message: "暂无文件浏览数据")
-                        }
-                    }
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
@@ -1504,7 +1498,7 @@ struct SettingsModuleView: View {
                             if let babyTotal = b.babyBudget, babyTotal > 0 {
                                 let babyUsed = b.babyUsed ?? 0
                                 let babyRatio = min(1, max(0, babyUsed / Double(babyTotal)))
-                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { _ in String(format: "%.2f / %d 分", babyUsed, babyTotal) } ?? "—")
+                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { _ in "\(String(format: "%.2f", babyUsed)) / \(babyTotal) 分" } ?? "—")
                                 if b.babyUsed != nil {
                                     MetricRow(label: "剩余", value: String(format: "%.2f 分", max(0, Double(babyTotal) - babyUsed)))
                                     GeometryReader { geo in
@@ -1929,7 +1923,8 @@ struct ClusterStatusPanel: View {
         let failed = c?.ok == false
         let missing = failed ? "读取失败" : "未上报"
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
-        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0) 秒前" } ?? missing)
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
+        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0 + elapsed) 秒前" } ?? missing)
         let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
@@ -3414,7 +3409,7 @@ struct PlanOverviewModuleView: View {
                 Text("明日计划")
                     .font(Typo.ui(14, .medium))
                     .foregroundStyle(Palette.text)
-                Text(enabled ? "每天 \(timeText) 自动生成" : (planConfig == nil ? "设置暂未读取" : "不会自动生成"))
+                Text(enabled ? "每天 \(timeText) 自动生成" : (planConfig?.autoEnabled == nil ? "设置暂未读取" : "不会自动生成"))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -3644,17 +3639,6 @@ struct PlanOverviewModuleView: View {
                                     .accessibilityLabel("更多操作：\(goal.title)")
                                 }
                                 .padding(.vertical, 4)
-                                .confirmationDialog("删除目标「\(goal.title)」？", isPresented: Binding(
-                                    get: { pendingDeleteGoal?.id == goal.id },
-                                    set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
-                                    titleVisibility: .visible) {
-                                    Button("删除目标", role: .destructive) {
-                                        let target = goal
-                                        pendingDeleteGoal = nil
-                                        Task { await plan.deleteGoal(target) }
-                                    }
-                                    Button("取消", role: .cancel) { pendingDeleteGoal = nil }
-                                }
                             }
                         }
                     }
@@ -3677,6 +3661,17 @@ struct PlanOverviewModuleView: View {
                         .disabled(newGoalTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingGoal)
                 }
             }
+        }
+        .confirmationDialog("删除目标？", isPresented: Binding(
+            get: { pendingDeleteGoal != nil },
+            set: { shown in if !shown { pendingDeleteGoal = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDeleteGoal) { target in
+            Button("删除目标「\(target.title)」", role: .destructive) {
+                pendingDeleteGoal = nil
+                Task { await plan.deleteGoal(target) }
+            }
+            Button("取消", role: .cancel) { pendingDeleteGoal = nil }
         }
     }
 

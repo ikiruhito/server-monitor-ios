@@ -1143,7 +1143,7 @@ struct HealthPhotoView: View {
     private var failedPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
+                ATSectionHeader(title: (localError ?? "").hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
                              message: localError ?? "没读出来，换张更清晰的图或重试。",
@@ -1578,6 +1578,7 @@ struct HealthPhotoView: View {
             recognitionTask = nil
             if cancelRequested || Task.isCancelled {
                 cancelRequested = false
+                localError = "已取消识别，可重试这张或重新选图"
                 stage = .failed
                 return
             }
@@ -1715,6 +1716,10 @@ struct HealthPhotoView: View {
                 return nil
             }
             let unit = HealthPhotoFormat.clean(form.unitText)
+            if unit.isEmpty, form.type != "other", !HealthPhotoFormat.defaultUnit(for: form.type).isEmpty {
+                localError = "单位请填写 \(HealthPhotoFormat.defaultUnit(for: form.type))"
+                return nil
+            }
             if !unit.isEmpty {
                 let canonical = HealthPhotoFormat.defaultUnit(for: form.type)
                 if form.type != "other", !canonical.isEmpty,
@@ -1820,15 +1825,13 @@ struct HealthPhotoView: View {
         let generation = queueGeneration
         localError = nil
         let remaining = max(0, 9 - queue.count)
-        if items.count > remaining {
-            queueNotice = remaining == 0
-                ? "最多 9 张，本次选择未加入"
-                : "最多 9 张，已加入前 \(remaining) 张，超出的 \(items.count - remaining) 张未加入"
+        if remaining == 0 {
+            queueNotice = "最多 9 张，本次选择未加入"
         } else {
             queueNotice = nil
         }
         var failedCount = 0
-        for item in items.prefix(remaining) {
+        for item in items {
             guard queue.count < 9 else {
                 queueNotice = "最多 9 张，超出的照片未加入"
                 break

@@ -370,7 +370,7 @@ final class LearningLibraryStore: ObservableObject {
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
             }
             if summaries.isEmpty {
-                applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表")
+                applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: false)
                 return
             }
             kbLibraries = summaries
@@ -390,7 +390,11 @@ final class LearningLibraryStore: ObservableObject {
         }
     }
 
-    private func applyKBListFallback(message: String) {
+    private func applyKBListFallback(message: String, preserveExisting: Bool = true) {
+        if preserveExisting, !kbLibraries.isEmpty {
+            kbListNotice = message
+            return
+        }
         kbLibraries = []
         selectedKB = nil
         selectedKBFiles = nil
@@ -599,11 +603,14 @@ struct LearningHomeView: View {
                     await overview.refresh(force: true)
                     refreshedOverview = true
                 }
+                let searchTextBeforeLoad = kbSearchText
                 await library.load()
                 if !selectedKBName.isEmpty,
                    library.kbLibraries.contains(where: { $0.name == selectedKBName }),
                    library.selectedKB != selectedKBName {
-                    kbSearchText = ""
+                    if kbSearchText == searchTextBeforeLoad {
+                        kbSearchText = ""
+                    }
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
                     selectedKBName = selected
@@ -615,11 +622,14 @@ struct LearningHomeView: View {
                 }
             }
             .refreshable {
+                let searchTextBeforeLoad = kbSearchText
                 await library.load()
                 if !selectedKBName.isEmpty,
                    library.kbLibraries.contains(where: { $0.name == selectedKBName }),
                    library.selectedKB != selectedKBName {
-                    kbSearchText = ""
+                    if kbSearchText == searchTextBeforeLoad {
+                        kbSearchText = ""
+                    }
                     await library.selectKB(selectedKBName)
                 } else if let selected = library.selectedKB {
                     selectedKBName = selected
@@ -793,11 +803,11 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "知识库", symbol: "folder.fill")
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
-                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : "知识库分类暂时没加载出来，下面显示全部资料", systemImage: "exclamationmark.triangle")
+                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if !library.kbLibraries.isEmpty && library.kbListNotice == nil {
+                if !library.kbLibraries.isEmpty {
                     if library.kbLibraries.count > 1 {
                         kbLibraryChips
                     }
