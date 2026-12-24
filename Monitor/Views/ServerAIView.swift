@@ -471,7 +471,7 @@ struct ServerAIModuleView: View {
                     servicesPanel
                     alertsPanel
                     processesPanel
-                    segmentTitle("AI资源与调度", symbol: "cpu")
+                    segmentTitle("AI 资源与调度", symbol: "cpu")
                     ClusterStatusPanel()
                     dispatchPanel
                     resourcesPanel
@@ -532,7 +532,7 @@ struct ServerAIModuleView: View {
                             HStack(alignment: .top, spacing: 8) {
                                 Text(item.label).font(Typo.auxText).foregroundStyle(Palette.dim)
                                     .frame(width: 68, alignment: .leading)
-                                Text(item.message).font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(3)
+                                Text(item.message).font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                             }
                         }
@@ -662,7 +662,7 @@ struct ServerAIModuleView: View {
                 .accessibilityHidden(true)
             Text(state.chinese)
                 .font(Typo.moduleTitle)
-                .foregroundStyle(state.color)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
@@ -844,6 +844,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
+                        .layoutPriority(1)
                         .truncationMode(.tail)
                     if svc.core == true {
                         Text("核心")

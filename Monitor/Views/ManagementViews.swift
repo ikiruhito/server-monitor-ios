@@ -113,7 +113,7 @@ struct InterfacesView: View {
 
     private func line(_ key: String, _ value: String, _ color: Color = Palette.text) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
-            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 50, alignment: .leading)
+            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 64, alignment: .leading)
             Text(value).font(Typo.bodyText).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

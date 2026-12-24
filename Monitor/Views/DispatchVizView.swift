@@ -632,7 +632,7 @@ struct DispatchVizView: View {
                 Task { await store.refresh() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.accent)
                     .opacity(store.loading ? 0.35 : 1)
                     .frame(width: 44, height: 44)
@@ -791,7 +791,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
-                        .font(Typo.auxText)
+                        .font(Typo.ui(11, .semibold))
                         .foregroundStyle(color)
                         .padding(.horizontal, Space.xs)
                         .padding(.vertical, Space.xxs)

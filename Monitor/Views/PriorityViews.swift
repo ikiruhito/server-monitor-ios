@@ -352,7 +352,7 @@ struct PriorityProgressView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text("为什么：\(a.reason ?? "未下发")")
-                                    .font(Typo.ui(11))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if !a.quota.isEmpty {
@@ -362,7 +362,7 @@ struct PriorityProgressView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
-                            .padding(.vertical, 4)
+                            .padding(.vertical, Space.xs)
                             .accessibilityElement(children: .combine)
                             if a.id != current.allocation.last?.id { Divider().overlay(Palette.stroke) }
                         }
@@ -375,9 +375,9 @@ struct PriorityProgressView: View {
                     ATSectionHeader(title: "每人进度", symbol: "chart.bar.fill")
                     ForEach(current.allocation) { a in
                         let state = current.members[a.member ?? ""]
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             HStack {
-                                Text(a.member ?? "—").font(Typo.ui(11, .medium)).foregroundStyle(Palette.text)
+                                Text(a.member ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text)
                                 Spacer()
                                 Text(progressText(a)).font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                             }

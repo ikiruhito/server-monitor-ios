@@ -1082,12 +1082,12 @@ private struct LifeOSStepTrend: View {
 
             HStack {
                 ForEach(points) { p in
-                    VStack(spacing: 2) {
+                    VStack(spacing: Space.xxs) {
                         Text(p.value.map { "\($0)" } ?? "—")
-                            .font(Typo.ui(10, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .font(Typo.ui(11, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                            .lineLimit(1).minimumScaleFactor(0.75)
                         Text(Self.dayFormatter.string(from: p.date))
-                            .font(Typo.ui(10, .regular)).foregroundStyle(Palette.dim)
+                            .font(Typo.ui(11)).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -1296,7 +1296,7 @@ struct LifeOSMeView: View {
             }
         } else {
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "积分数据加载中…")

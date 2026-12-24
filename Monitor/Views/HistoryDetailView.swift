@@ -50,7 +50,7 @@ struct HistoryDetailView: View {
                             let hours = covered / 3600
                             let total = requested / 3600
                             Text("实际覆盖 \(String(format: "%.1f", hours))/\(String(format: "%.0f", total)) 小时 · 样本 \(coverage.sampleCount.display) 个")
-                                .font(Typo.mono(11))
+                                .font(Typo.mono(13, .medium))
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.text)
                         } else {
@@ -148,9 +148,10 @@ struct MetricChartCard: View {
                     Spacer()
                     if let latest = latestPoint, let v = latest.value {
                         Text("\(String(format: "%.1f", v))\(unit)")
-                            .font(Typo.mono(14, .semibold))
+                            .font(Typo.mono(20, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Palette.text)
+                            .lineLimit(1)
                         Text(latest.date.formatted(.dateTime.month().day().hour().minute()))
                             .font(Typo.auxText)
                             .monospacedDigit()

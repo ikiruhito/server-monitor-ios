@@ -145,7 +145,7 @@ private struct SuperAppTabBar: View {
         }
         .buttonStyle(TabPressStyle())
         .accessibilityLabel(tab.shortTitle)
-        .accessibilityValue(badge ? "有更新" : "")
+        .accessibilityValue(badge ? "有更新" : (selected ? "已选中" : "未选中"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -332,6 +332,8 @@ struct ModuleCapsuleBar: View {
                             .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(item.title)
+                    .accessibilityValue(selected ? "已选中" : "未选中")
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
@@ -360,10 +362,14 @@ struct OverviewStatusBanner: View {
         } else if overview.meta?.degraded == true {
             V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
-            Text("更新于 \(loadedAt, style: .time)")
-                .font(Typo.mono(12))
-                .monospacedDigit()
-                .foregroundStyle(Palette.dim)
+            Label {
+                Text("更新于 \(loadedAt, style: .time)")
+                    .monospacedDigit()
+            } icon: {
+                Image(systemName: "clock")
+            }
+            .font(Typo.auxText)
+            .foregroundStyle(Palette.dim)
         }
     }
 }
@@ -789,9 +795,9 @@ struct LearningModuleView: View {
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     } else if overview.overview == nil && overview.error == nil {
-                        Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
                     } else {
-                        Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                        Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 }
             }
@@ -826,9 +832,9 @@ struct LearningModuleView: View {
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else if overview.overview == nil && overview.error == nil {
-                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else {
-                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
                     .font(Typo.ui(12, .semibold))
@@ -857,9 +863,9 @@ struct LearningModuleView: View {
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else if overview.overview == nil && overview.error == nil {
-                    Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else {
-                    Text("入口未配置").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                    Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1031,7 +1037,7 @@ struct HealthPlaceholderModuleView: View {
                             SectionHeader(title: "健康", symbol: "heart.fill")
 
                             Text("For All Time. Always.")
-                                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
                 }
@@ -1258,8 +1264,10 @@ struct ClusterStatusPanel: View {
                         ATEmptyState(symbol: "person.3", message: "还没有 Agent 数据")
                     }
                     if let err = cluster.error {
-                        Text("刷新失败：\(err) · 显示上次数据")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.danger)
+                        Label("刷新失败：\(err) · 显示上次数据", systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(alignment: .leading, spacing: Space.md) {
                         verdictHeader

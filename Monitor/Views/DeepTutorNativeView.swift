@@ -1206,6 +1206,8 @@ struct DTStatCell: View {
                 .font(Typo.coreNumber)
                 .monospacedDigit()
                 .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -1268,11 +1270,6 @@ struct DeepTutorNativeView: View {
                 DTChatEntryCard()
                 DTBooksSection()
                 sessionsSection
-                if let err = store.error {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
-                        Task { await store.loadHome() }
-                    })
-                }
             }
             .padding(.horizontal, Space.pageMargin)
             .padding(.top, Space.sm)
@@ -1308,7 +1305,7 @@ struct DeepTutorNativeView: View {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
                     LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
+                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 5),
                         spacing: Space.md
                     ) {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
@@ -2083,9 +2080,9 @@ struct DTChatView: View {
                 .accessibilityLabel(isSending ? "发送中" : "发送")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.horizontal, Space.md)
+        .padding(.top, Space.xs)
+        .padding(.bottom, Space.xs)
         .background(Palette.bg)
     }
 
@@ -2335,7 +2332,7 @@ struct DTQuestionPracticeView: View {
                     } else if let filtered = store.questionsKPFiltered {
                         if filtered {
                             Text("已按知识点过滤")
-                                .font(Typo.ui(12, .medium))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.ok)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(Palette.ok.opacity(0.12), in: Capsule())
@@ -2344,7 +2341,7 @@ struct DTQuestionPracticeView: View {
                                 .font(Typo.ui(12, .medium))
                                 .foregroundStyle(Palette.warn)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                                .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                         }
                     }
                 }
@@ -2544,8 +2541,8 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.mono(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(filter.label)
-                    .font(Typo.mono(11, .medium))
-                    .foregroundStyle(Palette.purple)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.accent)
                 Spacer(minLength: 0)
                 Text("已计分 \(scoredCount) · 答对 \(correctCount)")
                     .font(Typo.mono(11))
@@ -2553,7 +2550,7 @@ struct DTQuestionPracticeView: View {
             }
             MeterBar(
                 fraction: fraction,
-                color: Palette.purple,
+                color: Palette.accent,
                 height: 5,
                 showTicks: false
             )
@@ -3388,10 +3385,10 @@ struct DTNewChatView: View {
                 if conversationStarted || knowledgePointID != nil || isSending {
                     Text("上下文已固定")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(Palette.warn.opacity(0.12), in: Capsule())
+                        .foregroundStyle(Palette.dim)
+                        .padding(.horizontal, Space.sm)
+                        .padding(.vertical, Space.xs)
+                        .background(Palette.fieldBackground, in: Capsule())
                 } else {
                     Menu {
                         Button("不选课程") { selectCourse(nil) }

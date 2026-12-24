@@ -387,17 +387,17 @@ struct TasksView: View {
             }
             if !t.archiveReasonText.isEmpty {
                 Text("依据：\(t.archiveReasonText)")
-                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let sup = t.supersededBy, !sup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("取代：\(sup)")
-                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let ev = t.evidence, !ev.isEmpty {
                 Text("证据：\(ev.joined(separator: "；"))")
-                    .font(.caption2).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -440,10 +440,11 @@ struct TasksView: View {
                                 }
                             }
                             if let deps = t.dependsOn, !deps.isEmpty {
-                                Text("依赖 \(deps.count) 项").font(.caption).monospacedDigit().foregroundStyle(Palette.warn)
+                                Text("依赖 \(deps.count) 项").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             }
                             if let arts = t.artifacts, !arts.isEmpty {
-                                Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", ")).font(.caption)
+                                Text("产物 \(arts.count) 个: " + arts.map(\.display).joined(separator: ", "))
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             HStack(spacing: 10) {
                                 if t.state == "assigned" || t.state == "queued" {
@@ -508,10 +509,10 @@ struct EventsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: Space.md) {
                     let visibleEvents = filtered
                     V3Card {
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: Space.md) {
                             Text("刚才发生了什么")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
@@ -718,7 +719,7 @@ struct QuotaMetric: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.85)
-            Text(value).font(Typo.ui(13, .semibold)).lineLimit(1)
+            Text(value).font(Typo.ui(14, .semibold)).lineLimit(1)
                 .monospacedDigit()
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.warn : Palette.text)
@@ -941,13 +942,17 @@ struct ProviderQuotaCard: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
-                HStack(spacing: Space.xs) {
-                    QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
-                    QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
-                    QuotaMetric(title: "缓存", value: cacheValue, unknown: cacheUnknown)
-                    QuotaMetric(title: "剩余", value: remainValue, unknown: remainUnknown)
-                    QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
-                        unknown: latencyUnknown, subAmber: latencyUnknown || latencyStale)
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    HStack(spacing: Space.xs) {
+                        QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
+                        QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
+                        QuotaMetric(title: "缓存", value: cacheValue, unknown: cacheUnknown)
+                    }
+                    HStack(spacing: Space.xs) {
+                        QuotaMetric(title: "剩余", value: remainValue, unknown: remainUnknown)
+                        QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
+                            unknown: latencyUnknown, subAmber: latencyUnknown || latencyStale)
+                    }
                 }
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.provider(p))
                     .accessibilityIdentifier("quota-bar-provider-\(p.providerId ?? p.name ?? "unknown")")
@@ -1333,7 +1338,7 @@ struct ResourceView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: Space.md) {
                     let sortedTimers = timers
                     let runningServiceCount = services.filter { $0.isOK }.count
                     V3Card {
@@ -1750,7 +1755,7 @@ struct TaskDetailView: View {
                             Text("优先级 \(task.priorityLabel)").font(.caption).foregroundStyle(Palette.dim)
                         }
                         Text("创建 \(Fmt.dayTime(task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs))（\(Fmt.ago(task.updatedTs))）")
-                            .font(.caption2).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         if let stop = task.stopCondition, !stop.isEmpty {
                             Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.warn)
                         }
@@ -1926,7 +1931,7 @@ struct EventDetailView: View {
                             }
                             Spacer()
                             Text("\(Fmt.dayTime(event.lastTs ?? event.ts)) · \(Fmt.ago(event.lastTs ?? event.ts))")
-                                .font(.caption2).foregroundStyle(Palette.dim)
+                                .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if let first = event.firstTs, let last = event.lastTs, first != last {
                             Text("首次 \(Fmt.dayTime(first))，最近 \(Fmt.dayTime(last))")
@@ -2027,7 +2032,7 @@ struct BackupRestoreView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(conclusion).font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                     Text("备份不含 Token 和密钥，恢复前会自动备份当前状态。")
-                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                     UpdatedStamp(ts: generatedTs)
                 }
             }
@@ -2300,7 +2305,7 @@ struct AIAskView: View {
 
     private func evidenceRow(_ ev: V3Evidence) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Text("[\(ev.ref ?? "—")]").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.accent)
+            Text("[\(ev.ref ?? "—")]").font(Typo.mono(11, .semibold)).foregroundStyle(Palette.accent)
             VStack(alignment: .leading, spacing: 1) {
                 Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)

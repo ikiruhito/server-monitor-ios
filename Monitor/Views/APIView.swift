@@ -28,7 +28,9 @@ struct APIView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 if let e = resError, res != nil {
-                    ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
+                    ATCard {
+                        ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
+                    }
                 }
                 if res == nil && (loading || resError == nil) {
                     ATCard { ATLoadingRow(text: "正在读取平台额度…") }

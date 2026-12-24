@@ -212,7 +212,7 @@ enum SuperAppAPIError: LocalizedError, Equatable {
     var message: String {
         switch self {
         case .notConfigured: return "尚未配置服务器"
-        case .transport(let why): return "无法连接服务器：\(why)"
+        case .transport: return "无法连接服务器"
         case .http(let code): return code >= 500 ? "服务暂时异常，请稍后重试" : (code > 0 ? "请求未完成，请稍后重试" : "服务器返回异常响应")
         case .envelope(let e):
             switch e.knownCode {
@@ -232,7 +232,7 @@ enum SuperAppAPIError: LocalizedError, Equatable {
             case .unsupportedMediaType: return "不支持的文件类型：\(e.displayText)"
             default: return e.displayText
             }
-        case .decoding(let why): return "数据格式不匹配（\(why)）"
+        case .decoding: return "数据格式不匹配"
         case .cancelled: return "请求已取消"
         }
     }

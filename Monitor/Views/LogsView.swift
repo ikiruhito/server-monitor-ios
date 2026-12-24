@@ -184,7 +184,7 @@ struct TimelineEntry: View {
                             }
                             Spacer(minLength: Space.xxs)
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 8, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                         }
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)

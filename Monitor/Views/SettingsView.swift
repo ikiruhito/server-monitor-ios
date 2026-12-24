@@ -324,7 +324,7 @@ struct TokenSection: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("需要再次确认，服务器地址会保留")
 
-                    Button {
+                    Button(role: .destructive) {
                         confirmReset = true
                     } label: {
                         Text("重置全部")
@@ -573,10 +573,11 @@ struct AlertPolicySection: View {
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        HStack(spacing: Space.xs) {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                             Text(rule.title)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
+                            Spacer(minLength: Space.xs)
                             StatusPill(raw: rule.severity, compact: true)
                         }
                         Text(rule.detail)
@@ -584,6 +585,7 @@ struct AlertPolicySection: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(.vertical, Space.xs)
                     .accessibilityElement(children: .combine)
                 }
 
@@ -718,6 +720,7 @@ struct AboutSection: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
+                        .monospacedDigit()
                     if let build = latest?.build.display {
                         Text("build \(build)")
                             .font(Typo.auxText)

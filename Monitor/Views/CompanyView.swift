@@ -166,12 +166,14 @@ struct CompanyView: View {
                 }
 
                 if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil {
-                    ATEmptyState(
-                        symbol: "person.3",
-                        message: "团队名册暂时为空",
-                        actionTitle: nil,
-                        action: nil
-                    )
+                    ATCard {
+                        ATEmptyState(
+                            symbol: "person.3",
+                            message: "团队名册暂时为空",
+                            actionTitle: nil,
+                            action: nil
+                        )
+                    }
                 }
             }
         }
@@ -386,7 +388,7 @@ struct TeamMemberCard: View {
 
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "quote.bubble.fill")
-                        .font(.system(size: 8))
+                        .font(.system(size: 11))
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
                         .padding(.top, 2)
                     Text(ideaText)
@@ -398,7 +400,7 @@ struct TeamMemberCard: View {
 
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "checklist")
-                        .font(.system(size: 8.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Palette.dim)
                         .padding(.top, 2)
                     Text(taskLine)
@@ -546,12 +548,13 @@ struct TeamStaleBanner: View {
         HStack(alignment: .top, spacing: Space.xs) {
             Image(systemName: "clock.badge.exclamationmark")
                 .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.warn)
             Text((company.staleReason?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? "团队数据已过期，状态可能不是最新")
-                .font(Typo.auxText)
+                .font(Typo.bodyText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Palette.warn)
+        .foregroundStyle(Palette.text)
         .padding(Space.sm)
         .background(Palette.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -648,7 +651,7 @@ struct TeamMemberDetailView: View {
                                 } label: {
                                     HStack(spacing: Space.xs) {
                                         if sending { ProgressView().controlSize(.mini).tint(Palette.bg) }
-                                        else { Image(systemName: "faceid") }
+                                        else { Image(systemName: "paperplane.fill") }
                                         Text(sending ? "发送中" : "发送")
                                     }
                                     .font(Typo.ui(13, .semibold))
@@ -685,7 +688,7 @@ struct TeamMemberDetailView: View {
                                                 .font(Typo.mono(11, .semibold))
                                                 .foregroundStyle(msg.from == "Liliana" ? Palette.accent : Palette.purple)
                                             Text(TeamTextClean.messageStatus(msg.status))
-                                                .font(Typo.mono(10))
+                                                .font(Typo.mono(11))
                                                 .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.warn : Palette.dim)
                                             Spacer(minLength: Space.xs)
                                             Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
@@ -928,7 +931,7 @@ struct TeamEventRow: View {
             Text(TeamTextClean.eventTitle(event.title))
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
-                .lineLimit(1)
+                .lineLimit(2)
                 .truncationMode(.tail)
             Spacer(minLength: Space.xs)
             Text(Fmt.ago(event.ts))

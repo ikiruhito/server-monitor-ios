@@ -48,7 +48,7 @@ struct ServicesView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, Space.xs)
                 .frame(minHeight: 44)
             } else if response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
@@ -151,7 +151,7 @@ struct ServiceCard: View {
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)
-                            if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
+                            if item.core == true { TagChip(text: "核心", color: Palette.accent) }
                             if item.isDangerous { TagChip(text: "危险", color: Palette.danger) }
                             Spacer(minLength: 2)
                             ATStatusDot(color: statusColor, text: statusText)
@@ -476,7 +476,7 @@ struct ServiceActionSheet: View {
                             if working { ProgressView().controlSize(.small) }
                             else { Image(systemName: "faceid") }
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")
-                                .font(Typo.ui(14, .semibold))
+                                .font(Typo.ui(15, .semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.vertical, Space.sm)
@@ -486,7 +486,7 @@ struct ServiceActionSheet: View {
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
-                        .font(Typo.ui(13, .medium))
+                        .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())

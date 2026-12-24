@@ -623,8 +623,9 @@ struct LearningHomeView: View {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "今日学习计划", symbol: "checklist")
                 if !items.isEmpty {
-                    Text("\(doneCount)/\(items.count) 已做")
-                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                    Label("\(doneCount)/\(items.count) 已做", systemImage: doneCount == items.count ? "checkmark.circle.fill" : "circle.lefthalf.righthalf")
+                        .font(Typo.auxText).monospacedDigit()
+                        .foregroundStyle(doneCount == items.count ? Palette.ok : Palette.dim)
                 }
                 if plan.today == nil {
                     if plan.error == nil {
@@ -705,6 +706,7 @@ struct LearningHomeView: View {
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                         }
+                        .accessibilityHint("轻点两下查看课程详情")
                         .buttonStyle(.plain)
                     }
                     if let err = library.coursesError {
@@ -799,7 +801,11 @@ struct LearningHomeView: View {
                                             Spacer(minLength: 0)
                                             if let ext = file.ext {
                                                 Text(ext.uppercased())
-                                                    .font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
+                                                    .font(Typo.mono(11, .medium))
+                                                    .foregroundStyle(Palette.accent)
+                                                    .padding(.horizontal, Space.xs)
+                                                    .padding(.vertical, Space.xxs)
+                                                    .background(Palette.accent.opacity(0.1), in: Capsule())
                                             }
                                         }
                                         .frame(minHeight: 44, alignment: .leading)
@@ -962,13 +968,19 @@ struct LearningHomeView: View {
                                 Spacer(minLength: 0)
                                 if let ext = file.ext {
                                     Text(ext.uppercased())
-                                        .font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
+                                        .font(Typo.mono(11, .medium))
+                                        .foregroundStyle(Palette.accent)
+                                        .padding(.horizontal, Space.xs)
+                                        .padding(.vertical, Space.xxs)
+                                        .background(Palette.accent.opacity(0.1), in: Capsule())
                                 }
                             }
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(file.name)
+                        .accessibilityHint("轻点两下打开文件预览")
                     }
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
@@ -985,11 +997,13 @@ struct LearningHomeView: View {
 
     private var kbSearchSection: some View {
         LazyVStack(alignment: .leading, spacing: Space.sm) {
+            ATSectionHeader(title: "库内搜索", symbol: "magnifyingglass")
             HStack(spacing: Space.sm) {
                 TextField("搜索知识库内容", text: $kbSearchText)
                     .textFieldStyle(.plain)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
+                    .tint(Palette.accent)
                     .accessibilityLabel("知识库搜索关键词")
                     .padding(.horizontal, Space.sm)
                     .padding(.vertical, Space.sm)
@@ -1072,7 +1086,9 @@ struct LearningHomeView: View {
                                         .lineLimit(3)
                                 }
                             }
+                            .padding(Space.sm)
                             .frame(minHeight: 44, alignment: .leading)
+                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1234,12 +1250,14 @@ struct LearningKBFileViewer: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let text = content.content, !text.isEmpty {
-                Text(text)
-                    .font(Typo.bodyText)
-                    .lineSpacing(Space.xs)
-                    .foregroundStyle(Palette.text)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ATCard {
+                    Text(text)
+                        .font(Typo.bodyText)
+                        .lineSpacing(Space.xs)
+                        .foregroundStyle(Palette.text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             } else {
                 ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
             }

@@ -100,6 +100,8 @@ struct MetricRow: View, Equatable {
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
         }
+        .padding(.vertical, Space.xxs)
+        .frame(minHeight: 28, alignment: .center)
     }
 }
 

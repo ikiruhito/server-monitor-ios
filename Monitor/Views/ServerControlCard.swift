@@ -35,7 +35,7 @@ struct ServerControlCard: View {
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .accessibilityHidden(true)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -190,7 +190,7 @@ private struct RebootConfirmationSheet: View {
                 } label: {
                     HStack(spacing: Space.xs) {
                         Text("确认并重启")
-                            .font(Typo.bodyText)
+                            .font(Typo.ui(15, .semibold))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Space.sm)
@@ -202,7 +202,7 @@ private struct RebootConfirmationSheet: View {
                 .accessibilityHint(confirmed ? "确认后立即重启服务器" : "请输入指定确认文字后才能重启")
 
                 Button("取消") { onCancel() }
-                    .font(Typo.auxText)
+                    .font(Typo.ui(14, .medium))
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)

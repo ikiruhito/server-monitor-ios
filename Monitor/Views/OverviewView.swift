@@ -21,8 +21,8 @@ struct OverviewView: View {
                     .buttonStyle(OverviewPressButtonStyle())
                 if let active = store.priority.value?.activeTask {
                     if store.priority.error != nil {
-                        Text("优先级数据刷新失败，以下为上次数据")
-                            .font(Typo.mono(9.5, .medium))
+                        Label("优先级数据刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                     }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
@@ -518,8 +518,8 @@ struct ChartCard: View {
            series.points.contains(where: { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }) {
             VStack(spacing: 6) {
                 if store.history.error != nil {
-                    Text("曲线刷新失败，以下为上次数据")
-                        .font(Typo.mono(10))
+                    Label("曲线刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
                 HistoryChart(series: series, metric: store.historyMetric)
@@ -827,8 +827,8 @@ struct ServicesCard: View {
                 }
             } else {
                 if store.services.error != nil {
-                    Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据")
-                        .font(Typo.mono(10, .medium))
+                    Label(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
                 LazyVStack(spacing: 0) {
@@ -938,8 +938,8 @@ struct QuotaSummaryCard: View {
                || store.summary.value?.alerts?.pushed24h.isUnknown == false
                || store.summary.value?.alerts?.silenced24h.isUnknown == false
                || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
-                Text("额度数据刷新失败，以下为上次数据")
-                    .font(Typo.mono(9.5, .medium))
+                Label("额度数据刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
             }
             if let summaryText {
@@ -999,7 +999,7 @@ struct FooterStamp: View {
                 Text("· 后端 v\(v)").font(Typo.auxText)
             }
         }
-        .foregroundStyle(Palette.dim.opacity(0.75))
+        .foregroundStyle(Palette.dim)
         .padding(.horizontal, Space.xxs)
         .padding(.top, Space.xxs)
     }

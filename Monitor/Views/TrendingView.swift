@@ -212,7 +212,7 @@ struct TrendingPanel: View {
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                                 .accessibilityLabel("第 \(item.rank) 名，\(item.title)")
-                                .accessibilityHint(item.url == nil ? "无可用链接" : "轻点打开链接")
+                                .accessibilityHint((item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false) ? "轻点打开链接" : "无可用链接")
                             }
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {

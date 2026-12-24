@@ -60,16 +60,16 @@ enum APIError: LocalizedError, Equatable {
             return "Face ID 不可用，请检查系统设置"
         case .server(let code, _):
             return "服务暂时异常（\(code)）"
-        case .badResponse(let why):
-            return "服务器返回异常（\(why)）"
-        case .decoding(let why):
-            return "数据格式不匹配（\(why)）"
-        case .tls(let why):
-            return "TLS 连接失败（\(why)）"
+        case .badResponse:
+            return "服务器返回异常"
+        case .decoding:
+            return "数据格式不匹配"
+        case .tls:
+            return "安全连接失败"
         case .cancelled:
             return "请求已取消"
-        case .unknown(let why):
-            return "未知错误（\(why)）"
+        case .unknown:
+            return "操作未完成，请稍后重试"
         }
     }
 
@@ -129,7 +129,7 @@ enum APIError: LocalizedError, Equatable {
         case .rateLimited: return "hand.raised.fill"
         case .conflict: return "arrow.triangle.2.circlepath"
         case .confirmationExpired, .faceIDRequired: return "faceid"
-        case .faceIDUnavailable: return "faceid"
+        case .faceIDUnavailable: return "exclamationmark.triangle"
         case .server, .badResponse, .decoding: return "exclamationmark.icloud"
         case .tls: return "lock.slash"
         case .cancelled: return "xmark"

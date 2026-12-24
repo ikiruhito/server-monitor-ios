@@ -292,13 +292,13 @@ struct HealthModuleView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
+                    healthSummaryPanel
                     HealthPhotoEntryButton {
                         Task {
                             await weight.load()
                             await glucose.load()
                         }
                     }
-                    healthSummaryPanel
                     trendPanel
                     weightPanel
                     glucosePanel
@@ -381,6 +381,7 @@ struct HealthModuleView: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label)：\(value)")
     }
 
     private var todayPanel: some View {
@@ -437,6 +438,7 @@ struct HealthModuleView: View {
                         MetricRow(label: Self.dayLabel(day.date),
                                   value: day.value.map { "\($0) 步" } ?? "—")
                             .font(Typo.mono(14))
+                            .padding(.vertical, Space.xxs)
                     }
 
                 }
@@ -490,7 +492,10 @@ struct HealthModuleView: View {
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
-                    ATStatusDot(color: Palette.danger, text: error)
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel("错误：\(error)")
                 }
                 weightChart
@@ -823,7 +828,10 @@ struct HealthModuleView: View {
                     }
                 }
                 if let error = glucose.error {
-                    ATStatusDot(color: Palette.danger, text: error)
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel("错误：\(error)")
                 }
                 glucoseChart
@@ -838,7 +846,7 @@ struct HealthModuleView: View {
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                             .accessibilityElement(children: .combine)
-                            Spacer()
+                            Spacer(minLength: Space.xs)
                             Button(role: .destructive) {
                                 Task { await glucose.delete(id: item.id) }
                             } label: {

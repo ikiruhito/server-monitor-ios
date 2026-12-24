@@ -912,7 +912,7 @@ struct HealthPhotoView: View {
                     Button {
                         resetToPick()
                     } label: {
-                        Text("重新选图").frame(maxWidth: .infinity)
+                        Text("重新选图").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
@@ -926,18 +926,6 @@ struct HealthPhotoView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "识别结果", symbol: "sparkles")
-                    if let confidenceText {
-                        Text(confidenceText)
-                            .font(Typo.auxText)
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.dim)
-                    }
-                    if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
-                        Text("图中文字：\(raw)")
-                            .font(Typo.auxText)
-                            .lineLimit(3)
-                            .foregroundStyle(Palette.dim)
-                    }
                     previewThumb
                 }
             }
@@ -995,7 +983,7 @@ struct HealthPhotoView: View {
                 Button {
                     resetToPick()
                 } label: {
-                    Text("重新选图").frame(maxWidth: .infinity)
+                    Text("重新选图").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -1003,7 +991,7 @@ struct HealthPhotoView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("取消").frame(maxWidth: .infinity)
+                    Text("取消").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)

@@ -136,7 +136,7 @@ struct CollaborationGraphView: View {
                 HStack(spacing: Space.sm) {
                     if let focusedName {
                         Text("已聚焦 \(focusedName)")
-                            .font(Typo.mono(10, .semibold))
+                            .font(Typo.ui(12, .medium))
                             .foregroundStyle(Palette.accent)
                             .lineLimit(1)
                     }
@@ -260,7 +260,7 @@ struct CollaborationGraphView: View {
     private var watchList: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
-                Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.purple)
+                Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.text)
 
                 Spacer()
                 if dedupedWatch.count > 6 {
@@ -523,7 +523,7 @@ struct GraphNodeView: View {
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
                     .font(Typo.auxText)
-                    .foregroundStyle(StatusPalette.color(for: employee.effectiveStatus))
+                    .foregroundStyle(Palette.text)
             }
         }
         .frame(width: 84, height: 66)
