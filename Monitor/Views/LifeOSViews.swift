@@ -800,8 +800,11 @@ private struct LifeOSTodoRow: View {
                 _ = onToggle()
             } label: {
                 Image(systemName: todo.done ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(todo.done ? .green : Palette.text)
+                    .foregroundStyle(todo.done ? Palette.ok : Palette.text)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(todo.done ? "标记为未完成" : "标记为已完成")
             Text(todo.title)
                 .foregroundStyle(Palette.text)
@@ -809,7 +812,10 @@ private struct LifeOSTodoRow: View {
             Spacer()
             Button { confirmDelete = true } label: {
                 Image(systemName: "trash").foregroundStyle(Palette.dim)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("删除待办")
             .confirmationDialog("删除这条待办？", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("删除", role: .destructive) { onDelete() }
@@ -830,7 +836,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
-                            .font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
+                            .font(.system(size: 40, weight: .bold)).monospacedDigit().foregroundStyle(Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
                             .font(.footnote).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
@@ -858,14 +864,14 @@ struct LifeOSStudyView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("总学习时长").font(.caption).foregroundStyle(Palette.dim)
                             Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "—")
-                                .font(.title2.bold()).foregroundStyle(Palette.text)
+                                .font(.title2.bold()).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("连续学习").font(.caption).foregroundStyle(Palette.dim)
                             Text(a.streakDays.map { "\($0) 天" } ?? "—")
-                                .font(.title2.bold()).foregroundStyle(Palette.text)
+                                .font(.title2.bold()).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
                 }
@@ -874,7 +880,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
-                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载学习数据…" : "还没有数据"))
+                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载学习数据…" : "还没有学习数据，稍后再来看看"))
                     }
                 }
             }
@@ -888,10 +894,10 @@ struct LifeOSStudyView: View {
                 let mins = d.minutes
                 VStack(spacing: 4) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(.system(size: 9)).foregroundStyle(Palette.dim)
+                        .font(.system(size: 9)).monospacedDigit().foregroundStyle(Palette.dim)
                     if let m = mins {
                         GrowingBar(target: CGFloat(max(6, min(90, m / maxMin * 90))),
-                                   color: d.date == week.last?.date ? Color.cyan : Palette.dim.opacity(0.55),
+                                   color: d.date == week.last?.date ? Palette.accent : Palette.dim.opacity(0.55),
                                    delay: 0)
                     } else {
                         // nil 不画成 0 分钟柱子，用低透明度占位表示「暂无」
@@ -925,7 +931,7 @@ struct LifeOSStudyView: View {
         HStack {
             Text(k).foregroundStyle(Palette.dim)
             Spacer()
-            Text(v).fontWeight(.semibold).foregroundStyle(Palette.text)
+            Text(v).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
         }
     }
 }
@@ -957,7 +963,7 @@ struct LifeOSHealthView: View {
                     if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
-                        LifeOSEmpty(text: "暂无近 7 日步数数据")
+                        LifeOSEmpty(text: "这一周还没有步数记录")
                     }
                 }
             }
@@ -965,10 +971,10 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("今日饮食").font(.headline).foregroundStyle(Palette.text)
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
-                        .font(.title.bold()).foregroundStyle(Palette.text)
+                        .font(.title.bold()).monospacedDigit().foregroundStyle(Palette.text)
                     if store.dietRecorded {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
-                            .tint(.green)
+                            .tint(Palette.ok)
                     }
                     Text("目标 \(dietGoalKcal.formatted()) kcal")
                         .font(.caption).foregroundStyle(Palette.dim)
@@ -984,7 +990,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: 6) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3)
                 Text(title).font(.caption).foregroundStyle(Palette.dim)
-                Text(value ?? "还没有").font(.headline).foregroundStyle(Palette.text)
+                Text(value ?? "还没有").font(.headline).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)

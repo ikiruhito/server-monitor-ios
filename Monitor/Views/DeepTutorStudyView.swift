@@ -756,7 +756,7 @@ final class DTPendingStore: ObservableObject {
                 pending = nil
                 masteryBefore = response.masteryFraction ?? lastKnownMastery ?? masteryBefore
                 lastKnownMastery = masteryBefore ?? lastKnownMastery
-                emptyHint = "暂时没有新题"
+                emptyHint = "这会儿没有新题，稍后再来看看。"
                 phase = .empty
             }
         } catch {

@@ -805,7 +805,7 @@ struct HealthPhotoView: View {
                     .foregroundStyle(Palette.dim)
 
                 if let e = localError {
-                    Text(e).font(Typo.ui(11.5)).foregroundStyle(.orange)
+                    Text(e).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                 }
             }
         }
@@ -832,24 +832,34 @@ struct HealthPhotoView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("第 \(index + 1) 张")
                                 .font(Typo.ui(12.5))
+                                .monospacedDigit()
                             Text(item.error ?? "识别完成，待确认")
                                 .font(Typo.mono(9.5))
-                                .foregroundStyle(item.error == nil ? Palette.dim : .orange)
+                                .foregroundStyle(item.error == nil ? Palette.ok : Palette.danger)
                         }
                         Spacer()
-                        Button("确认") {
+                        Button {
                             localError = nil
                             form = item.form
                             preview = item.preview
                             currentBatchIndex = index
+                        } label: {
+                            Text("确认")
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .controlSize(.regular)
                         .disabled(item.error != nil)
                     }
                 }
-                Button("重新选择") { resetToPick() }
-                    .buttonStyle(.bordered)
+                Button {
+                    resetToPick()
+                } label: {
+                    Text("重新选择").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
             }
         }
     }
@@ -863,6 +873,7 @@ struct HealthPhotoView: View {
                     ProgressView().controlSize(.small)
                     Text(batchTotal > 1 ? "AI 正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "AI 正在读取图中数据…")
                         .font(Typo.ui(12.5))
+                        .monospacedDigit()
                         .foregroundStyle(Palette.dim)
                 }
                 Text("请不要关闭页面。")
@@ -877,9 +888,9 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
-                Text(localError ?? "请重试")
+                Text(localError ?? "没读出来，换张更清晰的图或重试。")
                     .font(Typo.ui(12.5))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Palette.danger)
                 HStack(spacing: 10) {
                     Button {
                         startExtract()
@@ -948,7 +959,7 @@ struct HealthPhotoView: View {
             }
 
             if let e = localError {
-                Text(e).font(Typo.ui(11.5)).foregroundStyle(.orange)
+                Text(e).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
             }
 
             Button {

@@ -753,23 +753,23 @@ struct AboutSection: View {
                         .foregroundStyle(Palette.warn.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("还没有下载地址。")
+                    Text("这次没有可下载的安装包，稍后再检查一次。")
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber.opacity(0.9))
+                        .foregroundStyle(Palette.warn.opacity(0.9))
                 }
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.red.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Palette.danger.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Palette.red.opacity(0.22), lineWidth: 0.8)
+                    .strokeBorder(Palette.danger.opacity(0.22), lineWidth: 0.8)
             )
         } else {
             HStack(spacing: 6) {
                 Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.green : Palette.amber)
+                    .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
                 Text(checkText)
                     .font(Typo.mono(10))
                     .foregroundStyle(Palette.dim)
@@ -874,17 +874,20 @@ struct DataAndAskSection: View {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
                     .font(.system(size: 17))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                    Text(subtitle).font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Palette.dim)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

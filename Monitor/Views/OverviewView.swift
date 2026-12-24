@@ -795,13 +795,13 @@ struct ServicesCard: View {
             SectionHeader(
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) active",
-                trailingColor: badCount > 0 ? Palette.amber : Palette.green,
+                trailingColor: badCount > 0 ? Palette.warn : Palette.ok,
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {
                 Text(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据")
                     .font(Typo.mono(10, .medium))
-                    .foregroundStyle(store.summary.error != nil ? Palette.amber : Palette.dim)
+                    .foregroundStyle(store.summary.error != nil ? Palette.warn : Palette.dim)
             }
 
             if let err = store.services.error, items.isEmpty {
@@ -812,13 +812,13 @@ struct ServicesCard: View {
                 if store.services.isLoading || !store.services.hasLoadedOnce {
                     LoadingRow()
                 } else {
-                    EmptyStateView(symbol: "tray", title: "没有服务数据")
+                    EmptyStateView(symbol: "tray", title: "还没读到服务状态，稍后再刷新试试")
                 }
             } else {
                 if store.services.error != nil {
                     Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据")
                         .font(Typo.mono(10, .medium))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                 }
                 LazyVStack(spacing: 0) {
                     let rows = visible
@@ -836,10 +836,12 @@ struct ServicesCard: View {
                     } label: {
                         Text(showAll ? "收起" : "展开全部 \(items.count) 项")
                             .font(Typo.mono(10.5, .semibold))
-                            .foregroundStyle(Palette.blue)
+                            .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Palette.blue.opacity(0.10), in: Capsule())
+                            .background(Palette.accent.opacity(0.10), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(OverviewPressButtonStyle())
                 }
@@ -924,7 +926,7 @@ struct QuotaSummaryCard: View {
                || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
                 Text("额度数据刷新失败，以下为上次数据")
                     .font(Typo.mono(9.5, .medium))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
             }
             if let summaryText {
                 Text(summaryText)
@@ -938,20 +940,20 @@ struct QuotaSummaryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if store.summary.value?.llm?.stale.bool == true {
-                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "unknown")，不是今天；今日调用量未知")
+                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "未知")，不是今天；今日调用量未知")
                     .font(Typo.mono(10, .medium))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
-                    TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.blue)
+                    TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
                 }
                 if let sil = store.summary.value?.alerts?.silenced24h, !sil.isUnknown {
                     TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
                 }
                 if let m = store.summary.value?.alerts?.maintenance24h, !m.isUnknown {
-                    TagChip(text: "24h 告警维护 \(m.display)", color: Palette.amber)
+                    TagChip(text: "24h 告警维护 \(m.display)", color: Palette.warn)
                 }
             }
         }
@@ -994,7 +996,7 @@ struct FooterStamp: View {
 struct OverviewSkeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LoadingRow(text: "等待配置服务器…")
+            LoadingRow(text: "还没配置服务器，去设置里填一下地址")
 
         }
         .luxuryCard()

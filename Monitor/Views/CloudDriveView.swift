@@ -1768,11 +1768,12 @@ private struct FileDetailSheet: View {
                 if let token = result.token, !token.isEmpty {
                     Text("提取码：\(token)")
                         .font(Typo.mono(12))
-                        .foregroundColor(Palette.amber)
+                        .monospacedDigit()
+                        .foregroundColor(Palette.warn)
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    Text("分享已创建，但没拿到链接或提取码。")
+                    Text("分享已创建，但链接和提取码都没拿到，稍后再试一次。")
                         .font(Typo.ui(12))
                         .foregroundColor(Palette.dim)
                 }

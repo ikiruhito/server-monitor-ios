@@ -796,7 +796,7 @@ final class DeepTutorStore: ObservableObject {
         isLoading = true
         defer { if token == courseRequestID { isLoading = false } }
         guard !id.isEmpty else { error = "课程标识缺失"; return }
-        guard let api else { error = "尚未配置服务器"; return }
+        guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtCourse,
@@ -843,7 +843,7 @@ final class DeepTutorStore: ObservableObject {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
             messages = localMessages
-            error = "尚未配置服务器"
+            error = "尚未配置基础设施，请先在设置中配置"
             return
         }
         do {
@@ -902,7 +902,7 @@ final class DeepTutorStore: ObservableObject {
               messageHasMoreBefore,
               let before = messageBeforeCursor,
               !isLoadingEarlierMessages else { return }
-        guard let api else { error = "尚未配置服务器"; return }
+        guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         let token = messageRequestID
         isLoadingEarlierMessages = true
         defer {

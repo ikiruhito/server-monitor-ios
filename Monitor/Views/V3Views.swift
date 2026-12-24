@@ -949,7 +949,7 @@ struct ProviderQuotaCard: View {
                         if let m = modelsLine { detailRow("models", m) }
 
                         detailRow("响应", latencyDetail)
-                        if let n = p.note, !n.isEmpty { detailRow("note", n) }
+                        if let n = p.note, !n.isEmpty { detailRow("备注", n) }
                     }
                     .padding(.top, 3)
                 } label: {
@@ -1358,15 +1358,15 @@ struct ResourceView: View {
                                             .font(.caption).lineLimit(1)
                                         Spacer()
                                         if !s.memoryMb.isUnknown {
-                                            Text("\(s.memoryMb.display) MB").font(.caption2).foregroundStyle(Palette.dim)
+                                            Text("\(s.memoryMb.display) MB").font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                         }
                                         Text([s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知").font(.caption2)
-                                            .foregroundStyle(s.isOK ? Palette.green : Palette.red)
+                                            .foregroundStyle(s.isOK ? Palette.ok : Palette.danger)
                                     }
                                 }
                                 if services.count > 3 {
                                     Text("还有 \(services.count - 3) 个")
-                                        .font(.caption2).foregroundStyle(Palette.dim)
+                                        .font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                 }
                             }
                         }
@@ -1375,20 +1375,20 @@ struct ResourceView: View {
 
                     SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
                     if sortedTimers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "还没拿到定时任务" : "还没有定时任务")).foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")).foregroundStyle(Palette.dim).font(.caption) }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(sortedTimers.prefix(3)) { t in
                                     HStack(spacing: 7) {
-                                        Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.cyan)
+                                        Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.accent)
                                         Text([t.unit].compactMap { $0 }.first { !$0.isEmpty } ?? "—").font(.caption).lineLimit(1)
                                         Spacer()
                                         Text(nextText(t)).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                 }
                                 if sortedTimers.count > 3 {
-                                    Text("还有 \(sortedTimers.count - 3) 个").font(.caption2).foregroundStyle(Palette.dim)
+                                    Text("还有 \(sortedTimers.count - 3) 个").font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                 }
                             }
                         }
@@ -1397,7 +1397,7 @@ struct ResourceView: View {
                 }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
             .background(Palette.bg)
-            .navigationTitle("资源")
+            .navigationTitle("基础设施")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsLink() } }
             .refreshable { await load() }
             .task { await load() }
@@ -1407,7 +1407,9 @@ struct ResourceView: View {
     private func linkRow(_ title: String) -> some View {
         HStack { Text(title).font(.caption.bold()); Spacer()
             Image(systemName: "chevron.right").font(.caption2) }
-            .foregroundStyle(Palette.cyan).padding(.vertical, 2)
+            .foregroundStyle(Palette.accent)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
     }
     private func nextText(_ t: TimerItem) -> String {
         guard let ts = t.nextTs.double, ts > 0 else { return "下次 未知" }
@@ -1423,7 +1425,7 @@ struct ResourceView: View {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil
         } catch {
-            resError = (error as? APIError)?.message ?? "资源接口加载失败"
+            resError = (error as? APIError)?.message ?? "基础设施数据加载失败"
         }
         _ = await (a, b, c)
     }
@@ -1432,8 +1434,12 @@ struct ResourceView: View {
 struct SettingsLink: View {
     @EnvironmentObject private var store: AppStore
     var body: some View {
-        Button { store.selectedTab = SuperAppTab.settings.rawValue } label: { Image(systemName: "slider.horizontal.3") }
-            .accessibilityLabel("前往设置模块")
+        Button { store.selectedTab = SuperAppTab.settings.rawValue } label: {
+            Image(systemName: "slider.horizontal.3")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+            .accessibilityLabel("前往设置")
     }
 }
 
@@ -1493,7 +1499,7 @@ struct PendingOverviewCard: View {
                     id: it.id,
                     lane: isFail ? "失败" : (isAlert ? "告警" : "拍板"),
                     title: it.title ?? "待处理事项",
-                    color: isFail ? Palette.red : Palette.amber,
+                    color: isFail ? Palette.danger : Palette.warn,
                     taskId: it.taskId,
                     tab: (it.taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
             }
@@ -1502,16 +1508,16 @@ struct PendingOverviewCard: View {
         for a in approvals.filter({ $0.state == "pending" }) {
             items.append(LaneItem(id: "ap-\(a.approvalId)", lane: "审批",
                                   title: a.title ?? "等待审批",
-                                  color: Palette.amber, taskId: nil, tab: SuperAppTab.settings.rawValue))
+                                  color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
         for t in tasks.filter({ $0.state == "failed" }) {
             items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
-                                  title: t.title, color: Palette.red,
+                                  title: t.title, color: Palette.danger,
                                   taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
         }
         for t in tasks.filter({ $0.state == "awaiting_acceptance" }) {
             items.append(LaneItem(id: "at-\(t.taskId)", lane: "待验收",
-                                  title: t.title, color: Palette.amber,
+                                  title: t.title, color: Palette.warn,
                                   taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
         }
         return Array(items.prefix(3))
@@ -1530,7 +1536,7 @@ struct PendingOverviewCard: View {
                         Text("紧急停止已开启，任务派发暂停")
                             .font(Typo.ui(12.5, .semibold))
                     }
-                    .foregroundStyle(Palette.red)
+                    .foregroundStyle(Palette.danger)
                 }
                 if loading && cockpit == nil {
                     DataStateView(kind: .loading, text: "读取需处理事项…")
@@ -1541,15 +1547,15 @@ struct PendingOverviewCard: View {
                     Text(conclusion)
                         .font(Typo.ui(16, .semibold))
                         .foregroundStyle(total == 0 && !emergencyStop
-                                         ? Palette.green : Palette.amber)
+                                         ? Palette.ok : Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         laneChip("等你拍板", decisionCount,
-                                 detail: decisionDetail, color: Palette.amber, tab: decisionTab)
+                                 detail: decisionDetail, color: Palette.warn, tab: decisionTab)
                         laneChip("失败待处理", failedCount,
-                                 detail: nil, color: Palette.red, tab: SuperAppTab.serverAI.rawValue)
+                                 detail: nil, color: Palette.danger, tab: SuperAppTab.serverAI.rawValue)
                         laneChip("未确认告警", unackedCount,
-                                 detail: nil, color: Palette.amber, tab: SuperAppTab.serverAI.rawValue)
+                                 detail: nil, color: Palette.warn, tab: SuperAppTab.serverAI.rawValue)
                     }
                     ForEach(topItems) { item in
                         Button {
@@ -1573,6 +1579,8 @@ struct PendingOverviewCard: View {
                                     .font(.system(size: 9, weight: .semibold))
                                     .foregroundStyle(Palette.dim)
                             }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

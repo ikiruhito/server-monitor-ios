@@ -942,10 +942,11 @@ struct BackupSettingsView: View {
                 if let failure = manager.lastFailure {
                     MetricRow(label: "上次错误",
                               value: LocalBackupManager.displayDate(failure.date),
-                              valueColor: Palette.red)
+                              valueColor: Palette.danger)
+                        .monospacedDigit()
                     Text(failure.reason)
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.red.opacity(0.9))
+                        .foregroundStyle(Palette.danger.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let latest = manager.status?.latest {
@@ -959,34 +960,37 @@ struct BackupSettingsView: View {
                     }
                     if let entryCount = latest.entryCount {
                         MetricRow(label: "备份条目数", value: "\(entryCount)")
+                            .monospacedDigit()
                     }
                 } else if manager.status != nil {
-                    MetricRow(label: "服务器最新版本", value: "还没有备份", valueColor: Palette.amber)
+                    MetricRow(label: "服务器最新版本", value: "还没有备份，先备份一次吧", valueColor: Palette.warn)
                 } else if manager.lastError != nil {
-                    MetricRow(label: "服务器最新版本", value: "读取失败", valueColor: Palette.red)
+                    MetricRow(label: "服务器最新版本", value: "读取失败，稍后再试", valueColor: Palette.danger)
                 } else {
                     MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
                 }
                 if let count = manager.status?.versionCount {
                     MetricRow(label: "服务器版本数", value: "\(count)")
+                        .monospacedDigit()
                 }
                 if let serverTime = manager.status?.serverTime {
                     MetricRow(label: "服务器时间", value: LocalBackupManager.displayTime(serverTime))
+                        .monospacedDigit()
                 }
                 if let warning = manager.conflictWarning {
-                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.amber,
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "备份冲突", detail: warning)
                 }
                 if let notice = manager.lastNotice {
                     ResultBanner(
                         symbol: manager.lastNoticeIsWarning ? "exclamationmark.triangle.fill" : "checkmark.seal.fill",
-                        color: manager.lastNoticeIsWarning ? Palette.amber : Palette.green,
+                        color: manager.lastNoticeIsWarning ? Palette.warn : Palette.ok,
                         title: manager.lastNoticeIsWarning ? "提示" : "完成",
                         detail: notice
                     )
                 }
                 if let error = manager.lastError {
-                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.red,
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger,
                                  title: "出错", detail: error)
                 }
             }
