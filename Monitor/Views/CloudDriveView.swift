@@ -956,6 +956,7 @@ struct CloudDriveModuleView: View {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     sourcePicker
+                    statusLine
                     if store.sourceOffline {
                         offlinePanel
                     } else {
@@ -963,7 +964,6 @@ struct CloudDriveModuleView: View {
                         browserPanel
                     }
                     sharesPanel
-                    statusLine
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.vertical, Space.md)
@@ -1226,7 +1226,7 @@ struct CloudDriveModuleView: View {
 
     private var breadcrumbRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.xs) {
                 Button {
                     Task { await store.goToRoot() }
                 } label: {
@@ -1253,6 +1253,7 @@ struct CloudDriveModuleView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("打开目录 \(crumb.name)")
                 }
 
                 if !store.path.isEmpty {
@@ -1386,7 +1387,8 @@ struct CloudDriveModuleView: View {
                     .font(Typo.auxText)
                     .monospacedDigit()
                     .foregroundColor(Palette.dim)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             if share.isActive {
@@ -1614,7 +1616,7 @@ private struct FileDetailSheet: View {
 
     private var metaPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.xs) {
+            VStack(alignment: .leading, spacing: Space.itemGap) {
                 SectionHeader(title: "文件信息", symbol: "info.circle")
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
@@ -1652,6 +1654,7 @@ private struct FileDetailSheet: View {
                         Text(content)
                             .font(Typo.mono(12))
                             .foregroundColor(Palette.text)
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 240)

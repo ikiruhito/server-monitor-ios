@@ -463,7 +463,7 @@ struct ServerAIModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Space.md) {
+                LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
                     topErrorAndRefresh
                     segmentTitle("服务器", symbol: "server.rack")
@@ -992,7 +992,7 @@ struct ServerAIModuleView: View {
 
     private var dispatchPanel: some View {
         luxuryPanel(delay: 0.24) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "调度",
                               trailing: store.dispatch?.routing?.routerDefault,
                               symbol: "arrow.triangle.branch")
@@ -1001,7 +1001,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let d = store.dispatch, d.ok != false {
-                    HStack(spacing: 14) {
+                    HStack(spacing: Space.md) {
                         metricText("队列", d.queue?.count.map(String.init) ?? "—")
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
                         metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
@@ -1080,7 +1080,7 @@ struct ServerAIModuleView: View {
 
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {

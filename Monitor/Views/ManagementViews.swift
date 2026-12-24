@@ -190,17 +190,17 @@ struct TimersView: View {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
-                                Text(c.source ?? "cron").font(Typo.mono(9.5, .medium)).foregroundStyle(Palette.text)
+                                Text(c.source ?? "cron").font(Typo.mono(11, .medium)).foregroundStyle(Palette.text)
                                 Spacer()
                                 V22ReadonlyBadge(text: "只读")
                             }
                             Text(c.line ?? "—")
-                                .font(Typo.mono(10))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                                 .lineLimit(3)
                                 .textSelection(.enabled)
                             if let note = c.note, !note.isEmpty {
-                                Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim.opacity(0.8))
+                                Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                         }
                     }
@@ -218,9 +218,9 @@ struct TimersView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
                             Text(e.available == true ? "可用" : "不可用 / 未提供清单")
-                                .font(Typo.mono(9)).foregroundStyle(e.available == true ? Palette.ok : Palette.warn)
+                                .font(Typo.auxText).foregroundStyle(e.available == true ? Palette.ok : Palette.warn)
                             if let note = e.note, !note.isEmpty {
-                                Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+                                Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -257,7 +257,7 @@ struct KeyManagementView: View {
             }
 
             GlassPanel(tint: Palette.warn) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Label("审计提示", systemImage: "doc.badge.clock")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.warn)
@@ -300,6 +300,7 @@ struct KeyManagementView: View {
                         Text("admin").tag("admin")
                     }
                     .pickerStyle(.segmented)
+                    .frame(minHeight: 44)
                     .accessibilityLabel("权限范围")
                     Text("admin 可管理 Key 并重启服务器")
                         .font(Typo.auxText)

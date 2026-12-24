@@ -463,7 +463,7 @@ struct ChartCard: View {
                 Task { await store.loadHistory() }
             }
 
-            HStack(spacing: 7) {
+            HStack(spacing: Space.xs) {
                 ForEach(HistoryRange.allCases) { r in
                     Button {
                         store.historyRange = r
@@ -885,8 +885,8 @@ struct ServiceRowView: View {
                 }
                 if item.label != nil, let unit = item.unit, !unit.isEmpty {
                     Text(unit)
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim.opacity(0.85))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
             }
             Spacer(minLength: 6)
@@ -992,9 +992,9 @@ struct FooterStamp: View {
         HStack(spacing: 6) {
 
             Spacer()
-            Text("app \(AppVersion.display)").font(Typo.mono(9.5))
+            Text("app \(AppVersion.display)").font(Typo.auxText)
             if let v = store.summary.value?.selfInfo?.version {
-                Text("· 后端 v\(v)").font(Typo.mono(9.5))
+                Text("· 后端 v\(v)").font(Typo.auxText)
             }
         }
         .foregroundStyle(Palette.dim.opacity(0.75))

@@ -725,7 +725,7 @@ struct LifeOSHomeView: View {
                                               onToggle: { store.toggleTodo(todo) },
                                               onDelete: { store.deleteTodo(todo) })
                             }
-                            HStack(spacing: 12) {
+                            HStack(spacing: Space.sm) {
                                 LuxuryTextField("新待办", text: $newTodo)
                                 Button("添加") {
                                     let trimmed = newTodo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -767,7 +767,7 @@ struct LifeOSHomeView: View {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
             if number != nil {
                 LifeOSRollingNumber(target: number, suffix: suffix)
-                    .font(.headline).foregroundStyle(Palette.text)
+                    .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
                 Text(fallback).font(Typo.bodyText).foregroundStyle(Palette.dim)
@@ -995,10 +995,11 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "还没有").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                Text(value ?? "还没有").font(Typo.ui(17, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -1126,12 +1127,12 @@ struct LifeOSLifeView: View {
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                        HStack {
+                        HStack(spacing: Space.xs) {
                             Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("增加 250 毫升水")
                             Button { store.addWater(-250) } label: { Text("-250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 250 毫升水")
-                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
@@ -1140,12 +1141,12 @@ struct LifeOSLifeView: View {
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                        HStack {
+                        HStack(spacing: Space.xs) {
                             Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("增加 100 千卡饮食热量")
                             Button { store.addDiet(-100) } label: { Text("-100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 100 千卡饮食热量")
-                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
@@ -1155,14 +1156,14 @@ struct LifeOSLifeView: View {
                         Text(sleepText).font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
-                            .font(.caption2).foregroundStyle(Palette.dim)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        HStack {
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        HStack(spacing: Space.xs) {
                             Button { store.adjustSleep(30) } label: { Text("+30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
-                        }.font(.caption2).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
                     }.frame(maxWidth: .infinity)
                 }
             }

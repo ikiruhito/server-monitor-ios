@@ -29,7 +29,7 @@ struct ServerControlCard: View {
                         Spacer()
                         if isRebooting {
                             Text("重启中")
-                                .font(Typo.mono(9.5, .medium))
+                                .font(Typo.mono(11, .medium))
                                 .foregroundStyle(Palette.warn)
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
@@ -206,6 +206,7 @@ private struct RebootConfirmationSheet: View {
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .padding(Space.lg)
             .background(Palette.bg.ignoresSafeArea())

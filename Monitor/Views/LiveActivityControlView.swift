@@ -30,6 +30,7 @@ struct LiveActivitySection: View {
                     actionButton(title: "服务器状态上岛", symbol: "server.rack") {
                         await LiveActivityManager.shared.startServerStatus(statusText: "状态以 App 内为准")
                     }
+                    Divider().overlay(Palette.stroke.opacity(0.6))
                     actionButton(title: "结束灵动岛", symbol: "stop.circle", role: .destructive) {
                         await LiveActivityManager.shared.endAll()
                     }

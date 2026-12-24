@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Palette.panel)
+                            .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))
@@ -535,10 +535,10 @@ struct LifeOSModuleView: View {
                     MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
                     MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
                     if let note = life.healthNote {
-                        Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     Text(section?.health?.note ?? "健康数据仅设备端读取，不上传服务器。")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
             LifeOSHealthView(store: life)
@@ -639,7 +639,7 @@ struct TeamModuleView: View {
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
                         MetricRow(label: "服务", value: m.services.map { s in s.okCount.map { ok in s.total.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知" } ?? "未知")
                         ForEach(m.reasons ?? [], id: \.self) { r in
-                            Text("· \(r)").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                            Text("· \(r)").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
                 }
@@ -1007,7 +1007,7 @@ struct SettingsModuleView: View {
                         } ?? "未单独记账")
                         MetricRow(label: "wb2api 余额", value: b.balance.map { String(format: "%.2f 分", $0) } ?? "暂无")
                         if let note = b.note {
-                            Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                            Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
 
                     }
@@ -1017,7 +1017,7 @@ struct SettingsModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "预算", symbol: "creditcard.fill")
                         Text(!store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
-                            .font(Typo.mono(9.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
@@ -1332,12 +1332,14 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
-            HStack(spacing: Space.xs) {
-                statusChip("干活", working, Palette.ok)
-                statusChip("待命", idle, Palette.dim)
-                statusChip("过期", stale, Palette.danger)
-                statusChip("出错", error, Palette.danger)
-                statusChip("等人工", waiting, Palette.warn)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.xs) {
+                    statusChip("干活", working, Palette.ok)
+                    statusChip("待命", idle, Palette.dim)
+                    statusChip("过期", stale, Palette.danger)
+                    statusChip("出错", error, Palette.danger)
+                    statusChip("等人工", waiting, Palette.warn)
+                }
             }
         }
     }
@@ -1432,7 +1434,7 @@ struct ClusterStatusPanel: View {
                             }
                         }
                     }
-                    .opacity(stage.key == "idle" ? 0.65 : 1)
+
                 }
             }
         }
@@ -2431,7 +2433,7 @@ struct PlanOverviewModuleView: View {
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                     .strikethrough(item.done, color: Palette.dim)
                                 Text(item.categoryLabel)
-                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 if let reason = item.reason, !reason.isEmpty {
                                     Text(reason)
                                         .font(Typo.ui(11.5))
@@ -2557,7 +2559,7 @@ struct PlanOverviewModuleView: View {
                         let group = plan.goals.filter { $0.horizonKey == horizon }
                         if !group.isEmpty {
                             Text(group[0].horizonLabel)
-                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
                             ForEach(group) { goal in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(goal.title)
@@ -2662,7 +2664,7 @@ struct PlanOverviewModuleView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text("\(entry.categoryLabel) · \(entry.embeddingLabel)")
-                                    .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 if let content = entry.content, !content.isEmpty {
                                     Text(content)
                                         .font(Typo.ui(12))

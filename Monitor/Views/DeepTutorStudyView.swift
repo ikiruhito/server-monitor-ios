@@ -1140,7 +1140,7 @@ struct DTPendingQuestionCard: View {
             hintSection(submitting: submitting)
 
             if displayDifficulty != nil || displayKnowledgePoint != nil {
-                HStack(spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     if let difficulty = displayDifficulty {
                         DTStudyPill(text: "难度 \(difficulty)", color: Palette.warn)
                     }

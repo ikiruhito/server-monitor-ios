@@ -294,7 +294,7 @@ struct ServiceDetailView: View {
 
             if !item.probes.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
                         ForEach(item.probes) { probe in
                             HStack(spacing: 6) {
@@ -316,7 +316,7 @@ struct ServiceDetailView: View {
 
             if !item.ports.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "端口", symbol: "network")
                         ForEach(item.ports) { p in
                             detailLine("\(p.bind ?? "—"):\(p.port.display)", p.role ?? "")
@@ -327,7 +327,7 @@ struct ServiceDetailView: View {
 
             if !item.deps.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "依赖", symbol: "link")
                         Text(item.deps.joined(separator: " · "))
                             .font(Typo.auxText)
@@ -338,7 +338,7 @@ struct ServiceDetailView: View {
             }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "操作", trailing: writeEnabled ? nil : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"), symbol: "slider.horizontal.3")
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
                     if item.core == true, policy?.coreOpsBlocked == true,

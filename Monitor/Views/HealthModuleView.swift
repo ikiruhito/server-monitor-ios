@@ -364,9 +364,6 @@ struct HealthModuleView: View {
                     healthSummaryColumn("活动 kcal", life.activeKcal.map { "\($0)" } ?? "—")
                     healthSummaryColumn("睡眠 h", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—")
                 }
-                Text("只记录趋势，不做医学诊断。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
             }
         }
     }
@@ -409,7 +406,7 @@ struct HealthModuleView: View {
                         .font(Typo.ui(13))
                         .buttonStyle(.borderedProminent)
                         .tint(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         Button("前往系统设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
@@ -417,7 +414,7 @@ struct HealthModuleView: View {
                         }
                         .font(Typo.ui(13))
                         .buttonStyle(.bordered)
-                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
             }
@@ -501,7 +498,7 @@ struct HealthModuleView: View {
                 if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
                     let change = newest.kg - oldest.kg
                     Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", change))
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
                 if !recentItems.isEmpty {
                     Divider()
@@ -827,7 +824,7 @@ struct HealthModuleView: View {
                                 Text(String(format: "%.1f mmol/L", item.valueMmol))
                                     .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
-                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                             Spacer()
                             Button(role: .destructive) {

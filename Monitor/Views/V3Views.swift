@@ -232,7 +232,7 @@ struct TasksView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
                             DisclosureGroup("新任务", isExpanded: $showCreate) {
-                                HStack(spacing: 10) {
+                                HStack(spacing: Space.sm) {
                                     LuxuryTextField("新任务", text: $newTitle, icon: "plus.circle")
                                     Picker("", selection: $assignee) {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
@@ -380,8 +380,8 @@ struct TasksView: View {
                 Text(t.classificationLabel)
                     .font(Typo.mono(11, .semibold))
                     .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+                    .padding(.horizontal, Space.xs).padding(.vertical, 2)
+                    .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.xs))
             }
             if !t.archiveReasonText.isEmpty {
                 Text("依据：\(t.archiveReasonText)")
@@ -1581,11 +1581,11 @@ struct PendingOverviewCard: View {
                         } label: {
                             HStack(spacing: 7) {
                                 Text(item.lane)
-                                    .font(Typo.mono(9, .bold))
+                                    .font(Typo.mono(11, .semibold))
                                     .foregroundStyle(item.color)
-                                    .padding(.horizontal, 5).padding(.vertical, 2)
+                                    .padding(.horizontal, Space.xs).padding(.vertical, 2)
                                     .background(item.color.opacity(0.12),
-                                                in: RoundedRectangle(cornerRadius: 4))
+                                                in: RoundedRectangle(cornerRadius: Radius.xs))
                                 Text(item.title)
                                     .font(Typo.ui(12))
                                     .foregroundStyle(Palette.text)

@@ -19,11 +19,12 @@ struct PriorityEntryButton: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(Palette.bg)
+            .foregroundStyle(.white)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
     }
@@ -206,7 +207,7 @@ struct HighestPrioritySheet: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                                 .contentShape(Rectangle())
-                                .foregroundStyle(Palette.bg)
+                                .foregroundStyle(.white)
                             }
                             .disabled(working || !canSubmitNow)
                             .opacity(canSubmitNow ? 1 : 0.5)
@@ -421,10 +422,10 @@ struct PriorityProgressView: View {
                         if current.quotaReport.isEmpty {
                             ForEach(current.quotaBefore.keys.sorted(), id: \.self) { k in
                                 HStack {
-                                    Text(k).font(Typo.mono(9.5)).foregroundStyle(Palette.text)
+                                    Text(k).font(Typo.mono(11)).foregroundStyle(Palette.text)
                                     Spacer()
                                     Text("开始前 \(current.quotaBefore[k]?.display ?? "—")")
-                                        .font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
                             Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "结束后会补上消耗差值；当前只有开始前快照。" : "还没有消耗差值；当前只有开始前快照。")

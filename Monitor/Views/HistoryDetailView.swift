@@ -201,7 +201,7 @@ struct MetricChartCard: View {
                                 .foregroundStyle(Palette.dim)
                         }
                     }
-                    .frame(height: 132)
+                    .frame(height: 160)
                     .accessibilityLabel("\(title) 24 小时趋势图")
                     .accessibilityValue(latestPoint?.value.map { "最新值 \(String(format: "%.1f", $0))\(unit)" } ?? "无样本")
                 }
@@ -214,7 +214,7 @@ struct MetricChartCard: View {
                             Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 桶" : "缺口 — 桶")
                         }
                     }
-                    .font(Typo.mono(10))
+                    .font(Typo.mono(11))
                     .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                 }

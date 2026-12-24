@@ -665,7 +665,7 @@ struct DispatchVizView: View {
                     statCell(label: "成功率", value: stats?.successPercent,
                              decimals: 1, suffix: "%", color: Palette.accent)
                     statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("平均时长")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -853,7 +853,7 @@ struct DispatchVizView: View {
                             .frame(width: 2)
                             .offset(x: 8)
                             .padding(.vertical, 8)
-                        LazyVStack(alignment: .leading, spacing: 16) {
+                        LazyVStack(alignment: .leading, spacing: Space.md) {
                             ForEach(Array(shown.enumerated()), id: \.offset) { _, order in
                                 timelineRow(order)
                             }
@@ -1201,7 +1201,7 @@ struct DispatchVizView: View {
                     }
                 }
             }
-            .frame(height: 96)
+            .frame(height: 120)
             .accessibilityLabel("近 7 天积分柱状图")
             .accessibilityValue("共 \(series.count) 天数据，今日 \(DispatchFmt.points(series.last?.used))")
         }

@@ -683,7 +683,7 @@ struct LearningHomeView: View {
                     }
                 }
                 if let err = plan.error {
-                    Text(err).font(Typo.auxText).foregroundStyle(Palette.warn)
+                    Text(err).font(Typo.auxText).foregroundStyle(Palette.danger)
                 }
             }
         }
@@ -771,11 +771,11 @@ struct LearningHomeView: View {
                     kbSearchSection
                 } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
-                        LazyVStack(alignment: .leading, spacing: 4) {
+                        LazyVStack(alignment: .leading, spacing: Space.xxs) {
                             Button {
                                 expandedLibrary = expandedLibrary == lib.name ? nil : lib.name
                             } label: {
-                                HStack(spacing: 8) {
+                                HStack(spacing: Space.sm) {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     Text(lib.fileCount.map { "\($0) 个文件" }
@@ -785,7 +785,7 @@ struct LearningHomeView: View {
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
                                           ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 10)).foregroundStyle(Palette.dim)
+                                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
                                 }
                                 .frame(minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -872,9 +872,9 @@ struct LearningHomeView: View {
                         selectedKBName = summary.name
                         Task { await library.selectKB(summary.name) }
                     } label: {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(summary.name)
-                                .font(Typo.ui(12, .semibold))
+                                .font(Typo.ui(14, .semibold))
                                 .foregroundStyle(selected ? Palette.accent : Palette.text)
                             if let count = summary.fileCount {
                                 Text("\(count) 个文件")
@@ -894,6 +894,7 @@ struct LearningHomeView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityValue(selected ? "已选中" : "未选中")
                 }
             }
             .padding(.vertical, 2)
@@ -909,7 +910,7 @@ struct LearningHomeView: View {
             if let selected = selectedName {
                 HStack(spacing: Space.xs) {
                     Text(selected)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -927,19 +928,16 @@ struct LearningHomeView: View {
             if library.selectedKBFilesLoading {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError {
-                Text(err)
-                    .font(Typo.auxText).foregroundStyle(Palette.danger)
-                Button {
-                    if let selected = selectedName {
-                        Task { await library.selectKB(selected) }
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: err,
+                    actionTitle: "重试",
+                    action: {
+                        if let selected = selectedName {
+                            Task { await library.selectKB(selected) }
+                        }
                     }
-                } label: {
-                    Text("重试")
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
+                )
             } else if let files = library.selectedKBFiles {
                 if files.isEmpty {
                     if let summary = selectedSummary,
@@ -1008,7 +1006,7 @@ struct LearningHomeView: View {
                     Task { await library.searchKB(query: kbSearchText) }
                 } label: {
                     Text("搜索")
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
@@ -1021,7 +1019,7 @@ struct LearningHomeView: View {
                     library.clearKBSearch()
                 } label: {
                     Text("清除搜索")
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
@@ -1030,17 +1028,12 @@ struct LearningHomeView: View {
             if library.isSearchingKB {
                 ATLoadingRow(text: "搜索中…")
             } else if let err = library.kbSearchError {
-                Text(err)
-                    .font(Typo.auxText).foregroundStyle(Palette.danger)
-                Button {
-                    Task { await library.searchKB(query: kbSearchText) }
-                } label: {
-                    Text("重试")
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: err,
+                    actionTitle: "重试",
+                    action: { Task { await library.searchKB(query: kbSearchText) } }
+                )
             } else if let q = library.kbSearchQuery {
                 if library.kbSearchResults.isEmpty {
                     ATEmptyState(symbol: "magnifyingglass", message: "未找到与“\(q)”相关的结果", actionTitle: nil, action: {})
@@ -1059,8 +1052,10 @@ struct LearningHomeView: View {
                                         .foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right")
-                                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
+                                    if result.name != nil && libName != nil {
+                                        Image(systemName: "chevron.right")
+                                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
+                                    }
                                 }
                                 if let libName {
                                     Text(libName)
@@ -1181,6 +1176,8 @@ struct LearningKBFileViewer: View {
                         )
                     } else if let loaded = content {
                         contentBody(loaded)
+                    } else {
+                        ATLoadingRow(text: "加载中…")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1217,13 +1214,12 @@ struct LearningKBFileViewer: View {
             if let text = content.content, !text.isEmpty {
                 Text(text)
                     .font(Typo.bodyText)
-                    .lineSpacing(4)
+                    .lineSpacing(Space.xs)
                     .foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Text("这个文件是空的")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
             }
         }
     }

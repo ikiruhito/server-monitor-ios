@@ -451,11 +451,11 @@ struct QuietHoursSection: View {
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     ForEach(neverSilenced, id: \.self) { item in
-                        HStack(alignment: .top, spacing: 5) {
+                        HStack(alignment: .top, spacing: Space.xs) {
                             Image(systemName: "exclamationmark.shield.fill")
-                                .font(.system(size: 12))
+                                .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(Palette.danger)
-                                .padding(.top, 2)
+                                .padding(.top, Space.xxs)
                             Text(item)
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.text)
@@ -564,8 +564,8 @@ struct AlertPolicySection: View {
                 ATSectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        HStack(spacing: Space.xs) {
                             Text(rule.title)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
@@ -669,7 +669,7 @@ struct AboutSection: View {
                                     .font(.system(size: 12, weight: .medium))
                             }
                             Text(isChecking ? "检查中" : "检查更新")
-                                .font(Typo.ui(12, .medium))
+                                .font(Typo.ui(13, .medium))
                         }
                         .padding(.horizontal, Space.xs)
                         .frame(minHeight: 44)
@@ -723,7 +723,7 @@ struct AboutSection: View {
                 }
 
                 if let notes = latest?.notes, !notes.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         ForEach(notes.prefix(5), id: \.self) { n in
                             Text("· \(n)")
                                 .font(Typo.auxText)
@@ -778,14 +778,20 @@ struct AboutSection: View {
             if store.isConfigured && version == nil && store.version.error == nil && checkResult == nil {
                 ATLoadingRow(text: "版本检查中…")
             } else {
-                HStack(spacing: 6) {
-                    Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
-                        .font(Typo.ui(12, .medium))
-                        .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
-                    Text(checkText)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let error = store.version.error {
+                    ResultBanner(symbol: error.symbol, color: Palette.danger, title: "版本检查失败", detail: error.message)
+                } else {
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
+                            .font(Typo.ui(12, .medium))
+                            .foregroundStyle((latest?.latestVersion != nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
+                            .accessibilityHidden(true)
+                        Text(checkText)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -888,7 +894,7 @@ struct DataAndAskSection: View {
                     .font(.system(size: 17))
                     .foregroundStyle(Palette.accent)
                     .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
                     if !subtitle.isEmpty {
                         Text(subtitle).font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -896,7 +902,8 @@ struct DataAndAskSection: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(Typo.ui(12, .semibold))
+                    .accessibilityHidden(true)
                     .foregroundStyle(Palette.dim)
             }
             .frame(minHeight: 52)

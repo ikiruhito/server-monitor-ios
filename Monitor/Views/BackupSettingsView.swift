@@ -962,9 +962,9 @@ struct BackupSettingsView: View {
                             .monospacedDigit()
                     }
                 } else if manager.status != nil {
-                    MetricRow(label: "服务器最新版本", value: "还没有备份，先备份一次吧", valueColor: Palette.warn)
+                    ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.lastError != nil {
-                    MetricRow(label: "服务器最新版本", value: "读取失败，稍后再试", valueColor: Palette.danger)
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger, title: "备份状态读取失败", detail: "稍后再试，或使用手动备份重新发起请求。")
                 } else {
                     ATLoadingRow(text: "正在读取备份状态…")
                 }

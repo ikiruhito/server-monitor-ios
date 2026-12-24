@@ -140,7 +140,7 @@ struct StatCell: View {
                 .monospacedDigit()
                 .foregroundStyle(accent)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

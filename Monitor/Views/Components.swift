@@ -116,7 +116,7 @@ struct MeterBar: View {
                 Capsule().fill(Palette.stroke.opacity(0.7))
                 Capsule()
                     .fill(color)
-                    .frame(width: max(2, geo.size.width * min(max(fraction, 0), 1)))
+                    .frame(width: geo.size.width * min(max(fraction, 0), 1))
                 if showTicks {
                     HStack(spacing: 0) {
                         ForEach(0..<4, id: \.self) { _ in
@@ -422,6 +422,8 @@ struct ATSectionHeader: View {
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

@@ -118,7 +118,9 @@ struct CompanyView: View {
                 }
 
                 if employees.isEmpty && store.company.isLoading {
-                    ATLoadingRow(text: "读取团队…")
+                    ATCard {
+                        ATLoadingRow(text: "读取团队…")
+                    }
                 }
 
                 if let company, company.isStale, !employees.isEmpty {
@@ -421,7 +423,9 @@ struct TeamConclusionStrip: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
-                    .font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                    .font(Typo.moduleTitle)
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
                 Text(conclusionLine)
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -524,6 +528,7 @@ struct WorkDurationText: View {
                         .font(Typo.auxText)
                 }
                 .foregroundStyle(Palette.ok)
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -600,7 +605,7 @@ struct TeamMemberDetailView: View {
                                 WorkDurationText(startTs: employee.workStartTs)
                             } else if employee.isResting {
                                 Text("连续工作已清零")
-                                    .font(Typo.mono(9.5))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }
 
@@ -889,8 +894,8 @@ struct TeamOutputRow: View {
             Text(output.kind == "delivery"
                  ? TeamTextClean.oneLine(output.name.flatMap { $0.isEmpty ? nil : $0 } ?? "交付", limit: 36)
                  : TeamTextClean.outputTitle(output.name))
-                .font(Typo.ui(12.5))
-                .foregroundStyle(Palette.text.opacity(0.92))
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
@@ -911,8 +916,8 @@ struct TeamEventRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.xs) {
             Text(TeamTextClean.eventTitle(event.title))
-                .font(Typo.ui(12.5))
-                .foregroundStyle(Palette.text.opacity(0.92))
+                .font(Typo.bodyText)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)

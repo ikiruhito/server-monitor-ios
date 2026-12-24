@@ -1331,7 +1331,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    ATEmptyState(symbol: "graduationcap", message: store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "课程加载失败，下拉刷新重试" : "还没有课程", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadHome() } } : nil)
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -1427,7 +1427,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，下拉刷新重试" : "还没有对话", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadHome() } } : nil)
                 }
             } else {
                 ForEach(store.sessions, id: \.stableID) { session in
@@ -1600,7 +1600,7 @@ struct DTCourseDetailView: View {
                     }
                     Spacer(minLength: 0)
                     Text("互动 \((detail?.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        .font(Typo.mono(12)).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -1833,7 +1833,7 @@ private struct DTKnowledgePointDetailSheet: View {
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
@@ -1855,7 +1855,7 @@ private struct DTKnowledgePointDetailSheet: View {
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Palette.text.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -2537,11 +2537,11 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.mono(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(filter.label)
-                    .font(Typo.mono(10))
+                    .font(Typo.mono(11, .medium))
                     .foregroundStyle(Palette.purple)
                 Spacer(minLength: 0)
                 Text("已计分 \(scoredCount) · 答对 \(correctCount)")
-                    .font(Typo.mono(10))
+                    .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
             MeterBar(
@@ -2558,9 +2558,7 @@ struct DTQuestionPracticeView: View {
         if store.isLoading {
             ATLoadingRow(text: "题卡加载中…")
         } else {
-            ATEmptyState(symbol: store.error == nil ? "rectangle.stack" : "exclamationmark.triangle", message: store.error ?? "这个范围暂时没有题卡。", actionTitle: "重试", action: {
-                Task { await loadInitial() }
-            })
+            ATEmptyState(symbol: store.error == nil ? "rectangle.stack" : "exclamationmark.triangle", message: store.error ?? "这个范围暂时没有题卡。", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await loadInitial() } } : nil)
         }
     }
 
@@ -2722,9 +2720,9 @@ struct DTQuestionPracticeView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(fill, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .strokeBorder(border, lineWidth: (isCorrectOption || isWrongSelected || isSelected) ? 1.4 : 0.8)
             )
             .contentShape(Rectangle())
@@ -2797,9 +2795,9 @@ struct DTQuestionPracticeView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.panel.opacity(0.6),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(Palette.stroke, lineWidth: 0.8)
         )
     }
@@ -3021,7 +3019,7 @@ struct DTQuestionPracticeView: View {
                     ) {
                         ForEach(items) { item in
                             Text(item.text)
-                                .font(Typo.mono(10))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(item.color)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
@@ -3429,10 +3427,10 @@ struct DTNewChatView: View {
                     .foregroundStyle(Palette.dim)
             }
         }
-        .padding(12)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(Space.md)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                 .strokeBorder(Palette.stroke, lineWidth: 0.8)
         )
     }
@@ -3913,7 +3911,7 @@ struct DTBooksSection: View {
                     .foregroundStyle(Palette.accent)
                     .frame(width: 36, height: 36)
                     .background(
-                        RoundedRectangle(cornerRadius: 10)
+                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                             .fill(Palette.accent.opacity(0.12))
                     )
                 VStack(alignment: .leading, spacing: 2) {
@@ -4118,6 +4116,7 @@ struct DTBookReaderView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .tint(Palette.accent)
             .disabled(isLoading || isLoadingMore)
         } else if isFinished && !content.isEmpty {
             Text("已读完")

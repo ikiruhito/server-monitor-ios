@@ -678,7 +678,7 @@ struct HealthPhotoView: View {
                     case .extracting: extractingPanel
                     case .editing:
                         if currentBatchIndex != nil {
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: Space.sm) {
                                 Button("返回批量列表") {
                                     if let idx = currentBatchIndex, idx < batchItems.count {
                                         batchItems[idx].form = form
@@ -894,9 +894,10 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
-                Text(localError ?? "没读出来，换张更清晰的图或重试。")
+                Label(localError ?? "没读出来，换张更清晰的图或重试。", systemImage: "exclamationmark.circle.fill")
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
+                    .accessibilityLabel("识别失败：\(localError ?? "没读出来，换张更清晰的图或重试。")")
                 HStack(spacing: 10) {
                     Button {
                         startExtract()
@@ -950,6 +951,7 @@ struct HealthPhotoView: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
+                        .accessibilityLabel("识别类型")
                     }
                     .frame(minHeight: 44)
                     valueFields
@@ -957,6 +959,7 @@ struct HealthPhotoView: View {
                     dateFields
                     Divider()
                     TextField("备注（可选）", text: $form.note, axis: .vertical)
+                        .font(Typo.bodyText)
                         .textFieldStyle(.roundedBorder)
                         .lineLimit(1...3)
                         .frame(minHeight: 44)
@@ -1082,6 +1085,7 @@ struct HealthPhotoView: View {
                     .frame(minHeight: 44)
                     .accessibilityLabel("数值")
                 TextField("单位", text: $form.unitText)
+                    .font(Typo.bodyText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 96)
                     .frame(minHeight: 44)
@@ -1464,6 +1468,7 @@ struct HealthPhotoEntryButton: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("拍照识别")
+            .accessibilityHint("打开拍照或相册识别健康数据")
         }
         .sheet(isPresented: $show) {
             HealthPhotoView(onConfirmed: onConfirmed)

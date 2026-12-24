@@ -157,7 +157,7 @@ struct TimelineEntry: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(item.humanTitle)
                             .font(Typo.bodyText)
-                            .foregroundStyle(Palette.text.opacity(0.95))
+                            .foregroundStyle(Palette.text)
                             .multilineTextAlignment(.leading)
                             .lineLimit(expanded ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
