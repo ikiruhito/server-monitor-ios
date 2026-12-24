@@ -424,7 +424,7 @@ struct HealthModuleView: View {
 
     private var trendPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
                 if life.weekSteps.isEmpty {
                     if life.healthLoading {
@@ -523,6 +523,7 @@ struct HealthModuleView: View {
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
                         .frame(minHeight: 44)
+                        .padding(.vertical, Space.xxs)
                     }
                 }
             }
@@ -854,6 +855,7 @@ struct HealthModuleView: View {
                             .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                         }
                         .frame(minHeight: 44)
+                        .padding(.vertical, Space.xxs)
                     }
                 }
             }

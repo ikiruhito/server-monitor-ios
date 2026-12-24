@@ -209,6 +209,7 @@ struct HighestPrioritySheet: View {
                                 .contentShape(Rectangle())
                                 .foregroundStyle(.white)
                             }
+                            .buttonStyle(.plain)
                             .disabled(working || !canSubmitNow)
                             .opacity(canSubmitNow ? 1 : 0.5)
                         }

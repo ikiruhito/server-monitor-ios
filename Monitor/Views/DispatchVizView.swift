@@ -557,7 +557,9 @@ struct DispatchVizView: View {
                     action: { Task { await store.refresh() } }
                 )
             } else {
-                ATLoadingRow(text: "读取调度数据…")
+                ATCard {
+                    ATLoadingRow(text: "读取调度数据…")
+                }
             }
         }
         .task(id: superAppTabActive) {
@@ -718,11 +720,9 @@ struct DispatchVizView: View {
                             Text(queueMeta(item))
                                 .font(Typo.mono(12))
                                 .foregroundStyle(overdue ? Palette.danger : Palette.dim)
-                            if overdue {
-                                Text("已超时")
-                                    .font(Typo.mono(11, .semibold))
-                                    .foregroundStyle(Palette.danger)
-                            }
+                            Text(overdue ? "已超时" : (overdueKnown ? "排队中" : "超时状态未知"))
+                                .font(Typo.ui(11, .semibold))
+                                .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
                         }
                         Spacer(minLength: Space.sm)
                         if let age = DispatchFmt.duration(item.ageSeconds) {
@@ -808,7 +808,7 @@ struct DispatchVizView: View {
             }
             Spacer(minLength: Space.sm)
             VStack(alignment: .trailing, spacing: Space.xxs) {
-                Text("已工作")
+                Text(m.isWorking ? "已工作" : "工作时长")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
@@ -878,7 +878,7 @@ struct DispatchVizView: View {
             PulseDot(color: color, pulse: isRunning(o.status))
                 .frame(width: 18)
                 .padding(.top, 3)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(o.titleText)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)

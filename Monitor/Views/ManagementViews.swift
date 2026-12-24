@@ -329,14 +329,20 @@ struct KeyManagementView: View {
                 ForEach(tokens) { token in
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            HStack(spacing: Space.xs) {
-                                Text(token.name ?? "未命名")
-                                    .font(Typo.bodyText)
-                                    .foregroundStyle(Palette.text)
-                                TagChip(text: token.tailDisplay, color: Palette.accent)
-                                TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
-                                Spacer(minLength: 2)
-                                TagChip(text: statusText(token), color: token.disabled == true || token.deleted == true ? Palette.dim : Palette.ok)
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                HStack(spacing: Space.xs) {
+                                    Text(token.name ?? "未命名")
+                                        .font(Typo.bodyText)
+                                        .foregroundStyle(Palette.text)
+                                        .lineLimit(1)
+                                    Spacer(minLength: Space.xs)
+                                    TagChip(text: statusText(token), color: token.disabled == true || token.deleted == true ? Palette.dim : Palette.ok)
+                                }
+                                HStack(spacing: Space.xs) {
+                                    TagChip(text: token.tailDisplay, color: Palette.accent)
+                                    TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
+                                    Spacer(minLength: 0)
+                                }
                             }
                             if token.managed != true {
                                 Text("内置客户端 Token，不可经 API 停用或删除（防自锁）。")
@@ -358,7 +364,7 @@ struct KeyManagementView: View {
                                         .frame(minHeight: 44)
                                         .disabled(working || token.deleted == true)
                                 }
-                                .font(Typo.ui(11, .medium))
+                                .font(Typo.ui(13, .semibold))
                             }
                         }
                     }

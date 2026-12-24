@@ -423,7 +423,7 @@ struct TeamConclusionStrip: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
-                    .font(Typo.coreNumber)
+                    .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(conclusionLine)
@@ -622,6 +622,7 @@ struct TeamMemberDetailView: View {
                                 .font(Typo.bodyText)
                                 .foregroundStyle(detailIdeaIsPlaceholder ? Palette.dim : Palette.text)
                                 .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -663,8 +664,8 @@ struct TeamMemberDetailView: View {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",
                                     message: "对话加载失败，请稍后重试",
-                                    actionTitle: nil,
-                                    action: nil
+                                    actionTitle: "重试",
+                                    action: { Task { await store.loadTeamMessages() } }
                                 )
                             } else if conv.isEmpty {
                                 ATEmptyState(
@@ -693,7 +694,7 @@ struct TeamMemberDetailView: View {
                                             .foregroundStyle(Palette.text)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
-                                    .padding(.vertical, 2)
+                                    .padding(.vertical, Space.xxs)
                                 }
                             }
                         }

@@ -82,12 +82,14 @@ struct HistoryDetailView: View {
 
             if let data {
                 if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
-                    ATEmptyState(
-                        symbol: "chart.line.downtrend.xyaxis",
-                        message: metrics.allSatisfy { data.series[$0.0] != nil } ? "24h 内没有样本。" : "24h 内指标样本不完整，暂无可用趋势。",
-                        actionTitle: nil,
-                        action: nil
-                    )
+                    ATCard {
+                        ATEmptyState(
+                            symbol: "chart.line.downtrend.xyaxis",
+                            message: metrics.allSatisfy { data.series[$0.0] != nil } ? "24h 内没有样本。" : "24h 内指标样本不完整，暂无可用趋势。",
+                            actionTitle: nil,
+                            action: nil
+                        )
+                    }
                 } else {
                     ForEach(metrics, id: \.0) { key, title, unit, color in
                         MetricChartCard(
@@ -145,10 +147,14 @@ struct MetricChartCard: View {
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     if let latest = latestPoint, let v = latest.value {
-                        Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.month().day().hour().minute()))")
-                            .font(Typo.mono(11, .medium))
+                        Text("\(String(format: "%.1f", v))\(unit)")
+                            .font(Typo.mono(14, .semibold))
                             .monospacedDigit()
-                            .foregroundStyle(color)
+                            .foregroundStyle(Palette.text)
+                        Text(latest.date.formatted(.dateTime.month().day().hour().minute()))
+                            .font(Typo.auxText)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.dim)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     } else {

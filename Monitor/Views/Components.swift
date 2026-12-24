@@ -260,7 +260,6 @@ struct LoadingRow: View {
 /// 配置缺失提示（未填服务器/ token）。
 struct NotConfiguredView: View {
     var body: some View {
-        ATCard {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right.slash")
@@ -280,6 +279,7 @@ struct NotConfiguredView: View {
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Space.sm)
     }
 }
 
@@ -317,7 +317,6 @@ struct DataStateView: View {
                 Image(systemName: kind.symbol)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(kind.color)
-                    .accessibilityHidden(true)
             }
             Text(text)
                 .font(Typo.bodyText)
@@ -362,7 +361,6 @@ struct UpdatedStamp: View {
                 .font(Typo.mono(12))
         }
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.warn : Palette.dim)
-        .accessibilityElement(children: .combine)
         .task(id: ts) {
             guard ts != nil else { return }
             refresh()

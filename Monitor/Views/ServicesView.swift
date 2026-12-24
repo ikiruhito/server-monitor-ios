@@ -49,6 +49,7 @@ struct ServicesView: View {
                         .foregroundStyle(Palette.dim)
                 }
                 .padding(.horizontal, 4)
+                .frame(minHeight: 44)
             } else if response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
                     ? ((policy?.note?.isEmpty ?? true) ? "后端未开启写操作，按钮暂不可用" : policy?.note ?? "")
@@ -496,15 +497,7 @@ struct ServiceActionSheet: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("二次确认")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .disabled(working)
-                }
-            }
+
         }
         .interactiveDismissDisabled(working)
     }

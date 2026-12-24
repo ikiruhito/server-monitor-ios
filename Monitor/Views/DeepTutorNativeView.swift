@@ -1682,13 +1682,13 @@ private struct DTKnowledgePointRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
                     Text(point.displayName)
-                        .font(Typo.ui(13)).foregroundStyle(Palette.text)
+                        .font(Typo.bodyText).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                     if let type = point.type, !type.isEmpty {
                         Text(type)
-                            .font(Typo.mono(11)).foregroundStyle(Palette.purple)
+                            .font(Typo.mono(11)).foregroundStyle(Palette.accent)
                             .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
-                            .background(Palette.purple.opacity(0.12), in: Capsule())
+                            .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                     Spacer(minLength: 0)
                     Text(DTFormat.percent(point.masteryFraction))
@@ -3321,8 +3321,8 @@ struct DTNewChatView: View {
                         .frame(height: 1)
                         .id(bottomID)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.sm)
             }
             .onChange(of: messages.count) { _, _ in
                 scrollToBottom(proxy)
@@ -3509,7 +3509,7 @@ struct DTNewChatView: View {
     }
 
     private var composer: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Space.xs) {
             if let errorText, !errorText.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -3851,7 +3851,7 @@ struct DTBooksSection: View {
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             header
             content
         }
@@ -3929,7 +3929,7 @@ struct DTBooksSection: View {
         Button {
             openBook(book)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.md) {
                 Image(systemName: book.iconName)
                     .font(.system(size: 18))
                     .foregroundStyle(Palette.accent)
@@ -3955,7 +3955,7 @@ struct DTBooksSection: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.dim)
             }
-            .padding(10)
+            .padding(Space.sm)
             .frame(minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -4062,7 +4062,7 @@ struct DTBookReaderView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     if isLoading && content.isEmpty {
                         loadingView
                     } else if let errorText, content.isEmpty {

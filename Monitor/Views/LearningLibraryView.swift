@@ -732,9 +732,11 @@ struct LearningHomeView: View {
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else {
-                    Text(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
-                         : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"))
+                    Label(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
+                          : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"),
+                          systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -746,8 +748,9 @@ struct LearningHomeView: View {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
-                    Text(notice)
+                    Label(notice, systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if !library.kbLibraries.isEmpty && library.kbListNotice == nil {
                     kbLibraryChips
@@ -808,8 +811,9 @@ struct LearningHomeView: View {
                                     EmptyView()
                                 } else if let files = lib.files {
                                     if let total = lib.fileCount, files.count < total {
-                                        Text("只显示了 \(files.count)/\(total) 个文件")
+                                        Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
                                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
+                                            .fixedSize(horizontal: false, vertical: true)
                                     } else if files.isEmpty {
                                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                                     }
@@ -826,8 +830,9 @@ struct LearningHomeView: View {
                         }
                     }
                     if let err = library.kbError {
-                        Text("刷新失败，以上为旧数据：\(err)")
+                        Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     ATLoadingRow(text: "知识库加载中…")
@@ -934,8 +939,9 @@ struct LearningHomeView: View {
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
-                        Text("文件列表不全，只显示 0/\(total) 个文件")
+                        Label("文件列表不全，只显示 0/\(total) 个文件", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     }
@@ -965,8 +971,9 @@ struct LearningHomeView: View {
                     }
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
-                        Text("只显示了 \(files.count)/\(total) 个文件")
+                        Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } else {
@@ -1004,6 +1011,7 @@ struct LearningHomeView: View {
                         .background(Palette.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .opacity(library.isSearchingKB ? 0.5 : 1)
                 .disabled(library.isSearchingKB)
             }
             if library.kbSearchQuery != nil || library.kbSearchError != nil || !library.kbSearchResults.isEmpty {
@@ -1118,9 +1126,11 @@ struct LearningHomeView: View {
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else {
-                    Text(learning == nil ? "Anki 入口还没加载"
-                         : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
+                    Label(learning == nil ? "Anki 入口还没加载"
+                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"),
+                          systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -1146,8 +1156,10 @@ struct LearningHomeView: View {
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else {
-                    Text(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效")
+                    Label(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效",
+                          systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

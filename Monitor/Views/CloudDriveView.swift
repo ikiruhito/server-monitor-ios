@@ -1137,7 +1137,7 @@ struct CloudDriveModuleView: View {
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                     } else {
-                        Text("暂无容量数据").font(Typo.auxText).foregroundColor(Palette.dim)
+                        ATEmptyState(symbol: "cloud", message: "暂无容量数据")
                     }
                 } else {
                     SectionHeader(
@@ -1161,7 +1161,7 @@ struct CloudDriveModuleView: View {
                         if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                         if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                     } else {
-                        Text("暂无容量数据").font(Typo.auxText).foregroundColor(Palette.dim)
+                        ATEmptyState(symbol: "internaldrive", message: "暂无容量数据")
                     }
                 }
             }
@@ -1244,6 +1244,7 @@ struct CloudDriveModuleView: View {
                     Text("/")
                         .font(Typo.mono(12))
                         .foregroundColor(Palette.dim)
+                        .accessibilityHidden(true)
                     Button {
                         Task { await store.openCrumb(crumb) }
                     } label: {
@@ -1356,7 +1357,7 @@ struct CloudDriveModuleView: View {
                             Label("重试", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(13, .medium))
                                 .foregroundColor(Palette.accent)
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1437,14 +1438,12 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 if let busy = store.busyText {
                     ATLoadingRow(text: busy)
-                }
-                if let e = store.actionError, !e.isEmpty {
+                } else if let e = store.actionError, !e.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                if let i = store.actionInfo, !i.isEmpty {
+                } else if let i = store.actionInfo, !i.isEmpty {
                     Label(i, systemImage: "checkmark.circle.fill")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.ok)
@@ -1823,7 +1822,6 @@ private struct FileDetailSheet: View {
         } catch {
             let message = store.describeError(error)
             previewState = .failed(message)
-            localError = message
         }
     }
 

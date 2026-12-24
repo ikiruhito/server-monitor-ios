@@ -773,7 +773,7 @@ struct LifeOSHomeView: View {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
             if number != nil {
                 LifeOSRollingNumber(target: number, suffix: suffix)
-                    .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                    .font(Typo.ui(20, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
                 Text(fallback).font(Typo.bodyText).foregroundStyle(Palette.dim)
@@ -897,7 +897,7 @@ struct LifeOSStudyView: View {
                 let mins = d.minutes
                 VStack(spacing: Space.xs) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(Typo.ui(10, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                        .font(Typo.ui(11, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if let m = mins {
                         GrowingBar(target: CGFloat(max(6, min(90, m / maxMin * 90))),
@@ -909,7 +909,7 @@ struct LifeOSStudyView: View {
                             .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
-                    Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.ui(10)).monospacedDigit().foregroundStyle(Palette.dim)
+                    Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.ui(11)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 .accessibilityElement(children: .combine)
@@ -1256,7 +1256,7 @@ struct LifeOSMeView: View {
     private var pointsCard: some View {
         if let p = store.summary?.points, p.ok == true {
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
                     HStack {
                         Text("今日已用").font(Typo.bodyText).foregroundStyle(Palette.dim)
@@ -1282,15 +1282,15 @@ struct LifeOSMeView: View {
                     }
                     if let bal = p.balance {
                         HStack {
-                            Text("wb2api 余额").foregroundStyle(Palette.dim)
+                            Text("wb2api 余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
                             Spacer()
-                            Text(String(format: "%.2f 分（快照）", bal)).foregroundStyle(Palette.text)
+                            Text(String(format: "%.2f 分（快照）", bal)).font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     } else {
                         HStack {
-                            Text("wb2api 余额").foregroundStyle(Palette.dim)
+                            Text("wb2api 余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
                             Spacer()
-                            Text(p.balanceError.flatMap { $0.isEmpty ? nil : "暂无（\($0)）" } ?? "暂无").foregroundStyle(Palette.text)
+                            Text(p.balanceError.flatMap { $0.isEmpty ? nil : "暂无（\($0)）" } ?? "暂无").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
                         }
                     }
                     if let note = p.note, !note.isEmpty {

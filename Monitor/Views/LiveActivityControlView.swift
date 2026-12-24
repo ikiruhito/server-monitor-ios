@@ -53,7 +53,7 @@ struct LiveActivitySection: View {
             Task { await action() }
         } label: {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(14, .medium))
+                .font(Typo.ui(14, .semibold))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)

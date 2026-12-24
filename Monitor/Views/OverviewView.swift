@@ -124,7 +124,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(Palette.warn)
                 } else if usesSummaryFallback {
                     Text("服务明细暂不可用，以下为摘要数据")
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
                 if !down.isEmpty {
@@ -211,7 +211,7 @@ struct StatusHeroCard: View {
                             .padding(.top, Space.xxs)
                         Text(first)
                             .font(Typo.bodyText)
-                            .foregroundStyle(Palette.text.opacity(0.94))
+                            .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.leading, 1)

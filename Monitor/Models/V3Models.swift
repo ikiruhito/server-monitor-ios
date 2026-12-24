@@ -832,7 +832,7 @@ struct QuotaBarSpec: Equatable {
         guard let remaining else {
             // 剩余未知：绝不编百分比；无总上限时明确写出原因。
             let hasTotal = (total ?? 0) > 0
-            let reason = hasTotal ? short : "无总上限 · \(short)"
+            let reason = hasTotal || short == "无总上限" ? short : "无总上限 · \(short)"
             return QuotaBarSpec(fraction: nil, percent: nil, tier: nil,
                                 unknownReason: reason, knownValue: nil,
                                 isRealZero: false, prefix: "")

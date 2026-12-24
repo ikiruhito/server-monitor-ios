@@ -422,7 +422,7 @@ struct TasksView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
-                                .font(.caption).monospacedDigit().foregroundStyle(Palette.dim)
+                                .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
                                 let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.min()
@@ -605,7 +605,7 @@ struct EventsView: View {
                                             .foregroundStyle(Palette.dim)
                                     }
                                     Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
-                                        .font(.caption).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
                         }.buttonStyle(.plain)
@@ -718,7 +718,7 @@ struct QuotaMetric: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.85)
-            Text(value).font(.caption.bold()).lineLimit(1)
+            Text(value).font(Typo.ui(13, .semibold)).lineLimit(1)
                 .monospacedDigit()
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.warn : Palette.text)
@@ -939,7 +939,7 @@ struct ProviderQuotaCard: View {
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
+                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 HStack(spacing: Space.xs) {
                     QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
@@ -1111,7 +1111,7 @@ struct ChannelQuotaCard: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(spacing: 6) {
                     Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityHidden(true)
-                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
+                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                     Spacer()
                     Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
                 }
@@ -1442,8 +1442,8 @@ struct ResourceView: View {
     }
 
     private func linkRow(_ title: String) -> some View {
-        HStack { Text(title).font(.caption.bold()); Spacer()
-            Image(systemName: "chevron.right").font(.caption2) }
+        HStack { Text(title).font(Typo.ui(14, .semibold)); Spacer()
+            Image(systemName: "chevron.right").font(.caption) }
             .foregroundStyle(Palette.accent)
             .frame(minHeight: 44)
             .contentShape(Rectangle())

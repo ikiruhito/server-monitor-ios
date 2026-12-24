@@ -903,7 +903,7 @@ struct HealthPhotoView: View {
                     Button {
                         startExtract()
                     } label: {
-                        Text(store.retryTitle).frame(maxWidth: .infinity)
+                        Text(store.retryTitle).frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(LuxuryButtonStyle())
                     .controlSize(.large)
@@ -929,6 +929,7 @@ struct HealthPhotoView: View {
                     if let confidenceText {
                         Text(confidenceText)
                             .font(Typo.auxText)
+                            .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                     }
                     if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
@@ -984,7 +985,7 @@ struct HealthPhotoView: View {
             Button {
                 startConfirm()
             } label: {
-                Text("确认入库").frame(maxWidth: .infinity)
+                Text("确认入库").frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(LuxuryButtonStyle())
             .controlSize(.large)
@@ -1034,7 +1035,7 @@ struct HealthPhotoView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("完成").frame(maxWidth: .infinity)
+                    Text("完成").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(LuxuryButtonStyle())
                 .controlSize(.large)
@@ -1116,6 +1117,7 @@ struct HealthPhotoView: View {
             DatePicker("日期", selection: $form.date, displayedComponents: .date)
                 .labelsHidden()
                 .frame(minHeight: 44)
+                .accessibilityLabel("日期")
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
         }
@@ -1128,12 +1130,13 @@ struct HealthPhotoView: View {
         if form.includeTime {
             HStack {
                 Text("时间")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.text)
                 Spacer()
                 DatePicker("时间", selection: $form.time, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .frame(minHeight: 44)
+                    .accessibilityLabel("时间")
                     .environment(\.locale, Locale(identifier: "zh_CN"))
                     .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
             }
@@ -1474,8 +1477,9 @@ struct HealthPhotoEntryButton: View {
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption)
+                        .font(Typo.ui(12))
                         .foregroundStyle(Palette.dim)
+                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())

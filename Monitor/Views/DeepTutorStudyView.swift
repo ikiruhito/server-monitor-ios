@@ -1173,7 +1173,7 @@ struct DTPendingQuestionCard: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .fill(canSubmit ? Palette.accent : Palette.stroke)
+                        .fill(canSubmit ? Palette.accent : Palette.fieldBackground)
                 )
             }
             .buttonStyle(.plain)
@@ -1219,7 +1219,7 @@ struct DTPendingQuestionCard: View {
     private func hintSection(submitting: Bool) -> some View {
         let hintError = dtClean(store.hintError)
         if !store.displayedHints.isEmpty || store.isHintLoading || hintError != nil || store.hintsUsed != nil {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 if let used = store.hintsUsed {
                     Text("已用提示 \(used) 次")
                         .font(Typo.mono(12, .medium))
@@ -1247,7 +1247,7 @@ struct DTPendingQuestionCard: View {
                             }
                         }
                     }
-                    .padding(10)
+                    .padding(Space.sm)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1515,7 +1515,7 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .fill(disabled ? Palette.stroke : Palette.accent)
+                    .fill(disabled ? Palette.fieldBackground : Palette.accent)
             )
         }
         .buttonStyle(.plain)

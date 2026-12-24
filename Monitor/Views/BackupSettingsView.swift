@@ -1004,21 +1004,20 @@ struct BackupSettingsView: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             if manager.isBusy {
-                                ProgressView().controlSize(.small).tint(Palette.bgRaised)
+                                ProgressView().controlSize(.small).tint(Color.white)
                                     .accessibilityLabel("正在处理备份")
                             } else {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
                             Text(manager.isBusy ? "处理中…" : "手动备份")
-                                .font(Typo.bodyText)
-                                .fontWeight(.semibold)
+                                .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
                                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bgRaised)
+                        .foregroundStyle(Color.white)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")
@@ -1030,8 +1029,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("恢复最新")
-                                .font(Typo.bodyText)
-                                .fontWeight(.semibold)
+                                .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
@@ -1054,8 +1052,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.uturn.backward.circle.fill")
                             Text("回退到恢复前快照（\(LocalBackupManager.displayTime(snapshot.createdAt))）")
-                                .font(Typo.bodyText)
-                                .fontWeight(.medium)
+                                .font(Typo.ui(14, .medium))
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -1069,6 +1066,7 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(manager.isBusy)
                     .opacity(manager.isBusy ? 0.45 : 1)
+                    .accessibilityHint("需要再次确认，会将数据回退到恢复前状态")
                 }
 
                 Toggle(isOn: Binding(

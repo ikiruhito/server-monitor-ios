@@ -39,7 +39,8 @@ struct ServerControlCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
                 .accessibilityLabel("服务器操作")
                 .accessibilityHint(expanded ? "收起服务器操作" : "展开服务器操作")
                 .accessibilityValue(expanded ? "已展开" : "已收起")

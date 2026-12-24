@@ -798,8 +798,9 @@ struct ServerAIModuleView: View {
                         Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
                             showAllServices.toggle()
                         }
-                                        .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .font(Typo.ui(12.5, .semibold))
+                            .foregroundStyle(Palette.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
                         .accessibilityLabel(showAllServices ? "收起服务列表" : "展开全部 \(sorted.count) 个服务")
@@ -905,7 +906,7 @@ struct ServerAIModuleView: View {
         return luxuryPanel(delay: 0.16) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "告警",
-                              trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
+                              trailing: store.alerts.map { "活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.danger : Palette.dim,
                               symbol: "bell.badge")
                 if store.alerts == nil {
@@ -1017,22 +1018,29 @@ struct ServerAIModuleView: View {
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let d = store.dispatch, d.ok != false {
-                    HStack(spacing: Space.md) {
+                    LazyVGrid(
+                        columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)],
+                        alignment: .leading,
+                        spacing: Space.md
+                    ) {
                         metricText("队列", d.queue?.count.map(String.init) ?? "—")
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
                         metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text("完成/失败").font(Typo.auxText).foregroundStyle(Palette.dim)
                             HStack(spacing: 2) {
                                 Text(d.stats?.todayCompleted.map(String.init) ?? "—")
-                                    .font(Typo.mono(14, .semibold)).foregroundStyle(Palette.text)
-                                Text("/").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.dim)
+                                    .font(Typo.mono(16, .semibold)).foregroundStyle(Palette.text)
+                                Text("/").font(Typo.mono(16, .semibold)).foregroundStyle(Palette.dim)
                                 Text(d.stats?.todayFailed.map(String.init) ?? "—")
-                                    .font(Typo.mono(14, .semibold))
+                                    .font(Typo.mono(16, .semibold))
                                     .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                             }
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
                     }
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {

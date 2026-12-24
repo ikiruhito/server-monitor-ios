@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Palette.bgRaised)
+                            .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))
@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Palette.bgRaised : Palette.dim)
+            .foregroundStyle(selected ? Color.white : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -316,7 +316,7 @@ struct ModuleCapsuleBar: View {
                     } label: {
                         Text(item.title)
                             .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
-                            .foregroundStyle(selected ? Palette.bgRaised : Palette.text)
+                            .foregroundStyle(selected ? Color.white : Palette.text)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
@@ -2383,6 +2383,7 @@ struct PlanOverviewModuleView: View {
                         .disabled(planConfig == nil || plan.isUpdatingConfig)
                     Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                        .accessibilityHidden(true)
                 }
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
@@ -2429,7 +2430,7 @@ struct PlanOverviewModuleView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
-                            .accessibilityLabel("删除计划条目")
+                            .accessibilityLabel("删除计划条目：\(item.title)")
                             .confirmationDialog("删除这条计划？", isPresented: Binding(
                                 get: { pendingDeleteItem?.id == item.id },
                                 set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
@@ -2568,7 +2569,7 @@ struct PlanOverviewModuleView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(plan.pendingGoalIDs.contains(goal.id))
-                                    .accessibilityLabel("删除目标")
+                                    .accessibilityLabel("删除目标：\(goal.title)")
                                     .confirmationDialog("删除这个目标？", isPresented: Binding(
                                         get: { pendingDeleteGoal?.id == goal.id },
                                         set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
@@ -2658,7 +2659,7 @@ struct PlanOverviewModuleView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(plan.pendingKBIDs.contains(entry.id))
-                            .accessibilityLabel("删除知识库条目")
+                            .accessibilityLabel("删除知识库条目：\(entry.title)")
                             .confirmationDialog("删除这条知识库条目？", isPresented: Binding(
                                 get: { pendingDeleteKB?.id == entry.id },
                                 set: { shown in if !shown && pendingDeleteKB?.id == entry.id { pendingDeleteKB = nil } }),
