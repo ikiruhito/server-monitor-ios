@@ -1356,6 +1356,7 @@ struct HealthPhotoView: View {
             }
             if form.type == "glucose" {
                 Picker("测量情境", selection: $form.context) {
+                    Text("请选择").tag("")
                     Text("空腹").tag("fasting")
                     Text("餐后").tag("postprandial")
                     Text("随机").tag("random")

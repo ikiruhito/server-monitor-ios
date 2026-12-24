@@ -2177,6 +2177,7 @@ private struct FileDetailSheet: View {
     }
 
     private func createShare() async {
+        guard !isBusy, !store.shareNeedsVerification, !shareNeedsCheck else { return }
         localError = nil
         shareResult = nil
         shareNeedsCheck = false

@@ -3495,7 +3495,7 @@ struct PlanOverviewModuleView: View {
                     Group {
                         if plan.isSavingDiary {
                             Text("保存中…")
-                        } else if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
+                        } else if diarySaveAttempted, diaryDraft != (plan.today?.diary ?? "") {
                             Text("保存失败，内容已保留")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
@@ -3546,7 +3546,7 @@ struct PlanOverviewModuleView: View {
                         .accessibilityLabel("今日日记内容")
                         .frame(minHeight: 112)
                 }
-                if diarySaveAttempted, !plan.isSavingDiary, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
+                if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
                     V22WriteError(text: "保存失败，内容已保留。请稍后重试。")
                 }
                 HStack(spacing: Space.sm) {
@@ -3557,7 +3557,7 @@ struct PlanOverviewModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     Spacer()
-                    Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
+                    Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
                         let submitted = diaryDraft
                         diarySaveAttempted = true
                         Task {

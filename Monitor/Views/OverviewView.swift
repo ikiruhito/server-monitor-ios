@@ -1120,9 +1120,9 @@ struct QuotaSummaryCard: View {
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
-            } else if store.summary.isLoading || !store.summary.hasLoadedOnce {
+            } else if !hasCachedQuotaData, store.summary.isLoading || !store.summary.hasLoadedOnce {
                 ATLoadingRow(text: "正在读取额度统计…")
-            } else {
+            } else if !hasCachedQuotaData {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
             if store.summary.value?.llm?.stale.bool == true {
