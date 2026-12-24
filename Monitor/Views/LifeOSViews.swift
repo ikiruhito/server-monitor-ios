@@ -453,9 +453,7 @@ final class LifeOSStore: ObservableObject {
 // MARK: 视觉组件
 
 enum LifeOSStyle {
-    static let bg = LinearGradient(colors: [Palette.accent.opacity(0.85),
-                                            Palette.accent.opacity(0.65),
-                                            Palette.accent.opacity(0.45)],
+    static let bg = LinearGradient(colors: [Palette.bg, Palette.bg],
                                    startPoint: .top, endPoint: .bottom)
     static let card = Palette.panel
     static let stroke = Palette.stroke
@@ -681,17 +679,12 @@ struct LifeOSHomeView: View {
     }
     var body: some View {
         // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Space.lg) {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("LifeOS").font(Typo.pageTitle).foregroundStyle(Palette.text)
-
+                        Text(dateText).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
-                    LifeOSCard {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(dateText).font(.headline).foregroundStyle(Palette.text)
-
-                        }
-                    }
+                    .accessibilityElement(children: .combine)
                     if let err = store.loadError, !err.isEmpty {
                         LifeOSCard { LifeOSEmpty(text: err) }
                     }
@@ -750,9 +743,9 @@ struct LifeOSHomeView: View {
                         if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
                             LifeOSCard {
                                 VStack(alignment: .leading, spacing: 12) {
-                                    Text("今日大事").font(.title3.weight(.bold)).foregroundStyle(Palette.text)
+                                    Text("今日大事").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                                     ForEach(pushes) { p in
-                                        Text("• \(p.title)").font(.subheadline).foregroundStyle(Palette.dim)
+                                        Text("• \(p.title)").font(Typo.bodyText).foregroundStyle(Palette.text)
                                     }
                                 }
                             }
@@ -977,9 +970,7 @@ struct LifeOSHealthView: View {
                         .font(.caption).foregroundStyle(Palette.dim)
                 }
             }
-            LifeOSCard {
-                LifeOSEmpty(text: "健康评分、心率、压力趋势还没上线")
-            }
+            EmptyView()
         }
     }
     private func metric(icon: String, color: Color, title: String, value: String?) -> some View {
@@ -1055,7 +1046,7 @@ private struct LifeOSStepTrend: View {
                     .stroke(Palette.stroke, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
 
                     line
-                        .stroke(LinearGradient(colors: [.cyan, .teal], startPoint: .leading, endPoint: .trailing),
+                        .stroke(Palette.accent,
                                 style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
                     ForEach(Array(points.enumerated()), id: \.element.id) { i, p in
@@ -1075,10 +1066,10 @@ private struct LifeOSStepTrend: View {
                 ForEach(points) { p in
                     VStack(spacing: 2) {
                         Text(p.value.map { "\($0)" } ?? "—")
-                            .font(.system(size: 9)).foregroundStyle(Palette.dim)
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .font(Typo.ui(10, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                         Text(Self.dayFormatter.string(from: p.date))
-                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                            .font(Typo.ui(10, .regular)).foregroundStyle(Palette.dim)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -1297,8 +1288,10 @@ struct LifeOSMeView: View {
             HStack(spacing: 12) {
                 Image(systemName: icon).foregroundStyle(Palette.accent).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(Palette.text)
-                    Text(sub).font(.caption).foregroundStyle(Palette.dim)
+                    Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
+                    if !sub.isEmpty {
+                        Text(sub).font(.caption).foregroundStyle(Palette.dim)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim)

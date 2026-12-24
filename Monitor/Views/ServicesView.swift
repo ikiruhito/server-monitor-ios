@@ -201,7 +201,7 @@ struct ServiceActionRow: View {
                     request = ServiceActionRequest(item: item, action: action.id)
                 } label: {
                     Label(action.title, systemImage: action.symbol)
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.ui(12, .semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -355,7 +355,7 @@ struct ServiceDetailView: View {
     private func detailLine(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
-            Text(value).font(Typo.mono(9.5)).foregroundStyle(Palette.text.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }
@@ -469,7 +469,7 @@ struct ServiceActionSheet: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(.white)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
@@ -492,7 +492,6 @@ struct ServiceActionSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .interactiveDismissDisabled(working)
     }
 

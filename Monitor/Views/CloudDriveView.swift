@@ -971,6 +971,8 @@ struct CloudDriveModuleView: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .disabled(store.loading)
                     .accessibilityLabel("刷新云盘")
                 }
@@ -1228,7 +1230,7 @@ struct CloudDriveModuleView: View {
                         Text(crumb.name)
                             .font(Typo.mono(12))
                             .foregroundColor(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -1275,15 +1277,18 @@ struct CloudDriveModuleView: View {
                 Spacer()
                 Text(item.displaySize)
                     .font(Typo.mono(11))
+                    .monospacedDigit()
                     .foregroundColor(Palette.dim)
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(Palette.panel.opacity(0.6))
+            .background(Palette.panel)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(item.name)
+        .accessibilityHint(item.isDirectory ? "打开文件夹" : "查看文件详情")
     }
 
     private var actionButtons: some View {
@@ -1394,11 +1399,13 @@ struct CloudDriveModuleView: View {
                     .lineLimit(1)
                 Text(shareSubtitle(share))
                     .font(Typo.mono(11))
+                    .monospacedDigit()
                     .foregroundColor(Palette.dim)
                     .lineLimit(1)
             }
             Spacer()
             if share.isActive {
+                ATStatusDot(color: Palette.ok, text: "有效")
                 Button {
                     Task { await store.revokeShare(share) }
                 } label: {
@@ -1417,7 +1424,7 @@ struct CloudDriveModuleView: View {
             }
         }
         .padding(Space.sm)
-        .background(Palette.panel.opacity(0.6))
+        .background(Palette.panel)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md))
     }
 
@@ -1435,7 +1442,7 @@ struct CloudDriveModuleView: View {
     @ViewBuilder
     private var statusLine: some View {
         if let i = store.actionInfo, !i.isEmpty {
-            Text(i)
+            Label(i, systemImage: "checkmark.circle.fill")
                 .font(Typo.ui(12))
                 .foregroundColor(Palette.ok)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1477,7 +1484,7 @@ private struct CDActionButton: View {
                 .foregroundColor(color)
                 .clipShape(Capsule())
                 .opacity(isDisabled ? 0.4 : 1)
-                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1641,16 +1648,14 @@ private struct FileDetailSheet: View {
                         .scaledToFit()
                         .frame(maxHeight: 260)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
+                        .accessibilityLabel("\(item.name) 预览图")
                 case .note(let note):
                     Text(note)
                         .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 case .failed(let message):
-                    Text(message)
-                        .font(Typo.ui(13))
-                        .foregroundColor(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: message)
                 }
             }
         }
@@ -1665,7 +1670,7 @@ private struct FileDetailSheet: View {
                 if let busy = busyText {
                     ATLoadingRow(text: busy)
                 }
-                HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     if item.canPreview {
                         CDActionButton(title: "预览", symbol: "eye", color: Palette.accent, isDisabled: isBusy || isPreviewing) {
                             Task { await loadPreview() }

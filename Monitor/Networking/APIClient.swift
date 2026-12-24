@@ -43,13 +43,13 @@ enum APIError: LocalizedError, Equatable {
         case .timeout:
             return "请求超时"
         case .unauthorized:
-            return "Token 无效或已轮换（401）"
+            return "Token 无效或已轮换"
         case .forbidden:
-            return "没有权限访问（403）"
+            return "没有权限访问"
         case .notFound:
             return "接口不存在（404）"
         case .rateLimited:
-            return "请求过于频繁，请稍后再试（429）"
+            return "请求过于频繁，请稍后再试"
         case .conflict(let why):
             return "操作冲突：\(why)"
         case .confirmationExpired:
@@ -112,7 +112,7 @@ enum APIError: LocalizedError, Equatable {
         case .tls:
             return "仅支持 TLS 1.2+。Tailscale 证书异常时请确认 tailnet 名称。"
         case .cancelled:
-            return "无"
+            return "本次操作已取消，可稍后重新发起。"
         case .unknown:
             return "重试一次；持续失败请查看后端日志。"
         }

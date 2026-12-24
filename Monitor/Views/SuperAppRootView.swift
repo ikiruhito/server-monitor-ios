@@ -144,6 +144,7 @@ private struct SuperAppTabBar: View {
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(TabPressStyle())
+        .accessibilityLabel(tab.shortTitle)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -234,6 +235,7 @@ struct DashboardModuleView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
                 .font(Typo.mono(26))
+                .monospacedDigit()
                 .foregroundStyle(Palette.text)
             Text(title)
                 .font(Typo.ui(12.5, .medium))
@@ -289,11 +291,11 @@ struct DashboardModuleView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(14)
+            .padding(Space.md)
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).fill(Palette.panel))
+            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -380,7 +382,9 @@ struct OverviewStatusBanner: View {
             V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
             Text("更新于 \(loadedAt, style: .time)")
-                .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                .font(Typo.mono(12))
+                .monospacedDigit()
+                .foregroundStyle(Palette.dim)
         }
     }
 }
@@ -2253,9 +2257,7 @@ struct PlanOverviewModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "今日时间线", symbol: "timeline.selection")
                 if items.isEmpty {
-                    Text("今天还没有安排")
-                        .font(Typo.ui(12.5))
-                        .foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "calendar", message: "今天还没有安排")
                 } else {
                     ForEach(items.indices, id: \.self) { idx in
                         let item = items[idx]
@@ -2305,7 +2307,7 @@ struct PlanOverviewModuleView: View {
                 if let err = plan.error {
                     V22WriteError(text: err)
                 } else if let notice = plan.notice {
-                    Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.green)
+                    Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.ok)
                 }
             }
         }
@@ -2404,7 +2406,7 @@ struct PlanOverviewModuleView: View {
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                 if let reason = item.reason, !reason.isEmpty {
                                     Text(reason)
-                                        .font(Typo.mono(9.5))
+                                        .font(Typo.ui(11.5))
                                         .foregroundStyle(Palette.dim)
                                         .lineLimit(2)
                                 }
@@ -2517,11 +2519,9 @@ struct PlanOverviewModuleView: View {
                     Text("目标加载失败：\(err)")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
                 } else if plan.goals.isEmpty && !plan.goalsLoaded {
-                    Text("读取目标…")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {
-                    Text("还没有目标，在下面加一个。")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "target", message: "还没有目标，在下面加一个。")
                 } else {
                     if let err = plan.goalsError {
                         V22WriteError(text: err)

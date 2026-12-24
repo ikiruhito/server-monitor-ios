@@ -224,7 +224,7 @@ struct TimelineEntry: View {
             if !item.outputs.isEmpty {
                 ForEach(Array(item.outputs.enumerated()), id: \.offset) { entry in
                     Text("· \(entry.element)")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.mono(11))
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }

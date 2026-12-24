@@ -17,7 +17,7 @@ struct SectionHeader: View, Equatable {
                     .foregroundStyle(Palette.accent)
             }
             Text(title)
-                .font(Typo.ui(20, .semibold))
+                .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -95,6 +95,7 @@ struct MetricRow: View, Equatable {
             Spacer(minLength: Space.sm)
             Text(value)
                 .font(mono ? Typo.mono(13, .medium) : Typo.bodyText)
+                .monospacedDigit()
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
@@ -433,7 +434,7 @@ struct ATCard<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(Palette.dim.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(Palette.stroke, lineWidth: 1)
             )
     }
 }
@@ -447,10 +448,11 @@ struct ATSectionHeader: View {
             if let symbol {
                 Image(systemName: symbol)
                     .font(Typo.ui(17, .semibold))
-                    .foregroundStyle(Palette.dim)
+                    .foregroundStyle(Palette.accent)
             }
             Text(title)
                 .font(Typo.moduleTitle)
+                .foregroundStyle(Palette.text)
             Spacer(minLength: 0)
         }
     }
@@ -490,6 +492,7 @@ struct ATLoadingRow: View {
         HStack(spacing: Space.sm) {
             ProgressView()
                 .controlSize(.small)
+                .tint(Palette.accent)
             Text(text)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)

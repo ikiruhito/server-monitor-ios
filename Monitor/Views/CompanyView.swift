@@ -343,8 +343,8 @@ struct TeamMemberCard: View {
     }
 
     var body: some View {
-        GlassPanel(tint: resting ? Palette.dim : accent, padding: 12) {
-            VStack(alignment: .leading, spacing: 9) {
+        GlassPanel(tint: resting ? Palette.dim : accent, padding: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(alignment: .top, spacing: 8) {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
@@ -361,18 +361,18 @@ struct TeamMemberCard: View {
                     Spacer(minLength: 0)
                 }
 
-                HStack(spacing: 5) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: "circle.fill")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
-                        .font(Typo.mono(10, .medium))
-                    Spacer(minLength: 2)
+                        .font(Typo.mono(11, .medium))
+                    Spacer(minLength: Space.xxs)
                     if employee.isWorking {
                         WorkDurationText(startTs: employee.workStartTs)
                     } else if let hb = heartbeatText {
                         Text(hb)
-                            .font(Typo.mono(8.5))
-                            .foregroundStyle(Palette.dim.opacity(0.85))
+                            .font(Typo.mono(10))
+                            .foregroundStyle(Palette.dim)
                     }
                 }
                 .foregroundStyle(StatusPalette.color(for: status))
@@ -513,11 +513,11 @@ struct WorkDurationText: View {
     var body: some View {
         if tabActive {
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                HStack(spacing: 3) {
+                HStack(spacing: Space.xxs) {
                     Image(systemName: "clock.fill")
-                        .font(.system(size: 8))
+                        .font(.system(size: 10))
                     Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
-                        .font(Typo.mono(8.5))
+                        .font(Typo.mono(10, .medium))
                 }
                 .foregroundStyle(Palette.ok.opacity(0.9))
                 .lineLimit(1)
@@ -533,16 +533,16 @@ struct TeamStaleBanner: View {
     let company: CompanyResponse
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(alignment: .top, spacing: Space.xs) {
             Image(systemName: "clock.badge.exclamationmark")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
             Text((company.staleReason?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? "团队数据已过期，状态可能不是最新")
-                .font(Typo.mono(9.5))
-                .lineLimit(1)
+                .font(Typo.auxText)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .foregroundStyle(Palette.warn)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Space.xxs)
     }
 }
 
@@ -624,7 +624,7 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
-                                .font(Typo.mono(11))
+                                .font(Typo.bodyText)
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -661,15 +661,15 @@ struct TeamMemberDetailView: View {
                                 Divider().overlay(Palette.stroke)
                                 ForEach(Array(conv.suffix(5).enumerated()), id: \.offset) { _, msg in
                                     VStack(alignment: .leading, spacing: 2) {
-                                        HStack(spacing: 5) {
+                                        HStack(spacing: Space.xs) {
                                             Text(msg.from ?? "—")
-                                                .font(Typo.mono(9, .semibold))
+                                                .font(Typo.mono(11, .semibold))
                                                 .foregroundStyle(msg.from == "Liliana" ? Palette.accent : Palette.purple)
                                             Text(TeamTextClean.messageStatus(msg.status))
-                                                .font(Typo.mono(8))
+                                                .font(Typo.mono(10))
                                                 .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.warn : Palette.dim)
-                                            Spacer()
-                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                                            Spacer(minLength: Space.xs)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                         }
                                         Text(TeamTextClean.messageText(msg.text, multiline: true))
                                             .font(Typo.ui(11))
@@ -873,15 +873,15 @@ struct TeamOutputRow: View {
     let output: EmployeeOutput
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xs) {
             Image(systemName: "doc.text")
-                .font(.system(size: 9))
-                .foregroundStyle(Palette.blue.opacity(0.85))
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.blue)
             // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化
             Text(output.kind == "delivery"
                  ? TeamTextClean.oneLine(output.name.flatMap { $0.isEmpty ? nil : $0 } ?? "交付", limit: 36)
                  : TeamTextClean.outputTitle(output.name))
-                .font(Typo.ui(11.5))
+                .font(Typo.ui(12.5))
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -890,9 +890,10 @@ struct TeamOutputRow: View {
                 TagChip(text: kind, color: Palette.blue)
             }
             Text(Fmt.ago(output.mtimeTs))
-                .font(Typo.mono(9))
+                .font(Typo.mono(11))
                 .foregroundStyle(Palette.dim)
         }
+        .frame(minHeight: 44)
     }
 }
 
@@ -900,9 +901,9 @@ struct TeamEventRow: View {
     let event: CompanyEvent
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: Space.xs) {
             Text(TeamTextClean.eventTitle(event.title))
-                .font(Typo.ui(11.5))
+                .font(Typo.ui(12.5))
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .lineLimit(1)
                 .truncationMode(.tail)

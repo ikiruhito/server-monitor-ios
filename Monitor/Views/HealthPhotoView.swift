@@ -672,7 +672,7 @@ struct HealthPhotoView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: Space.md) {
                     switch stage {
                     case .pick: pickPanel
                     case .extracting: extractingPanel
@@ -889,7 +889,7 @@ struct HealthPhotoView: View {
                     Button {
                         startExtract()
                     } label: {
-                        Text("重试").frame(maxWidth: .infinity)
+                        Text(store.retryTitle).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -916,7 +916,7 @@ struct HealthPhotoView: View {
                                   symbol: "sparkles")
                     if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
                         Text("图中文字：\(raw)")
-                            .font(Typo.mono(10))
+                            .font(Typo.mono(11))
                             .foregroundStyle(Palette.dim)
                     }
                     previewThumb
@@ -939,6 +939,7 @@ struct HealthPhotoView: View {
                         .pickerStyle(.menu)
                         .labelsHidden()
                     }
+                    .frame(minHeight: 44)
                     valueFields
                     Divider()
                     dateFields
@@ -1065,10 +1066,12 @@ struct HealthPhotoView: View {
                 TextField("数值", text: $form.valueText)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
+                    .frame(minHeight: 44)
                     .accessibilityLabel("数值")
                 TextField("单位", text: $form.unitText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 96)
+                    .frame(minHeight: 44)
                     .accessibilityLabel("单位")
             }
             if form.type == "glucose" {
@@ -1092,6 +1095,7 @@ struct HealthPhotoView: View {
             Spacer()
             DatePicker("日期", selection: $form.date, displayedComponents: .date)
                 .labelsHidden()
+                .frame(minHeight: 44)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
         }
@@ -1416,7 +1420,7 @@ struct HealthPhotoEntryButton: View {
     @State private var show = false
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             Button {
                 show = true
             } label: {

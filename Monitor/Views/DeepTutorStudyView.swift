@@ -992,12 +992,12 @@ struct DTPendingQuestionCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                 .fill(Palette.panel)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                .stroke(Palette.stroke, lineWidth: 0.8)
         )
         .task(id: courseID) {
             showSkipConfirmation = false
@@ -1084,7 +1084,7 @@ struct DTPendingQuestionCard: View {
         let color = isProblem ? Palette.warn : Palette.accent
 
         return HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "info.circle.fill")
+            Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(color)
             Text(notice)
@@ -1329,6 +1329,10 @@ struct DTPendingQuestionCard: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)

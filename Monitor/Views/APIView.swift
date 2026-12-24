@@ -50,7 +50,7 @@ struct APIView: View {
                         GlassPanel { ATLoadingRow(text: "正在读取渠道数据…") }
                     } else if let e = resError {
                         GlassPanel {
-                            ATStatusDot(color: Palette.warn, text: "渠道读取失败：\(e)")
+                            ATEmptyState(symbol: "server.rack", message: "渠道读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                         }
                     }
                 } else if channels.isEmpty {
@@ -96,7 +96,7 @@ struct APIManagementCard: View {
                 NavigationLink { KeyManagementView() } label: { row("Key 管理", "key.fill") }
               }
             } label: {
-                Text("管理入口").font(Typo.auxText).foregroundStyle(Palette.accent)
+                Text("管理入口").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
             }
         }
     }

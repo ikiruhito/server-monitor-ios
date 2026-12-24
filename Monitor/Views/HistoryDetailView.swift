@@ -24,7 +24,7 @@ struct HistoryDetailView: View {
             if let err = store.historyBatch.error, data != nil {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("刷新失败，以上为旧数据：\(err.message)")
+                        Text("刷新失败，以下为上次读取的数据：\(err.message)")
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)

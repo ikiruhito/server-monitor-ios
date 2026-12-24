@@ -374,8 +374,9 @@ struct HealthModuleView: View {
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(value)
-                .font(Typo.coreNumber)
+                .font(Typo.ui(22, weight: .semibold))
                 .monospacedDigit()
+                .foregroundStyle(Palette.text)
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -396,7 +397,7 @@ struct HealthModuleView: View {
                 MetricRow(label: "睡眠",
                           value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))
-                if let note = life.healthNote {
+                if let note = life.healthNote, !note.contains("未授权") {
                     Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
@@ -445,7 +446,7 @@ struct HealthModuleView: View {
 
     private var weightPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
                 if let latest = latestWeight {
                     MetricRow(label: "最近体重（\(latest.date)）",
@@ -480,8 +481,8 @@ struct HealthModuleView: View {
                 }
                 .luxuryCard()
                 if let error = weight.error {
-                    Text(error)
-                        .font(Typo.ui(11.5))
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.danger)
                 }
                 weightChart
@@ -649,12 +650,12 @@ struct HealthModuleView: View {
                         y: .value("体重", p.kg)
                     )
                     .interpolationMethod(.catmullRom)
-                    .foregroundStyle(Color.blue)
+                    .foregroundStyle(Palette.accent)
                     PointMark(
                         x: .value("日期", p.date),
                         y: .value("体重", p.kg)
                     )
-                    .foregroundStyle(Color.blue)
+                    .foregroundStyle(Palette.accent)
                     .symbolSize(24)
                 }
                 .chartXAxis {
@@ -790,7 +791,9 @@ struct HealthModuleView: View {
                 }
                 .luxuryCard()
                 if let error = glucose.error {
-                    Text(error).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
                 }
                 glucoseChart
                 if !recentItems.isEmpty {

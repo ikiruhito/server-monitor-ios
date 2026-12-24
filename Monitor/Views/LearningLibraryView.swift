@@ -669,9 +669,11 @@ struct LearningHomeView: View {
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
                             }
+                            .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(item.done ? "取消完成：\(item.title)" : "标记完成：\(item.title)")
                     }
                 }
                 if let err = plan.error {
@@ -704,7 +706,7 @@ struct LearningHomeView: View {
                                         .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
-                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                                 Spacer(minLength: 0)
                                 Image(systemName: "chevron.right")
@@ -718,7 +720,7 @@ struct LearningHomeView: View {
                     }
                     if let err = library.coursesError {
                         Text("刷新失败，以上为旧数据：\(err)")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")
@@ -744,6 +746,8 @@ struct LearningHomeView: View {
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link("打开 DeepTutor 继续学习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 } else {
                     Text(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
                          : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"))
@@ -760,7 +764,7 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
                     Text(notice)
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if !library.kbLibraries.isEmpty && library.kbListNotice == nil {
                     kbLibraryChips
@@ -797,18 +801,19 @@ struct LearningHomeView: View {
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
                                     } label: {
-                                        HStack(spacing: 8) {
+                                        HStack(spacing: Space.sm) {
                                             Image(systemName: "doc.text")
-                                                .font(.system(size: 10)).foregroundStyle(Palette.dim)
+                                                .font(.system(size: 12)).foregroundStyle(Palette.dim)
                                             Text(file.name)
-                                                .font(Typo.ui(11.5)).foregroundStyle(Palette.text)
+                                                .font(Typo.ui(12)).foregroundStyle(Palette.text)
                                                 .fixedSize(horizontal: false, vertical: true)
                                             Spacer(minLength: 0)
                                             if let ext = file.ext {
                                                 Text(ext.uppercased())
-                                                    .font(Typo.mono(8.5)).foregroundStyle(Palette.dim)
+                                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
                                             }
                                         }
+                                        .frame(minHeight: 44, alignment: .leading)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -919,7 +924,7 @@ struct LearningHomeView: View {
                 }
                 if let desc = selectedSummary?.description, !desc.isEmpty {
                     Text(desc)
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             } else {
                 Text("请选择知识库")
@@ -995,8 +1000,9 @@ struct LearningHomeView: View {
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
+                    .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
+                    .frame(minHeight: 44)
                     .submitLabel(.search)
                     .disabled(library.isSearchingKB)
                     .onSubmit {
@@ -1019,7 +1025,7 @@ struct LearningHomeView: View {
                     library.clearKBSearch()
                 } label: {
                     Text("清除搜索")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                 }
@@ -1123,6 +1129,8 @@ struct LearningHomeView: View {
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 } else {
                     Text(learning == nil ? "Anki 入口还没加载"
                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
@@ -1146,6 +1154,8 @@ struct LearningHomeView: View {
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
             }
         }
@@ -1163,7 +1173,7 @@ struct LearningKBFileViewer: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
@@ -1183,7 +1193,7 @@ struct LearningKBFileViewer: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .padding(Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(name)
@@ -1222,7 +1232,8 @@ struct LearningKBFileViewer: View {
             }
             if let text = content.content, !text.isEmpty {
                 Text(text)
-                    .font(Typo.mono(11))
+                    .font(Typo.bodyText)
+                    .lineSpacing(4)
                     .foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1267,7 +1278,7 @@ private struct LearningFlatPanel<Content: View>: View {
         content
             .padding(Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.bg.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.dim.opacity(0.25), lineWidth: 1))
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
     }
 }

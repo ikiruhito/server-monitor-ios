@@ -1055,9 +1055,9 @@ struct BackupSettingsView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, Space.sm)
                         .background(Palette.stroke.opacity(0.45),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.text)
                     }
                     .buttonStyle(.plain)

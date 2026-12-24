@@ -568,7 +568,9 @@ struct EventsView: View {
                             V3Card {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Circle().fill(sevColor(e.severity)).frame(width: 8, height: 8)
+                                        Image(systemName: e.severity == "critical" || e.severity == "error" ? "exclamationmark.octagon.fill" : e.severity == "warning" ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                                            .font(.caption)
+                                            .foregroundStyle(sevColor(e.severity))
                                         Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(.subheadline)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
@@ -2012,9 +2014,11 @@ struct BackupRestoreView: View {
                     Image(systemName: "plus.circle.fill")
                     Text(creating ? "正在备份…" : "现在备份一份")
                 }
-                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.cyan)
+                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
             }
             .disabled(creating || restoring)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
 
             if loading && backups.isEmpty {
                 ATLoadingRow(text: "正在读取备份…")
@@ -2164,7 +2168,9 @@ struct AIAskView: View {
                             else { Text("问").font(Typo.ui(13, .semibold)) }
                         }
                         .buttonStyle(LuxuryButtonStyle())
-                        .foregroundStyle(canAsk ? Palette.cyan : Palette.dim)
+                        .foregroundStyle(canAsk ? Palette.accent : Palette.dim)
+                        .frame(minWidth: 44)
+                        .contentShape(Rectangle())
                         .disabled(!canAsk)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {

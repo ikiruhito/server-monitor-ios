@@ -51,7 +51,7 @@ struct PriorityStatusCard: View {
 
                     if !task.allocation.isEmpty {
                         Text(task.allocation.map { "\($0.member ?? "?")/\($0.model ?? "模型未知")" }.joined(separator: " · "))
-                            .font(Typo.mono(8.8))
+                            .font(Typo.ui(11, .regular)).monospacedDigit()
                             .foregroundStyle(Palette.dim.opacity(0.9))
                             .lineLimit(2)
                     }
@@ -203,7 +203,7 @@ struct HighestPrioritySheet: View {
                                         .font(Typo.ui(13, .semibold))
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Palette.warn, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                                 .contentShape(Rectangle())
                                 .foregroundStyle(Palette.bg)
                             }

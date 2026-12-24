@@ -900,6 +900,7 @@ struct ServiceRowView: View {
             }
         }
         .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 }

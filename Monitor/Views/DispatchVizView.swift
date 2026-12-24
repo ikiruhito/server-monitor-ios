@@ -571,13 +571,13 @@ struct DispatchVizView: View {
             header(p)
             if p.ok == false {
                 Text("调度数据不完整，以下是已返回的部分。")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error = store.error {
                 Text("刷新失败，显示上次数据：\(error.message)")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -707,18 +707,18 @@ struct DispatchVizView: View {
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                             Text(queueMeta(item))
-                                .font(Typo.mono(9.5))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(overdue ? Palette.danger : Palette.dim)
                             if overdue {
                                 Text("已超时")
-                                    .font(Typo.mono(9.5, .medium))
+                                    .font(Typo.mono(11, .semibold))
                                     .foregroundStyle(Palette.danger)
                             }
                         }
-                        Spacer(minLength: 8)
+                        Spacer(minLength: Space.sm)
                         if let age = DispatchFmt.duration(item.ageSeconds) {
                             Text("已等 \(age)")
-                                .font(Typo.mono(10.5))
+                                .font(Typo.mono(11, .medium))
                                 .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
                         }
                     }
@@ -1162,7 +1162,7 @@ struct DispatchVizView: View {
                         x: .value("日期", item.label),
                         y: .value("积分", item.used ?? 0)
                     )
-                    .foregroundStyle(Palette.cyan.opacity(0.85))
+                    .foregroundStyle(Palette.accent.opacity(0.85))
                     .annotation(position: .top) {
                         Text(DispatchFmt.points(item.used))
                             .font(Typo.mono(8.5))

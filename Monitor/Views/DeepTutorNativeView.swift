@@ -617,6 +617,8 @@ struct DTCreateCourseSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Palette.bg)
             .navigationTitle("新建课程")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1259,7 +1261,7 @@ struct DeepTutorNativeView: View {
                 sessionsSection
                 if let err = store.error {
                     Text(err)
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1439,7 +1441,7 @@ struct DeepTutorNativeView: View {
                         .lineLimit(2)
                     Spacer(minLength: 0)
                     if let t = DTFormat.time(session.updatedAt?.value) {
-                        Text(t).font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        Text(t).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
@@ -1686,6 +1688,8 @@ private struct DTKnowledgePointRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(point.displayName)，掌握度 \(DTFormat.percent(point.masteryFraction))")
+        .accessibilityHint("打开知识点详情") 
         .sheet(item: $selectedItem) { item in
             DTKnowledgePointDetailSheet(
                 item: Binding(
@@ -2709,6 +2713,7 @@ struct DTQuestionPracticeView: View {
         }
         .buttonStyle(.plain)
         .disabled(!interactive)
+        .accessibilityLabel("\(option.key)，\(option.label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -3456,14 +3461,16 @@ struct DTNewChatView: View {
             if m.isUser { Spacer(minLength: 40) }
             Text(m.content)
                 .font(Typo.ui(14, .regular))
-                .foregroundStyle(m.isUser ? Color.white : Color.primary)
+                .foregroundStyle(Palette.text)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(m.isUser
-                              ? Color.accentColor
-                              : Color(.secondarySystemBackground))
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .fill(m.isUser ? Palette.accent.opacity(0.16) : Palette.panel)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .strokeBorder(m.isUser ? Palette.accent.opacity(0.35) : Palette.stroke, lineWidth: 0.8)
                 )
                 .textSelection(.enabled)
             if !m.isUser { Spacer(minLength: 40) }
@@ -3474,12 +3481,16 @@ struct DTNewChatView: View {
         HStack(alignment: .top, spacing: 8) {
             Text("正在思考…")
                 .font(Typo.ui(13, .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.dim)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color(.secondarySystemBackground))
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .fill(Palette.panel)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
                 )
             Spacer(minLength: 40)
         }
@@ -3849,9 +3860,8 @@ struct DTBooksSection: View {
     @ViewBuilder
     private var content: some View {
         if (!didLoad || isLoading) && books.isEmpty && reading.isEmpty {
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
+            ATLoadingRow(text: "学习资料加载中…")
+                .padding(.vertical, Space.md)
         } else if let errorText, books.isEmpty && reading.isEmpty {
             ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
                 Task { await load() }
@@ -3863,7 +3873,7 @@ struct DTBooksSection: View {
                 if let errorText, !errorText.isEmpty {
                     Text(errorText)
                         .font(Typo.ui(12, .regular))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !reading.isEmpty {
@@ -3924,8 +3934,12 @@ struct DTBooksSection: View {
             .padding(10)
             .frame(minHeight: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(.secondarySystemBackground))
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .fill(Palette.panel)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .strokeBorder(Palette.stroke, lineWidth: 0.8)
             )
             .contentShape(Rectangle())
         }
@@ -4117,7 +4131,7 @@ struct DTBookReaderView: View {
         }
         if !content.isEmpty && !isLoadingMore {
             Text(progressText)
-                .font(Typo.ui(11, .regular))
+                .font(Typo.mono(11, .regular))
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -4193,32 +4207,26 @@ struct DTChatEntryCard: View {
             DTNewChatView()
                 .navigationTitle("AI 对话")
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "bubble.left.and.bubble.right.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.accentColor)
-                    )
-                VStack(alignment: .leading, spacing: 2) {
+            GlassPanel(tint: Palette.accent) {
+                HStack(spacing: 12) {
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 36, height: 36)
+                        .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                     Text("AI 对话")
                         .font(Typo.ui(15, .semibold))
-
+                        .foregroundStyle(Palette.text)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.dim)
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                .frame(minHeight: 44)
             }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Color(.secondarySystemBackground))
-            )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("打开 AI 对话")
     }
 }
 

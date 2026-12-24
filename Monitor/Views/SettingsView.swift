@@ -73,30 +73,30 @@ struct ConnectionSection: View {
                               symbol: "network")
                     .equatable()
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text("地址")
-                        .font(Typo.mono(10))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     LuxuryTextField("https://…", text: $urlText, icon: "link", keyboard: .URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
                     Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim.opacity(0.85))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text("Token")
-                            .font(Typo.mono(10))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Spacer()
                         Button {
                             revealToken.toggle()
                         } label: {
                             Label(revealToken ? "隐藏" : "显示", systemImage: revealToken ? "eye.slash" : "eye")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.ui(12, .medium))
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -148,7 +148,7 @@ struct ConnectionSection: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
                         .frame(minHeight: 44)
-                        .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
@@ -162,7 +162,7 @@ struct ConnectionSection: View {
                             .padding(.vertical, 9)
                             .padding(.horizontal, 12)
                             .frame(minWidth: 44, minHeight: 44)
-                            .background(Palette.stroke.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Palette.stroke.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
                     }
                     .buttonStyle(.plain)
@@ -376,8 +376,8 @@ struct NotificationsSection: View {
                         Label("打开系统设置", systemImage: "gearshape.fill")
                             .font(Typo.ui(12, .medium))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.warn.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .foregroundStyle(Palette.warn)
+                            .background(Palette.warn.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .foregroundStyle(Palette.text)
                     }
                     .buttonStyle(.plain)
                 case .notDetermined, .unknown:
@@ -436,12 +436,12 @@ struct QuietHoursSection: View {
                     ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "exclamationmark.shield.fill")
-                                .font(.system(size: 8))
-                                .foregroundStyle(Palette.danger.opacity(0.85))
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.danger)
                                 .padding(.top, 2)
                             Text(item)
-                                .font(Typo.mono(10))
-                                .foregroundStyle(Palette.text.opacity(0.85))
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -454,8 +454,8 @@ struct QuietHoursSection: View {
                             .foregroundStyle(Palette.dim)
                         ForEach(silencedKinds, id: \.self) { item in
                             Text("· \(item)")
-                                .font(Typo.mono(10))
-                                .foregroundStyle(Palette.dim.opacity(0.9))
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -708,8 +708,8 @@ struct AboutSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(notes.prefix(5), id: \.self) { n in
                             Text("· \(n)")
-                                .font(Typo.mono(9.5))
-                                .foregroundStyle(Palette.dim.opacity(0.95))
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -723,8 +723,8 @@ struct AboutSection: View {
                                 .font(Typo.ui(12, .semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
@@ -764,7 +764,7 @@ struct AboutSection: View {
                         .font(.system(size: 10))
                         .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
                     Text(checkText)
-                        .font(Typo.mono(10))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -846,7 +846,7 @@ struct DataAndAskSection: View {
                 ATSectionHeader(title: "数据与问答", symbol: "externaldrive")
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
                       subtitle: "") { BackupRestoreView() }
-                Divider().overlay(Palette.stroke)
+                Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
                       subtitle: "不含 Token") { BackupSettingsView() }
                     .task {

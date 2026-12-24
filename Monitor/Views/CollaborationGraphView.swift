@@ -275,6 +275,8 @@ struct CollaborationGraphView: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -500,20 +502,21 @@ struct GraphNodeView: View {
             if employee.isWorking {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     Text("工作中 · \(Fmt.workDuration(since: employee.workStartTs, now: ctx.date))")
-                        .font(Typo.mono(7.5, .semibold))
+                        .font(Typo.mono(9.5, .semibold))
                         .foregroundStyle(Palette.ok)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
-                    .font(Typo.mono(7.5))
+                    .font(Typo.mono(9.5))
                     .foregroundStyle(employee.isResting ? Palette.blue : Palette.warn)
             }
         }
         .frame(width: 84, height: 66)
-        .background(Palette.panel.opacity(0.85), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(Palette.panel.opacity(0.85), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(focused ? Palette.accent : color.opacity(employee.isWorking ? 0.95 : 0.4),
                               lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
         )

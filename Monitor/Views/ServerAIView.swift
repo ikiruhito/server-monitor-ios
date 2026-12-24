@@ -463,7 +463,7 @@ struct ServerAIModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     topErrorAndRefresh
                     segmentTitle("服务器", symbol: "server.rack")
@@ -477,7 +477,7 @@ struct ServerAIModuleView: View {
                     resourcesPanel
 
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -647,17 +647,18 @@ struct ServerAIModuleView: View {
 
     private func statusHeader(_ state: ServerHealthState) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(state.title)
-                .font(Typo.mono(32, .heavy))
+            Text(state.chinese)
+                .font(Typo.coreNumber)
                 .foregroundStyle(state.color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(state.chinese)
-                .font(Typo.ui(15, .semibold))
-                .foregroundStyle(state.color)
+                .minimumScaleFactor(0.8)
+            Text(state.title)
+                .font(Typo.mono(11, .semibold))
+                .foregroundStyle(Palette.dim)
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
@@ -682,6 +683,7 @@ struct ServerAIModuleView: View {
                 .minimumScaleFactor(0.8)
             Text(value)
                 .font(Typo.mono(14, .semibold))
+                .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -873,7 +875,7 @@ struct ServerAIModuleView: View {
         .padding(.horizontal, 10)
         .frame(minHeight: 44)
         .background(Palette.fieldBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 
     private var alertsPanel: some View {
@@ -951,17 +953,17 @@ struct ServerAIModuleView: View {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: 8) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
-                                .font(Typo.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
+                                .font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(1)
                             if let pid = proc.pid {
-                                Text(String(pid)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                Text(String(pid)).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
                             }
-                            Spacer()
+                            Spacer(minLength: 8)
                             if let cpu = proc.cpuPct {
                                 Text(String(format: "CPU %.1f%%", cpu))
-                                    .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                    .font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                             Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
-                                .font(Typo.mono(11)).foregroundStyle(Palette.text)
+                                .font(Typo.mono(12, .medium)).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
                 } else if store.errors["processes"] != nil {
@@ -1065,7 +1067,7 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "基础设施", symbol: "sparkles")
+                SectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("基础设施刷新失败，下面是上次的数据。")

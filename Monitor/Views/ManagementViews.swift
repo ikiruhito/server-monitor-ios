@@ -165,11 +165,12 @@ struct TimersView: View {
                             if let activates = timer.activates, !activates.isEmpty {
                                 Text("触发 \(activates)").font(Typo.mono(9)).foregroundStyle(Palette.dim)
                             }
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.sm) {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
                                 Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs.int.map { Int64($0) }) : (timer.lastAt ?? "—"))")
                             }
-                            .font(Typo.mono(9))
+                            .font(Typo.mono(10.5))
+                            .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                             if let note = timer.note, !note.isEmpty {
                                 Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
