@@ -91,6 +91,11 @@ struct ServerControlCard: View {
                     note = "已重新连上服务器；收到重启后的新摘要。"
                     break
                 }
+                if elapsed > 300 {
+                    isRebooting = false
+                    note = "等待服务器恢复超时，请稍后手动刷新确认服务器状态。"
+                    break
+                }
             }
         }
     }

@@ -392,7 +392,7 @@ struct ServiceItem: Decodable, Identifiable {
         let trimmedId = [serviceId, unit, label]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first(where: { !$0.isEmpty })
-        id = trimmedId ?? "\(purpose ?? "")-\(kind ?? "")"
+        id = trimmedId ?? "\(purpose ?? "")-\(kind ?? "")-\(UUID().uuidString)"
     }
 
     var isOK: Bool { healthOk == false ? false : (ok ?? (activeState == "active")) }

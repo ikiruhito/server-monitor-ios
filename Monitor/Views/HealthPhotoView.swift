@@ -1375,6 +1375,10 @@ struct HealthPhotoView: View {
                 body["unit"] = unit
             }
             if form.type == "glucose" {
+                guard ["fasting", "postprandial", "random"].contains(form.context) else {
+                    localError = "请选择血糖测量场景"
+                    return nil
+                }
                 body["context"] = form.context
             }
         }

@@ -167,7 +167,7 @@ struct TimersView: View {
                             }
                             HStack(spacing: 8) {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
-                                Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs) : (timer.lastAt ?? "—"))")
+                                Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs.int.map { Int64($0) }) : (timer.lastAt ?? "—"))")
                             }
                             .font(Typo.mono(9))
                             .foregroundStyle(Palette.dim)

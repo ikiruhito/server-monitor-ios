@@ -769,7 +769,7 @@ struct DispatchVizView: View {
     }
 
     private func memberRow(_ m: DispatchPayload.Member) -> some View {
-        let color = StatusPalette.teamColor(for: m.status)
+        let color = StatusPalette.color(for: m.status)
         return HStack(alignment: .top, spacing: 9) {
             PulseDot(color: color, pulse: m.isWorking)
                 .padding(.top, 4)

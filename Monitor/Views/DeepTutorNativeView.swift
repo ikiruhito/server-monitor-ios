@@ -2373,7 +2373,7 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func loadInitial() async {
-        let context = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
         if practiceContextKey != context {
             didInitialPracticeLoad = false
             practiceContextKey = context
@@ -2437,7 +2437,7 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func reload() async {
-        practiceContextKey = [courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        practiceContextKey = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
         index = 0
         selectedKey = nil
         draftAnswer = ""
@@ -2534,6 +2534,7 @@ struct DTQuestionPracticeView: View {
         }
     }
 
+    @ViewBuilder
     private var emptyPanel: some View {
         if store.isLoading {
             ATLoadingRow(text: "题卡加载中…")

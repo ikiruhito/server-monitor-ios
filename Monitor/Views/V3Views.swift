@@ -801,8 +801,8 @@ struct ProviderQuotaCard: View {
     }
     private var tokenSub: String {
         var parts: [String] = []
-        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") }
-        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") }
+        if let i = p.tokensInToday?.value.double { parts.append("入 \(QuotaFmt.num(i))") }
+        if let o = p.tokensOutToday?.value.double { parts.append("出 \(QuotaFmt.num(o))") }
         return parts.isEmpty ? "入/出 后端未提供" : parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
@@ -1270,7 +1270,7 @@ struct QuotaCaliberDisclosure: View {
                 if let caliber, !caliber.isEmpty {
                     Text(caliber)
                 }
-                SourcesNote()
+
             }
             .padding(.top, 3)
         }

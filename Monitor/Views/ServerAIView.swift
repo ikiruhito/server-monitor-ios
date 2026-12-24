@@ -774,8 +774,8 @@ struct ServerAIModuleView: View {
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     } else {
                         LazyVStack(alignment: .leading, spacing: 8) {
-                            ForEach(visible, id: \.rowId) { svc in
-                                serviceRow(svc)
+                            ForEach(Array(visible.enumerated()), id: \.offset) { entry in
+                                serviceRow(entry.element)
                             }
                         }
                     }

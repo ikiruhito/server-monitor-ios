@@ -654,7 +654,7 @@ struct TeamModuleView: View {
                         SectionHeader(title: "团队状态", trailing: c.online.map { online in c.total.map { total in "\(online)/\(total) 在线" } ?? "\(online) 在线（总数未知）" } ?? "在线数未知", symbol: "person.3.fill")
                         ForEach(c.members ?? []) { m in
                             HStack(spacing: 8) {
-                                Circle().fill(StatusPalette.teamColor(for: m.state)).frame(width: 8, height: 8)
+                                Circle().fill(StatusPalette.color(for: m.state)).frame(width: 8, height: 8)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(m.name ?? "—").font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.text)
                                     Text(m.currentTask ?? m.ideaText ?? m.role ?? "—")
@@ -662,7 +662,7 @@ struct TeamModuleView: View {
                                 }
                                 Spacer()
                                 Text(StatusPalette.teamLabel(for: m.state)).font(Typo.mono(9.5))
-                                    .foregroundStyle(StatusPalette.teamColor(for: m.state))
+                                    .foregroundStyle(StatusPalette.color(for: m.state))
                             }
                         }
                     }
@@ -710,8 +710,8 @@ struct TeamModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "今日积分", symbol: "creditcard")
-                        MetricRow(label: "今日已用", value: p.todayUsed.map { String(format: "%.2f / %d", $0, p.teamBudget ?? 300) } ?? "暂无")
-                        MetricRow(label: "宝宝额度", value: p.babyUsed.map { String(format: "%.2f / %d", $0, p.babyBudget ?? 50) } ?? "未单独记账 / \(p.babyBudget ?? 50)")
+                        MetricRow(label: "今日已用", value: p.todayUsed.map { used in p.teamBudget.map { String(format: "%.2f / %d", used, $0) } ?? String(format: "%.2f 分（预算未知）", used) } ?? "暂无")
+                        MetricRow(label: "宝宝额度", value: p.babyUsed.map { used in p.babyBudget.map { String(format: "%.2f / %d", used, $0) } ?? String(format: "%.2f 分（预算未知）", used) } ?? (p.babyBudget.map { "未单独记账 / \($0)" } ?? "未单独记账"))
                     }
                 }
             }

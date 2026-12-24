@@ -93,7 +93,7 @@ struct LogsView: View {
             }
         }
         .onAppear { store.markLogsRead() }
-        .onChange(of: allItems.count) { _, _ in
+        .onChange(of: allItems.map(\.id)) { _, _ in
             store.markLogsRead()
         }
     }

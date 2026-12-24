@@ -66,6 +66,8 @@ final class AgentCardStore: ObservableObject {
                     && members.contains($0.toName.lowercased())
             }
             backendWatchEdges = edges
+        } else {
+            loadAttempted = false
         }
         // 404/未上线：静默保持静态定义，来源标注会说清。
     }
@@ -360,7 +362,7 @@ struct TeamMemberCard: View {
                 }
 
                 HStack(spacing: 5) {
-                    Image(systemName: StatusPalette.teamSymbol(for: status))
+                    Image(systemName: "circle.fill")
                         .font(.system(size: 9, weight: .semibold))
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.mono(10, .medium))
@@ -373,7 +375,7 @@ struct TeamMemberCard: View {
                             .foregroundStyle(Palette.dim.opacity(0.85))
                     }
                 }
-                .foregroundStyle(StatusPalette.teamColor(for: status))
+                .foregroundStyle(StatusPalette.color(for: status))
 
                 HStack(alignment: .top, spacing: 5) {
                     Image(systemName: "quote.bubble.fill")
@@ -572,10 +574,10 @@ struct TeamMemberDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    GlassPanel(tint: StatusPalette.teamColor(for: status)) {
+                    GlassPanel(tint: StatusPalette.color(for: status)) {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top, spacing: 10) {
-                                TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.teamColor(for: status))
+                                TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.color(for: status))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(employee.name ?? "—")
                                         .font(Typo.moduleTitle)
@@ -587,12 +589,12 @@ struct TeamMemberDetailView: View {
                                 }
                                 Spacer(minLength: 4)
                                 HStack(spacing: 5) {
-                                    Image(systemName: StatusPalette.teamSymbol(for: status))
+                                    Image(systemName: "circle.fill")
                                         .font(.system(size: 10, weight: .semibold))
                                     Text("\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                                         .font(Typo.mono(11, .medium))
                                 }
-                                .foregroundStyle(StatusPalette.teamColor(for: status))
+                                .foregroundStyle(StatusPalette.color(for: status))
                             }
 
                             if employee.isWorking {
