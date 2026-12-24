@@ -499,7 +499,7 @@ final class LocalBackupManager: ObservableObject {
             recordFailure("备份失败：服务器响应异常，请稍后重试")
         } catch {
             if Self.isCancellation(error) { return }
-            recordFailure("备份失败：网络连接异常，请检查网络后重试")
+            recordFailure("备份失败：未能完成上传，请稍后重试")
         }
     }
 
@@ -568,7 +568,7 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch {
             if Self.isCancellation(error) { return }
-            recordFailure("读取最新备份失败：网络连接异常，请检查网络后重试")
+            recordFailure("读取最新备份失败：未能获取备份内容，请稍后重试")
         }
     }
 

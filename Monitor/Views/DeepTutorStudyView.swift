@@ -137,6 +137,9 @@ private func dtAPIMessage(_ error: Error) -> String {
     if let apiError = error as? SuperAppAPIError {
         return apiError.message
     }
+    if error is DecodingError {
+        return "题目数据格式异常，请稍后重试"
+    }
     return "网络异常，请稍后重试"
 }
 

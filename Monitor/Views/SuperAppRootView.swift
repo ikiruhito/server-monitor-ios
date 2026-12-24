@@ -1794,7 +1794,7 @@ struct ClusterStatusPanel: View {
                         Spacer(minLength: Space.xs)
                         Button("重试") { Task { await cluster.load() } }
                             .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
                     }
@@ -1843,10 +1843,12 @@ struct ClusterStatusPanel: View {
         let c = cluster.concurrency
         let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
+        let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let headline: String = {
             if waiting > 0 { return "\(waiting) 位成员等你处理" }
             if error > 0 { return "\(error) 位成员出错" }
             if stale > 0 { return "\(stale) 位成员超时无响应" }
+            if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 { return "\(working) 位成员正在工作" }
             if liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
             if liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
@@ -2079,6 +2081,10 @@ struct ClusterStatusPanel: View {
                         Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
+                }
+                if items.isEmpty {
+                    Text("排队明细暂未上报")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -2782,6 +2788,8 @@ final class PlanStore: ObservableObject {
                 return
             }
             lastGeneratedItems.removeAll { $0.id == item.id }
+            if r.data.day == today?.day { today = r.data }
+            if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             error = nil
             await load()

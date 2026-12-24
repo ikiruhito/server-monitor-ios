@@ -1591,6 +1591,7 @@ struct HealthPhotoView: View {
             if let res {
                 result = res
                 localError = nil
+                batchSaveMessage = nil
                 sessionSaved.append(form.summaryText)
                 onConfirmed?()
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
@@ -1835,6 +1836,7 @@ struct HealthPhotoView: View {
         currentBatchIndex = nil
         localError = nil
         result = nil
+        batchSaveMessage = nil
         cancelRequested = false
         stage = .extracting
 

@@ -601,8 +601,8 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if overview.overview?.learning?.anki?.review?.ok == true,
-                   refreshedOverview || ankiDataStamp == nil {
+                if refreshedOverview,
+                   overview.overview?.learning?.anki?.review?.ok == true {
                     ankiDataStamp = Date()
                 }
             }

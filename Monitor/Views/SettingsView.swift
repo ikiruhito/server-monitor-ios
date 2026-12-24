@@ -188,6 +188,7 @@ struct ConnectionSection: View {
                         .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
+                        .disabled(isTesting)
                     }
                     if editingAddress {
                         LuxuryTextField("https://…", text: $urlText, icon: "link", keyboard: .URL)
@@ -195,6 +196,7 @@ struct ConnectionSection: View {
                             .autocorrectionDisabled()
                             .focused($focus, equals: .url)
                             .accessibilityLabel("服务器地址")
+                            .disabled(isTesting)
                     }
                     Text("默认服务器仅在专用网络内可达；修改地址后需重新保存并校验。")
                         .font(Typo.auxText)
@@ -261,6 +263,7 @@ struct ConnectionSection: View {
                             .accessibilityLabel("清除 Token 输入")
                         }
                     }
+                    .disabled(isTesting)
                 }
 
                 HStack(spacing: Space.sm) {
@@ -304,6 +307,7 @@ struct ConnectionSection: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("恢复默认服务器地址")
+                    .disabled(isTesting)
                 }
 
                 if let result {

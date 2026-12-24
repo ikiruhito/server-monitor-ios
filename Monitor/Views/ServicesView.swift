@@ -274,7 +274,7 @@ struct ServiceCard: View {
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger
-        case "stopped": return serviceIsUnexpectedStop(item) ? Palette.danger : Palette.inactive
+        case "stopped": return Palette.inactive
         default: return Palette.inactive
         }
     }
@@ -413,7 +413,7 @@ struct ServiceDetailView: View {
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger
-        case "stopped": return serviceIsUnexpectedStop(item) ? Palette.danger : Palette.inactive
+        case "stopped": return Palette.inactive
         default: return Palette.inactive
         }
     }
@@ -725,7 +725,7 @@ struct ServiceActionSheet: View {
             }
             dismiss()
         } catch {
-            errorText = AppStore.apiError(error).message
+            errorText = "操作结果暂未确认，请刷新服务状态后核对，再决定是否重试"
         }
     }
 }

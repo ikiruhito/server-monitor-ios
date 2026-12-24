@@ -254,7 +254,7 @@ struct CDShareListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let lossy = try c.decodeIfPresent([CDLossy<CDShareItem>].self, forKey: .items) {
+        if let lossy = try? c.decodeIfPresent([CDLossy<CDShareItem>].self, forKey: .items), let lossy {
             items = lossy.compactMap(\.value)
         } else {
             items = []
@@ -1360,7 +1360,13 @@ struct CloudDriveModuleView: View {
         if store.source != "server" && store.source != "muse" && store.source != "personal_pc" {
             return "当前源不支持上传"
         }
+        if store.currentSource?.capabilities == nil {
+            return "暂未获取上传权限，请刷新后重试"
+        }
         if let caps = store.currentSource?.capabilities {
+            if caps.upload == nil {
+                return "暂未获取上传权限，请刷新后重试"
+            }
             if caps.upload != true {
                 if caps.delete != true {
                     return "该源为只读，无法上传"
@@ -1585,8 +1591,10 @@ struct CloudDriveModuleView: View {
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
                 .accessibilityLabel("撤销分享 \(share.fileName ?? "未命名文件")")
-            } else {
+            } else if share.active == false {
                 ATStatusDot(color: Palette.inactive, text: "已失效")
+            } else {
+                ATStatusDot(color: Palette.inactive, text: "状态未知")
             }
         }
         .padding(Space.sm)
@@ -1842,7 +1850,9 @@ private struct FileDetailSheet: View {
                 ATSectionHeader(title: "文件信息", symbol: "info.circle")
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
-                MetricRow(label: "大小", value: item.displaySize)
+                if !item.isDirectory {
+                    MetricRow(label: "大小", value: item.displaySize)
+                }
                 if let timeText = cdDateText(item.modifiedAt) {
                     MetricRow(label: "修改时间", value: timeText)
                 }
