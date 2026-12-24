@@ -513,9 +513,9 @@ struct ServerAIModuleView: View {
         scenePhase == .active
     }
 
-    private static let timeFormatter: DateFormatter = {
+    private static var timeFormatter: DateFormatter {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
-    }()
+    }
 
     private var topErrorAndRefresh: some View {
         VStack(alignment: .leading, spacing: Space.sm) {

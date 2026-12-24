@@ -61,6 +61,7 @@ enum SuperAppEndpoint {
     static let learningOverview = base + "/learning/overview"
     static let learningAnki = base + "/learning/anki"
     static let learningDeeptutor = base + "/learning/deeptutor"
+    static let dtCreateCourse = learningDeeptutor + "/courses"
     static let learningLanguage = base + "/learning/language-channel"
 
 

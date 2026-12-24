@@ -536,11 +536,11 @@ struct LifeOSModuleView: View {
                     } else if let err = section?.news?.error {
                         Text(err.displayText)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    } else if overview.overview != nil {
-                        ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                     } else if let err = overview.error {
                         Text(err.message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if overview.overview != nil {
+                        ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                     } else {
                         ATLoadingRow(text: "新闻数据加载中…")
                     }

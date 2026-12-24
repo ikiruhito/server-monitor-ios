@@ -446,7 +446,7 @@ struct QuietHoursSection: View {
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
                               valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（\(store.summary.value?.policy?.maintenanceWindow ?? "03:45–04:15")）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? (store.summary.value?.policy?.maintenanceWindow.map { "进行中（\($0)）" } ?? "进行中") : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
                 } else {
                     MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim)
                 }

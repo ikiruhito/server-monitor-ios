@@ -2562,7 +2562,6 @@ struct DTQuestionPracticeView: View {
             )
         }
         .accessibilityElement(children: .combine)
-        }
     }
 
     @ViewBuilder
