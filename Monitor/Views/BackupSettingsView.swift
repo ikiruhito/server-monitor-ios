@@ -413,10 +413,10 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
-            recordFailure("读取备份状态失败：\(e.message)")
+            recordFailure("读取备份状态失败：服务器响应异常，请稍后重试")
         } catch {
             if Self.isCancellation(error) { return }
-            recordFailure("读取备份状态失败：\((error as NSError).localizedDescription)")
+            recordFailure("读取备份状态失败：未能连接服务器，请稍后重试")
         }
     }
 
@@ -643,6 +643,7 @@ final class LocalBackupManager: ObservableObject {
     }
 
     func rollbackToPreRestore() {
+        guard !isBusy else { return }
         guard let snapshot = preRestoreSnapshot else {
             recordFailure("没有可回退的快照")
             return
@@ -946,7 +947,7 @@ struct BackupSettingsView: View {
         var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，不支持的内容会跳过）"
         text += "，备份时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
-        text += "。将覆盖本机对应的待办、喝水、饮食、睡眠，以及外观、语言、主题、通知和自动备份设置；其他本机数据不受影响。恢复前会自动保存当前数据快照，可在本页回退。不会修改 Token。"
+        text += "。将覆盖本机对应的待办、喝水、饮食、睡眠，以及外观、语言、主题、通知和自动备份设置；其他本机数据不受影响。恢复前会自动保存当前数据快照，可在本页回退。不会修改访问令牌。"
         return text
     }
 
@@ -956,14 +957,14 @@ struct BackupSettingsView: View {
         if entries.isEmpty {
             return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 0 项。将清空当前所有可备份的待办、健康记录和相关设置。"
         }
-        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的待办、健康记录和相关设置，并移除快照中不存在的同类当前数据。Token 不受影响。"
+        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的待办、健康记录和相关设置，并移除快照中不存在的同类当前数据。访问令牌不受影响。"
     }
 
     private var statusPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "本机与服务器备份", symbol: "clock.arrow.circlepath")
-                Text("本机数据可上传到服务器版本备份；恢复前快照仅保存在本机。备份内容不包含 Token。")
+                Text("本机数据可上传到服务器版本备份；恢复前快照仅保存在本机。备份内容不包含访问令牌。")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 MetricRow(label: "本机上次备份成功",
@@ -1140,7 +1141,7 @@ struct BackupSettingsView: View {
                 }
                 .tint(Palette.accent)
                 .frame(minHeight: 44)
-                .accessibilityHint("每天最多自动备份一次，备份内容不包含 Token")
+                .accessibilityHint("每天最多自动备份一次，备份内容不包含访问令牌")
             }
         }
     }

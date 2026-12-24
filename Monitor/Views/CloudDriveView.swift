@@ -1194,20 +1194,22 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-            } else {
+            } else if store.loading {
+                Text("正在读取容量…")
+                    .font(Typo.auxText)
+                    .foregroundColor(Palette.dim)
+            } else if store.errorText == nil {
                 HStack(spacing: Space.sm) {
                     Text("容量暂未获取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                     Spacer()
-                    if !store.loading {
-                        Button("重试") {
-                            Task { await store.loadFiles() }
-                        }
-                        .font(Typo.ui(13, .medium))
-                        .foregroundColor(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
+                    Button("重试") {
+                        Task { await store.loadFiles() }
                     }
+                    .font(Typo.ui(13, .medium))
+                    .foregroundColor(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
                 }
             }
         }

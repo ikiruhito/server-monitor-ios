@@ -1180,7 +1180,7 @@ struct LearningHomeView: View {
                     )
                 }
 
-                if let r = review {
+                if let r = review, r.ok == true || ankiDataStamp != nil {
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
                             ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
@@ -1252,11 +1252,16 @@ struct LearningHomeView: View {
                         }
                     }
                 } else if review != nil {
-                    Label("Anki 暂时连接异常，现有数据暂未更新", systemImage: "exclamationmark.triangle")
+                    Label("Anki 暂时连接异常，暂未获取到可用数据", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("重试") {
-                        Task { await overview.refresh(force: true) }
+                        Task {
+                            await overview.refresh(force: true)
+                            if overview.overview?.learning?.anki?.review?.ok == true {
+                                ankiDataStamp = Date()
+                            }
+                        }
                     }
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)

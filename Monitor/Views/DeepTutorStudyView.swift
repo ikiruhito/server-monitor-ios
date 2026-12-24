@@ -135,7 +135,7 @@ private func dtOption(from value: DTJSONValue, index: Int) -> DTPendingOption {
     case .number(let number):
         return DTPendingOption(label: fallbackLabel, body: String(number))
     case .bool(let bool):
-        return DTPendingOption(label: fallbackLabel, body: bool ? "true" : "false")
+        return DTPendingOption(label: fallbackLabel, body: bool ? "正确" : "错误")
     default:
         return DTPendingOption(label: fallbackLabel, body: "")
     }

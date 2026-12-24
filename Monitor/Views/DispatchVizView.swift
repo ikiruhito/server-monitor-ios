@@ -842,7 +842,8 @@ struct DispatchVizView: View {
                         }
                     }
 
-                    let working = members.filter { $0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
+                    let priorityMembers = members.filter { $0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
+                    let working = priorityMembers.filter(\.needsAttention) + priorityMembers.filter { !$0.needsAttention }
                     let notWorking = members.filter { !$0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
                     let commonHeartbeat = commonHeartbeatText(notWorking)
                     if working.isEmpty && notWorking.isEmpty {

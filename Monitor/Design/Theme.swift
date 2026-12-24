@@ -139,7 +139,7 @@ enum Radius {
 
 enum Typo {
     /// 字号 -> 语义文本样式，供 relativeTo 动态字体缩放使用（默认字号下视觉不变）。
-    private static func textStyle(for size: CGFloat) -> Font.TextStyle {
+    private static func textStyle(for size: CGFloat) -> UIFont.TextStyle {
         switch size {
         case ..<11.5: return .caption2
         case ..<12.5: return .caption
@@ -155,7 +155,19 @@ enum Typo {
     }
 
     private static func scaledFont(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
-        let uiWeight = UIFont.Weight(rawValue: weight.rawValue)
+        let uiWeight: UIFont.Weight
+        switch weight {
+        case .ultraLight: uiWeight = .ultraLight
+        case .thin: uiWeight = .thin
+        case .light: uiWeight = .light
+        case .regular: uiWeight = .regular
+        case .medium: uiWeight = .medium
+        case .semibold: uiWeight = .semibold
+        case .bold: uiWeight = .bold
+        case .heavy: uiWeight = .heavy
+        case .black: uiWeight = .black
+        default: uiWeight = .regular
+        }
         let base: UIFont
         if design == .monospaced {
             base = UIFont.monospacedSystemFont(ofSize: size, weight: uiWeight)

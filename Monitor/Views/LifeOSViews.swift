@@ -268,8 +268,16 @@ final class LifeOSStore: ObservableObject {
         guard !todos.contains(where: { $0.id == todo.id }) else { return }
         todos.append(todo); saveLocal()
     }
-    func addWater(_ ml: Int) { refreshDayIfNeeded(); waterRecorded = true; waterML = max(0, waterML + ml); saveLocal() }
-    func addDiet(_ kcal: Int) { refreshDayIfNeeded(); dietRecorded = true; dietKcal = max(0, dietKcal + kcal); saveLocal() }
+    func addWater(_ ml: Int) {
+        refreshDayIfNeeded()
+        guard waterRecorded || ml >= 0 else { return }
+        waterRecorded = true; waterML = max(0, waterML + ml); saveLocal()
+    }
+    func addDiet(_ kcal: Int) {
+        refreshDayIfNeeded()
+        guard dietRecorded || kcal >= 0 else { return }
+        dietRecorded = true; dietKcal = max(0, dietKcal + kcal); saveLocal()
+    }
     /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
@@ -780,6 +788,11 @@ struct LifeOSHomeView: View {
                                                   onDelete: {
                                                       removedTodo = todo
                                                       store.deleteTodo(todo)
+                                                      Task {
+                                                          try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                                          guard !Task.isCancelled, removedTodo?.id == todo.id else { return }
+                                                          removedTodo = nil
+                                                      }
                                                   })
                                     if todo.id != store.todos.last?.id {
                                         Divider().overlay(Palette.stroke)

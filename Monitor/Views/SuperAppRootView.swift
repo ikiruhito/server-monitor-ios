@@ -1754,7 +1754,7 @@ final class ClusterStore: ObservableObject {
         } catch let e as SuperAppAPIError {
             if Task.isCancelled { return }
             if case .cancelled = e { return }
-            error = e.message
+            error = "读取集群状态失败"
         } catch {
             if Task.isCancelled { return }
             self.error = "读取集群状态失败"
@@ -1885,7 +1885,8 @@ struct ClusterStatusPanel: View {
             .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).stroke(selected ? color : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(label) \(count)，\(selected ? "取消筛选" : "筛选成员")")
+        .disabled(count == 0)
+        .accessibilityLabel(count == 0 ? "\(label) 0，暂无成员" : "\(label) \(count)，\(selected ? "取消筛选" : "筛选成员")")
     }
 
     private var workingCount: Int {
@@ -1928,7 +1929,7 @@ struct ClusterStatusPanel: View {
         } else {
             callsPart = "近 5 分钟调用未上报"
         }
-        return Text("当前执行任务 \(workingCount) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        return Text("正在干活 \(workingCount) 人 · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -2754,7 +2755,8 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
+                let belongsToday = generatedDay == dayKey
+                notice = n > 0 ? (belongsToday ? "AI 生成了 \(n) 条今日计划" : "AI 生成了 \(n) 条明日计划") : "AI 没有生成新条目（可能与已有重复）"
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }

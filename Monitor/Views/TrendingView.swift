@@ -64,6 +64,13 @@ struct TrendingPayload: Decodable {
         case generatedAt = "generated_at"
         case sourceNote = "source_note"
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedAt = try c.decodeIfPresent(Double.self, forKey: .generatedAt)
+        sourceNote = try c.decodeIfPresent(String.self, forKey: .sourceNote)
+        sections = try c.decodeIfPresent([TrendingSection].self, forKey: .sections) ?? []
+    }
 }
 
 @MainActor
@@ -198,7 +205,7 @@ struct TrendingPanel: View {
                                         selected = s.platform
                                         expanded = false
                                     } label: {
-                                        Text(s.ok ? s.label : "\(s.label) · 不可用")
+                                        Text(s.ok ? s.label : (s.items.isEmpty ? "\(s.label) · 不可用" : "\(s.label) · 缓存"))
                                             .font(Typo.ui(13, isSelected ? .semibold : .regular))
                                             .fixedSize(horizontal: true, vertical: false)
                                             .padding(.horizontal, Space.md)

@@ -819,7 +819,7 @@ struct HealthPhotoView: View {
                 batchItems[idx].error = nil
                 batchItems[idx].saveError = nil
             } else {
-                batchItems[idx].saveError = localError
+                batchItems[idx].saveError = batchItems[idx].error == nil ? localError : nil
             }
         }
         currentBatchIndex = nil
@@ -1131,12 +1131,17 @@ struct HealthPhotoView: View {
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
                              message: localError ?? "没读出来，换张更清晰的图或重试。",
-                             actionTitle: pendingBase64 == nil ? "重新选图" : store.retryTitle) {
+                             actionTitle: pendingBase64 == nil ? "重新选图" : "重试识别") {
                     if pendingBase64 == nil {
                         resetToPick()
                     } else {
                         startExtract()
                     }
+                }
+                if pendingBase64 != nil {
+                    Button("重新选图") { resetToPick() }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
         }
@@ -1665,8 +1670,8 @@ struct HealthPhotoView: View {
             if let v = HealthPhotoFormat.parseNumber(form.valueText) {
                 guard validateRange(type: form.type, value: v) else { return nil }
                 body["value"] = v
-            } else if form.type != "other" {
-                localError = "请填写\(HealthPhotoFormat.typeLabel(form.type))数值"
+            } else {
+                localError = form.type == "other" ? "请填写数值" : "请填写\(HealthPhotoFormat.typeLabel(form.type))数值"
                 return nil
             }
             let unit = HealthPhotoFormat.clean(form.unitText)
@@ -2003,6 +2008,7 @@ struct HealthPhotoView: View {
         localError = nil
         Task { @MainActor in
             var failedCount = 0
+            var kbFailedCount = 0
             for id in ids {
                 guard let index = batchItems.firstIndex(where: { $0.id == id }) else {
                     batchSaveProgress += 1
@@ -2017,9 +2023,10 @@ struct HealthPhotoView: View {
                     continue
                 }
                 let summary = batchItems[index].form.summaryText
-                if let _ = await store.confirm(draftBody: body) {
+                if let confirmResult = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
                     sessionSaved.append(summary)
+                    if !confirmResult.kbWritten { kbFailedCount += 1 }
                 } else {
                     batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"
                     failedCount += 1
@@ -2033,9 +2040,10 @@ struct HealthPhotoView: View {
             isBatchSaving = false
             let savedCount = ids.count - failedCount
             if savedCount > 0 { onConfirmed?() }
-            batchSaveMessage = failedCount == 0
+            let kbNote = kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : ""
+            batchSaveMessage = (failedCount == 0
                 ? "已保存 \(savedCount) 条记录"
-                : "已保存 \(savedCount) 条，\(failedCount) 条未保存，可核对后重试"
+                : "已保存 \(savedCount) 条，\(failedCount) 条未保存，可核对后重试") + kbNote
             if batchItems.isEmpty {
                 stage = .pick
             }
