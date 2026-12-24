@@ -2243,6 +2243,7 @@ struct ClusterStatusPanel: View {
     }
 
     private func ageText(_ seconds: Int) -> String {
+        let seconds = max(0, seconds)
         if seconds < 60 { return "\(seconds)秒" }
         if seconds < 3600 { return "\(seconds / 60)分钟" }
         return String(format: "%.1f小时", Double(seconds) / 3600)
@@ -2437,7 +2438,9 @@ final class PlanStore: ObservableObject {
     }
 
     private var tomorrowKey: String {
-        Self.dayFormatter.string(from: Date().addingTimeInterval(86_400))
+        let now = Date()
+        let next = Self.dayFormatter.calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86_400)
+        return Self.dayFormatter.string(from: next)
     }
 
     private var loadSeq = 0
@@ -2582,20 +2585,13 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planGoals)
-            guard r.data.ok == true else {
+            if r.data.ok == true {
+                goals = r.data.goals ?? []
+                goalsError = nil
+            } else {
                 goalsError = r.data.ok == nil ? "目标读取结果未确认，请重试" : "读取目标失败"
-                goalsLoaded = true
-                goalsError = goalsError
-                returnAfterGoalsFailure: do {} 
-                // 保留已加载的目标，避免把未知冒充真空
-                kbLoadPlaceholder: do {}
-                goalsError = r.data.ok == nil ? "目标读取结果未确认，请重试" : "读取目标失败"
-                goalsLoaded = true
-                break
             }
-            goals = r.data.goals ?? []
             goalsLoaded = true
-            goalsError = nil
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             goalsLoaded = true
@@ -2638,6 +2634,7 @@ final class PlanStore: ObservableObject {
                 let r: (data: PlanGoals, meta: SuperAppMeta?) =
                     try await api.post(path, body: body)
                 guard r.data.ok == true else {
+                    await self.loadGoalsAndKB()
                     self.error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                     return false
                 }
@@ -2794,6 +2791,7 @@ final class PlanStore: ObservableObject {
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
         let targetDay = tomorrowKey
+        let startDay = dayKey
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
@@ -2810,7 +2808,7 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                let dayLabel = generatedDay == dayKey ? "今日" : "明日"
+                let dayLabel = generatedDay == startDay ? "今日" : "明日"
                 if let reportedCount {
                     notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条\(dayLabel)计划" : "AI 没有生成新条目（可能与已有重复）"
                 } else if !generated.isEmpty {

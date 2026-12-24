@@ -1575,6 +1575,10 @@ struct DTCourseDetailView: View {
     }
 
     @MainActor private func loadDetail() async {
+        guard !courseID.isEmpty else {
+            detailLoadFailed = false
+            return
+        }
         guard !isLoadingDetail else { return }
         isLoadingDetail = true
         defer { isLoadingDetail = false }
@@ -1969,7 +1973,7 @@ private struct DTKnowledgePointDetailSheet: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "bubble.left.and.bubble.right")
-                            Text("问 DeepTutor 这个知识点")
+                            Text(pointIDValue == nil ? "问 DeepTutor" : "问 DeepTutor 这个知识点")
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .foregroundStyle(Palette.dim)

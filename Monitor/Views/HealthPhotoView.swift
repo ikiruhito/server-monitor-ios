@@ -462,7 +462,7 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoExtractResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoExtract,
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 let msg = r.data.error?.message ?? "请重试"
                 error = "识别失败：\(msg)"
                 retryTitle = Self.retryTitle(for: msg)
@@ -500,7 +500,7 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
                                    body: ["draft": draftBody])
-            if r.data.ok == false || (r.data.ok != true && r.data.record == nil && r.data.kbWritten == nil) {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "保存结果未确认，请核对后重试"
                 return nil
             }
@@ -1926,6 +1926,7 @@ struct HealthPhotoView: View {
     private func startQueuedRecognition() {
         guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting, !isBatchSaving else { return }
         let pending = queue
+        let generation = queueGeneration
         batchTotal = pending.count
         batchProgress = 0
         currentBatchIndex = nil
@@ -1964,6 +1965,7 @@ struct HealthPhotoView: View {
                 batchProgress += 1
             }
 
+            guard generation == queueGeneration else { return }
             recognitionTask = nil
             cancelRequested = false
             batchTotal = batchProgress

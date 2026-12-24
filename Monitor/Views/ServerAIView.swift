@@ -1157,7 +1157,7 @@ struct ServerAIModuleView: View {
                 SectionHeader(title: "调度",
                               trailing: nil,
                               symbol: "arrow.triangle.branch")
-                if let d = store.dispatch, d.ok != false, store.errors["dispatch"] == nil {
+                if let d = store.dispatch, d.ok == true, store.errors["dispatch"] == nil {
                     LazyVGrid(
                         columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)],
                         alignment: .leading,
@@ -1303,7 +1303,7 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
-                if let r = store.resources, r.ok != false, store.errors["resources"] == nil {
+                if let r = store.resources, r.ok == true, store.errors["resources"] == nil {
                     let providerUnknown = r.providers?.unknownCount
                     let channelUnknown = r.newApiChannels?.unknownCount
                     LazyVGrid(
@@ -1313,7 +1313,7 @@ struct ServerAIModuleView: View {
                     ) {
                         metricText("服务商", r.providers?.total.map(String.init) ?? "—")
                         metricText("渠道已启用", "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—")")
-                        metricText("wb2api 余额", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
+                        metricText("wb2api 余额", r.wb2api?.ok == true ? balanceText(r.wb2api) : "—")
                     }
                     if let providerUnknown, providerUnknown > 0 {
                         unknownResourceRow(kind: "provider", title: "\(providerUnknown) 个服务商用量未知")
@@ -1325,7 +1325,7 @@ struct ServerAIModuleView: View {
                         Text("部分用量或状态未知项数暂未获取")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
-                    if r.wb2api?.ok == false || r.wb2api?.balance == nil {
+                    if r.wb2api?.ok != true || r.wb2api?.balance?.isFinite != true {
                         HStack(spacing: Space.sm) {
                             Text("余额暂未获取").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Button("重试") { Task { await store.load() } }
