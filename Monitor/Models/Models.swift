@@ -559,10 +559,11 @@ struct QuietHours: Decodable {
 struct PolicyKind: Decodable, Identifiable {
     var kind: String?
     var label: String?
+    private let fallbackID = UUID().uuidString
     var id: String {
         if let kind = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !kind.isEmpty { return kind }
         if let label = label?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty { return label }
-        return "unknown"
+        return fallbackID
     }
 }
 

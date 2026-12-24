@@ -121,7 +121,8 @@ struct CDFileItem: Decodable, Identifiable, Hashable, Sendable {
 
     var displaySize: String {
         if isDirectory { return "文件夹" }
-        return Fmt.bytes(sizeBytes ?? 0)
+        guard let sizeBytes else { return "大小未知" }
+        return Fmt.bytes(sizeBytes)
     }
 
     var isTextLike: Bool {
@@ -830,7 +831,9 @@ final class CloudDriveStore: ObservableObject {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let safeName = item.name.isEmpty ? "download" : item.name.replacingOccurrences(of: "/", with: "_")
         let fileURL = dir.appendingPathComponent(safeName)
-        try data.write(to: fileURL, options: .atomic)
+        try await Task.detached(priority: .userInitiated) {
+            try data.write(to: fileURL, options: .atomic)
+        }.value
         return fileURL
     }
 

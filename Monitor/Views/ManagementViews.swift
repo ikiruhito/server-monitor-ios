@@ -58,7 +58,7 @@ struct InterfacesView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         if let entry = bark.sendEntry {
                             line("发送入口", entry.path ?? "未下发")
-                            line("可用", entry.connectable == true ? "可连接" : "不可连接", entry.connectable == true ? Palette.ok : Palette.warn)
+                            line("可用", entry.connectable == true ? "可连接" : (entry.connectable == false ? "不可连接" : "未知"), entry.connectable == true ? Palette.ok : (entry.connectable == false ? Palette.warn : Palette.dim))
                             line("鉴权", entry.auth ?? "未下发")
                             line("测试推送", entry.testPushEndpoint ?? "未下发")
                             line("限流", entry.testPushLimit ?? "未下发")
@@ -373,7 +373,7 @@ struct KeyManagementView: View {
                                 TagChip(text: row.tailDisplay, color: Palette.accent)
                                 Spacer(minLength: 2)
                                 V22ReadonlyBadge(text: "只读")
-                                TagChip(text: row.disabled == true ? "已停用" : "启用中", color: row.disabled == true ? Palette.dim : Palette.ok)
+                                TagChip(text: row.disabled == true ? "已停用" : (row.disabled == false ? "启用中" : "状态未知"), color: row.disabled == false ? Palette.ok : Palette.dim)
                             }
                             HStack(spacing: 0) {
                                 StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)

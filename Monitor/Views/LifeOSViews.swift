@@ -727,7 +727,12 @@ struct LifeOSHomeView: View {
                             }
                             HStack(spacing: 12) {
                                 LuxuryTextField("新待办", text: $newTodo)
-                                Button("添加") { store.addTodo(newTodo); newTodo = "" }
+                                Button("添加") {
+                                    let trimmed = newTodo.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    guard !trimmed.isEmpty else { return }
+                                    store.addTodo(trimmed)
+                                    newTodo = ""
+                                }
                                     .buttonStyle(LuxuryButtonStyle())
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())

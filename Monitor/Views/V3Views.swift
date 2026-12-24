@@ -52,6 +52,7 @@ final class V3Store: ObservableObject {
     private(set) var taskIndex: [String: V3Task] = [:]
     private(set) var eventIndex: [String: V3Event] = [:]
     private var reloadRequested = false
+    private var searchGeneration = 0
     func load(_ store: AppStore) async {
         if loading { reloadRequested = true; return }
         loading = true
@@ -126,11 +127,16 @@ final class V3Store: ObservableObject {
     }
     func search(_ store: AppStore, _ q: String) async {
         let query = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        searchGeneration &+= 1
+        let generation = searchGeneration
         guard !query.isEmpty else { searchResults = []; searched = false; searchError = nil; return }
         do {
-            searchResults = try await store.client.v3Search(config: store.config, q: query).items
+            let items = try await store.client.v3Search(config: store.config, q: query).items
+            guard generation == searchGeneration else { return }
+            searchResults = items
             searchError = nil
         } catch {
+            guard generation == searchGeneration else { return }
             searchResults = []
             searchError = (error as? APIError)?.message ?? "搜索失败"
         }
@@ -523,8 +529,11 @@ struct EventsView: View {
                             ForEach(v3.searchResults.indices, id: \.self) { idx in
                                 searchRow(v3.searchResults[idx])
                             }
-                            Button("AI 运维分析（只读）") {
+                            Button(analyzing ? "分析中…" : "AI 运维分析（只读）") {
+                                guard !analyzing else { return }
+                                analyzing = true
                                 Task {
+                                    defer { analyzing = false }
                                     do {
                                         v3.analysis = try await store.client.v3Analysis(config: store.config, q: query).answer
                                         v3.analysisError = v3.analysis == nil ? "AI 还没有结论" : nil
@@ -534,6 +543,7 @@ struct EventsView: View {
                                     }
                                 }
                             }
+                            .disabled(analyzing)
                             .buttonStyle(LuxuryButtonStyle())
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -553,9 +563,9 @@ struct EventsView: View {
                                 ForEach(v3.pendingApprovals) { a in
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
-                                        Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok)
+                                        Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok).disabled(deciding)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                        Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger)
+                                        Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger).disabled(deciding)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                                 }
                             }
@@ -654,6 +664,7 @@ struct EventsView: View {
         switch s { case "critical", "error": return Palette.danger; case "warning": return Palette.warn; default: return Palette.accent }
     }
     @State private var deciding = false
+    @State private var analyzing = false
     func decide(_ a: V3Approval, _ ok: Bool) {
         guard !deciding else { return }
         deciding = true

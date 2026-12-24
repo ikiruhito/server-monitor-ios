@@ -1006,16 +1006,9 @@ struct DTPendingQuestionCard: View {
         }
         .onChange(of: store.attemptToken) { _, _ in
             let qid = dtClean(store.pending?.questionID)
-            if let qid {
-                if draftQuestionID != qid {
-                    selectedOptionIndex = nil
-                    textAnswer = ""
-                    draftQuestionID = qid
-                }
-            } else {
-                selectedOptionIndex = nil
-                textAnswer = ""
-            }
+            selectedOptionIndex = nil
+            textAnswer = ""
+            draftQuestionID = qid ?? ""
         }
         .onChange(of: dtClean(store.pending?.questionID)) { _, newID in
             guard let newID else { return }

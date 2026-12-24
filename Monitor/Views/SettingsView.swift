@@ -196,7 +196,7 @@ struct ConnectionSection: View {
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
-            if urlText.isEmpty { urlText = store.config.baseURLString }
+            urlText = store.config.baseURLString.isEmpty ? ServerConfig.defaultBaseURL : store.config.baseURLString
             tokenText = store.config.token
         }
         .onChange(of: store.config.token) { _, newValue in
@@ -439,7 +439,7 @@ struct QuietHoursSection: View {
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
                               valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（\(store.summary.value?.policy?.maintenanceWindow ?? "03:45–04:15")）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
                 } else {
                     MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim)
                 }
@@ -871,9 +871,8 @@ struct DataAndAskSection: View {
                       subtitle: "不含 Token") { BackupSettingsView() }
                     .task {
                         try? await Task.sleep(for: .milliseconds(350))
-                        await Task.detached(priority: .utility) {
-                            await LocalBackupManager.shared.autoBackupIfNeeded()
-                        }.value
+                        guard !Task.isCancelled else { return }
+                        await LocalBackupManager.shared.autoBackupIfNeeded()
                     }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "sparkles", title: "AI 问答",

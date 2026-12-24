@@ -733,7 +733,13 @@ struct HealthPhotoView: View {
                 guard !items.isEmpty else { return }
                 let selected = items
                 pickedItems = []
-                Task { @MainActor in await loadPickedItems(selected) }
+                Task { @MainActor in
+                    if selected.count == 1, let item = selected.first {
+                        await loadPickedItem(item)
+                    } else {
+                        await loadPickedItems(selected)
+                    }
+                }
             }
             .onChange(of: cameraImage) { _, image in
                 guard let image else { return }
