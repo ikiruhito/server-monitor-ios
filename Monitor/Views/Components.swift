@@ -489,7 +489,7 @@ struct ATStatusDot: View {
                 .frame(width: Space.sm, height: Space.sm)
             Text(text)
                 .font(Typo.auxText)
-                .foregroundStyle(Palette.dim)
+                .foregroundStyle(Palette.text)
         }
         .accessibilityElement(children: .combine)
     }

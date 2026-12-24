@@ -171,6 +171,7 @@ struct ConnectionSection: View {
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
                     .accessibilityHint("保存服务器地址与 Token，并立即测试连接")
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
 
                     Button {
                         urlText = ServerConfig.defaultBaseURL
@@ -318,7 +319,11 @@ struct TokenSection: View {
                             .font(Typo.bodyText)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .background(Palette.stroke.opacity(0.35), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                    .strokeBorder(Palette.danger.opacity(0.3), lineWidth: 1)
+                            )
                             .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
@@ -452,7 +457,9 @@ struct QuietHoursSection: View {
                     ATEmptyState(symbol: "moon.zzz.fill", message: "当前服务端版本不支持夜间静默")
                 }
 
-                Divider().overlay(Palette.stroke.opacity(0.6))
+                if quiet != nil {
+                    Divider().overlay(Palette.stroke.opacity(0.6))
+                }
 
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("静默期间仍会推送")
@@ -776,13 +783,8 @@ struct AboutSection: View {
                         .foregroundStyle(Palette.warn)
                 }
             }
-            .padding(Space.sm)
+            .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(Palette.accent.opacity(0.22), lineWidth: 0.8)
-            )
         } else {
             if store.isConfigured && version == nil && store.version.error == nil && checkResult == nil {
                 ATLoadingRow(text: "版本检查中…")

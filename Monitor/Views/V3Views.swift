@@ -236,7 +236,7 @@ struct TasksView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
                             DisclosureGroup("新任务", isExpanded: $showCreate) {
-                                HStack(spacing: Space.sm) {
+                                VStack(alignment: .leading, spacing: Space.sm) {
                                     LuxuryTextField("新任务", text: $newTitle, icon: "plus.circle")
                                     Picker("", selection: $assignee) {
                                         ForEach(TeamAgentCards.all.map(\.displayName), id: \.self) { Text($0).tag($0) }
@@ -259,7 +259,7 @@ struct TasksView: View {
                                         }
                                     }
                                     .buttonStyle(LuxuryButtonStyle())
-                                    .frame(minHeight: 44)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
                                     .contentShape(Rectangle())
                                     .disabled(isCreating || newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 }
@@ -963,7 +963,7 @@ struct ProviderQuotaCard: View {
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.provider(p))
                     .accessibilityIdentifier("quota-bar-provider-\(p.providerId ?? p.name ?? "unknown")")
                 Text(summaryLine)
-                    .font(.caption2.monospacedDigit())
+                    .font(Typo.auxText).monospacedDigit()
                     .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup(isExpanded: $showDetail) {
@@ -1140,7 +1140,7 @@ struct ChannelQuotaCard: View {
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.channel(c))
                     .accessibilityIdentifier("quota-bar-channel-\(c.channelId ?? 0)")
                 Text(summaryLine)
-                    .font(.caption2.monospacedDigit())
+                    .font(Typo.auxText).monospacedDigit()
                     .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup("详情", isExpanded: $showDetail) {
@@ -1748,7 +1748,7 @@ struct TaskDetailView: View {
                         HStack(alignment: .top) {
                             Text(task.title).font(Typo.moduleTitle)
                             Spacer()
-                            Text(task.stateLabel).font(.caption.bold())
+                            Text(task.stateLabel).font(Typo.ui(12, .semibold))
                                 .foregroundStyle(task.state == "failed" ? Palette.danger
                                                  : task.state == "completed" ? Palette.ok : Palette.accent)
                         }
@@ -1833,7 +1833,7 @@ struct TaskDetailView: View {
                                 Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs.map { Fmt.dayTime($0) } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
-                                    Text(sum).font(.caption).lineLimit(3)
+                                    Text(sum).font(Typo.auxText).lineLimit(3)
                                 }
                             }
                             .padding(.vertical, 3)

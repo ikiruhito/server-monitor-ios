@@ -1310,6 +1310,10 @@ struct CloudDriveModuleView: View {
                     .font(Typo.mono(12, .regular))
                     .foregroundColor(Palette.dim)
                     .frame(minWidth: 64, alignment: .trailing)
+                Image(systemName: "chevron.right")
+                    .font(Typo.ui(12, .semibold))
+                    .foregroundColor(Palette.dim)
+                    .accessibilityHidden(true)
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
@@ -1520,6 +1524,8 @@ private struct CDActionButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(Typo.ui(15, .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(color.opacity(0.12))
                 .foregroundColor(color)
@@ -1583,6 +1589,7 @@ private struct FileDetailSheet: View {
                                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                                     .stroke(Palette.danger.opacity(0.24), lineWidth: 1)
                             )
+                            .accessibilityElement(children: .combine)
                     }
                     if let r = shareResult {
                         shareResultPanel(r)
@@ -1597,6 +1604,7 @@ private struct FileDetailSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("关闭") { dismiss() }
+                        .foregroundColor(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
             }
@@ -1694,6 +1702,7 @@ private struct FileDetailSheet: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxWidth: .infinity, maxHeight: 240, alignment: .topLeading)
+                    .padding(Space.sm)
                     .background(Palette.fieldBackground)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                     .overlay(

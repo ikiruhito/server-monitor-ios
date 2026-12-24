@@ -1360,7 +1360,7 @@ struct DeepTutorNativeView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(course.displayTitle)
-                    .font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                    .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
@@ -1416,7 +1416,7 @@ struct DeepTutorNativeView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("题卡练习")
+        .accessibilityLabel("题卡练习，含到期题卡和错题练习")
         .accessibilityHint("打开题卡练习页面")
     }
 
@@ -1600,7 +1600,7 @@ struct DTCourseDetailView: View {
                     StatusPill(raw: detail?.status,
                                text: detail?.status ?? "状态未知", compact: true)
                     if let stage = detail?.currentStage, !stage.isEmpty {
-                        Text(stage).font(Typo.mono(12)).foregroundStyle(Palette.accent)
+                        Text(stage).font(Typo.auxText).foregroundStyle(Palette.accent)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -1683,7 +1683,7 @@ private struct DTKnowledgePointRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let type = point.type, !type.isEmpty {
                         Text(type)
-                            .font(Typo.mono(11)).foregroundStyle(Palette.accent)
+                            .font(Typo.auxText).foregroundStyle(Palette.accent)
                             .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
                             .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
@@ -2524,8 +2524,8 @@ struct DTQuestionPracticeView: View {
         let resolved = resultResponse != nil
         let fraction = questions.isEmpty ? 0
             : Double(index + (resolved ? 1 : 0)) / Double(questions.count)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.xs) {
                 Text("\(index + 1)/\(questions.count)")
                     .font(Typo.mono(13, .semibold))
                     .foregroundStyle(Palette.text)
@@ -2563,7 +2563,8 @@ struct DTQuestionPracticeView: View {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
                 Text("共 \(totalQuestionCount) 题")
-                    .font(Typo.mono(14, .semibold))
+                    .font(Typo.ui(14, .semibold))
+                    .monospacedDigit()
                     .foregroundStyle(Palette.text)
                 HStack(spacing: 10) {
                     DTStatCell(value: scoredCount, label: "已计分",
@@ -2580,7 +2581,7 @@ struct DTQuestionPracticeView: View {
                 }
                 actionButton(title: "重新开始",
                              systemImage: "arrow.counterclockwise",
-                             color: Palette.ok) {
+                             color: Palette.accent) {
                     Task { await reload() }
                 }
             }
@@ -2748,7 +2749,7 @@ struct DTQuestionPracticeView: View {
                 } else {
                     actionButton(title: "查看参考答案",
                                  systemImage: "eye.fill",
-                                 color: Palette.purple,
+                                 color: Palette.accent,
                                  disabled: isSubmitting) {
                         revealedReference = true
                     }
@@ -2762,7 +2763,7 @@ struct DTQuestionPracticeView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let explanation = question.explanation?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: Space.xs) {
             Text("参考答案")
                 .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.dim)
@@ -2886,7 +2887,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("提交失败", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.ui(14, .semibold))
-                    .foregroundStyle(Palette.warn)
+                    .foregroundStyle(Palette.danger)
                 Text(message)
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.text)
@@ -3208,7 +3209,7 @@ struct DTQuestionPracticeView: View {
                     color.opacity(disabled ? 0.08 : 0.16),
                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 )
-                .foregroundStyle(disabled ? Palette.dim : color)
+                .foregroundStyle(disabled ? Palette.dim : Palette.text)
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -3360,7 +3361,7 @@ struct DTNewChatView: View {
     private var courseContextBar: some View {
         ATCard {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: Space.md) {
                 Image(systemName: "book.closed.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Palette.accent)
@@ -3534,6 +3535,7 @@ struct DTNewChatView: View {
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .strokeBorder(Palette.stroke, lineWidth: 1)
             )
+            .padding(.horizontal, Space.pageMargin)
         }
         .background(Palette.bg)
     }
@@ -3928,7 +3930,6 @@ struct DTBooksSection: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.dim)
             }
-            .padding(Space.sm)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
             }

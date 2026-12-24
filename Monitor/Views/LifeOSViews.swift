@@ -987,6 +987,7 @@ struct LifeOSHealthView: View {
                     if store.dietRecorded {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(Palette.ok)
+                            .accessibilityLabel("今日饮食热量进度")
                     }
                     Text("目标 \(dietGoalKcal.formatted()) kcal")
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -999,7 +1000,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(Typo.mono(16, .semibold)).foregroundStyle(value == nil ? Palette.dim : Palette.text)
+                Text(value ?? "暂无").font(Typo.mono(18, .semibold)).foregroundStyle(value == nil ? Palette.dim : Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1075,8 +1076,9 @@ private struct LifeOSStepTrend: View {
                         if let v = p.value {
                             let pt = position(index: i, value: v, size: size)
                             Circle()
-                                .fill(Palette.text)
+                                .fill(Palette.accent)
                                 .frame(width: 6, height: 6)
+                                .accessibilityHidden(true)
                                 .position(pt)
                         }
                     }
@@ -1129,7 +1131,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3).accessibilityHidden(true)
                         Text("喝水").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(store.waterRecorded ? Palette.text : Palette.dim).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack(spacing: Space.xs) {
                             Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1143,7 +1145,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3).accessibilityHidden(true)
                         Text("饮食").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(store.dietRecorded ? Palette.text : Palette.dim).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack(spacing: Space.xs) {
                             Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1157,7 +1159,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes ?? store.sleepMinutes) == nil ? Palette.dim : Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1267,6 +1269,7 @@ struct LifeOSMeView: View {
                     if let used = p.todayUsed, let budget = p.teamBudget {
                         ProgressView(value: min(used / Double(max(budget, 1)), 1))
                             .tint(Palette.accent)
+                            .accessibilityLabel("今日积分使用进度")
                     }
                     HStack {
                         Text("宝宝额度").font(Typo.bodyText).foregroundStyle(Palette.dim)

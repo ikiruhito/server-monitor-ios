@@ -141,7 +141,7 @@ struct TimelineEntry: View {
                         .strokeBorder(accent.opacity(0.4), lineWidth: 1)
                         .frame(width: 20, height: 20)
                     Image(systemName: item.symbol)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(Typo.ui(9, .semibold))
                         .foregroundStyle(accent)
                 }
                 if !isLast {

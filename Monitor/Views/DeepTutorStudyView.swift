@@ -1432,7 +1432,8 @@ struct DTPendingQuestionCard: View {
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
                 Text(mastery)
-                    .font(Typo.mono(14, .medium))
+                    .font(Typo.ui(14, .medium))
+                    .monospacedDigit()
                     .foregroundStyle(Palette.accent)
             }
 

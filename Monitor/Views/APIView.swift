@@ -133,7 +133,7 @@ struct APIManagementCard: View {
                 .foregroundStyle(Palette.dim)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, Space.xs)
+        .padding(.vertical, Space.xxs)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

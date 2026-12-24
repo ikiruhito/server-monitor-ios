@@ -435,7 +435,6 @@ struct HealthModuleView: View {
                                   value: day.value.map { "\($0) 步" } ?? "—")
                             .font(Typo.mono(14))
                             .frame(minHeight: 44)
-                            .padding(.vertical, Space.xxs)
                             .accessibilityElement(children: .combine)
                     }
 
@@ -473,6 +472,7 @@ struct HealthModuleView: View {
                     MetricRow(label: String(format: "距 %.0fkg 目标", target),
                               value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
                         .font(Typo.mono(14))
+                        .frame(minHeight: 44)
                 } else if weight.list == nil && weight.error == nil {
                     ATLoadingRow(text: "体重数据读取中…")
                 } else if weight.list != nil && weight.error == nil {
@@ -531,7 +531,6 @@ struct HealthModuleView: View {
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
                         .frame(minHeight: 44)
-                        .padding(.vertical, Space.xxs)
                     }
                 }
             }
@@ -663,7 +662,10 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                ATEmptyState(symbol: "scalemass.fill", message: "近 30 天还不到 2 条体重记录", actionTitle: nil, action: nil)
+                Text("记录满 2 条后显示近 30 天趋势")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             } else {
                 Chart(points) { p in
                     LineMark(
@@ -693,6 +695,7 @@ struct HealthModuleView: View {
                 }
                 .frame(height: 160)
                 .accessibilityLabel("近 30 天体重趋势折线图")
+                .accessibilityValue("\(points.count) 个数据点")
                 .accessibilityHint("展示日期与体重公斤数的变化趋势")
             }
         }
@@ -732,7 +735,10 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                ATEmptyState(symbol: "drop.fill", message: "近 30 天还不到 2 条血糖记录", actionTitle: nil, action: nil)
+                Text("近 30 天记录满 2 条后显示趋势")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             } else {
                 Chart(points) { p in
                     LineMark(
@@ -767,6 +773,7 @@ struct HealthModuleView: View {
                 .chartLegend(position: .bottom, alignment: .leading)
                 .frame(height: 170)
                 .accessibilityLabel("近 30 天血糖趋势图")
+                .accessibilityValue("\(points.count) 个数据点")
                 .accessibilityHint("按空腹、餐后和随机三种测量场景展示血糖变化")
             }
         }

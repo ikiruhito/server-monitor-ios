@@ -550,12 +550,14 @@ struct DispatchVizView: View {
             if let payload = store.payload {
                 content(payload)
             } else if let error = store.error {
-                ATEmptyState(
-                    symbol: "exclamationmark.triangle",
-                    message: error.message,
-                    actionTitle: "重试",
-                    action: { Task { await store.refresh() } }
-                )
+                ATCard {
+                    ATEmptyState(
+                        symbol: "exclamationmark.triangle",
+                        message: error.message,
+                        actionTitle: "重试",
+                        action: { Task { await store.refresh() } }
+                    )
+                }
             } else {
                 ATCard {
                     ATLoadingRow(text: "读取调度数据…")
@@ -693,7 +695,7 @@ struct DispatchVizView: View {
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
-                          font: compact ? Typo.mono(20, .semibold) : Typo.coreNumber, color: color)
+                          font: Typo.mono(compact ? 20 : 22, .semibold), color: color)
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1133,7 +1135,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.warn.opacity(0.85))
                         .annotation(position: .top, alignment: .leading) {
                             Text("预算 \(DispatchFmt.points(budget))")
-                                .font(Typo.mono(9))
+                                .font(Typo.mono(10, .medium))
                                 .foregroundStyle(Palette.warn)
                         }
                 }
@@ -1147,7 +1149,7 @@ struct DispatchVizView: View {
                         if let h = value.as(Double.self), h.isFinite,
                            let hi = Int(exactly: h.rounded(.towardZero)) {
                             Text("\(hi)时")
-                                .font(Typo.mono(9))
+                                .font(Typo.mono(10))
                                 .foregroundStyle(Palette.dim)
                         }
                     }

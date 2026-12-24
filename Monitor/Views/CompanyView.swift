@@ -644,7 +644,7 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
-                                .font(Typo.moduleTitle)
+                                .font(Typo.ui(16, .semibold))
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -701,7 +701,7 @@ struct TeamMemberDetailView: View {
                                                 .font(Typo.mono(11))
                                                 .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.warn : Palette.dim)
                                             Spacer(minLength: Space.xs)
-                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
                                         }
                                         Text(TeamTextClean.messageText(msg.text, multiline: true))
                                             .font(Typo.bodyText)

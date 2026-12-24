@@ -36,7 +36,7 @@ struct InterfacesView: View {
                                     .foregroundStyle(Palette.text)
                                 if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
                                 if (item.danger ?? "").lowercased() == "high" { TagChip(text: "危险", color: Palette.danger) }
-                                Spacer(minLength: 2)
+                                Spacer(minLength: Space.xxs)
                                 V22ReadonlyBadge(text: "只读")
                             }
                             if let pub = item.publicEntry, !pub.isEmpty { line("入口", pub, Palette.accent) }
@@ -165,7 +165,7 @@ struct TimersView: View {
                                     .font(Typo.mono(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
-                                Spacer(minLength: 2)
+                                Spacer(minLength: Space.xxs)
                                 V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.warn : Palette.dim)
                             }
                             if let activates = timer.activates, !activates.isEmpty {
@@ -386,7 +386,7 @@ struct KeyManagementView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 TagChip(text: row.tailDisplay, color: Palette.accent)
-                                Spacer(minLength: 2)
+                                Spacer(minLength: Space.xxs)
                                 V22ReadonlyBadge(text: "只读")
                                 TagChip(text: row.disabled == true ? "已停用" : (row.disabled == false ? "启用中" : "状态未知"), color: row.disabled == false ? Palette.ok : Palette.dim)
                             }

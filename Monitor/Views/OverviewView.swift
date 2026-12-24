@@ -503,7 +503,10 @@ struct ChartCard: View {
                 }
                 Spacer()
                 if store.history.isLoading {
-                    ATLoadingRow(text: "更新曲线…")
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(Palette.accent)
+                        .accessibilityLabel("更新曲线")
                 }
             }
 
@@ -808,9 +811,11 @@ struct ServicesCard: View {
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {
-                Text(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据")
-                    .font(Typo.mono(10, .medium))
+                Label(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据",
+                      systemImage: store.summary.error != nil ? "exclamationmark.triangle.fill" : "info.circle")
+                    .font(Typo.auxText)
                     .foregroundStyle(store.summary.error != nil ? Palette.warn : Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let err = store.services.error, items.isEmpty {
@@ -952,12 +957,12 @@ struct QuotaSummaryCard: View {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
             if store.summary.value?.llm?.stale.bool == true {
-                Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "未知")，不是今天；今日调用量未知")
-                    .font(Typo.mono(10, .medium))
+                Label("统计日期 \(store.summary.value?.llm?.statsDate ?? "未知")，不是今天；今日调用量未知", systemImage: "clock.badge.exclamationmark")
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: Space.xs) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
                     TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
                 }

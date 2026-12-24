@@ -198,7 +198,7 @@ struct ServiceActionRow: View {
     ]
 
     var body: some View {
-        HStack(spacing: Space.sm) {
+        HStack(spacing: Space.xs) {
             ForEach(actions) { action in
                 let supported = serviceActionAllowed(item: item, action: action.id, writeEnabled: writeEnabled, policy: policy)
                 Button {
@@ -300,7 +300,7 @@ struct ServiceDetailView: View {
                         Text("状态")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                            .frame(width: 54, alignment: .leading)
+                            .frame(width: 64, alignment: .leading)
                         ATStatusDot(color: statusColor(for: item), text: serviceStatusText(item))
                         Spacer(minLength: 0)
                     }

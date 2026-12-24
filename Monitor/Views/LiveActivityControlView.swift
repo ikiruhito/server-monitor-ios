@@ -57,10 +57,12 @@ struct LiveActivitySection: View {
                 .font(Typo.ui(14, .semibold))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
+                .padding(.horizontal, Space.sm)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .background((role == .destructive ? Palette.danger : Palette.accent).opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .foregroundStyle(role == .destructive ? Palette.danger : Palette.text)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .tint(role == .destructive ? Palette.danger : Palette.accent)
+        .buttonStyle(.plain)
     }
 }

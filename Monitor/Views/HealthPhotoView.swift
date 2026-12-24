@@ -835,6 +835,7 @@ struct HealthPhotoView: View {
                                 .scaledToFill()
                                 .frame(width: 44, height: 44)
                                 .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                                .accessibilityLabel("照片缩略图")
                         } else {
                             Image(systemName: "photo")
                                 .frame(width: 44, height: 44)
@@ -865,6 +866,7 @@ struct HealthPhotoView: View {
                         .accessibilityLabel("确认第 \(index + 1) 张")
                         .accessibilityHint(item.error == nil ? "编辑并确认这条识别结果" : "识别失败，无法确认")
                     }
+                    .frame(minHeight: 56, alignment: .center)
                 }
                 Button {
                     resetToPick()
@@ -1133,6 +1135,7 @@ struct HealthPhotoView: View {
             Text(title)
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
                 .font(Typo.mono(15))
@@ -1141,8 +1144,10 @@ struct HealthPhotoView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 150)
                 .frame(minHeight: 44)
+                .layoutPriority(1)
                 .accessibilityLabel(title)
         }
+        .frame(minHeight: 44)
     }
 
     private func textRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
@@ -1150,6 +1155,7 @@ struct HealthPhotoView: View {
             Text(title)
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)
                 .font(Typo.bodyText)
@@ -1157,8 +1163,10 @@ struct HealthPhotoView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 150)
                 .frame(minHeight: 44)
+                .layoutPriority(1)
                 .accessibilityLabel(title)
         }
+        .frame(minHeight: 44)
     }
 
     // MARK: - 选图 → 压缩 → extract

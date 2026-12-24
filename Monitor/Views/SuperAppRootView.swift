@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Palette.text)
+                            .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))
@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Palette.text : Palette.dim)
+            .foregroundStyle(selected ? Palette.accent : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -754,7 +754,7 @@ struct LearningModuleView: View {
                         default: ankiPage
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Space.pageMargin)
                     .padding(.bottom, 92)
                 }
                 .scrollIndicators(.hidden)
@@ -929,7 +929,7 @@ struct CloudModuleView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -963,7 +963,7 @@ struct SettingsModuleView: View {
                         default: accountPage
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Space.pageMargin)
                     .padding(.bottom, 92)
                 }
                 .scrollIndicators(.hidden)
@@ -2407,9 +2407,7 @@ struct PlanOverviewModuleView: View {
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
                         .accessibilityLabel("自动生成时间")
                         .disabled(planConfig == nil || plan.isUpdatingConfig)
-                    Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
-                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                        .accessibilityHidden(true)
+
                 }
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")

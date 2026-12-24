@@ -566,11 +566,11 @@ struct LearningHomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
+                    studyPlanPanel
                     DeepTutorEntryCard()
                     if let first = library.courses?.items?.first {
                         DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
                     }
-                    studyPlanPanel
                     coursesPanel
                     kbPanel
                     ankiPanel
@@ -739,7 +739,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .padding(.horizontal, Space.sm)
-                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
@@ -815,6 +815,10 @@ struct LearningHomeView: View {
                                                     .padding(.vertical, Space.xxs)
                                                     .background(Palette.accent.opacity(0.1), in: Capsule())
                                             }
+                                            Image(systemName: "chevron.right")
+                                                .font(Typo.ui(12, .semibold))
+                                                .foregroundStyle(Palette.dim)
+                                                .accessibilityHidden(true)
                                         }
                                         .frame(minHeight: 52, alignment: .leading)
                                         .contentShape(Rectangle())
@@ -840,7 +844,7 @@ struct LearningHomeView: View {
                                 }
                                 if let updated = lib.lastUpdated {
                                     Text("更新于 \(updated)")
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
                         }
@@ -923,7 +927,7 @@ struct LearningHomeView: View {
             if let selected = selectedName {
                 HStack(spacing: Space.xs) {
                     Text(selected)
-                        .font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                        .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                         .accessibilityAddTraits(.isHeader)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
@@ -1035,7 +1039,7 @@ struct LearningHomeView: View {
                 } label: {
                     Text("搜索")
                         .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Palette.bg)
+                        .foregroundStyle(Color.white)
                         .padding(.horizontal, Space.md)
                         .frame(minWidth: 44, minHeight: 44)
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -1167,7 +1171,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .padding(.horizontal, Space.sm)
-                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "Anki 入口还没加载"
@@ -1202,7 +1206,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .padding(.horizontal, Space.sm)
-                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效",
@@ -1252,6 +1256,7 @@ struct LearningKBFileViewer: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
                         .accessibilityLabel("关闭文件预览")
                 }
             }

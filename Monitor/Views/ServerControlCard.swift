@@ -210,7 +210,7 @@ private struct RebootConfirmationSheet: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .padding(Space.lg)
+            .padding(Space.pageMargin)
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("二次确认")
             .navigationBarTitleDisplayMode(.inline)

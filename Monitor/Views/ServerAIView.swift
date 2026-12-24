@@ -840,7 +840,7 @@ struct ServerAIModuleView: View {
     private func serviceRow(_ svc: MonitorServiceItem) -> some View {
         HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xxs) {
                     Text(serviceName(svc))
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
@@ -849,7 +849,7 @@ struct ServerAIModuleView: View {
                         .truncationMode(.tail)
                     if svc.core == true {
                         Text("核心")
-                            .font(Typo.ui(10, .semibold))
+                            .font(Typo.ui(10.5, .semibold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, Space.xs)
                             .padding(.vertical, 2)
@@ -928,7 +928,7 @@ struct ServerAIModuleView: View {
                 } else if active.isEmpty {
                     ATEmptyState(symbol: "bell.badge", message: "现在没有活跃告警", actionTitle: nil, action: nil)
                     if let total = store.alerts?.items?.count, total > 0 {
-                        Text("共 \(total) 条历史告警").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        Text("共 \(total) 条历史告警").font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 } else {
                     if let total = store.alerts?.active, active.count < total {
@@ -1080,7 +1080,7 @@ struct ServerAIModuleView: View {
                     }
                     if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
                         Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
-                            .font(Typo.ui(11)).foregroundStyle(Palette.dim).monospacedDigit()
+                            .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
                     }
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
                         ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
@@ -1144,18 +1144,19 @@ struct ServerAIModuleView: View {
                                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                             }
+                            .monospacedDigit()
                         }
                     }
                     if let unknown = r.providers?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 provider 用量未知")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn).monospacedDigit()
+                            .font(Typo.auxText).foregroundStyle(Palette.warn).monospacedDigit()
                     }
                     if let unknown = r.newApiChannels?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 NewAPI 渠道状态未知")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn).monospacedDigit()
+                            .font(Typo.auxText).foregroundStyle(Palette.warn).monospacedDigit()
                     }
                     if let wb = r.wb2api, wb.ok == false {
-                        Text("wb2api 余额这次没读到。").font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                        Text("wb2api 余额这次没读到。").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 } else if store.resources?.ok == false || store.errors["resources"] != nil {
                     ATEmptyState(symbol: "sparkles", message: "AI 资源数据暂时读不到，稍后重试", actionTitle: nil, action: nil)

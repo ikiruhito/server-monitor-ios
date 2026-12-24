@@ -43,7 +43,7 @@ struct V22ReadonlyBadge: View {
 
     var body: some View {
         Text(text)
-            .font(Typo.mono(11, .medium))
+            .font(Typo.auxText.weight(.medium))
             .foregroundStyle(color)
             .padding(.horizontal, Space.xs)
             .padding(.vertical, Space.xxs)
@@ -61,7 +61,7 @@ struct V22WriteError: View {
                 .foregroundStyle(Palette.danger)
                 .accessibilityHidden(true)
             Text(text)
-                .font(Typo.auxText)
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

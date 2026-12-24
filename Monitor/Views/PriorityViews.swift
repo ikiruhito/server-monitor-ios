@@ -41,6 +41,7 @@ struct PriorityStatusCard: View {
                     HStack(spacing: Space.xs) {
                         Image(systemName: "bolt.fill")
                             .foregroundStyle(task.isRunning ? Palette.warn : Palette.dim)
+                            .accessibilityHidden(true)
                         Text(task.title?.isEmpty == false ? (task.title ?? "") : "最高优先级任务")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)
@@ -348,7 +349,7 @@ struct PriorityProgressView: View {
                                     TagChip(text: a.model ?? "模型未知", color: Palette.accent)
                                     TagChip(text: a.provider ?? "平台未知", color: Palette.blue)
                                     Spacer()
-                                    Text(progressText(a)).font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
+                                    Text(progressText(a)).font(Typo.ui(12, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                                 Text(a.subtask ?? "子任务未下发")
                                     .font(Typo.bodyText)
