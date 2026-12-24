@@ -2397,11 +2397,14 @@ struct DTQuestionPracticeView: View {
             scoredCount = 0
             correctCount = 0
             unscoredCount = 0
-            finished = false
-            totalQuestionCount = 0
+            index = 0
+            scoredCount = 0
+            correctCount = 0
+            unscoredCount = 0
             finished = false
             didRefreshSummary = false
             totalQuestionCount = 0
+            resetQuestionState()
         }
         if finished {
             questionShownAt = Date()
