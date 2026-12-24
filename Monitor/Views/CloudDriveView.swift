@@ -180,10 +180,13 @@ struct CDFileListResponse: Decodable {
     let quota: SuperAppCloudQuota?
     let source: String?
 
-    enum CodingKeys: String, CodingKey { case items, path, breadcrumb, quota, source }
+    enum CodingKeys: String, CodingKey { case items, path, breadcrumb, quota, source, ok, error }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        if cdBool(c, .ok) == false {
+            throw CDError.message(cdStr(c, .error) ?? "文件列表加载失败")
+        }
         guard c.contains(.items),
               let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items),
               !lossy.contains(where: { $0.value == nil }) else {
@@ -600,29 +603,32 @@ final class CloudDriveStore: ObservableObject {
         }
     }
 
-    func loadShares() async {
+    @discardableResult
+    func loadShares() async -> Bool {
         guard let api = api else {
             sharesError = "尚未配置服务器地址"
-            return
+            return false
         }
         sharesGeneration += 1
         let gen = sharesGeneration
         do {
             let res: (data: CDShareListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/shares", query: [URLQueryItem(name: "limit", value: "50")])
-            guard gen == sharesGeneration else { return }
+            guard gen == sharesGeneration else { return false }
             if res.data.ok != true {
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
                 sharesError = res.data.error ?? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
-                return
+                return false
             }
             shares = res.data.items
             activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
             sharesError = nil
+            return true
         } catch {
-            guard gen == sharesGeneration else { return }
+            guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             sharesError = describeError(error)
+            return false
         }
     }
 
@@ -1652,8 +1658,7 @@ struct CloudDriveModuleView: View {
                         Spacer()
                         Button("刷新核对") {
                             Task {
-                                await store.loadShares()
-                                if store.sharesError == nil {
+                                if await store.loadShares() {
                                     store.acknowledgeShareVerification()
                                 }
                             }
@@ -2100,8 +2105,7 @@ private struct FileDetailSheet: View {
                         if store.shareNeedsVerification, store.shareNeedsVerificationItemId == item.itemId {
                             CDActionButton(title: "刷新核对分享", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
                                 Task {
-                                    await store.loadShares()
-                                    if store.sharesError == nil {
+                                    if await store.loadShares() {
                                         store.acknowledgeShareVerification()
                                     }
                                 }

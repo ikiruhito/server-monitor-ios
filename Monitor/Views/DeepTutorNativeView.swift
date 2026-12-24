@@ -1607,7 +1607,7 @@ struct DTCourseDetailView: View {
                         .font(Typo.ui(13, .medium))
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
-                        .disabled(store.isLoading)
+                        .disabled(isLoadingDetail)
                     }
                 }
                 if !courseID.isEmpty {

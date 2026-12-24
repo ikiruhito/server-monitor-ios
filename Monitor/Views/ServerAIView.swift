@@ -675,7 +675,8 @@ struct ServerAIModuleView: View {
 
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
         let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
-        let serviceTotal = hasServiceList ? store.services.count : (ov.services?.total ?? 0)
+        let reportedTotal = store.servicesStats?.total ?? ov.services?.total
+        let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
         let downCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : (ov.services?.downCount ?? 0)
         if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
@@ -713,8 +714,10 @@ struct ServerAIModuleView: View {
 
     private func coreServiceCounts(_ ov: MonitorOverviewData) -> (ok: Int, total: Int)? {
         if store.errors["services"] == nil, !store.services.isEmpty {
+            let reportedTotal = store.servicesStats?.total ?? ov.services?.total
+            let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? true
             let cores = store.services.filter { $0.core == true }
-            if !cores.isEmpty {
+            if coversAllServices, !cores.isEmpty {
                 return (cores.filter { $0.status == "ok" }.count, cores.count)
             }
         }

@@ -2858,7 +2858,7 @@ final class PlanStore: ObservableObject {
             if r.data.day == today?.day { today = r.data }
             if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             error = nil
-            await load()
+            await load(force: true)
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             error = e.message

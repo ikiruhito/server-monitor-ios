@@ -186,6 +186,7 @@ final class LocalBackupManager: ObservableObject {
     private var isStatusRefreshing = false
     private var statusRefreshQueued = false
     private var statusGeneration = 0
+    private var isAutoBackupRunning = false
 
     /// 缓存已解码的恢复前快照，避免 body 每次求值都做 JSON 解码。
     private var cachedPreRestore: LocalBackupSnapshot?
@@ -195,6 +196,7 @@ final class LocalBackupManager: ObservableObject {
     private let lastAtKey = "alltime.backup.lastAt"
     private let lastErrorKey = "alltime.backup.lastError"
     private let lastErrorAtKey = "alltime.backup.lastErrorAt"
+    private let autoFailureAtKey = "alltime.backup.autoFailureAt"
     private let preRestoreKey = "alltime.backup.preRestore"
     /// 自动开关存 alltime.backup.auto，在白名单内，随备份同步。
     private let autoKey = "alltime.backup.auto"
@@ -255,6 +257,7 @@ final class LocalBackupManager: ObservableObject {
         defaults.removeObject(forKey: lastAtKey)
         defaults.removeObject(forKey: lastErrorKey)
         defaults.removeObject(forKey: lastErrorAtKey)
+        defaults.removeObject(forKey: autoFailureAtKey)
         defaults.removeObject(forKey: preRestoreKey)
         didLoadPreRestore = false
         cachedPreRestore = nil
@@ -553,7 +556,8 @@ final class LocalBackupManager: ObservableObject {
         if let last = lastBackupDate, Date().timeIntervalSince(last) < Self.autoInterval {
             return
         }
-        if let failure = lastFailure, Date().timeIntervalSince(failure.date) < 3600 {
+        let autoFailureAt = UserDefaults.standard.double(forKey: autoFailureAtKey)
+        if autoFailureAt > 0, Date().timeIntervalSince1970 - autoFailureAt < 3600 {
             return
         }
         let (entries, _) = collectEntries()
@@ -573,7 +577,9 @@ final class LocalBackupManager: ObservableObject {
         if let last = lastBackupDate, Date().timeIntervalSince(last) < Self.autoInterval {
             return
         }
+        isAutoBackupRunning = true
         await backupNow()
+        isAutoBackupRunning = false
     }
 
     // MARK: 恢复（先预览，二次确认后才写；写前本地快照可回退）
@@ -855,6 +861,7 @@ final class LocalBackupManager: ObservableObject {
         lastError = nil
         UserDefaults.standard.removeObject(forKey: lastErrorKey)
         UserDefaults.standard.removeObject(forKey: lastErrorAtKey)
+        UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
         objectWillChange.send()
     }
 
@@ -864,6 +871,9 @@ final class LocalBackupManager: ObservableObject {
         lastNoticeIsWarning = false
         UserDefaults.standard.set(reason, forKey: lastErrorKey)
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastErrorAtKey)
+        if isAutoBackupRunning {
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: autoFailureAtKey)
+        }
         objectWillChange.send()
     }
 
