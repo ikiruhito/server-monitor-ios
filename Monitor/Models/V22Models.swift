@@ -955,6 +955,10 @@ struct PriorityStateItem: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         if let single = try? decoder.singleValueContainer(), let value = try? single.decode(String.self) {
+            kind = nil
+            itemId = nil
+            title = nil
+            note = nil
             text = value
             return
         }

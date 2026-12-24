@@ -606,11 +606,6 @@ final class LocalBackupManager: ObservableObject {
             recordFailure("恢复前快照保存失败，已取消恢复")
             return
         }
-        let (currentEntries, _) = collectEntries()
-        let defaults = UserDefaults.standard
-        for key in currentEntries.keys {
-            defaults.removeObject(forKey: key)
-        }
         let (restored, skipped) = applyEntries(pending.resolvedEntries)
 
         if restored == 0 && skipped > 0 {

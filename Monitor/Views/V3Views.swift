@@ -474,6 +474,10 @@ struct TasksView: View {
             do {
                 _ = try await store.client.v3Transition(config: store.config, taskId: taskId, toState: s)
                 await v3.load(store)
+                if let current = focusedTask, let taskId = current.taskId,
+                   let updated = v3.tasks.first(where: { $0.taskId == taskId }) {
+                    focusedTask = updated
+                }
             } catch {
                 v3.error = (error as? APIError)?.message ?? "任务状态更新失败"
             }

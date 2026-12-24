@@ -871,7 +871,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text("暂无").font(Typo.coreNumber).foregroundStyle(Palette.text)
-                        if store.summary == nil {
+                        if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "正在加载学习数据…")
                         } else {
                             ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "还没有学习数据，稍后再来看看", actionTitle: nil, action: nil)
@@ -1178,7 +1178,7 @@ struct LifeOSLifeView: View {
                                 .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                     } else {
-                        if store.summary == nil {
+                        if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")
                         } else {
                             ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "本周还没有学习数据", actionTitle: nil, action: nil)
@@ -1291,8 +1291,8 @@ struct LifeOSMeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("积分预算").font(.headline).foregroundStyle(Palette.text)
                     Text("今日已用：还没有").foregroundStyle(Palette.text)
-                    Text(store.summary == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
-                    if store.summary == nil {
+                    Text(store.summary == nil && store.loadError == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
+                    if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "积分数据加载中…")
                     } else {
                         ATEmptyState(symbol: "tray", message: (store.summary?.points?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "该模块暂无数据", actionTitle: nil, action: nil)

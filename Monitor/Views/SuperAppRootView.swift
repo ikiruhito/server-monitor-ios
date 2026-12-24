@@ -2291,7 +2291,7 @@ struct PlanOverviewModuleView: View {
                                 .strikethrough(item.done, color: Palette.dim)
                                 .opacity(item.done ? 0.6 : 1)
                             Spacer()
-                            Text(["study": "学习", "life": "生活", "health": "健康"][item.category] ?? "其他")
+                            Text(item.categoryLabel)
                                 .font(Typo.ui(11.5))
                                 .foregroundStyle(Palette.dim)
                         }

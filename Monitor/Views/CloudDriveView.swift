@@ -833,7 +833,7 @@ final class CloudDriveStore: ObservableObject {
         return fileURL
     }
 
-    private func uploadData(data: Data, name: String) async -> String? {
+    private func uploadData(data: Data, name: String, refresh: Bool = true) async -> String? {
         let limit: Int64 = 50 * 1024 * 1024
         defer { busyText = nil }
         do {
@@ -849,7 +849,7 @@ final class CloudDriveStore: ObservableObject {
             busyText = "上传中 \(name)（\(Fmt.bytes(Int64(data.count)))）…"
             try await uploadContent(data: data, name: name, source: source, path: path, confirmToken: plan.confirmToken)
             actionInfo = "已上传「\(name)」"
-            await loadFiles()
+            if refresh { await loadFiles() }
             return nil
         } catch {
             let message = describeError(error)
@@ -909,7 +909,7 @@ final class CloudDriveStore: ObservableObject {
                     ext = "jpg"
                 }
                 let name = "IMG_\(stamp)_\(index + 1).\(ext)"
-                if let err = await uploadData(data: data, name: name) {
+                if let err = await uploadData(data: data, name: name, refresh: false) {
                     failures.append("\(name)：\(err)")
                 } else {
                     successCount += 1
@@ -917,6 +917,9 @@ final class CloudDriveStore: ObservableObject {
             } catch {
                 failures.append("第 \(index + 1) 张：\(describeError(error))")
             }
+        }
+        if successCount > 0 {
+            await loadFiles()
         }
         busyText = nil
         if !failures.isEmpty {
