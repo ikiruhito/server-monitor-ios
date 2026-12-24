@@ -914,6 +914,15 @@ struct ServicesCard: View {
         }.count
     }
 
+    private var secondaryDownText: String {
+        let stopped = items.filter { !$0.isOK && ($0.activeState ?? "").lowercased() == "inactive" }.count
+        let disabled = items.filter { !$0.isOK && ($0.activeState ?? "").lowercased() == "disabled" }.count
+        var parts: [String] = []
+        if stopped > 0 { parts.append("\(stopped) 项已停") }
+        if disabled > 0 { parts.append("\(disabled) 项已停用") }
+        return parts.joined(separator: "、")
+    }
+
     private var usesSummaryFallback: Bool {
         store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
@@ -928,6 +937,13 @@ struct ServicesCard: View {
                     : (badCount > 0 ? Palette.dim : Palette.ok),
                 symbol: "square.stack.3d.up.fill"
             )
+            if !secondaryDownText.isEmpty {
+                Text(secondaryDownText)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if usesSummaryFallback && store.services.error == nil {
                 Label(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : (store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据"),
                       systemImage: store.summary.error != nil ? "exclamationmark.triangle.fill" : "info.circle")
