@@ -149,6 +149,7 @@ struct ConnectionSection: View {
     @State private var isTesting = false
     @State private var result: Result<String, APIError>? = nil
     @State private var didLoad = false
+    @State private var editingAddress = false
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case url, token }
@@ -169,14 +170,31 @@ struct ConnectionSection: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    Text("地址")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                    LuxuryTextField("https://…", text: $urlText, icon: "link", keyboard: .URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .url)
-                        .accessibilityLabel("服务器地址")
+                    HStack(spacing: Space.sm) {
+                        Text("服务器地址")
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.text)
+                        Spacer()
+                        if !editingAddress {
+                            Text(urlText == ServerConfig.defaultBaseURL ? "默认服务器" : "自定义地址")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                        }
+                        Button(editingAddress ? "完成" : "修改") {
+                            editingAddress.toggle()
+                            if !editingAddress { focus = nil }
+                        }
+                        .font(Typo.ui(14, .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    if editingAddress {
+                        LuxuryTextField("https://…", text: $urlText, icon: "link", keyboard: .URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focus, equals: .url)
+                            .accessibilityLabel("服务器地址")
+                    }
                     Text("默认服务器仅在专用网络内可达；修改地址后需重新保存并校验。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -301,6 +319,7 @@ struct ConnectionSection: View {
             didLoad = true
             urlText = store.config.baseURLString.isEmpty ? ServerConfig.defaultBaseURL : store.config.baseURLString
             tokenText = ""
+            editingAddress = !store.isConfigured
         }
         .onChange(of: store.config.token) { _, newValue in
             if newValue.isEmpty {
@@ -430,8 +449,14 @@ struct TokenSection: View {
                 MetricRow(label: "存储位置", value: "本机钥匙串")
                 MetricRow(label: "可访问性", value: "仅本机，设备解锁后可用")
                 MetricRow(label: "客户端", value: "iOS 客户端，与网页版独立")
+                MetricRow(label: "保存状态", value: store.config.token.isEmpty ? "未保存令牌" : "已保存在本机")
+            }
+            }
 
-                if !store.config.token.isEmpty {
+            if !store.config.token.isEmpty {
+                ATCard {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        ATSectionHeader(title: "危险操作", symbol: "exclamationmark.triangle")
                     Divider().overlay(Palette.stroke.opacity(0.6))
                     Button(role: .destructive) {
                         confirmClear = true
@@ -550,14 +575,13 @@ struct QuietHoursSection: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
-                    title: "夜间静默",
+                    title: "夜间静默规则",
                     trailing: statusText,
                     trailingColor: statusColor,
                     symbol: "moon.zzz.fill"
                 )
 
                 if let q = quiet {
-                    MetricRow(label: "夜间静默规则", value: "已开启", valueColor: Palette.accent)
                     MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { end in "\(Self.paddedHour(start))–\(Self.paddedHour(end))" } } ?? "暂未获取").monospacedDigit()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知"),
@@ -598,7 +622,12 @@ struct QuietHoursSection: View {
 
     private static func paddedHour<T>(_ value: T) -> String {
         let text = String(describing: value)
-        return text.count == 1 ? "0\(text)" : text
+        let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
+        let hour = parts.first ?? text
+        let minute = parts.count > 1 ? parts[1] : "00"
+        let paddedHour = hour.count == 1 ? "0\(hour)" : hour
+        let paddedMinute = minute.count == 1 ? "0\(minute)" : minute
+        return "\(paddedHour):\(paddedMinute)"
     }
 
     private var neverSilenced: [String] {
@@ -619,17 +648,11 @@ struct QuietHoursSection: View {
     ]
 
     private var statusText: String? {
-        guard let q = quiet else { return nil }
-        if q.inMaintenance == true { return "维护时段" }
-        if q.inQuiet == true { return "正在静默" }
-        return "规则已开启"
+        quiet == nil ? nil : "已开启"
     }
 
     private var statusColor: Color {
-        guard let q = quiet else { return Palette.dim }
-        if q.inMaintenance == true { return Palette.warn }
-        if q.inQuiet == true { return Palette.accent }
-        return Palette.dim
+        quiet == nil ? Palette.dim : Palette.accent
     }
 }
 

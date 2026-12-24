@@ -658,6 +658,7 @@ struct HealthPhotoView: View {
         var form: PhotoForm
         var error: String? = nil
         var base64: String? = nil
+        var saveError: String? = nil
     }
 
     @State private var stage: Stage = .pick
@@ -681,6 +682,10 @@ struct HealthPhotoView: View {
     @State private var cameraPermissionDenied = false
     @State private var showDiscardConfirm = false
     @State private var showClearConfirm = false
+    @State private var isBatchSaving = false
+    @State private var batchSaveProgress = 0
+    @State private var batchSaveTotal = 0
+    @State private var batchSaveMessage: String?
 
     @State private var showCamera = false
     @State private var showLibrary = false
@@ -862,12 +867,21 @@ struct HealthPhotoView: View {
                         ATStatusDot(color: Palette.warn, text: cameraPermissionDenied ? "无法使用相机，可去系统设置开启，或从相册选择" : "当前设备没有可用相机，请从相册选择")
                     }
                     if cameraPermissionDenied {
-                        Button("去系统设置") {
-                            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                            UIApplication.shared.open(url)
+                        HStack(spacing: Space.sm) {
+                            Button("去系统设置") {
+                                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                                UIApplication.shared.open(url)
+                            }
+                            .buttonStyle(.bordered)
+                            .frame(minHeight: 44)
+                            Button("从相册选择") {
+                                localError = nil
+                                showLibrary = true
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Palette.accent)
+                            .frame(minHeight: 44)
                         }
-                        .font(Typo.bodyText)
-                        .frame(minHeight: 44)
                     }
                     if let queueNotice {
                         Text(queueNotice)
@@ -959,6 +973,7 @@ struct HealthPhotoView: View {
 
     private var batchPanel: some View {
         VStack(alignment: .leading, spacing: Space.md) {
+            batchSaveBar
             ForEach(batchItems.indices, id: \.self) { index in
                 let item = batchItems[index]
                 ATCard {
@@ -990,6 +1005,12 @@ struct HealthPhotoView: View {
                             }
                             Spacer(minLength: 0)
                         }
+                        if let saveError = item.saveError {
+                            Label(saveError, systemImage: "exclamationmark.circle.fill")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if item.error == nil {
                             allergyNotice(allergyMessage(for: item.form))
                             if item.form.type == "glucose" && item.form.context.isEmpty {
@@ -1003,15 +1024,17 @@ struct HealthPhotoView: View {
                                 Button(retryingBatchIndex == index ? "重试中" : "重试这张") { retryBatchItem(at: index) }
                                     .buttonStyle(.bordered)
                                     .frame(minHeight: 44)
-                                    .disabled(item.base64 == nil || retryingBatchIndex != nil || store.isExtracting)
+                                    .disabled(item.base64 == nil || retryingBatchIndex != nil || store.isExtracting || isBatchSaving)
                                 Button("手动填写") { editBatchItem(at: index, manual: true) }
                                     .buttonStyle(.bordered)
                                     .frame(minHeight: 44)
+                                    .disabled(isBatchSaving)
                             } else {
-                                Button("核对并保存") { editBatchItem(at: index, manual: false) }
+                                Button(item.saveError == nil ? "核对并保存" : "核对并重试保存") { editBatchItem(at: index, manual: false) }
                                     .buttonStyle(.bordered)
                                     .tint(Palette.accent)
                                     .frame(minHeight: 44)
+                                    .disabled(isBatchSaving)
                             }
                             Spacer(minLength: 0)
                             Button { removeBatchResult(at: index) } label: {
@@ -1019,6 +1042,7 @@ struct HealthPhotoView: View {
                                     .frame(width: 44, height: 44)
                             }
                             .foregroundStyle(Palette.danger)
+                            .disabled(isBatchSaving)
                             .accessibilityLabel("移除第 \(index + 1) 张的识别结果")
                         }
                     }
@@ -1072,7 +1096,7 @@ struct HealthPhotoView: View {
     private var savedSessionCard: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                Text("本次已保存")
+                Text("本次已保存 \(sessionSaved.count) 条")
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                 ForEach(Array(sessionSaved.suffix(5).enumerated()), id: \.offset) { _, text in
@@ -1863,6 +1887,93 @@ struct HealthPhotoView: View {
         pendingMime = "image/jpeg"
         localError = nil
         stage = .editing
+    }
+
+    private var savableBatchCount: Int {
+        batchItems.filter { $0.error == nil }.count
+    }
+
+    @ViewBuilder
+    private var batchSaveBar: some View {
+        if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : "可保存 \(savableBatchCount) 条记录")
+                        .font(Typo.bodyText)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.text)
+                    if isBatchSaving {
+                        ProgressView(value: Double(batchSaveProgress), total: Double(max(batchSaveTotal, 1)))
+                            .tint(Palette.accent)
+                    }
+                    if let batchSaveMessage {
+                        Text(batchSaveMessage)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if savableBatchCount > 0 || isBatchSaving {
+                        Button { saveAllBatchResults() } label: {
+                            Text(isBatchSaving ? "正在保存…" : "保存 \(savableBatchCount) 条记录")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(LuxuryButtonStyle())
+                        .disabled(isBatchSaving || savableBatchCount == 0 || store.isExtracting)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func saveAllBatchResults() {
+        guard !isBatchSaving, !store.isConfirming, !store.isExtracting else { return }
+        let ids = batchItems.filter { $0.error == nil }.map(\.id)
+        guard !ids.isEmpty else { return }
+        isBatchSaving = true
+        batchSaveProgress = 0
+        batchSaveTotal = ids.count
+        batchSaveMessage = nil
+        localError = nil
+        Task { @MainActor in
+            var failedCount = 0
+            for id in ids {
+                guard let index = batchItems.firstIndex(where: { $0.id == id }) else {
+                    batchSaveProgress += 1
+                    continue
+                }
+                form = batchItems[index].form
+                localError = nil
+                guard let body = buildDraftBody() else {
+                    batchItems[index].saveError = localError ?? "请核对必填字段后再保存"
+                    failedCount += 1
+                    batchSaveProgress += 1
+                    continue
+                }
+                let summary = batchItems[index].form.summaryText
+                if let _ = await store.confirm(draftBody: body) {
+                    batchItems.remove(at: index)
+                    sessionSaved.append(summary)
+                    onConfirmed?()
+                } else {
+                    batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"
+                    failedCount += 1
+                }
+                batchSaveProgress += 1
+            }
+            form = PhotoForm()
+            preview = nil
+            currentBatchIndex = nil
+            localError = nil
+            isBatchSaving = false
+            let savedCount = ids.count - failedCount
+            batchSaveMessage = failedCount == 0
+                ? "已保存 \(savedCount) 条记录"
+                : "已保存 \(savedCount) 条，\(failedCount) 条未保存，可核对后重试"
+            if batchItems.isEmpty {
+                stage = .pick
+            }
+        }
     }
 
     private func removeBatchResult(at index: Int) {

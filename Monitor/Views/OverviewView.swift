@@ -87,10 +87,12 @@ struct HistoryTrendEntryCard: View {
                     .font(Typo.ui(19, .semibold))
                     .foregroundStyle(Palette.accent)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text("24h 趋势")
+                    Text("\(store.historyRange.title) 趋势")
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
-
+                    Text("\(store.history.value?.points.count ?? 0) 个采样点")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -238,7 +240,7 @@ struct StatusHeroCard: View {
                 )
             } else {
                 if store.summary.error != nil {
-                    Text("刷新失败，以下为上次状态")
+                    Text("刷新失败，数据截至上次更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
@@ -290,10 +292,11 @@ struct DeepTutorCard: View {
                 trailingColor: StatusPalette.color(for: dt?.overall),
                 symbol: "graduationcap.fill"
             )
-            if store.summary.error != nil, dt != nil {
-                Text("刷新失败，下面还是上一次的数据")
+            if store.summary.error != nil {
+                Text(dt == nil ? "学习助手状态暂未获取，其他总览数据不受影响" : "刷新失败，数据截至上次更新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: Space.md) {
                 ProbeTile(title: "前端", probe: dt?.frontend)
@@ -349,12 +352,23 @@ struct VitalsCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
-                UpdatedStamp(ts: store.summary.value?.generatedTs)
-            }
-            if store.summary.error != nil, v != nil {
-                Text("刷新失败，下面还是上一次的数据")
+                if store.summary.error != nil, store.summary.value != nil {
+                Text("数据截至上次更新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
+            } else {
+                UpdatedStamp(ts: store.summary.value?.generatedTs)
+            }
+            }
+            if store.summary.error != nil {
+                Text(v == nil ? "体征暂未获取，可下拉重试" : "刷新失败，数据截至上次更新")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if v == nil {
+                Text(store.summary.isLoading || !store.summary.hasLoadedOnce ? "正在读取体征…" : "体征数据暂未接入")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
             }
 
             LazyVGrid(
@@ -932,7 +946,7 @@ struct ServiceRowView: View {
             StatusDot(status: status, size: 7)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
-                    Text(item.label ?? item.unit ?? "—")
+                    Text(item.label ?? "未命名服务")
                         .font(Typo.bodyText.weight(.medium))
                         .foregroundStyle(Palette.text)
                     if item.core == true {

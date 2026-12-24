@@ -658,6 +658,7 @@ private struct LifeOSScreen<Content: View>: View {
 struct LifeOSHomeView: View {
     @ObservedObject var store: LifeOSStore
     @SceneStorage("perf3.lifeos.home.newTodo") private var newTodo = ""
+    @State private var removedTodoTitle: String?
     @AppStorage("lifeos.goal.studyMinutes") private var studyGoalMinutes = 120
     @AppStorage("lifeos.goal.steps") private var stepsGoal = 6000
     @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
@@ -750,11 +751,29 @@ struct LifeOSHomeView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.dim)
                             }
+                            if let removed = removedTodoTitle {
+                                HStack(spacing: Space.sm) {
+                                    Text("已移除「\(removed)」")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Button("撤销") {
+                                        store.addTodo(removed)
+                                        removedTodoTitle = nil
+                                    }
+                                    .font(Typo.ui(13, .semibold))
+                                    .foregroundStyle(Palette.accent)
+                                }
+                            }
                             VStack(alignment: .leading, spacing: Space.sm) {
                                 ForEach(store.todos) { todo in
                                     LifeOSTodoRow(todo: todo,
                                                   onToggle: { store.toggleTodo(todo) },
-                                                  onDelete: { store.deleteTodo(todo) })
+                                                  onDelete: {
+                                                      removedTodoTitle = todo.title
+                                                      store.deleteTodo(todo)
+                                                  })
                                     if todo.id != store.todos.last?.id {
                                         Divider().overlay(Palette.stroke)
                                             .padding(.leading, Space.xl + Space.sm)
@@ -1365,8 +1384,8 @@ struct LifeOSMeView: View {
                         Text(p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) } ?? String(format: "已用 %.2f 分", used))
                             .font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text(p.babyBudget.map { "每日 \( $0 ) 分 · 未单独记账" } ?? "未单独记账")
-                            .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        Text(p.babyBudget == nil ? "未单独记账" : "暂未获取")
+                            .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
                     }
                 }
                 if let bn = p.babyNote, !bn.isEmpty {
@@ -1385,9 +1404,8 @@ struct LifeOSMeView: View {
                         Text(String(format: "%.2f", bal))
                             .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } ?? "—")
+                        Text("暂未获取")
                             .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
-                            .lineLimit(2).multilineTextAlignment(.trailing)
                     }
                 }
                 if p.balance != nil {

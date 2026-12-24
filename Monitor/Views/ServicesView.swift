@@ -16,26 +16,17 @@ struct ServicesView: View {
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
     private var filterOptions: [(key: String, title: String)] {
-        let keys = ["normal", "stopped", "disabled", "abnormal", "other"]
-        let extras = keys.filter { key in
-            key != "normal" && (key == filter || items.contains { servicePrimaryStatus($0) == key })
+        let fixed: [(String, String)] = [("all", "全部"), ("normal", "正常"), ("stopped", "已停"), ("disabled", "已停用")]
+        let extras: [(String, String)] = [("abnormal", "异常"), ("other", "其它")].filter { key, _ in
+            key == filter || items.contains { servicePrimaryStatus($0) == key }
         }
-        return [("all", "全部"), ("normal", "正常")] + extras.map { key in
-            let title: String
-            switch key {
-            case "stopped": title = "已停"
-            case "disabled": title = "已停用"
-            case "abnormal": title = "异常"
-            default: title = "其它"
-            }
-            return (key, title)
-        }
+        return (fixed + extras).map { (key: $0.0, title: $0.1) }
     }
 
     private var filteredItems: [ServiceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
-            let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
+            let matchesFilter = !query.isEmpty || filter == "all" || servicePrimaryStatus(item) == filter
             let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
             let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
             return matchesFilter && matchesSearch
@@ -244,13 +235,17 @@ private func servicePrimaryStatus(_ item: ServiceItem) -> String {
     }
 }
 
+private func serviceIsUnexpectedStop(_ item: ServiceItem) -> Bool {
+    servicePrimaryStatus(item) == "stopped" && (item.status ?? item.activeState ?? "").lowercased() != "inactive"
+}
+
 private func serviceSortRank(_ item: ServiceItem) -> Int {
     switch servicePrimaryStatus(item) {
     case "abnormal": return 0
-    case "normal": return item.core == true ? 1 : 2
-    case "stopped": return 3
-    case "disabled": return 4
-    default: return 2
+    case "normal": return item.core == true ? 2 : 3
+    case "stopped": return serviceIsUnexpectedStop(item) ? 1 : 4
+    case "disabled": return 5
+    default: return 3
     }
 }
 
@@ -269,6 +264,7 @@ struct ServiceCard: View {
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger
+        case "stopped": return serviceIsUnexpectedStop(item) ? Palette.danger : Palette.inactive
         default: return Palette.inactive
         }
     }
@@ -321,25 +317,34 @@ struct ServiceActionRow: View {
     @Binding var request: ServiceActionRequest?
 
     private let actions: [ServiceActionDef] = [
-        ServiceActionDef(id: "start", title: "启动", symbol: "play.fill"),
+        ServiceActionDef(id: "restart", title: "重启", symbol: "arrow.clockwise"),
         ServiceActionDef(id: "stop", title: "停止", symbol: "stop.fill"),
-        ServiceActionDef(id: "restart", title: "重启", symbol: "arrow.clockwise")
+        ServiceActionDef(id: "start", title: "启动", symbol: "play.fill")
     ]
 
     var body: some View {
-        HStack(spacing: Space.xs) {
+        VStack(spacing: Space.xs) {
             ForEach(actions) { action in
                 let supported = serviceActionAllowed(item: item, action: action.id, writeEnabled: writeEnabled, policy: policy)
                 Button {
                     request = ServiceActionRequest(item: item, action: action.id)
                 } label: {
-                    Label(action.title, systemImage: action.symbol)
-                        .font(Typo.ui(13, .semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: action.symbol)
+                        Text(action.title)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    .font(Typo.ui(14, .medium))
+                    .foregroundStyle(action.id == "start" ? Palette.accent : Palette.danger)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, Space.sm)
+                    .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .tint(action.id == "stop" ? Palette.danger : Palette.accent)
+                .buttonStyle(.plain)
                 .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
                 .accessibilityHint(supported ? "打开二次确认弹窗" : "当前服务或写操作策略不允许此操作")
                 .disabled(!supported)
@@ -395,6 +400,7 @@ struct ServiceDetailView: View {
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger
+        case "stopped": return serviceIsUnexpectedStop(item) ? Palette.danger : Palette.inactive
         default: return Palette.inactive
         }
     }
@@ -578,7 +584,7 @@ struct ServiceActionSheet: View {
     }
 
     private var confirmName: String {
-        let candidates = [currentItem.serviceId, currentItem.unit, currentItem.label]
+        let candidates = [currentItem.label, currentItem.serviceId, currentItem.unit]
         return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? "服务"
     }
 
@@ -595,6 +601,11 @@ struct ServiceActionSheet: View {
         }
     }
 
+    private var itemImpactText: String {
+        if request.action == "start" { return "启动后将恢复该服务承载的功能。" }
+        return currentItem.core == true ? "这是核心服务，操作会影响其承载的功能，确认后需通过 Face ID。" : "操作期间该服务承载的功能可能短暂不可用，确认后需通过 Face ID。"
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -606,9 +617,10 @@ struct ServiceActionSheet: View {
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.85)
-                            Text(currentItem.unit ?? "未知单元")
-                                .font(Typo.mono(11))
+                            Text(itemImpactText)
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .padding(.bottom, Space.xxs)
                             if extraDanger {
                                 Text("危险服务：可能影响监控自身、公网入口或依赖服务。")

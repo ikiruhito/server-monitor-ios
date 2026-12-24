@@ -1247,19 +1247,23 @@ struct DeepTutorEntryCard: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "DeepTutor",
-                                  trailing: "进入 ›",
+                                  trailing: nil,
                                   symbol: "sparkles")
                     HStack(spacing: Space.xxs) {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
                         DTStatCell(value: store.overview?.sessionCount, label: "对话")
                         DTStatCell(value: store.overview?.dueCount,
-                                   label: "到期题卡")
+                                   label: "到期题卡", color: Palette.warn)
                         DTStatCell(value: store.overview?.mistakeCount,
-                                   label: "错题记录")
+                                   label: "错题",
+                                   color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                     }
-                    if let error = store.error {
-                        Text(error)
-                            .font(Typo.auxText).foregroundStyle(Palette.danger)
+                    if store.overview == nil, !store.isLoading, store.error != nil {
+                        Text("概览暂未获取")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    } else if store.overview != nil, store.error != nil {
+                        Text("概览刷新失败，显示的是上次数据")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if store.overview == nil {
                         ATLoadingRow(text: "概览加载中…")
@@ -1321,17 +1325,20 @@ struct DeepTutorNativeView: View {
                 if store.overview == nil && store.isLoading {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
-                        spacing: Space.md
-                    ) {
-                        DTStatCell(value: store.overview?.courseCount, label: "课程")
-                        DTStatCell(value: store.overview?.sessionCount, label: "对话")
-                        DTStatCell(value: store.overview?.questionCount, label: "题卡")
-                        DTStatCell(value: store.overview?.dueCount,
-                                   label: "到期题卡")
-                        DTStatCell(value: store.overview?.mistakeCount,
-                                   label: "错题记录")
+                    if store.overview == nil {
+                        Text("指标暂未获取")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    } else {
+                        HStack(spacing: Space.xs) {
+                            DTStatCell(value: store.overview?.courseCount, label: "课程")
+                            DTStatCell(value: store.overview?.sessionCount, label: "对话")
+                            DTStatCell(value: store.overview?.dueCount,
+                                       label: "到期题卡", color: Palette.warn)
+                            DTStatCell(value: store.overview?.mistakeCount,
+                                       label: "错题",
+                                       color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
+                        }
                     }
                 }
             }
@@ -1376,7 +1383,9 @@ struct DeepTutorNativeView: View {
     private func courseCard(_ course: DTCourseSummary) -> some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(course.displayTitle)
+                Text(course.displayTitle
+                    .replacingOccurrences(of: "topik3", with: "TOPIK 3", options: .caseInsensitive)
+                    .replacingOccurrences(of: "TOPIK 3目标", with: "TOPIK 3 目标"))
                     .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -1392,9 +1401,14 @@ struct DeepTutorNativeView: View {
                 HStack(spacing: Space.xs) {
                     StatusPill(raw: course.status?.value, text: DTFormat.statusText(course.status?.value),
                                compact: true)
-                    Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        .monospacedDigit()
+                    if let count = course.interactions?.value {
+                        Text(count == 0 ? "尚未互动" : "已互动 \(count) 次")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .monospacedDigit()
+                    } else {
+                        Text("互动 — 次")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    }
                 }
                 if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)

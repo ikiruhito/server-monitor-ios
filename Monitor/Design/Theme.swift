@@ -46,9 +46,9 @@ enum Palette {
     static let dim = dyn(light: 0x858C86, dark: 0x9BA59E)
 
     static let green = dyn(light: 0x4B9973, dark: 0x69B58E)
-    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B766)
+    static let amber = dyn(light: 0xA8741F, dark: 0xE3B766)
     static let red = dyn(light: 0xD36B68, dark: 0xE58380)
-    static let cyan = dyn(light: 0x648A78, dark: 0x82AC97)
+    static let cyan = dyn(light: 0x527868, dark: 0x82AC97)
     /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。
     static let onCyan = dyn(light: 0xFFFFFF, dark: 0x111513)
     static let teal = dyn(light: 0x4B9973, dark: 0x69B58E)
@@ -87,14 +87,14 @@ enum Palette {
     /// 顶部一道高光；底部淡描边可直接用 glassHighlightSoft.opacity(0.45)。
     static let glassHighlightTop = glassHighlight
     /// 细边缘描边：浅色清晰但克制，深色只微微提亮。
-    static let glassEdge = dyn(light: 0xE3E7E1, dark: 0x353E38)
+    static let glassEdge = dyn(light: 0xE3E7E1, dark: 0x2B3530)
     /// 背景淡光晕：品牌绿主光与微冷辅光，建议再以 .opacity(0.5...0.8) 使用。
     static let ambientGlowA = dyn(light: 0xDFECE4, dark: 0x1D2C24)
     static let ambientGlowB = dyn(light: 0xE3ECE9, dark: 0x192628)
 
     /// 输入框背景/边框/聚焦边框（深浅双模式）。
-    static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x181D1A)
-    static let fieldBorder = dyn(light: 0xDDE1DA, dark: 0x2C332E)
+    static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x222B26)
+    static let fieldBorder = dyn(light: 0xDDE1DA, dark: 0x2B3530)
     static let fieldFocusBorder = cyan
     static let fieldFocusGlow = glowCyan
 }

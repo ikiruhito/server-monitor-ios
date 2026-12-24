@@ -964,6 +964,13 @@ final class CloudDriveStore: ObservableObject {
 
 // MARK: - 主视图
 
+private struct CDUploadFailure: Identifiable {
+    let id = UUID()
+    let name: String
+    let url: URL
+    let message: String
+}
+
 @MainActor
 struct CloudDriveModuleView: View {
 
@@ -976,6 +983,7 @@ struct CloudDriveModuleView: View {
     @State private var showPhotoPicker = false
     @State private var pickedPhotoItems: [PhotosPickerItem] = []
     @State private var detailItem: CDFileItem?
+    @State private var uploadFailures: [CDUploadFailure] = []
 
     var body: some View {
         NavigationStack {
@@ -983,7 +991,7 @@ struct CloudDriveModuleView: View {
                 VStack(alignment: .leading, spacing: Space.groupGap) {
                     sourcePicker
                     statusLine
-                    if store.sourceOffline {
+                    if sourceDisconnected {
                         offlinePanel
                     } else {
                         browserPanel
@@ -1031,9 +1039,11 @@ struct CloudDriveModuleView: View {
                     Task { @MainActor in
                         var failures: [String] = []
                         for url in urls {
+                            store.actionError = nil
                             await store.uploadPicked(url: url, refresh: false)
                             if let message = store.actionError {
                                 failures.append("\(url.lastPathComponent)：\(message)")
+                                uploadFailures.append(CDUploadFailure(name: url.lastPathComponent, url: url, message: message))
                             }
                         }
                         if !failures.isEmpty {
@@ -1108,6 +1118,11 @@ struct CloudDriveModuleView: View {
         )
     }
 
+    private var sourceDisconnected: Bool {
+        if store.sourceOffline { return true }
+        return store.source != "server" && store.currentSource == nil && !store.sources.isEmpty
+    }
+
     private var offlinePanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
@@ -1153,16 +1168,14 @@ struct CloudDriveModuleView: View {
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
                 }
-                if let ratio = quotaProgress {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.fieldBackground)
-                            Capsule().fill(Palette.accent)
-                                .frame(width: geo.size.width * ratio)
-                        }
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.fieldBackground)
+                        Capsule().fill(Palette.accent)
+                            .frame(width: geo.size.width * (quotaProgress ?? 0))
                     }
-                    .frame(height: 4)
                 }
+                .frame(height: 4)
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
@@ -1195,10 +1208,12 @@ struct CloudDriveModuleView: View {
 
     private func quotaCaption(_ q: SuperAppCloudQuota) -> String {
         var parts: [String] = []
-        if let count = q.fileCount { parts.append("文件 \(count)") }
+        if q.usedBytes == nil { parts.append("已用容量暂未获取") }
+        if let count = q.fileCount {
+            parts.append("文件 \(count)（服务端口径，可能不含文件夹）")
+        }
         if let free = q.freeDiskBytes { parts.append("磁盘剩余 \(cdCapacityText(free) ?? "—")") }
-        parts.append("按服务端统计口径")
-        return parts.joined(separator: " · ")
+        return parts.isEmpty ? "容量明细暂未获取" : parts.joined(separator: " · ")
     }
 
     // MARK: 文件浏览
@@ -1221,11 +1236,36 @@ struct CloudDriveModuleView: View {
                             .frame(width: 44)
                         Text(busy)
                             .font(Typo.auxText)
-                            .foregroundColor(Palette.dim)
+                            .foregroundColor(Palette.text)
                             .lineLimit(2)
                         Spacer()
                     }
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
+                }
+                ForEach(uploadFailures) { failure in
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundColor(Palette.warn)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("上传失败 · \(failure.name)")
+                                .font(Typo.ui(14, .medium))
+                                .foregroundColor(Palette.text)
+                                .lineLimit(1)
+                            Text(failure.message)
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                        Button("重试") {
+                            Task { await retryUpload(failure) }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .disabled(store.busyText != nil)
+                    }
+                    .frame(minHeight: 56)
                 }
                 if store.loading && store.items.isEmpty {
                     fileSkeleton
@@ -1365,17 +1405,23 @@ struct CloudDriveModuleView: View {
                             .font(Typo.ui(12))
                             .foregroundColor(Palette.dim)
                             .accessibilityHidden(true)
-                        Button {
-                            Task { await store.openCrumb(crumb) }
-                        } label: {
+                        if crumb.id == visibleBreadcrumbs.last?.id {
                             Text(crumb.name)
-                                .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.accent)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
+                                .font(Typo.ui(13, .semibold))
+                                .foregroundColor(Palette.text)
+                        } else {
+                            Button {
+                                Task { await store.openCrumb(crumb) }
+                            } label: {
+                                Text(crumb.name)
+                                    .font(Typo.ui(13, .medium))
+                                    .foregroundColor(Palette.accent)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("打开目录 \(crumb.name)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("打开目录 \(crumb.name)")
                     }
                 }
             }
@@ -1559,13 +1605,22 @@ struct CloudDriveModuleView: View {
         return parts.joined(separator: " · ")
     }
 
+    private func retryUpload(_ failure: CDUploadFailure) async {
+        uploadFailures.removeAll { $0.id == failure.id }
+        store.actionError = nil
+        await store.uploadPicked(url: failure.url, refresh: true)
+        if let message = store.actionError {
+            uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: message))
+        }
+    }
+
     // MARK: 状态提示
 
     @ViewBuilder
     private var statusLine: some View {
-        if !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
+        if (!(store.actionError ?? "").isEmpty && uploadFailures.isEmpty) || !(store.actionInfo ?? "").isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let e = store.actionError, !e.isEmpty {
+                if let e = store.actionError, !e.isEmpty, uploadFailures.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)

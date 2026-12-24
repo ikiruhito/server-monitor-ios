@@ -266,8 +266,7 @@ struct TrendingPanel: View {
                                                 .font(Typo.mono(13, .regular))
                                                 .monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
-                                                .frame(width: 24, alignment: .trailing)
-                                                .padding(.top, Space.xxs)
+                                                .frame(width: 24, height: 20, alignment: .trailing)
                                             VStack(alignment: .leading, spacing: Space.xxs) {
                                                 Text(item.title)
                                                     .font(Typo.ui(15, .medium))
@@ -303,7 +302,7 @@ struct TrendingPanel: View {
                                     .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
                                     .accessibilityHint(itemURL != nil ? "轻点打开链接" : "无可用链接")
                                     if index < visibleItems.count - 1 {
-                                        Divider().padding(.leading, Space.lg + Space.sm + 24)
+                                        Divider().padding(.leading, 24 + Space.sm)
                                     }
                                 }
                             }

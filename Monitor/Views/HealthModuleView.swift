@@ -330,6 +330,8 @@ struct HealthModuleView: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("健康")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Palette.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .refreshable { await refreshAll() }
             .task(id: tabActive) {
                 guard tabActive else { return }
@@ -577,10 +579,9 @@ struct HealthModuleView: View {
                         }
                     } else {
                         let selected = items.first(where: { $0.date == selectedTrendDate })
-                            ?? items.last(where: { $0.value != nil })
                             ?? items[items.count - 1]
                         let latestDate = items.last?.date
-                        let average = recorded.reduce(0, +) / recorded.count
+                        let average = Int((Double(recorded.reduce(0, +)) / Double(recorded.count)).rounded())
                         let maxSteps = max(recorded.max() ?? 0, 1)
                         HStack(alignment: .firstTextBaseline) {
                             Text("\(Self.dayLabel(selected.date)) · \(selected.value.map { Self.groupedInt($0) } ?? "无数据")\(selected.value == nil ? "" : " 步")")
@@ -615,7 +616,14 @@ struct HealthModuleView: View {
                                                 Capsule().fill(Palette.accent).frame(width: 16, height: 3).offset(y: -5)
                                             }
                                         }
-                                        Text(day.value == nil ? "无数据" : Self.axisDayLabel(day.date))
+                                        .overlay {
+                                            if day.value == nil {
+                                                Text("无数据")
+                                                    .font(Typo.ui(9))
+                                                    .foregroundStyle(Palette.dim)
+                                            }
+                                        }
+                                        Text(Self.axisDayLabel(day.date))
                                             .font(Typo.auxText)
                                             .foregroundStyle(day.date == selected.date ? Palette.text : Palette.dim)
                                             .lineLimit(1)
@@ -713,9 +721,9 @@ struct HealthModuleView: View {
                         Text(hint).font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 }
-                if let error = weight.error {
+                if weight.error != nil {
                     HStack {
-                        Label(error, systemImage: "exclamationmark.circle")
+                        Label(weight.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -727,8 +735,8 @@ struct HealthModuleView: View {
                     }
                 }
                 weightChart
-                if recentItems.count >= 2, let newest = recentItems.first, let oldest = recentItems.last {
-                    Text("近 \(recentItems.count) 条变化 " + String(format: "%+.1f kg", newest.kg - oldest.kg))
+                if recentItems.count >= 2, let newest = recentItems.first, let previous = recentItems.dropFirst().first {
+                    Text("较上一条 " + String(format: "%+.1f kg", newest.kg - previous.kg))
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
                 if !recentItems.isEmpty {
@@ -902,7 +910,7 @@ struct HealthModuleView: View {
         case "fasting": return "空腹"
         case "postprandial": return "餐后"
         case "random": return "随机"
-        default: return context
+        default: return "情境未注明"
         }
     }
 
@@ -1081,11 +1089,14 @@ struct HealthModuleView: View {
                 ATSectionHeader(title: "血糖", symbol: "drop.fill")
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(String(format: "%.1f", latest.valueMmol))
-                            .font(Typo.ui(32, .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.text)
-                        Text("最近血糖 mmol/L · \(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))")
+                        HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
+                            Text(String(format: "%.1f", latest.valueMmol))
+                                .font(Typo.ui(32, .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.text)
+                            Text("mmol/L").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                        Text("最近记录 · \(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))")
                             .font(Typo.auxText)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.dim)
@@ -1131,9 +1142,9 @@ struct HealthModuleView: View {
                         Text(hint).font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 }
-                if let error = glucose.error {
+                if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(error, systemImage: "exclamationmark.circle")
+                        Label(glucose.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

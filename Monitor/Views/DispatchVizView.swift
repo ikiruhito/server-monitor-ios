@@ -101,8 +101,7 @@ struct DispatchPayload: Decodable {
 
             var titleText: String {
                 if let title = title, !title.isEmpty { return title }
-                if let id = id, !id.isEmpty { return id }
-                return "排队任务"
+                return "未命名排队任务"
             }
 
             enum CodingKeys: String, CodingKey {
@@ -153,6 +152,12 @@ struct DispatchPayload: Decodable {
 
         var isWorking: Bool { (status ?? "").lowercased() == "working" }
 
+        var needsAttention: Bool {
+            ["error", "failed", "timeout", "timed_out", "degraded", "stale", "offline", "unhealthy", "blocked", "needs_approval", "waiting_human", "awaiting_human"].contains((status ?? "").lowercased())
+        }
+
+        var isPriorityMember: Bool { isWorking || needsAttention }
+
         var rowId: String {
             [name ?? "", status ?? "", task ?? "", since ?? "", heartbeatAt ?? ""].joined(separator: "|")
         }
@@ -196,7 +201,6 @@ struct DispatchPayload: Decodable {
 
         var titleText: String {
             if let title, !title.isEmpty { return title }
-            if let taskId, !taskId.isEmpty { return taskId }
             return "未命名任务"
         }
     }
@@ -457,27 +461,25 @@ final class DispatchStore: ObservableObject {
 private enum DispatchFmt {
     private static let clockFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
+        f.dateFormat = "HH:mm"
         return f
     }()
 
     private static let dayClockFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "MM-dd HH:mm"
+        f.dateFormat = "M月d日 HH:mm"
         return f
     }()
 
-    /// ISO 时间 -> 本地 HH:mm:ss；解析不了就原样显示短字符串，空则 nil。
     static func clock(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
-        if let d = SuperAppTime.date(raw) { return clockFormatter.string(from: d) }
-        return nil
+        guard let raw, !raw.isEmpty, let d = SuperAppTime.date(raw) else { return nil }
+        return clockFormatter.string(from: d)
     }
 
     static func dayClock(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
-        if let d = SuperAppTime.date(raw) { return dayClockFormatter.string(from: d) }
-        return nil
+        guard let raw, !raw.isEmpty, let d = SuperAppTime.date(raw) else { return nil }
+        if Calendar.current.isDateInToday(d) { return clockFormatter.string(from: d) }
+        return dayClockFormatter.string(from: d)
     }
 
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
@@ -518,7 +520,7 @@ private enum DispatchFmt {
     }
 
     static func points(_ v: Double?) -> String {
-        guard let v, v.isFinite else { return "暂无" }
+        guard let v, v.isFinite else { return "—" }
         if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
         return String(format: "%.1f", v)
     }
@@ -627,6 +629,7 @@ struct DispatchVizView: View {
             routingCard(p.routing)
             pointsCard(p.points)
         }
+        .padding(.bottom, 88)
     }
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
@@ -802,17 +805,17 @@ struct DispatchVizView: View {
                         guard !list.isEmpty else { return nil }
                         let known = list.filter { !($0.status ?? "").isEmpty }
                         guard !known.isEmpty else { return "状态未知" }
-                        let working = known.filter(\.isWorking).count
-                        let unknown = list.count - known.count
-                        return unknown > 0
-                            ? "\(working)/\(known.count) 工作中 · \(unknown) 未知"
-                            : "\(working)/\(list.count) 工作中"
+                        let attention = list.filter(\.needsAttention).count
+                        if attention > 0 { return "\(attention) 名成员需要处理" }
+                        let working = list.filter(\.isWorking).count
+                        if working > 0 { return "\(working) 名成员正在工作" }
+                        return known.count == list.count ? "成员当前均在待命或空闲" : "部分成员状态暂未确认"
                     },
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
-                    let working = members.filter(\.isWorking)
-                    let notWorking = members.filter { !$0.isWorking }
+                    let working = members.filter(\.isPriorityMember)
+                    let notWorking = members.filter { !$0.isPriorityMember }
                     ForEach(Array(working.enumerated()), id: \.offset) { pair in
                         memberRow(pair.element)
                         if pair.offset < working.count - 1 || !notWorking.isEmpty {
@@ -845,7 +848,7 @@ struct DispatchVizView: View {
                         .tint(Palette.accent)
                     }
                 } else {
-                    Label("成员数据暂时没拿到", systemImage: "person.3")
+                    Label(members == nil ? "成员数据暂未获取" : "暂无成员上报", systemImage: "person.3")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -903,7 +906,7 @@ struct DispatchVizView: View {
 
     private func memberTaskText(_ m: DispatchPayload.Member) -> String {
         if let task = m.task, !task.isEmpty { return task }
-        return m.isWorking ? "正在干活，任务内容还没上报" : "当前没有任务，不在干活"
+        return m.isWorking ? "状态上报为工作中，任务内容暂未获取" : "当前无任务上报"
     }
 
     private func memberMeta(_ m: DispatchPayload.Member) -> String? {

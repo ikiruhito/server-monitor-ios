@@ -582,7 +582,7 @@ struct ServerAIModuleView: View {
                     if degradedReminderCount > 0 {
                         HStack(spacing: Space.xs) {
                             Circle().fill(Palette.warn).frame(width: 6, height: 6)
-                            Text("服务健康提醒 \(degradedReminderCount) 项 · 已并入下方服务状态")
+                            Text("服务健康提醒 \(degradedReminderCount) 项 · 不计入活跃告警")
                                 .font(Typo.auxText).foregroundStyle(Palette.text)
                         }
                     }
@@ -653,7 +653,7 @@ struct ServerAIModuleView: View {
         if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
-        if (ov.alerts?.active ?? 0) > 0 {
+        if (activeAlertCount(ov) ?? 0) > 0 {
             return .degraded
         }
         if let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0, coreOk < coreTotal {
@@ -1077,7 +1077,7 @@ struct ServerAIModuleView: View {
                 SectionHeader(title: "调度",
                               trailing: nil,
                               symbol: "arrow.triangle.branch")
-                if let d = store.dispatch, d.ok != false {
+                if let d = store.dispatch, d.ok != false, store.errors["dispatch"] == nil {
                     LazyVGrid(
                         columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)],
                         alignment: .leading,
@@ -1213,7 +1213,7 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
-                if let r = store.resources, r.ok != false {
+                if let r = store.resources, r.ok != false, store.errors["resources"] == nil {
                     let providerUnknown = r.providers?.unknownCount ?? 0
                     let channelUnknown = r.newApiChannels?.unknownCount ?? 0
                     LazyVGrid(
@@ -1236,7 +1236,7 @@ struct ServerAIModuleView: View {
                     if channelUnknown > 0 {
                         unknownResourceRow(kind: "channel", title: "\(channelUnknown) 个渠道状态未知")
                     }
-                    if r.wb2api?.ok == false {
+                    if r.wb2api?.ok == false || r.wb2api?.balance == nil {
                         HStack(spacing: Space.sm) {
                             Text("余额暂未获取").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Button("重试") { Task { await store.load() } }
@@ -1246,13 +1246,11 @@ struct ServerAIModuleView: View {
                                 .disabled(store.inFlight)
                         }
                     }
-                    if let wb = r.wb2api {
-                        let updated = wb.updatedAt.flatMap { humanTime($0) }
-                        Text((["来源 wb2api 控制台（直连）"] + (updated.map { ["更新于 \($0)"] } ?? [])).joined(separator: " · "))
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
-                            .monospacedDigit()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    let updated = r.wb2api?.updatedAt.flatMap { value in humanTime(value) }
+                    Text((["来源 wb2api 控制台（直连）"] + (updated.map { ["更新于 \($0)"] } ?? [])).joined(separator: " · "))
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } else if store.resources?.ok == false || store.errors["resources"] != nil {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
@@ -1291,8 +1289,26 @@ struct ServerAIModuleView: View {
             }
             .buttonStyle(.plain)
             if expanded {
-                Text("接口暂未提供具体名单；未知项不计入正常或异常。")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: "list.bullet")
+                            .font(Typo.ui(12))
+                            .foregroundStyle(Palette.dim)
+                            .accessibilityHidden(true)
+                        Text("具体名单")
+                            .font(Typo.auxText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Text("暂未获取")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    }
+                    Text("未确认项不计入正常或异常，也不按 0 处理。")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, Space.sm)
+                .padding(.vertical, Space.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
             }
         }
     }

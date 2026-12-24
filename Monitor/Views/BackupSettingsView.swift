@@ -472,10 +472,9 @@ final class LocalBackupManager: ObservableObject {
                 conflictWarning = nil
                 lastNotice = nil
                 lastNoticeIsWarning = false
-                let storedText = result.stored == false ? "false" : "缺失"
                 let serverMessage = result.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let detail = serverMessage.isEmpty ? "" : "：\(serverMessage)"
-                recordFailure("服务器未确认保存（stored=\(storedText)）\(detail)")
+                recordFailure("服务器未确认保存，本次备份未完成\(detail)")
                 return
             }
 
@@ -652,7 +651,7 @@ final class LocalBackupManager: ObservableObject {
         let (restored, skipped) = applyEntries(entries)
         conflictWarning = nil
         clearFailure()
-        var notice = "已回退到恢复前快照：清理 \(removed) 项当前白名单键，写回 \(restored) 项"
+        var notice = "已回退到恢复前快照：清理 \(removed) 项当前备份范围内的数据，写回 \(restored) 项"
         if skipped > 0 { notice += "，跳过 \(skipped) 项（快照中该项损坏或类型不支持，已不保留恢复后的值）" }
         notice += "。待办/健康等数据可能需要重启 App 后生效"
         lastNotice = notice
@@ -845,19 +844,31 @@ final class LocalBackupManager: ObservableObject {
 
     private static let dateTimeFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm"
+        f.locale = Locale(identifier: "zh_CN")
+        f.timeZone = TimeZone.current
+        f.dateFormat = "M月d日 HH:mm"
+        return f
+    }()
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.timeZone = TimeZone.current
+        f.dateFormat = "HH:mm"
         return f
     }()
 
     static func displayTime(_ iso: String?) -> String {
         guard let iso, !iso.isEmpty else { return "—" }
-        guard let date = Self.isoFractional.date(from: iso) ?? Self.isoPlain.date(from: iso) else { return iso }
+        guard let date = Self.isoFractional.date(from: iso) ?? Self.isoPlain.date(from: iso) else { return "—" }
         return displayDate(date)
     }
 
     static func displayDate(_ date: Date?) -> String {
         guard let date else { return "从未" }
+        if Calendar.current.isDateInToday(date) {
+            return "今天 " + Self.timeFormatter.string(from: date)
+        }
         return Self.dateTimeFormatter.string(from: date)
     }
 }
@@ -915,11 +926,10 @@ struct BackupSettingsView: View {
         guard let pending = manager.pendingRestore else { return "" }
         let entries = pending.resolvedEntries
         let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
-        var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，白名单外或类型不支持跳过）"
-        text += "，版本时间 \(LocalBackupManager.displayTime(pending.createdAt))"
+        var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，不支持的内容会跳过）"
+        text += "，备份时间 \(LocalBackupManager.displayTime(pending.createdAt))"
         if let device = pending.deviceName, !device.isEmpty { text += "，来自 \(device)" }
-        if let revision = pending.revision?.value, !revision.isEmpty { text += "，revision \(revision)" }
-        text += "。会覆盖本机对应的待办、喝水、饮食、睡眠、外观及语言/主题/通知/自动备份等白名单设置；恢复前会自动存一份本地快照，可回退。不碰 Token。"
+        text += "。将覆盖本机对应的待办、喝水、饮食、睡眠，以及外观、语言、主题、通知和自动备份设置；其他本机数据不受影响。恢复前会自动保存当前数据快照，可在本页回退。不会修改 Token。"
         return text
     }
 
@@ -927,20 +937,23 @@ struct BackupSettingsView: View {
         guard let snapshot = manager.preRestoreSnapshot else { return "没有快照" }
         guard let entries = snapshot.entries else { return "快照格式不完整，无法回退" }
         if entries.isEmpty {
-            return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 0 项。将清空当前所有白名单数据。"
+            return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 0 项。将清空当前所有可备份的待办、健康记录和相关设置。"
         }
-        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的本机数据，并移除快照中不存在的当前白名单项。"
+        return "快照时间 \(LocalBackupManager.displayTime(snapshot.createdAt))，共 \(entries.count) 项。会覆盖当前对应的待办、健康记录和相关设置，并移除快照中不存在的同类当前数据。Token 不受影响。"
     }
 
     private var statusPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
-                MetricRow(label: "上次成功备份",
+                ATSectionHeader(title: "本机与服务器备份", symbol: "clock.arrow.circlepath")
+                Text("本机数据可上传到服务器版本备份；恢复前快照仅保存在本机。备份内容不包含 Token。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                MetricRow(label: "本机上次备份成功",
                           value: LocalBackupManager.displayDate(manager.lastBackupDate))
                     .monospacedDigit()
                 if let latest = manager.status?.latest {
-                    MetricRow(label: "服务器最新版本",
+                    MetricRow(label: "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
@@ -956,17 +969,22 @@ struct BackupSettingsView: View {
                     }
                 } else if manager.status != nil {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
-                } else if manager.lastError == nil {
-                    ATLoadingRow(text: "正在读取备份状态…")
+                } else if let error = manager.lastError,
+                          error.hasPrefix("读取备份状态失败") || error.hasPrefix("还没配置服务器，读不了备份状态") {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
+                                 title: "暂时无法获取服务器备份状态", detail: "未确认是否已有备份，不会把读取失败当作没有备份。")
+                    Button("重新读取备份状态") {
+                        Task { await manager.refreshStatus() }
+                    }
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                } else {
+                    ATLoadingRow(text: "正在读取服务器备份状态…")
                 }
                 if let count = manager.status?.versionCount {
                     MetricRow(label: "服务器版本数", value: "\(count)")
                         .monospacedDigit()
-                }
-                if let serverTime = manager.status?.serverTime {
-                    MetricRow(label: "服务器时间", value: LocalBackupManager.displayTime(serverTime))
-                        .monospacedDigit()
-                        .accessibilityLabel("服务器时间，\(LocalBackupManager.displayTime(serverTime))")
                 }
                 if let warning = manager.conflictWarning {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
@@ -981,8 +999,10 @@ struct BackupSettingsView: View {
                     )
                 }
                 if let error = manager.lastError {
-                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger,
-                                 title: "备份操作未完成", detail: error)
+                    let isEmptyBackup = error == "服务器上还没有备份"
+                    ResultBanner(symbol: isEmptyBackup ? "tray" : "exclamationmark.triangle.fill",
+                                 color: isEmptyBackup ? Palette.warn : Palette.danger,
+                                 title: isEmptyBackup ? "服务器还没有备份" : "操作未完成", detail: error)
                 }
             }
         }
@@ -991,7 +1011,10 @@ struct BackupSettingsView: View {
     private var actionPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
+                ATSectionHeader(title: "备份与恢复", symbol: "arrow.triangle.2.circlepath")
+                Text("手动备份会把本机数据保存为服务器版本；恢复会把服务器最新版本写回本机，确认前不会修改数据。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
                 VStack(spacing: Space.sm) {
                     Button {
                         Task { await manager.backupNow() }

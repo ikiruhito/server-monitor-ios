@@ -961,6 +961,7 @@ struct DTPendingQuestionCard: View {
     @SceneStorage("perf3.dtStudy.textAnswer") private var textAnswer: String = ""
     @SceneStorage("perf3.dtStudy.draftQuestionID") private var draftQuestionID: String = ""
     @State private var showSkipConfirmation = false
+    @State private var retainedGrade: DTAnswerResponse?
 
     init(courseID: String, courseTitle: String? = nil) {
         self.courseID = courseID
@@ -995,10 +996,12 @@ struct DTPendingQuestionCard: View {
         }
         .task(id: courseID) {
             showSkipConfirmation = false
+            retainedGrade = nil
             guard !trimmedCourseID.isEmpty else { return }
             await store.load(courseID: trimmedCourseID)
         }
         .onChange(of: store.attemptToken) { _, _ in
+            retainedGrade = nil
             let qid = dtClean(store.pending?.questionID)
             selectedOptionIndex = nil
             textAnswer = ""
@@ -1117,7 +1120,12 @@ struct DTPendingQuestionCard: View {
     }
 
     private var generatingView: some View {
-        ATLoadingRow(text: "正在出题…")
+        VStack(alignment: .leading, spacing: Space.sm) {
+            ATLoadingRow(text: "正在出题…")
+            if let retained = retainedGrade, store.submittedAnswer != nil {
+                gradedView(retained)
+            }
+        }
     }
 
     private var emptyView: some View {
@@ -1147,8 +1155,17 @@ struct DTPendingQuestionCard: View {
             } else {
                 failedView(message: message, action: action)
             }
-        case .load, .nextQuestion:
+        case .load:
             failedView(message: message, action: action)
+        case .nextQuestion:
+            if let retained = retainedGrade, store.submittedAnswer != nil {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    failedView(message: "下一题暂时没加载出来。\(message)", action: action)
+                    gradedView(retained)
+                }
+            } else {
+                failedView(message: message, action: action)
+            }
         }
     }
 
@@ -1528,10 +1545,21 @@ struct DTPendingQuestionCard: View {
             }
 
             if let explanation = dtClean(response.explanation) {
-                Text("解析：\(explanation)")
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text("解析")
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(Palette.text)
+                    Text(explanation)
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(Space.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .fill(Palette.fieldBackground)
+                )
             }
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
@@ -1548,6 +1576,7 @@ struct DTPendingQuestionCard: View {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         }
+        .onAppear { retainedGrade = response }
     }
 
     private func gradedOptionRow(option: DTPendingOption, response: DTAnswerResponse) -> some View {
@@ -1636,7 +1665,7 @@ struct DTPendingQuestionCard: View {
         case .submit:
             return "重试提交"
         case .nextQuestion:
-            return "重试出题"
+            return "重试加载"
         }
     }
 

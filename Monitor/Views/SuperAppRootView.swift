@@ -85,6 +85,7 @@ private struct SuperAppTabBar: View {
     @Environment(\.colorScheme) private var colorScheme
 
     static let height: CGFloat = 62
+    static let contentInset: CGFloat = height + 64
 
     var body: some View {
         HStack(spacing: 0) {
@@ -133,9 +134,9 @@ private struct SuperAppTabBar: View {
                 Text(tab.shortTitle)
                     .font(Typo.ui(11, selected ? .semibold : .medium))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? Palette.accent : Palette.dim)
+            .foregroundStyle(selected ? Palette.accent : (colorScheme == .dark ? Palette.text.opacity(0.82) : Palette.text.opacity(0.68)))
             .padding(.horizontal, 0)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
@@ -204,6 +205,25 @@ struct DashboardModuleView: View {
         points?.todayUsed != nil || points?.balance != nil
     }
 
+    private var dataIsStale: Bool {
+        guard let loadedAt = overview.lastLoadedAt else { return false }
+        return Date().timeIntervalSince(loadedAt) > 600
+    }
+
+    private var updateText: String {
+        guard let loadedAt = overview.lastLoadedAt else { return "暂未更新" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm"
+        let time = formatter.string(from: loadedAt)
+        return dataIsStale ? "数据截至 \(time)" : "更新于 \(time)"
+    }
+
+    private var unavailableNote: String {
+        if overview.error != nil { return "暂未获取" }
+        return overview.overview == nil ? "加载中" : "暂无数据"
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -215,7 +235,25 @@ struct DashboardModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
 
-                        OverviewStatusBanner()
+                        if overview.overview == nil {
+                            OverviewStatusBanner()
+                        } else if overview.error != nil {
+                            HStack(spacing: Space.sm) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .foregroundStyle(Palette.warn)
+                                Text("部分数据暂未更新，已保留上次结果")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.text)
+                                Spacer(minLength: Space.xs)
+                                Button("重试") {
+                                    Task { await overview.refresh(force: true) }
+                                }
+                                .font(Typo.ui(13, .semibold))
+                                .foregroundStyle(Palette.accent)
+                            }
+                            .padding(.horizontal, Space.sm)
+                            .frame(minHeight: 44)
+                        }
                         summaryCard
                         entryList
                         newsCard
@@ -230,7 +268,7 @@ struct DashboardModuleView: View {
                     }
                     .padding(.horizontal, Space.pageMargin)
                     .padding(.top, Space.xs)
-                    .padding(.bottom, 118)
+                    .padding(.bottom, SuperAppTabBar.contentInset)
                 }
             }
             .navigationTitle(greeting)
@@ -240,27 +278,40 @@ struct DashboardModuleView: View {
 
     private var summaryCard: some View {
         VStack(alignment: .leading, spacing: Space.md) {
-            ATSectionHeader(title: "今日摘要", symbol: "square.grid.2x2")
+            HStack(spacing: Space.sm) {
+                ATSectionHeader(title: "今日摘要", symbol: "square.grid.2x2")
+                Spacer(minLength: Space.xs)
+                if overview.lastLoadedAt != nil && dataIsStale {
+                    Circle()
+                        .fill(Palette.warn)
+                        .frame(width: 6, height: 6)
+                }
+                Text(updateText)
+                    .font(Typo.auxText)
+                    .foregroundStyle(dataIsStale ? Palette.warn : Palette.dim)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)], spacing: Space.md) {
                 summaryMetric(
                     title: "待复习",
                     value: intText(anki?.dueReview),
                     unit: "张",
-                    note: anki?.dueReview == nil ? "暂未获取" : "当前到期",
+                    note: anki?.dueReview == nil ? unavailableNote : "当前到期",
                     tab: .learning
                 )
                 summaryMetric(
                     title: "今日资讯",
                     value: intText(news?.todayCount),
                     unit: "条",
-                    note: news?.todayCount == nil ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量"),
+                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量"),
                     tab: nil
                 )
                 summaryMetric(
                     title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? "暂未获取" : "累计时长 · 只读",
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : "今日已记录",
                     tab: .learning
                 )
                 summaryMetric(
@@ -1084,13 +1135,15 @@ struct LearningModuleView: View {
                         }
                     }
                     .padding(.horizontal, Space.pageMargin)
-                    .padding(.bottom, 120)
+                    .padding(.bottom, 168)
                 }
                 .scrollIndicators(.hidden)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("学习")
             .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(Palette.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 
@@ -1106,6 +1159,9 @@ struct LearningModuleView: View {
                         MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
                         MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "—")
                         MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "—")
+                        if overview.error != nil {
+                            Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        }
                         Text("今日学习时长为自动统计；「张」与「次」口径不同，不与学习计划互相换算。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1125,7 +1181,16 @@ struct LearningModuleView: View {
                             }
                         }
                     } else if overview.overview == nil && overview.error == nil {
-                        ATLoadingRow(text: "Anki 数据加载中…")
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            ForEach(0..<5, id: \.self) { index in
+                                RoundedRectangle(cornerRadius: Radius.xs)
+                                    .fill(Palette.fieldBackground)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: index == 0 ? 18 : 14)
+                            }
+                        }
+                        .padding(.vertical, Space.xs)
+                        .accessibilityLabel("Anki 数据加载中")
                     } else {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? "Anki 未配置或不可用")
                     }
@@ -1163,7 +1228,16 @@ struct LearningModuleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ATSectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
                 if overview.overview == nil && overview.error == nil {
-                    ATLoadingRow(text: "正在读取 DeepTutor 状态…")
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        ForEach(0..<4, id: \.self) { index in
+                            RoundedRectangle(cornerRadius: Radius.xs)
+                                .fill(Palette.fieldBackground)
+                                .frame(maxWidth: index == 0 ? 160 : .infinity)
+                                .frame(height: 14)
+                        }
+                    }
+                    .padding(.vertical, Space.xs)
+                    .accessibilityLabel("DeepTutor 加载中")
                 } else if learning?.deeptutor?.ok == true {
                     ATStatusDot(color: Palette.ok, text: "服务可用")
                     Text("到期题卡与错题是 DeepTutor 的不同统计口径，分别计数、不作换算。")
@@ -1175,22 +1249,17 @@ struct LearningModuleView: View {
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
-                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                    Link("打开 DeepTutor", destination: url)
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                } else if overview.overview == nil && overview.error == nil {
-                    Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
-                } else {
-                    Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
+                if overview.error != nil, learning?.deeptutor?.ok == true {
+                    Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
-                NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
-                    .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(Palette.accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                NavigationLink { DeepTutorNativeView() } label: {
+                    Text("打开 DeepTutor")
+                        .font(Typo.ui(15, .semibold))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                }
+                .accessibilityHint("打开课程与题卡")
             }
         }
     }
@@ -1221,16 +1290,15 @@ struct LearningModuleView: View {
                         }
                     }
                 }
-                if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
+                if learning?.languageChannel?.available == true, let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开语言频道", destination: url)
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
-                } else if overview.overview == nil && overview.error == nil {
-                    Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
-                } else {
-                    Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
+                }
+                if overview.error != nil, learning?.languageChannel?.available == true {
+                    Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1663,6 +1731,7 @@ struct ClusterStatusPanel: View {
     @StateObject private var cluster = ClusterStore()
     @State private var heartbeatNow = Date()
     @State private var showIdleMembers = false
+    @State private var selectedStage: String?
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
@@ -1674,21 +1743,16 @@ struct ClusterStatusPanel: View {
                 HStack {
                     SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
                     Spacer()
-                    Button {
-                        Task { await cluster.load() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Palette.accent)
-                            .opacity(cluster.inFlight ? 0.35 : 1)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("刷新 Agent 集群状态")
-                    .disabled(cluster.inFlight)
                 }
                 if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: err)
+                    HStack(spacing: Space.sm) {
+                        Label(err, systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        Spacer(minLength: Space.xs)
+                        Button("重试") { Task { await cluster.load() } }
+                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                            .buttonStyle(.plain)
+                    }
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     ATLoadingRow(text: "读取集群状态…")
                 } else {
@@ -1708,8 +1772,6 @@ struct ClusterStatusPanel: View {
                         queueView
                     }
                 }
-                Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新" } ?? "尚未刷新 · 每 10 秒自动刷新")
-                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
             }
         }
         .task(id: superAppTabActive) {
@@ -1746,7 +1808,7 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.moduleTitle).foregroundStyle(Palette.text)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Space.xs, alignment: .leading)], alignment: .leading, spacing: Space.xs) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xxs), count: 5), spacing: Space.xs) {
                 statusChip("干活", working, Palette.ok)
                 statusChip("待命", idle, Palette.dim)
                 statusChip("超时", stale, Palette.warn)
@@ -1757,30 +1819,47 @@ struct ClusterStatusPanel: View {
     }
 
     private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
-        Text("\(label) \(count)")
-            .font(Typo.ui(12, .semibold))
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+        let key: String = label == "干活" ? "working" : label == "待命" ? "idle" : label == "超时" ? "stale" : label == "出错" ? "error" : "waiting_human"
+        let selected = selectedStage == key
+        return Button {
+            selectedStage = selected ? nil : key
+        } label: {
+            VStack(spacing: Space.xxs) {
+                Text("\(count)").font(Typo.ui(16, .semibold)).monospacedDigit()
+                Text(label).font(Typo.ui(10, .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }
             .foregroundStyle(count == 0 ? Palette.dim : color)
-            .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
-            .background((count == 0 ? Palette.dim : color).opacity(count == 0 ? 0.06 : 0.12)).clipShape(Capsule())
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background((count == 0 ? Palette.dim : color).opacity(count == 0 ? 0.04 : 0.10))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).stroke(selected ? color : Color.clear, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label) \(count)，\(selected ? "取消筛选" : "筛选成员")")
     }
 
     private var workingCount: Int {
         cluster.verdict?.working ?? localCount("working")
     }
 
-    private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int, maxIdle: Int?) -> String {
-        if let maxIdle { return "最长待命 \(ageText(maxIdle))" }
-        return members.isEmpty ? "时长未上报" : "待命时长未上报"
+    private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int) -> String {
+        let idleValues = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }
+        let heartbeatValues = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }
+        guard idleValues.count == members.count, heartbeatValues.count == members.count,
+              let idle = idleValues.first, idleValues.allSatisfy({ $0 == idle }),
+              let heartbeat = heartbeatValues.first, heartbeatValues.allSatisfy({ $0 == heartbeat }) else {
+            return "个体状态见各行"
+        }
+        return "心跳均 \(ageText(heartbeat))前 · 均已待命 \(ageText(idle))"
     }
 
     private func idleGroupUniform(_ members: [ClusterAgent]) -> Bool {
         guard !members.isEmpty else { return false }
-        let values = members.compactMap { $0.idleSeconds }
-        guard values.count == members.count, let first = values.first else { return false }
-        return values.allSatisfy { $0 == first }
+        let idleValues = members.compactMap { $0.idleSeconds }
+        let heartbeatValues = members.compactMap { $0.heartbeatAgeSeconds }
+        guard idleValues.count == members.count, let idle = idleValues.first,
+              heartbeatValues.count == members.count, let heartbeat = heartbeatValues.first else { return false }
+        return idleValues.allSatisfy({ $0 == idle }) && heartbeatValues.allSatisfy({ $0 == heartbeat })
     }
 
     @ViewBuilder
@@ -1797,6 +1876,22 @@ struct ClusterStatusPanel: View {
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var visibleStages: [ClusterStage] {
+        stages.sorted { stageRank($0.key) < stageRank($1.key) }
+            .filter { selectedStage == nil || $0.key == selectedStage }
+    }
+
+    private func stageRank(_ key: String) -> Int {
+        switch key {
+        case "waiting_human": return 0
+        case "error": return 1
+        case "stale": return 2
+        case "working": return 3
+        case "idle": return 5
+        default: return 4
+        }
     }
 
     private var stages: [ClusterStage] {
@@ -1835,7 +1930,7 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var stagesView: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            ForEach(stages) { stage in
+            ForEach(visibleStages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
                 let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
                 if count > 0 || !members.isEmpty {
@@ -2783,6 +2878,9 @@ struct PlanOverviewModuleView: View {
                 }
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
+            .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
+                if !isEmpty { showsKBComposer = false }
+            }
             .onChange(of: diaryDraft) { _, _ in
                 diarySaveAttempted = false
                 persistCurrentDiaryDraft()
@@ -2911,9 +3009,18 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if let err = plan.error {
-                    V22WriteError(text: err)
-                } else if let notice = plan.notice {
+                if plan.error != nil, !items.isEmpty {
+                    HStack(spacing: Space.sm) {
+                        Text("更新失败，显示上次内容")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                        Spacer()
+                        Button("重试") { Task { await plan.load() } }
+                            .font(Typo.ui(12, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .buttonStyle(.plain)
+                    }
+                } else if plan.error == nil, let notice = plan.notice {
                     Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.ok)
                 }
 
@@ -3115,7 +3222,7 @@ struct PlanOverviewModuleView: View {
                         if plan.isSavingDiary {
                             Text("保存中…")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
-                            Text("未保存")
+                            Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diaryUpdatedAt != nil {
                             Text(diaryTimeText(plan.today?.diaryUpdatedAt).map { "已保存 \($0)" } ?? "已保存")
                         } else {
@@ -3204,8 +3311,17 @@ struct PlanOverviewModuleView: View {
                 } else if plan.goals.isEmpty {
                     ATEmptyState(symbol: "target", message: "还没有目标，在下面加一个。")
                 } else {
-                    if let err = plan.goalsError {
-                        V22WriteError(text: err)
+                    if plan.goalsError != nil {
+                        HStack(spacing: Space.sm) {
+                            Text("暂未刷新成功，仍显示上次目标")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                            Spacer()
+                            Button("重试") { Task { await plan.loadGoalsAndKB() } }
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(Palette.accent)
+                                .buttonStyle(.plain)
+                        }
                     }
                     ForEach(["long", "mid", "short", "other"], id: \.self) { horizon in
                         let group = plan.goals.filter { $0.horizonKey == horizon }
@@ -3266,11 +3382,11 @@ struct PlanOverviewModuleView: View {
                                     .accessibilityLabel("更多操作：\(goal.title)")
                                 }
                                 .padding(.vertical, 4)
-                                .confirmationDialog("删除这个目标？", isPresented: Binding(
+                                .confirmationDialog("删除目标「\(goal.title)」？", isPresented: Binding(
                                     get: { pendingDeleteGoal?.id == goal.id },
                                     set: { shown in if !shown && pendingDeleteGoal?.id == goal.id { pendingDeleteGoal = nil } }),
                                     titleVisibility: .visible) {
-                                    Button("删除", role: .destructive) {
+                                    Button("删除目标", role: .destructive) {
                                         let target = goal
                                         pendingDeleteGoal = nil
                                         Task { await plan.deleteGoal(target) }
@@ -3347,6 +3463,14 @@ struct PlanOverviewModuleView: View {
                             }
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 36)
+                            .buttonStyle(.plain)
+                        } else {
+                            Button("收起表单") {
+                                withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer = false }
+                            }
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.dim)
                             .frame(minHeight: 36)
                             .buttonStyle(.plain)
                         }

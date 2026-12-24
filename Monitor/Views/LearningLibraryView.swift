@@ -553,6 +553,7 @@ struct LearningHomeView: View {
     @StateObject private var dtStore = DeepTutorStore()
     @SceneStorage("perf3.learning.expandedLibrary") private var expandedLibrary: String?
     @State private var selectedKBFile: LearningKBFileRef?
+    @State private var ankiDataStamp: Date?
     @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
     @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""
 
@@ -598,6 +599,9 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
+                if overview.overview?.learning?.anki?.review?.ok == true {
+                    ankiDataStamp = Date()
+                }
             }
             .refreshable {
                 await library.load()
@@ -610,6 +614,9 @@ struct LearningHomeView: View {
                 }
                 await plan.load()
                 await overview.refresh(force: true)
+                if overview.overview?.learning?.anki?.review?.ok == true {
+                    ankiDataStamp = Date()
+                }
             }
             .sheet(item: $selectedKBFile) { item in
                 LearningKBFileViewer(library: item.library, name: item.name)
@@ -700,7 +707,7 @@ struct LearningHomeView: View {
                                     Text(course.title)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text("\(course.status == "active" ? "进行中" : (course.status ?? "—")) · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
+                                    Text((course.status == "active" ? "进行中" : "—") + " · " + (course.interactions.map { $0 == 0 ? "尚未互动" : "已互动 \($0) 次" } ?? "互动数暂未获取"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                                 Spacer(minLength: 0)
@@ -1087,9 +1094,19 @@ struct LearningHomeView: View {
                     .buttonStyle(.plain)
                 }
                 if library.kbSearchResults.isEmpty {
-                    Text("没有找到相关内容")
-                        .font(Typo.bodyText).foregroundStyle(Palette.dim)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    HStack(spacing: Space.sm) {
+                        Text("没有找到相关内容")
+                            .font(Typo.bodyText).foregroundStyle(Palette.dim)
+                        Spacer(minLength: 0)
+                        Button("清除搜索") {
+                            kbSearchText = ""
+                            library.clearKBSearch()
+                        }
+                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(.plain)
+                    }
+                    .frame(minHeight: 44)
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library
@@ -1138,12 +1155,12 @@ struct LearningHomeView: View {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: learning == nil ? Palette.dim : (review?.ok == true ? Palette.ok : Palette.warn),
-                        text: learning == nil ? "状态未知" : (review?.ok == true ? "服务正常" : "连接异常")
+                        color: review?.ok == true ? Palette.ok : (review?.ok == false ? Palette.warn : Palette.dim),
+                        text: review?.ok == true ? "服务正常" : (review?.ok == false ? "连接异常" : "状态未知")
                     )
                 }
 
-                if let r = review, r.ok == true {
+                if let r = review {
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
                             ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
@@ -1168,6 +1185,24 @@ struct LearningHomeView: View {
                             }
                         }
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+
+                        if r.ok == true {
+                            Text(ankiDataStamp.map { "数据更新于 \($0.formatted(date: .omitted, time: .shortened))" } ?? "数据时间暂未获取")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        } else {
+                            HStack(spacing: Space.sm) {
+                                Text(ankiDataStamp.map { "显示 \($0.formatted(date: .omitted, time: .shortened)) 的数据" } ?? "显示的是上次数据，时间暂未获取")
+                                    .font(Typo.auxText).foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                Button("重试") {
+                                    Task { await overview.refresh(force: true) }
+                                }
+                                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .buttonStyle(.plain)
+                            }
+                        }
                     }
                 } else if review != nil {
                     Label("Anki 暂时连接异常，现有数据暂未更新", systemImage: "exclamationmark.triangle")
@@ -1267,8 +1302,10 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             } else if learning == nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
-            } else if languageChannelURL != nil || learning?.languageChannel?.available == false {
+            } else if learning?.languageChannel?.available == false || (languageChannelURL != nil && learning?.languageChannel == nil) {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
+            } else if learning?.languageChannel != nil {
+                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "暂无语言频道内容", detail: "当前还没有可展示的内容")
             } else {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "尚未配置语言频道", detail: "配置后可在这里查看学习内容")
             }

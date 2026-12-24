@@ -67,6 +67,7 @@ struct StatusPill: View, Equatable {
             Text(text ?? StatusPalette.label(for: raw))
                 .font(Typo.mono(compact ? 11 : 12, .medium))
                 .monospacedDigit()
+                .foregroundStyle(Palette.text)
         }
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)
@@ -209,6 +210,7 @@ struct ErrorStateView: View {
     let error: APIError
     var compact: Bool = false
     var retry: (() -> Void)? = nil
+    @State private var isRetrying = false
 
     init(error: APIError, compact: Bool = false, retry: (() -> Void)? = nil) {
         self.error = error
@@ -236,15 +238,23 @@ struct ErrorStateView: View {
             }
             if let retry {
                 Button {
+                    guard !isRetrying else { return }
+                    isRetrying = true
                     retry()
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        isRetrying = false
+                    }
                 } label: {
-                    Label("重试", systemImage: "arrow.clockwise")
+                    Label(isRetrying ? "正在重试" : "重试", systemImage: "arrow.clockwise")
                         .font(Typo.ui(13, .semibold))
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(LuxuryButtonStyle())
-                .accessibilityLabel("重试")
+                .disabled(isRetrying)
+                .opacity(isRetrying ? 0.65 : 1)
+                .accessibilityLabel(isRetrying ? "正在重试" : "重试")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,14 +283,10 @@ struct NotConfiguredView: View {
                     .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
             }
-            Text("到「设置」填入服务器地址与 Token。")
+            Text("到「设置」填写服务器地址和访问令牌，完成后即可连接。")
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(ServerConfig.defaultBaseURL)
-                .font(Typo.mono(12, .medium))
-                .foregroundStyle(Palette.accent)
-                .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Space.sm)
@@ -321,6 +327,12 @@ struct DataStateView: View {
                 message: text,
                 actionTitle: retry == nil ? nil : "重试",
                 action: retry
+            )
+            .padding(.horizontal, Space.sm)
+            .background(kind.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(kind.color.opacity(0.3), lineWidth: 0.5)
             )
         }
     }
@@ -431,6 +443,7 @@ struct ATEmptyState: View {
     let message: String
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    @State private var isActing = false
     var body: some View {
         HStack(spacing: Space.sm) {
             Image(systemName: symbol)
@@ -443,12 +456,24 @@ struct ATEmptyState: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.xs)
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(Typo.ui(13, .semibold))
-                    .foregroundStyle(Palette.accent)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                    .buttonStyle(LuxuryButtonStyle())
+                Button {
+                    guard !isActing else { return }
+                    isActing = true
+                    action()
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        isActing = false
+                    }
+                } label: {
+                    Text(isActing ? "处理中…" : actionTitle)
+                        .font(Typo.ui(13, .semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(Palette.accent)
+                .buttonStyle(LuxuryButtonStyle())
+                .disabled(isActing)
+                .opacity(isActing ? 0.65 : 1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
