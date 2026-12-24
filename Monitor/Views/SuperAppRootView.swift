@@ -678,8 +678,16 @@ struct TeamModuleView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: 8) {
                         ATSectionHeader(title: "模型与积分", symbol: "cpu.fill")
-                        MetricRow(label: "AI Provider", value: r.providers.map { "\($0.total ?? 0) 个（未知 \($0.unknownCount ?? 0)）" } ?? "未知")
-                        MetricRow(label: "New API 渠道", value: r.newApiChannels.map { "\($0.total ?? 0) 个（启用 \($0.enabledCount ?? 0)）" } ?? "未知")
+                        MetricRow(label: "AI Provider", value: r.providers.map { p in
+                            let total = p.total.map { String($0) } ?? "未知"
+                            let unknown = p.unknownCount.map { String($0) } ?? "未知"
+                            return "\(total) 个（未知 \(unknown)）"
+                        } ?? "未知")
+                        MetricRow(label: "New API 渠道", value: r.newApiChannels.map { p in
+                            let total = p.total.map { String($0) } ?? "未知"
+                            let enabled = p.enabledCount.map { String($0) } ?? "未知"
+                            return "\(total) 个（启用 \(enabled)）"
+                        } ?? "未知")
                         MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
                         if let wb = r.wb2api {
                             let src = wb.source ?? ""
@@ -714,7 +722,7 @@ struct TeamModuleView: View {
             if let e = team?.events {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "事件", trailing: "\(e.count ?? 0) 条", symbol: "list.bullet.rectangle")
+                        SectionHeader(title: "事件", trailing: e.count.map { "\($0) 条" } ?? "条数未知", symbol: "list.bullet.rectangle")
                         ForEach((e.items ?? []).prefix(5)) { item in
                             Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(2)
                         }

@@ -503,6 +503,8 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
             guard gen == generation else { return }
             if case .cancelled = e { return }
             error = e
+        } catch is CancellationError {
+            return
         } catch let err {
             guard gen == generation else { return }
             error = .transport((err as NSError).localizedDescription)

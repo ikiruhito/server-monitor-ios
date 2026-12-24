@@ -825,7 +825,8 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "批量识别结果（共 \(batchItems.count) 张）", symbol: "photo.stack")
 
-                ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
+                ForEach(batchItems.indices, id: \.self) { index in
+                    let item = batchItems[index]
                     HStack(spacing: Space.sm) {
                         if let image = item.preview {
                             Image(uiImage: image)
@@ -940,7 +941,8 @@ struct HealthPhotoView: View {
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Picker("类型", selection: $form.type) {
-                            ForEach(HealthPhotoFormat.typeOptions, id: \.key) { opt in
+                            ForEach(HealthPhotoFormat.typeOptions.indices, id: \.self) { index in
+                                let opt = HealthPhotoFormat.typeOptions[index]
                                 Text(opt.label).tag(opt.key)
                             }
                         }

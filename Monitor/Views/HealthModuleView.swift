@@ -293,7 +293,7 @@ struct HealthModuleView: View {
                 LazyVStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     healthSummaryPanel
-                    if let note = life.healthNote, note.contains("未授权") {
+                    if life.healthNote != nil {
                         todayPanel
                     }
                     HealthPhotoEntryButton {

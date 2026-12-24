@@ -341,7 +341,7 @@ struct CollaborationGraphView: View {
             let fixedCount = ordered.filter { fixedNames.contains($0.name ?? "") }.count
             let slot = max(0, (ordered.firstIndex(where: { $0.name == name }) ?? fixedCount) - fixedCount)
             let extras = max(1, ordered.count - fixedCount)
-            point = CGPoint(x: 0.5, y: 0.28 + 0.44 * Double(slot) / Double(max(extras - 1, 1)))
+            point = CGPoint(x: 0.5, y: 0.28 + 0.44 * CGFloat(slot) / CGFloat(max(extras - 1, 1)))
         }
         return CGPoint(x: inset + w * point.x, y: inset + h * point.y)
     }

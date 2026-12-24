@@ -998,9 +998,16 @@ struct CloudDriveModuleView: View {
             ) { result in
                 switch result {
                 case .success(let urls):
-                    Task {
+                    Task { @MainActor in
+                        var failures: [String] = []
                         for url in urls {
                             await store.uploadPicked(url: url, refresh: false)
+                            if let message = store.actionError {
+                                failures.append("\(url.lastPathComponent)：\(message)")
+                            }
+                        }
+                        if !failures.isEmpty {
+                            store.actionError = "部分文件上传失败：" + failures.joined(separator: "；")
                         }
                         await store.loadFiles()
                     }

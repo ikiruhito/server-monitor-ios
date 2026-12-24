@@ -732,7 +732,9 @@ struct LearningHomeView: View {
                     V22WriteError(text: err.displayText)
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
-                    Label("打开 DeepTutor 继续学习", systemImage: "arrow.up.right.square")
+                    Link(destination: url) {
+                        Label("打开 DeepTutor 继续学习", systemImage: "arrow.up.right.square")
+                    }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
@@ -1163,7 +1165,9 @@ struct LearningHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
-                    Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
+                    Link(destination: url) {
+                        Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
+                    }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
@@ -1194,7 +1198,9 @@ struct LearningHomeView: View {
                     )
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
-                    Label("打开语言频道", systemImage: "arrow.up.right.square")
+                    Link(destination: url) {
+                        Label("打开语言频道", systemImage: "arrow.up.right.square")
+                    }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
