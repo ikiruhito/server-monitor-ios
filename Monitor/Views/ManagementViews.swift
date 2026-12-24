@@ -77,7 +77,7 @@ struct InterfacesView: View {
                             HStack(alignment: .firstTextBaseline) {
                                 ATSectionHeader(title: "推送台账", symbol: "list.bullet.rectangle")
                                 Spacer(minLength: Space.xs)
-                                Text(summary.window).font(Typo.auxText).foregroundStyle(Palette.dim)
+                                Text(summary.window ?? "—").font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             HStack(spacing: 0) {
                                 StatCell(title: "成功", value: summary.ok.display, accent: Palette.ok)

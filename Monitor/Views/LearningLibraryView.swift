@@ -700,7 +700,7 @@ struct LearningHomeView: View {
                                     Text(course.title)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
+                                    Text("\(course.status == "active" ? "进行中" : (course.status ?? "—")) · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                                 Spacer(minLength: 0)
@@ -808,18 +808,10 @@ struct LearningHomeView: View {
                                         HStack(spacing: Space.sm) {
                                             Image(systemName: "doc.text")
                                                 .font(Typo.ui(14, .regular)).foregroundStyle(Palette.dim)
-                                            Text(file.name)
+                                            Text(kbFileTitle(file.name))
                                                 .font(Typo.bodyText).foregroundStyle(Palette.text)
                                                 .fixedSize(horizontal: false, vertical: true)
                                             Spacer(minLength: 0)
-                                            if let ext = file.ext {
-                                                Text(ext.uppercased())
-                                                    .font(Typo.mono(11, .medium))
-                                                    .foregroundStyle(Palette.accent)
-                                                    .padding(.horizontal, Space.xs)
-                                                    .padding(.vertical, Space.xxs)
-                                                    .background(Palette.accent.opacity(0.1), in: Capsule())
-                                            }
                                             Image(systemName: "chevron.right")
                                                 .font(Typo.ui(12, .semibold))
                                                 .foregroundStyle(Palette.dim)
@@ -929,20 +921,15 @@ struct LearningHomeView: View {
             library.kbLibraries.first(where: { $0.name == name })
         }
         return LazyVStack(alignment: .leading, spacing: Space.sm) {
-            if let selected = selectedName {
-                HStack(spacing: Space.xs) {
-                    Text(selected)
-                        .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
-                        .accessibilityAddTraits(.isHeader)
-                    if let summary = selectedSummary {
-                        Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
-                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+            if selectedName != nil {
+                if let desc = selectedSummary?.description {
+                    let cleaned = desc
+                        .replacingOccurrences(of: "Knowledge base:", with: "", options: .caseInsensitive)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !cleaned.isEmpty, cleaned != selectedName {
+                        Text(cleaned)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
-                    Spacer(minLength: 0)
-                }
-                if let desc = selectedSummary?.description, !desc.isEmpty {
-                    Text(desc)
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             } else {
                 Text("请选择知识库")
@@ -981,18 +968,10 @@ struct LearningHomeView: View {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "doc.text")
                                     .font(Typo.ui(14, .regular)).foregroundStyle(Palette.dim)
-                                Text(file.name)
+                                Text(kbFileTitle(file.name))
                                     .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
-                                if let ext = file.ext {
-                                    Text(ext.uppercased())
-                                        .font(Typo.mono(11, .medium))
-                                        .foregroundStyle(Palette.accent)
-                                        .padding(.horizontal, Space.xs)
-                                        .padding(.vertical, Space.xxs)
-                                        .background(Palette.accent.opacity(0.1), in: Capsule())
-                                }
                                 Image(systemName: "chevron.right")
                                     .font(Typo.ui(12, .semibold))
                                     .foregroundStyle(Palette.dim)
@@ -1016,6 +995,14 @@ struct LearningHomeView: View {
                 ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
             }
         }
+    }
+
+    private func kbFileTitle(_ raw: String) -> String {
+        let base = (raw as NSString).deletingPathExtension
+        let title = base.replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+        return title.isEmpty ? raw : title
     }
 
     private var kbSearchSection: some View {

@@ -1200,11 +1200,12 @@ enum DTFormat {
     static func statusText(_ raw: String?) -> String {
         let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         switch value.lowercased() {
-        case "active", "in_progress", "learning": return "进行中"
-        case "completed", "done", "finished": return "已完成"
+        case "active", "in_progress", "learning", "studying", "ongoing": return "进行中"
+        case "completed", "done", "finished", "complete": return "已完成"
         case "draft": return "草稿"
         case "paused": return "已暂停"
-        case "pending": return "待开始"
+        case "pending", "not_started", "not started", "todo": return "待开始"
+        case "archived": return "已归档"
         default: return "状态未知"
         }
     }

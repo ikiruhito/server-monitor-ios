@@ -1748,30 +1748,63 @@ struct ClusterStatusPanel: View {
                 let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
                 if count > 0 || !members.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text(stage.label ?? stageDefaultLabel(stage.key))
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(stage.key == "idle" ? Palette.dim : Palette.text)
-                            Text("\(count)人")
-                                .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
-                        }
-                        if stage.key == "stale" {
+                        if stage.key == "idle" {
                             let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
-                            let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
-                            let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
-                            Text("\(count) 人已过期\(agePart)")
-                                .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
-                        } else {
-                            ForEach(members) { agent in
-                                agentRow(agent)
+                            let maxIdle = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }.max()
+                            Button {
+                                showIdleMembers.toggle()
+                            } label: {
+                                HStack(spacing: Space.xs) {
+                                    Text(stage.label ?? stageDefaultLabel(stage.key))
+                                        .font(Typo.ui(12, .semibold))
+                                        .foregroundStyle(Palette.dim)
+                                    Text("\(count)人")
+                                        .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                                    Spacer()
+                                    Text(maxIdle.map { "最长待命 \(ageText($0))" } ?? "待命时长未上报")
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                                    Image(systemName: showIdleMembers ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(Palette.dim)
+                                }
+                                .contentShape(Rectangle())
                             }
-                            if members.isEmpty, let names = stage.names, !names.isEmpty {
-                                Text(names.joined(separator: "、"))
-                                    .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(count) 名待命成员，\(showIdleMembers ? "点击收起" : "点击展开")")
+                            if showIdleMembers {
+                                ForEach(members) { agent in
+                                    agentRow(agent)
+                                }
+                                if members.isEmpty, let names = stage.names, !names.isEmpty {
+                                    Text(names.joined(separator: "、"))
+                                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                                }
+                            }
+                        } else {
+                            HStack(spacing: 6) {
+                                Text(stage.label ?? stageDefaultLabel(stage.key))
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text("\(count)人")
+                                    .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                            }
+                            if stage.key == "stale" {
+                                let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
+                                let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
+                                let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
+                                Text("\(count) 人已过期\(agePart)")
+                                    .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
+                            } else {
+                                ForEach(members) { agent in
+                                    agentRow(agent)
+                                }
+                                if members.isEmpty, let names = stage.names, !names.isEmpty {
+                                    Text(names.joined(separator: "、"))
+                                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                                }
                             }
                         }
                     }
-
                 }
             }
         }
