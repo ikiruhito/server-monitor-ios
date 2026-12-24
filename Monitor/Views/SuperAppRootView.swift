@@ -3836,7 +3836,18 @@ struct PlanOverviewModuleView: View {
                     }
                 } else {
                     if plan.kbError != nil {
-                        V22WriteError(text: "知识库暂时无法更新，仍显示当前内容，请稍后重试。")
+                        HStack(spacing: Space.sm) {
+                            Text("知识库暂时无法更新，仍显示当前内容")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                            Spacer()
+                            Button("重试") { Task { await plan.loadGoalsAndKB() } }
+                                .font(Typo.ui(12, .semibold))
+                                .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                        }
                     }
                     ForEach(plan.kbEntries) { entry in
                         HStack(alignment: .top, spacing: Space.xs) {

@@ -693,6 +693,7 @@ struct LifeOSHomeView: View {
     @ObservedObject var store: LifeOSStore
     @SceneStorage("perf3.lifeos.home.newTodo") private var newTodo = ""
     @State private var removedTodo: LifeOSTodo?
+    @State private var pendingDelete: LifeOSTodo?
     @AppStorage("lifeos.goal.studyMinutes") private var studyGoalMinutes = 120
     @AppStorage("lifeos.goal.steps") private var stepsGoal = 6000
     @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
@@ -812,15 +813,7 @@ struct LifeOSHomeView: View {
                                 ForEach(store.todos) { todo in
                                     LifeOSTodoRow(todo: todo,
                                                   onToggle: { store.toggleTodo(todo) },
-                                                  onDelete: {
-                                                      removedTodo = todo
-                                                      store.deleteTodo(todo)
-                                                      Task {
-                                                          try? await Task.sleep(nanoseconds: 4_000_000_000)
-                                                          guard !Task.isCancelled, removedTodo?.id == todo.id else { return }
-                                                          removedTodo = nil
-                                                      }
-                                                  })
+                                                  onDelete: { pendingDelete = todo })
                                     if todo.id != store.todos.last?.id {
                                         Divider().overlay(Palette.stroke)
                                             .padding(.leading, Space.xl + Space.sm)
@@ -842,6 +835,26 @@ struct LifeOSHomeView: View {
                                     .disabled(newTodo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                         }
+                    }
+                    .confirmationDialog("移除这条计划？", isPresented: Binding(
+                        get: { pendingDelete != nil },
+                        set: { isPresented in if !isPresented { pendingDelete = nil } }
+                    ), titleVisibility: .visible) {
+                        if let target = pendingDelete {
+                            Button("移除", role: .destructive) {
+                                pendingDelete = nil
+                                removedTodo = target
+                                store.deleteTodo(target)
+                                Task {
+                                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                    guard !Task.isCancelled, removedTodo?.id == target.id else { return }
+                                    removedTodo = nil
+                                }
+                            }
+                        }
+                        Button("取消", role: .cancel) { pendingDelete = nil }
+                    } message: {
+                        Text(pendingDelete?.title ?? "")
                     }
                     if let news = store.summary?.news {
                         if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
@@ -890,7 +903,6 @@ private struct LifeOSTodoRow: View {
     var todo: LifeOSTodo
     var onToggle: () -> Bool
     var onDelete: () -> Void
-    @State private var confirmDelete = false
 
     var body: some View {
         Button {
@@ -920,13 +932,7 @@ private struct LifeOSTodoRow: View {
         .accessibilityHint("轻点切换完成状态，长按可移除")
         .contextMenu {
             Button(todo.done ? "取消完成" : "标记完成") { _ = onToggle() }
-            Button("移除", role: .destructive) { confirmDelete = true }
-        }
-        .confirmationDialog("移除这条计划？", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("移除", role: .destructive) { onDelete() }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text(todo.title)
         }
     }
 }
@@ -949,6 +955,8 @@ struct LifeOSStudyView: View {
                         if let week = a.week {
                             if week.isEmpty {
                                 ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
+                            } else if week.allSatisfy({ $0.minutes == nil }) {
+                                ATEmptyState(symbol: "tray", message: "本周学习时长明细暂未获取", actionTitle: nil, action: nil)
                             } else {
                                 weekChart(week)
                             }

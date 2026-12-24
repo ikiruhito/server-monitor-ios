@@ -1598,8 +1598,10 @@ struct HealthPhotoView: View {
         batchTotal = 1
         cancelRequested = false
         stage = .extracting
+        let generation = queueGeneration
         recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: mime)
+            guard generation == queueGeneration else { return }
             recognitionTask = nil
             if let draft {
                 cancelRequested = false

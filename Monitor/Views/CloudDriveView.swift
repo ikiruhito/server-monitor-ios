@@ -181,7 +181,8 @@ struct CDFileListResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         guard c.contains(.items),
-              let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items) else {
+              let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items),
+              !lossy.contains(where: { $0.value == nil }) else {
             throw CDError.message("文件列表数据不完整，请稍后重试")
         }
         items = lossy.compactMap(\.value)
@@ -275,7 +276,8 @@ struct CDShareListResponse: Decodable {
             return
         }
         guard c.contains(.items),
-              let lossy = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items) else {
+              let lossy = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items),
+              !lossy.contains(where: { $0.value == nil }) else {
             throw CDError.message("分享列表数据不完整，请稍后重试")
         }
         items = lossy.compactMap(\.value)

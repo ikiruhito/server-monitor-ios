@@ -373,17 +373,30 @@ final class LearningLibraryStore: ObservableObject {
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
             }
             if summaries.isEmpty {
-                applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: !entries.isEmpty)
+                if entries.isEmpty {
+                    kbLibraries = []
+                    selectedKB = nil
+                    selectedKBFiles = nil
+                    selectedKBFilesError = nil
+                    clearKBSearch()
+                    kbListNotice = nil
+                } else {
+                    applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: true)
+                }
                 return
             }
             kbLibraries = summaries
             kbListNotice = nil
-            if selectedKB == nil || !summaries.contains(where: { $0.name == selectedKB }) {
+            let selectionChanged = selectedKB == nil || !summaries.contains(where: { $0.name == selectedKB })
+            if selectionChanged {
                 clearKBSearch()
                 selectedKB = summaries.first?.name
             }
             if let selected = selectedKB {
-                selectedKBFiles = nil
+                if selectionChanged {
+                    selectedKBFiles = nil
+                    selectedKBFilesError = nil
+                }
                 await loadKBFiles(for: selected, api: api)
             }
         } catch let e as SuperAppAPIError {
@@ -437,7 +450,6 @@ final class LearningLibraryStore: ObservableObject {
             guard token == kbFilesToken, selectedKB == kb else { return }
             if r.data.ok == false || r.data.error != nil {
                 let msg = r.data.error?.displayText ?? "读取知识库文件失败"
-                selectedKBFiles = nil
                 selectedKBFilesError = msg
                 return
             }
@@ -480,15 +492,15 @@ final class LearningLibraryStore: ObservableObject {
                 libraryError = "知识库文件响应缺少文件列表"
                 files = nil
             }
-            selectedKBFiles = files
+            if let files {
+                selectedKBFiles = files
+            }
             selectedKBFilesError = libraryError
         } catch let e as SuperAppAPIError {
             guard token == kbFilesToken, selectedKB == kb else { return }
-            selectedKBFiles = nil
             selectedKBFilesError = e.message
         } catch {
             guard token == kbFilesToken, selectedKB == kb else { return }
-            selectedKBFiles = nil
             selectedKBFilesError = "读取知识库文件失败"
         }
     }
@@ -1006,7 +1018,7 @@ struct LearningHomeView: View {
             }
             if library.selectedKBFilesLoading {
                 ATLoadingRow(text: "文件加载中…")
-            } else if let err = library.selectedKBFilesError {
+            } else if let err = library.selectedKBFilesError, library.selectedKBFiles == nil {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
                     message: err,
@@ -1018,6 +1030,17 @@ struct LearningHomeView: View {
                     }
                 )
             } else if let files = library.selectedKBFiles {
+                if let err = library.selectedKBFilesError {
+                    HStack(spacing: Space.sm) {
+                        Label("刷新失败，显示上次文件：\(err)", systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await library.load() } }
+                            .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                    }
+                }
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {

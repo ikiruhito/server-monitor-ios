@@ -890,8 +890,7 @@ struct ServicesCard: View {
     }
 
     private var visible: [ServiceItem] {
-        guard !showAll else { return items }
-        // 先展示需处理的异常与核心服务，已停/停用项放最后，避免挤掉真实异常
+        // 先展示需处理的异常与核心服务，已停/停用项放最后；展开后同样保持该顺序
         let stopped = items.filter { item in
             guard !item.isOK else { return false }
             return ["inactive", "disabled"].contains((item.activeState ?? "").lowercased())
@@ -901,7 +900,8 @@ struct ServicesCard: View {
         }
         let core = items.filter { $0.isOK && ($0.core == true) }
         let rest = items.filter { $0.isOK && ($0.core != true) }
-        return Array((bad + core + rest + stopped).prefix(6))
+        let ordered = bad + core + rest + stopped
+        return showAll ? ordered : Array(ordered.prefix(6))
     }
 
     private var badCount: Int { items.filter { !$0.isOK }.count }

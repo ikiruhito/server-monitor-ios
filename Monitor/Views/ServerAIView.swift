@@ -342,10 +342,14 @@ final class ServerAIStore: ObservableObject {
             let r: (data: MonitorServicesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorServices,
                                   query: [URLQueryItem(name: "limit", value: "50")])
-            next.services = r.data.items ?? []
-            next.servicesStats = r.data.stats
-            next.sortedServices = Self.sortServices(next.services)
-            next.priorityServices = Self.makePriorityServices(next.sortedServices)
+            if let items = r.data.items {
+                next.services = items
+                next.servicesStats = r.data.stats
+                next.sortedServices = Self.sortServices(next.services)
+                next.priorityServices = Self.makePriorityServices(next.sortedServices)
+            } else {
+                newErrors["services"] = "服务列表暂未获取"
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["services"] = Self.message(error, "读取服务列表失败")
