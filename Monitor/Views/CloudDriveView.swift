@@ -1611,7 +1611,7 @@ struct CloudDriveModuleView: View {
         var parts: [String] = []
         if let e = share.expiresAt, !e.isEmpty {
             parts.append(cdDateText(e).map { "\($0) 过期" } ?? "到期时间未知")
-        } else {
+        } else if share.isActive {
             parts.append("长期有效")
         }
         let downloads = share.downloadCount.map { String($0) } ?? "—"

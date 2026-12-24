@@ -231,7 +231,7 @@ struct ConnectionSection: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .token)
-                                .accessibilityLabel("Token")
+                                .accessibilityLabel("访问令牌")
                         } else {
                             SecureField(store.config.token.isEmpty ? "输入访问令牌" : "已保存，输入新令牌可替换", text: $tokenText)
                                 .font(Typo.bodyText)
@@ -246,7 +246,7 @@ struct ConnectionSection: View {
                                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                                         .strokeBorder(Palette.fieldBorder, lineWidth: 1)
                                 )
-                                .accessibilityLabel("Token")
+                                .accessibilityLabel("访问令牌")
                         }
 
                         if !tokenText.isEmpty {
@@ -544,6 +544,7 @@ struct NotificationsSection: View {
                             .foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 case .notDetermined:
@@ -573,6 +574,7 @@ struct NotificationsSection: View {
                             .foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

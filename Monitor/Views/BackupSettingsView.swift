@@ -86,7 +86,7 @@ struct LocalBackupVersionInfo: Decodable {
         if let count = try? c.decodeIfPresent(Int.self, forKey: .entryCount) {
             entryCount = count
         } else if let raw = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .entryCount) {
-            entryCount = raw?.value.flatMap { Int($0) }
+            entryCount = raw.value.flatMap { Int($0) }
         } else {
             entryCount = nil
         }

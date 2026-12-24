@@ -477,7 +477,7 @@ struct HealthModuleView: View {
                         ATSectionHeader(title: "其他健康记录", symbol: "clock.arrow.circlepath")
                         if healthRecordsFailed {
                             HStack(spacing: Space.sm) {
-                                Label("其他健康记录读取失败", systemImage: "exclamationmark.circle")
+                                Label(healthRecords.isEmpty ? "其他健康记录读取失败" : "本次未更新，以下为上次记录", systemImage: "exclamationmark.circle")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
                                 Spacer(minLength: Space.xs)

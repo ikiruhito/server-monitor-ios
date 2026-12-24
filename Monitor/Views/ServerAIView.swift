@@ -186,6 +186,13 @@ struct DispatchQueueItem: Decodable, Identifiable {
         case id, to, title
         case ageSeconds = "age_seconds"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = flexString(c, .id)
+        to = flexString(c, .to)
+        title = flexString(c, .title)
+        ageSeconds = flexInt(c, .ageSeconds)
+    }
 }
 
 struct TeamDispatchQueue: Decodable {
@@ -591,13 +598,6 @@ struct ServerAIModuleView: View {
                     } else {
                         Text("资源指标暂未获取").font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
-                    if degradedReminderCount > 0 {
-                        HStack(spacing: Space.xs) {
-                            Circle().fill(Palette.warn).frame(width: 6, height: 6)
-                            Text("服务健康提醒 \(degradedReminderCount) 项 · 不计入活跃告警")
-                                .font(Typo.auxText).foregroundStyle(Palette.text)
-                        }
-                    }
                 } else if store.errors["overview"] != nil {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
@@ -901,7 +901,7 @@ struct ServerAIModuleView: View {
         switch status {
         case "ok": return "正常"
         case "down": return "已停"
-        case "warn", "warning", "degraded": return "需关注"
+        case "warn", "warning", "degraded": return "部分功能异常"
         case "unknown": return "未知"
         case "disabled": return "停用"
         default: return "未知"
@@ -932,7 +932,7 @@ struct ServerAIModuleView: View {
                             .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                 }
-                if let mem = svc.memoryMb, mem > 0 {
+                if let mem = svc.memoryMb, mem.isFinite, mem >= 0 {
                     Text(String(format: "%.0f MB", mem))
                         .font(Typo.mono(12))
                         .foregroundStyle(Palette.dim)
@@ -1071,7 +1071,7 @@ struct ServerAIModuleView: View {
     private var processesPanel: some View {
         luxuryPanel(delay: 0.20) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
+                SectionHeader(title: "进程占用排行", trailing: "按内存", symbol: "memorychip")
                 if store.errors["processes"] != nil || store.processes?.ok == false {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
@@ -1176,9 +1176,15 @@ struct ServerAIModuleView: View {
                         metricText("余额服务", d.routing?.wb2apiOk.map { $0 ? "正常" : "异常" } ?? "—")
                         metricText("调度器", d.routing?.dispatchOk.map { $0 ? "正常" : "异常" } ?? "—")
                     }
-                    if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
-                        Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
+                    if let total = d.queue?.count, total > 0 {
+                        let shown = min(d.queue?.items?.count ?? 0, 5)
+                        if shown == 0 {
+                            Text("队列明细暂未获取")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        } else if total > shown {
+                            Text("队列共 \(total) 条，仅显示 \(shown) 条")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
+                        }
                     }
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
                         ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)

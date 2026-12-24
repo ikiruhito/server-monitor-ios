@@ -154,24 +154,35 @@ enum Typo {
         }
     }
 
+    private static func scaledFont(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
+        let uiWeight = UIFont.Weight(rawValue: weight.rawValue)
+        let base: UIFont
+        if design == .monospaced {
+            base = UIFont.monospacedSystemFont(ofSize: size, weight: uiWeight)
+        } else {
+            base = UIFont.systemFont(ofSize: size, weight: uiWeight)
+        }
+        return Font(UIFontMetrics(forTextStyle: textStyle(for: size)).scaledFont(for: base))
+    }
+
     /// 系统字体，等宽数字。数据面板统一走这里。
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(textStyle(for: size), design: .monospaced, weight: weight)
+        scaledFont(size, weight, .monospaced)
     }
 
     /// 系统字体，正文/标题。
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(textStyle(for: size), design: .default, weight: weight)
+        scaledFont(size, weight, .default)
     }
 
     /// 展示级标题（Hero 数字/大标题）。
     static func display(_ size: CGFloat = 34, _ weight: Font.Weight = .bold) -> Font {
-        .system(textStyle(for: size), design: .default, weight: weight)
+        scaledFont(size, weight, .default)
     }
 
     /// 展示级等宽数字。
     static func displayMono(_ size: CGFloat = 34, _ weight: Font.Weight = .bold) -> Font {
-        .system(textStyle(for: size), design: .monospaced, weight: weight)
+        scaledFont(size, weight, .monospaced)
     }
 
     // MARK: 语义字阶
