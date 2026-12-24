@@ -1563,12 +1563,13 @@ struct DTCourseDetailView: View {
     let fallbackTitle: String
     @ObservedObject var store: DeepTutorStore
     @State private var loadedCourseID: String?
+    @State private var loadedDetail: DTCourseDetail?
     @State private var detailLoadFailed = false
     @State private var isLoadingDetail = false
     @State private var detailRequestID = 0
 
     private var detail: DTCourseDetail? {
-        !courseID.isEmpty && loadedCourseID == courseID ? store.courseDetail : nil
+        !courseID.isEmpty && loadedCourseID == courseID ? loadedDetail : nil
     }
 
     private var resolvedTitle: String {
@@ -1593,6 +1594,7 @@ struct DTCourseDetailView: View {
         guard requestID == detailRequestID, !Task.isCancelled else { return }
         detailLoadFailed = store.error != nil
         if !detailLoadFailed {
+            loadedDetail = store.courseDetail
             loadedCourseID = courseID
         }
     }
@@ -1705,6 +1707,7 @@ struct DTCourseDetailView: View {
         .onDisappear {
             detailRequestID &+= 1
             loadedCourseID = nil
+            loadedDetail = nil
             isLoadingDetail = false
         }
         .refreshable {
