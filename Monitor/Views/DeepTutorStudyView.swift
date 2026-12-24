@@ -1070,12 +1070,12 @@ struct DTPendingQuestionCard: View {
     @ViewBuilder
     private var readyView: some View {
         if let pending = store.pending {
-            if dtClean(pending.questionID) != nil {
+            if dtClean(pending.questionID) != nil, dtClean(pending.prompt) != nil {
                 questionView(pending, submitting: false)
             } else {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "这道题缺少有效标识，暂时无法提交或跳过",
+                    message: "这道题缺少有效标识或题干内容，暂时无法提交或跳过",
                     actionTitle: "换一题",
                     action: {
                         Task { await store.nextQuestion(courseID: trimmedCourseID) }

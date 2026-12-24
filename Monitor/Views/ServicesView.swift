@@ -577,6 +577,7 @@ struct ServiceActionSheet: View {
     @State private var dangerAcknowledged = false
     @State private var confirmText = ""
     @State private var working = false
+    @State private var outcomeUnconfirmed = false
     @State private var errorText: String?
 
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
@@ -686,8 +687,8 @@ struct ServiceActionSheet: View {
                         .padding(.vertical, Space.sm)
                     }
                     .buttonStyle(LuxuryButtonStyle())
-                    .tint((working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied) ? Palette.inactive : ((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent))
-                    .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
+                    .tint((working || outcomeUnconfirmed || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied) ? Palette.inactive : ((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent))
+                    .disabled(working || outcomeUnconfirmed || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
                         .buttonStyle(.plain)
@@ -726,7 +727,8 @@ struct ServiceActionSheet: View {
             await store.loadServices()
             dismiss()
         } catch {
-            errorText = "操作结果暂未确认，请刷新服务状态后核对，再决定是否重试"
+            outcomeUnconfirmed = true
+            errorText = "操作结果暂未确认。为避免重复执行，请关闭本窗口，刷新服务状态并核对后再操作"
         }
     }
 }

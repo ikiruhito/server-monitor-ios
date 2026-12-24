@@ -770,23 +770,6 @@ struct LearningHomeView: View {
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
-                if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
-                    Link(destination: url) {
-                        Label("打开 DeepTutor", systemImage: "arrow.up.right.square")
-                    }
-                        .labelStyle(.titleAndIcon)
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, Space.sm)
-                        .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .contentShape(Rectangle())
-                } else {
-                    Label(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
-                          : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"),
-                          systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
         }
     }
@@ -803,7 +786,7 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "知识库", symbol: "folder.fill")
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
-                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
+                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1301,10 +1284,10 @@ struct LearningHomeView: View {
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .buttonStyle(.plain)
-                } else if learning == nil {
+                } else if overview.overview == nil {
                     ATLoadingRow(text: "Anki 状态加载中…")
-                } else if learning?.anki != nil {
-                    Text("Anki 状态暂未获取")
+                } else if learning == nil || learning?.anki != nil {
+                    Text(learning == nil ? "学习状态暂未获取" : "Anki 状态暂未获取")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                     Button("重试") {
                         Task {
@@ -1401,12 +1384,12 @@ struct LearningHomeView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } else if learning == nil {
+            } else if overview.overview == nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
             } else if learning?.languageChannel?.available == false
                         || (learning?.links?.languageChannel != nil && languageChannelURL == nil) {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
-            } else if learning?.languageChannel != nil || learning?.links?.languageChannel != nil {
+            } else if learning == nil || learning?.languageChannel != nil || learning?.links?.languageChannel != nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道状态暂未获取", detail: "当前无法确认入口是否可用")
             } else {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "尚未配置语言频道", detail: "配置后可在这里查看学习内容")

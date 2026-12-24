@@ -1710,7 +1710,7 @@ struct DTCourseDetailView: View {
                     }
                     Spacer(minLength: 0)
                     if let count = detail?.interactions?.value {
-                        Text(count == 0 ? "尚未互动" : "互动 \(count) 次")
+                        Text(count == 0 ? "尚未互动" : "已互动 \(count) 次")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     } else {
                         Text("互动次数 —")

@@ -650,7 +650,9 @@ struct QuietHoursSection: View {
                                 .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text("以上严重情况在夜间仍会推送。内存告警夜间不推送，但仍会保留记录并持续更新状态。")
+                        Text(q.neverSilenced.contains("mem_low")
+                            ? "以上类型按服务器返回的名单在夜间仍会推送，实际策略以服务器为准。"
+                            : "以上严重情况在夜间仍会推送。内存告警夜间不推送，但仍会保留记录并持续更新状态。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -767,7 +769,7 @@ struct AlertPolicySection: View {
                         switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
                         case "true", "1": return "告警恢复后通知一次"
                         case "false", "0": return "不发送恢复通知"
-                        default: return "暂未获取"
+                        default: return "状态未知"
                         }
                     } ?? "暂未获取")
                     MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { $0 ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")

@@ -1355,18 +1355,20 @@ struct CloudModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
-                    Picker("源", selection: $source) {
-                        ForEach(sources.isEmpty ? [SuperAppCloudSource(id: "server", label: "服务器", reachable: nil, lastSeenAt: nil, capabilities: nil, quota: nil, error: nil)] : sources) { s in
-                            Text(s.label ?? s.id).tag(s.id)
+                    if !sources.isEmpty {
+                        Picker("源", selection: $source) {
+                            ForEach(sources) { s in
+                                Text(s.label ?? s.id).tag(s.id)
+                            }
                         }
-                    }
-                    .pickerStyle(.segmented)
-                    .onAppear {
-                        let ids = sources.map(\.id)
-                        if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
-                    }
-                    .onChange(of: sources.map(\.id)) { _, ids in
-                        if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
+                        .pickerStyle(.segmented)
+                        .onAppear {
+                            let ids = sources.map(\.id)
+                            if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
+                        }
+                        .onChange(of: sources.map(\.id)) { _, ids in
+                            if !ids.isEmpty, !ids.contains(source), let first = ids.first { source = first }
+                        }
                     }
                     if let s = current {
                         ATCard {
@@ -3169,11 +3171,11 @@ struct PlanOverviewModuleView: View {
 
                 if plan.error != nil, !items.isEmpty {
                     HStack(spacing: Space.sm) {
-                        Text("更新失败，显示上次内容")
+                        Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
-                        Button("重试") { Task { await plan.load() } }
+                        Button("刷新") { Task { await plan.load() } }
                             .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.accent)
                             .frame(minHeight: 44)
@@ -3428,6 +3430,7 @@ struct PlanOverviewModuleView: View {
                     .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
                     .accessibilityLabel("自动生成时间")
                     .disabled(planConfig == nil || plan.isUpdatingConfig)
+                    .frame(minHeight: 44)
             }
             Toggle("明日计划", isOn: Binding(
                 get: { enabled },
@@ -3435,6 +3438,7 @@ struct PlanOverviewModuleView: View {
                 .labelsHidden()
                 .tint(Palette.accent)
                 .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
+                .frame(minHeight: 44)
         }
         .padding(.horizontal, Space.md)
         .padding(.vertical, Space.xs)

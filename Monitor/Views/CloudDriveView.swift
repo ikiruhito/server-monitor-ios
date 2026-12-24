@@ -960,7 +960,7 @@ final class CloudDriveStore: ObservableObject {
                 failures.append("第 \(index + 1) 张：\(describeError(error))")
             }
         }
-        if successCount > 0 {
+        if successCount > 0 || !unconfirmed.isEmpty {
             await loadFiles()
         }
         busyText = nil
