@@ -182,8 +182,7 @@ struct ServerConfig: Equatable {
 /// 统一客户端。读操作 GET，写操作统一走 `post`，共用鉴权与错误映射。
 final class APIClient {
     private let session: URLSession
-
-    init() {
+    private static let sharedSession: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 10
         cfg.timeoutIntervalForResource = 60
@@ -195,7 +194,11 @@ final class APIClient {
         cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
         #endif
         cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        self.session = URLSession(configuration: cfg)
+        return URLSession(configuration: cfg)
+    }()
+
+    init() {
+        self.session = Self.sharedSession
     }
 
     // MARK: 端点

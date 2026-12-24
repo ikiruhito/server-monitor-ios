@@ -855,6 +855,49 @@ final class SuperAppStore: ObservableObject {
     private var generation: Int = 0
     private var refreshTask: Task<Void, Never>?
 
+    init() {
+        loadCachedOverview()
+    }
+
+    private var cacheFileURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("AllTime", isDirectory: true)
+            .appendingPathComponent("superapp_overview_cache.json", isDirectory: false)
+    }
+
+    private func loadCachedOverview() {
+        guard let url = cacheFileURL,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let modified = attrs[.modificationDate] as? Date,
+              let raw = try? Data(contentsOf: url) else { return }
+        do {
+            let env = try JSONDecoder().decode(SuperAppEnvelope<SuperAppOverview>.self, from: raw)
+            guard env.ok != false, let data = env.data else {
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
+            overview = data
+            meta = env.meta
+            lastLoadedAt = modified
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    private func saveCachedOverview(_ raw: Data) {
+        guard let url = cacheFileURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try raw.write(to: url, options: .atomic)
+        } catch {
+        }
+    }
+
+    private func deleteCachedOverview() {
+        guard let url = cacheFileURL else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
     func refresh(force: Bool = false) async {
@@ -870,6 +913,7 @@ final class SuperAppStore: ObservableObject {
             overview = nil
             meta = nil
             lastLoadedAt = nil
+            deleteCachedOverview()
             error = .notConfigured
             return
         }
@@ -881,8 +925,9 @@ final class SuperAppStore: ObservableObject {
         let task = Task { @MainActor in
             defer { if gen == generation { loading = false; refreshTask = nil } }
             do {
-                let r: (data: SuperAppOverview, meta: SuperAppMeta?) = try await api.get(SuperAppEndpoint.overview)
+                let r: (data: SuperAppOverview, meta: SuperAppMeta?, raw: Data) = try await api.getWithRaw(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
+                saveCachedOverview(r.raw)
                 if let old = overview {
                     overview = SuperAppOverview(
                         lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,
@@ -920,5 +965,6 @@ final class SuperAppStore: ObservableObject {
         meta = nil
         error = nil
         lastLoadedAt = nil
+        deleteCachedOverview()
     }
 }

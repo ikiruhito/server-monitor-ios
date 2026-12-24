@@ -291,11 +291,7 @@ struct SuperAppAPI {
     let baseURL: URL
     let token: String
     private let session: URLSession
-
-    init?(config: ServerConfig) {
-        guard let base = config.baseURL, !config.token.isEmpty else { return nil }
-        self.baseURL = base
-        self.token = config.token
+    private static let sharedSession: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 15
         cfg.timeoutIntervalForResource = 180
@@ -304,7 +300,14 @@ struct SuperAppAPI {
         #if canImport(Darwin)
         cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
         #endif
-        self.session = URLSession(configuration: cfg)
+        return URLSession(configuration: cfg)
+    }()
+
+    init?(config: ServerConfig) {
+        guard let base = config.baseURL, !config.token.isEmpty else { return nil }
+        self.baseURL = base
+        self.token = config.token
+        self.session = Self.sharedSession
     }
 
     func url(_ path: String, query: [URLQueryItem] = []) throws -> URL {
@@ -330,6 +333,17 @@ struct SuperAppAPI {
 
     /// 统一 GET：解码 Envelope<T>，ok=false 或 HTTP 非 2xx 时按 error.code 抛出。
     func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> (data: T, meta: SuperAppMeta?) {
+        let req = try makeGETRequest(path, query: query)
+        return try await send(req)
+    }
+
+    /// 与 get 相同的 GET 语义，额外返回原始响应 Data。
+    func getWithRaw<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> (data: T, meta: SuperAppMeta?, raw: Data) {
+        let req = try makeGETRequest(path, query: query)
+        return try await sendWithRaw(req)
+    }
+
+    private func makeGETRequest(_ path: String, query: [URLQueryItem] = []) throws -> URLRequest {
         var req = URLRequest(url: try url(path, query: query))
         req.httpMethod = "GET"
         if path.hasPrefix("/api/v1/superapp/learning/dt") || path.hasPrefix(SuperAppEndpoint.learningDeeptutor) {
@@ -340,7 +354,7 @@ struct SuperAppAPI {
         req.setValue("AllTime-iOS/\(AppVersion.marketing)", forHTTPHeaderField: "User-Agent")
         req.setValue(AppVersion.marketing, forHTTPHeaderField: "X-Client-Version")
         req.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
-        return try await send(req)
+        return req
     }
 
     func post<T: Decodable>(_ path: String, body: [String: Any], timeout: TimeInterval = 30) async throws -> (data: T, meta: SuperAppMeta?) {
@@ -358,6 +372,17 @@ struct SuperAppAPI {
     }
 
     private func send<T: Decodable>(_ req: URLRequest) async throws -> (data: T, meta: SuperAppMeta?) {
+        let raw = try await perform(req)
+        return try decodeEnvelope(raw)
+    }
+
+    private func sendWithRaw<T: Decodable>(_ req: URLRequest) async throws -> (data: T, meta: SuperAppMeta?, raw: Data) {
+        let raw = try await perform(req)
+        let decoded: (data: T, meta: SuperAppMeta?) = try decodeEnvelope(raw)
+        return (decoded.data, decoded.meta, raw)
+    }
+
+    private func perform(_ req: URLRequest) async throws -> Data {
         let raw: Data
         let resp: URLResponse
         do {
@@ -384,7 +409,10 @@ struct SuperAppAPI {
             }
             throw SuperAppAPIError.http(code: http.statusCode)
         }
+        return raw
+    }
 
+    private func decodeEnvelope<T: Decodable>(_ raw: Data) throws -> (data: T, meta: SuperAppMeta?) {
         let env: SuperAppEnvelope<T>
         do {
             env = try JSONDecoder().decode(SuperAppEnvelope<T>.self, from: raw)
