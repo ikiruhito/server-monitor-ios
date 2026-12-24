@@ -1638,6 +1638,23 @@ struct CloudDriveModuleView: View {
                     trailingColor: store.activeShareCount > 0 ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )
+                if store.shareNeedsVerification {
+                    HStack(spacing: Space.sm) {
+                        Text("有分享结果待核对，核对下方列表后可继续创建")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("已核对") {
+                            store.acknowledgeShareVerification()
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                    }
+                }
                 if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         Label(err, systemImage: "exclamationmark.triangle.fill")

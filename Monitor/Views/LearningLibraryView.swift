@@ -488,7 +488,7 @@ final class LearningLibraryStore: ObservableObject {
                 files = directFiles
             } else if let single = r.data.singleLibrary {
                 if single.ok != true || single.error != nil {
-                    libraryError = single.error?.displayText ?? "读取知识库文件状态未知"
+                    libraryError = single.error?.displayText ?? (single.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                     files = nil
                 } else if let singleFiles = single.files {
                     files = singleFiles

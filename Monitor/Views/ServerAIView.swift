@@ -274,6 +274,7 @@ final class ServerAIStore: ObservableObject {
     private struct Snapshot {
         var overview: MonitorOverviewData?
         var services: [MonitorServiceItem] = []
+        var servicesLoaded = false
         var sortedServices: [MonitorServiceItem] = []
         var priorityServices: [MonitorServiceItem] = []
         var servicesStats: MonitorServicesStats?
@@ -292,6 +293,7 @@ final class ServerAIStore: ObservableObject {
 
     var overview: MonitorOverviewData? { snapshot.overview }
     var services: [MonitorServiceItem] { snapshot.services }
+    var servicesLoaded: Bool { snapshot.servicesLoaded }
     var sortedServices: [MonitorServiceItem] { snapshot.sortedServices }
     var priorityServices: [MonitorServiceItem] { snapshot.priorityServices }
     var servicesStats: MonitorServicesStats? { snapshot.servicesStats }
@@ -344,6 +346,7 @@ final class ServerAIStore: ObservableObject {
                                   query: [URLQueryItem(name: "limit", value: "50")])
             if let items = r.data.items {
                 next.services = items
+                next.servicesLoaded = true
                 next.servicesStats = r.data.stats
                 next.sortedServices = Self.sortServices(next.services)
                 next.priorityServices = Self.makePriorityServices(next.sortedServices)
@@ -887,15 +890,13 @@ struct ServerAIModuleView: View {
                             .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
-                } else if store.services.isEmpty && store.fetchedAt == nil {
+                } else if store.services.isEmpty && !store.servicesLoaded {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
-                    } else if stats?.total == 0 {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     } else {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: "服务列表暂未获取", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     }
                 } else {
                     serviceSearchField

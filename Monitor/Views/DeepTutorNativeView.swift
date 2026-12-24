@@ -1609,7 +1609,9 @@ struct DTCourseDetailView: View {
                         .disabled(store.isLoading)
                     }
                 }
-                DTPendingQuestionCard(courseID: courseID, courseTitle: resolvedTitle)
+                if !courseID.isEmpty {
+                    DTPendingQuestionCard(courseID: courseID, courseTitle: resolvedTitle)
+                }
                 NavigationLink {
                     DTQuestionPracticeView(
                         store: store,
@@ -1677,7 +1679,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取") : "还没有模块数据", actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
+                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : "还没有模块数据", actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -1716,7 +1718,7 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(store.isLoading ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取"))
+                        Text(courseID.isEmpty ? "课程信息不完整" : (store.isLoading ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取")))
                             .font(Typo.auxText)
                             .foregroundStyle(detailLoadFailed && !store.isLoading ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)

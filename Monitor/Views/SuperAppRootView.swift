@@ -1237,7 +1237,7 @@ struct LearningModuleView: View {
                         if overview.overview == nil && overview.error == nil && stats?.error == nil {
                             ATLoadingRow(text: "统计加载中…")
                         } else {
-                            ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? "统计暂时不可用")
+                            ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? (overview.error != nil ? "统计刷新失败，暂无可用数据" : (stats == nil ? "统计暂未上报" : (stats?.ok == false ? "统计服务暂不可用" : "统计状态未知"))))
                         }
                     }
                 }
@@ -2846,6 +2846,7 @@ final class PlanStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.planItemDelete,
                                    body: ["day": day, "id": item.id], timeout: 30)
             guard r.data.ok == true else {
+                await load(force: true)
                 error = r.data.ok == nil ? "移除结果未确认，请刷新后核对" : "移除失败，请稍后重试"
                 return
             }
@@ -2882,10 +2883,11 @@ final class PlanStore: ObservableObject {
                 let r: (data: ConfigAck, meta: SuperAppMeta?) =
                     try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
                 guard r.data.ok == true else {
+                    await self.load(force: true)
                     self.error = r.data.ok == nil ? "保存结果未确认，请核对开关与时间" : "保存自动生成配置失败"
                     return
                 }
-                await self.load()
+                await self.load(force: true)
             } catch let e as SuperAppAPIError {
                 self.error = e.message
             } catch {

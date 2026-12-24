@@ -184,6 +184,7 @@ final class LocalBackupManager: ObservableObject {
     /// 二次确认期间占用 isBusy 的归属标记，取消时必须释放，避免永久卡死。
     private var restoreConfirmArmed = false
     private var isStatusRefreshing = false
+    private var statusRefreshQueued = false
 
     /// 缓存已解码的恢复前快照，避免 body 每次求值都做 JSON 解码。
     private var cachedPreRestore: LocalBackupSnapshot?
@@ -405,9 +406,19 @@ final class LocalBackupManager: ObservableObject {
     // MARK: 状态
 
     func refreshStatus() async {
-        guard !isStatusRefreshing else { return }
+        if isStatusRefreshing {
+            statusRefreshQueued = true
+            return
+        }
         isStatusRefreshing = true
         defer { isStatusRefreshing = false }
+        repeat {
+            statusRefreshQueued = false
+            await performStatusRefresh()
+        } while statusRefreshQueued
+    }
+
+    private func performStatusRefresh() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             recordFailure("还没配置服务器，读不了备份状态")
             return
