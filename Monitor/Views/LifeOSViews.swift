@@ -723,7 +723,7 @@ struct LifeOSHomeView: View {
         if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
         guard let a = store.summary?.anki else { return "暂未获取" }
         if a.ok == false { return "暂不可用" }
-        return a.todayMinutes == nil ? "暂未获取" : "暂无"
+        return "暂未获取"
     }
     private var doneTodoCount: Int {
         store.todos.reduce(0) { $0 + ($1.done ? 1 : 0) }

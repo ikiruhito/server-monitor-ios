@@ -1401,7 +1401,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "暂未获取，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -1505,7 +1505,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "暂未获取，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
                 }
             } else {
                 ForEach(store.sessions, id: \.stableID) { session in

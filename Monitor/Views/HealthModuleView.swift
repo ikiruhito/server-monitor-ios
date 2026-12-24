@@ -1340,9 +1340,13 @@ struct HealthModuleView: View {
                             let note = submittedContext == "postprandial" && !submittedDuration.isEmpty ? "餐后\(submittedDuration)" : nil
                             guard let value = glucoseInputValue else { return }
                             Task {
-                                if await glucose.add(value: value, context: submittedContext, note: note), glucoseText == submittedText {
-                                    glucoseText = ""
-                                    postprandialDuration = ""
+                                if await glucose.add(value: value, context: submittedContext, note: note) {
+                                    if glucoseText == submittedText {
+                                        glucoseText = ""
+                                    }
+                                    if postprandialDuration == submittedDuration {
+                                        postprandialDuration = ""
+                                    }
                                 }
                             }
                         }
