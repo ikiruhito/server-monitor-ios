@@ -112,7 +112,7 @@ struct TrendingPanel: View {
     }
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "Trending 热榜",
                               trailing: current?.stale == true ? "数据较旧" : nil,

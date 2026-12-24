@@ -1718,7 +1718,7 @@ struct TaskDetailView: View {
                         Text("创建 \(Fmt.dayTime(task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs))（\(Fmt.ago(task.updatedTs))）")
                             .font(.caption2).foregroundStyle(Palette.dim)
                         if let stop = task.stopCondition, !stop.isEmpty {
-                            Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.amber)
+                            Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.warn)
                         }
                         actionRow
                     }
@@ -1733,7 +1733,7 @@ struct TaskDetailView: View {
                             Text("还没拿到依赖信息").font(.caption).foregroundStyle(Palette.dim)
                         }
                         if unresolvedDepCount > 0 {
-                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.amber)
+                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.warn)
                         }
                         ForEach(deps) { dep in
                             NavigationLink {
@@ -1802,7 +1802,7 @@ struct TaskDetailView: View {
                         }
                         ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
                             HStack {
-                                Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.cyan)
+                                Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.accent)
                                 Text(art.display).font(.caption).fixedSize(horizontal: false, vertical: true)
                                 Spacer()
                                 if let ts = art.ts {
@@ -1887,7 +1887,7 @@ struct EventDetailView: View {
                                                  : (event.severity == "error" || event.severity == "critical")
                                                    ? Palette.danger : Palette.accent)
                             if let n = event.count, n > 1 {
-                                Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.amber)
+                                Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }
                             Spacer()
                             Text("\(Fmt.dayTime(event.lastTs ?? event.ts)) · \(Fmt.ago(event.lastTs ?? event.ts))")
@@ -2004,7 +2004,7 @@ struct BackupRestoreView: View {
             if let error {
                 banner(ok: false, text: error)
                 Button("重试") { Task { await load() } }
-                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                     .disabled(loading)
             }
             Button {
@@ -2038,7 +2038,7 @@ struct BackupRestoreView: View {
                                 .lineLimit(1).truncationMode(.middle)
                             if !backup.canRestore {
                                 Text("这份读不完整，不能恢复")
-                                    .font(Typo.ui(11)).foregroundStyle(Palette.amber)
+                                    .font(Typo.ui(11)).foregroundStyle(Palette.warn)
                             }
                         }
                         Spacer()
@@ -2197,7 +2197,7 @@ struct AIAskView: View {
                 V3Card {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.amber)
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warn)
                             Text(error).font(Typo.ui(12)).foregroundStyle(Palette.text)
                         }
                         Button("重试") { Task { await ask() } }
@@ -2222,14 +2222,14 @@ struct AIAskView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: a.isFallback ? "doc.text.magnifyingglass" : "sparkles")
-                        .foregroundStyle(a.isFallback ? Palette.amber : Palette.cyan)
+                        .foregroundStyle(a.isFallback ? Palette.warn : Palette.accent)
                     Text(a.modeLabel).font(Typo.ui(12, .semibold))
-                        .foregroundStyle(a.isFallback ? Palette.amber : Palette.cyan)
+                        .foregroundStyle(a.isFallback ? Palette.warn : Palette.accent)
                     Spacer()
                     UpdatedStamp(ts: a.generatedTs)
                 }
                 if let fb = a.fallbackLabel {
-                    Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.amber)
+                    Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)
                 }
                 Text(a.answer ?? "没有结论").font(Typo.ui(13)).foregroundStyle(Palette.text)
                     .textSelection(.enabled)
@@ -2245,7 +2245,7 @@ struct AIAskView: View {
                     Button(showAllEvidence ? "收起全部证据" : "看全部证据（\(all.count) 条）") {
                         showAllEvidence.toggle()
                     }
-                    .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.cyan)
+                    .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.accent)
                     if showAllEvidence {
                         ForEach(all.filter { ev in !citedIds.contains(ev.id) }) { ev in
                             evidenceRow(ev)
@@ -2258,7 +2258,7 @@ struct AIAskView: View {
 
     private func evidenceRow(_ ev: V3Evidence) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Text("[\(ev.ref ?? "—")]").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.cyan)
+            Text("[\(ev.ref ?? "—")]").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.accent)
             VStack(alignment: .leading, spacing: 1) {
                 Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)

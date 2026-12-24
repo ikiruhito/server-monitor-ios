@@ -640,7 +640,7 @@ struct DispatchVizView: View {
     private func statusBand(_ p: DispatchPayload) -> some View {
         let queueCount = p.queue?.count ?? p.queue?.items?.count
         let stats = p.stats
-        return GlassPanel {
+        return ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
@@ -739,7 +739,7 @@ struct DispatchVizView: View {
     // MARK: 成员卡
 
     private func membersCard(_ members: [DispatchPayload.Member]?) -> some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "成员",
@@ -829,7 +829,7 @@ struct DispatchVizView: View {
 
     private func timelineCard(_ orders: [DispatchPayload.Order]?,
                               stats: DispatchPayload.Stats?) -> some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(
                     title: "任务时间线",
@@ -887,6 +887,8 @@ struct DispatchVizView: View {
                         Text("查看任务摘要")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -944,7 +946,7 @@ struct DispatchVizView: View {
     // MARK: 路由健康
 
     private func routingCard(_ routing: DispatchPayload.Routing?) -> some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "路由健康",
@@ -1033,7 +1035,7 @@ struct DispatchVizView: View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
         let daily = (points?.daily ?? []).filter { $0.used != nil }
-        return GlassPanel {
+        return ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "积分",
@@ -1148,6 +1150,8 @@ struct DispatchVizView: View {
                 }
             }
             .frame(height: 150)
+            .accessibilityLabel("今日累计积分曲线")
+            .accessibilityValue("预算 \(DispatchFmt.points(budget))，当前累计 \(DispatchFmt.points(series.last?.cumulative))")
         }
     }
 
@@ -1194,6 +1198,7 @@ struct DispatchVizView: View {
                 }
             }
             .frame(height: 96)
+            .accessibilityLabel("近 7 天积分柱状图")
         }
     }
 

@@ -609,12 +609,7 @@ private struct GrowingBar: View {
 struct LifeOSEmpty: View {
     var text: String
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "tray").foregroundStyle(Palette.dim)
-            Text(text).font(.footnote).foregroundStyle(Palette.dim)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-        }
+        ATEmptyState(symbol: "tray", message: text, actionTitle: nil, action: nil)
     }
 }
 
@@ -686,7 +681,7 @@ struct LifeOSHomeView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if let err = store.loadError, !err.isEmpty {
-                        LifeOSCard { LifeOSEmpty(text: err) }
+                        LifeOSCard { ATEmptyState(symbol: "tray", message: err, actionTitle: nil, action: nil) }
                     }
                     LifeOSCard {
                         HStack(alignment: .top) {
@@ -871,7 +866,11 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text("暂无").font(Typo.coreNumber).foregroundStyle(Palette.text)
-                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载学习数据…" : "还没有学习数据，稍后再来看看"))
+                        if store.summary == nil {
+                            ATLoadingRow(text: "正在加载学习数据…")
+                        } else {
+                            ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "还没有学习数据，稍后再来看看", actionTitle: nil, action: nil)
+                        }
                     }
                 }
             }
@@ -913,7 +912,11 @@ struct LifeOSStudyView: View {
                         LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"))
                     }
                 } else {
-                    LifeOSEmpty(text: (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载 DeepTutor…" : "还没有数据"))
+                    if store.summary == nil, store.loadError == nil {
+                        ATLoadingRow(text: "正在加载 DeepTutor…")
+                    } else {
+                        ATEmptyState(symbol: "tray", message: (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "还没有数据", actionTitle: nil, action: nil)
+                    }
                 }
             }
         }
@@ -943,7 +946,7 @@ struct LifeOSHealthView: View {
                        value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
-                LifeOSCard { LifeOSEmpty(text: note) }
+                LifeOSCard { ATEmptyState(symbol: "tray", message: note, actionTitle: nil, action: nil) }
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
@@ -1168,7 +1171,11 @@ struct LifeOSLifeView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                     } else {
-                        LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "学习数据加载中…" : "本周还没有学习数据"))
+                        if store.summary == nil {
+                            ATLoadingRow(text: "学习数据加载中…")
+                        } else {
+                            ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "本周还没有学习数据", actionTitle: nil, action: nil)
+                        }
                     }
                 }
             }
@@ -1278,7 +1285,11 @@ struct LifeOSMeView: View {
                     Text("积分预算").font(.headline).foregroundStyle(Palette.text)
                     Text("今日已用：还没有").foregroundStyle(Palette.text)
                     Text(store.summary == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
-                    LifeOSEmpty(text: (store.summary?.points?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "积分数据加载中…" : "该模块暂无数据"))
+                    if store.summary == nil {
+                        ATLoadingRow(text: "积分数据加载中…")
+                    } else {
+                        ATEmptyState(symbol: "tray", message: (store.summary?.points?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "该模块暂无数据", actionTitle: nil, action: nil)
+                    }
                 }
             }
         }

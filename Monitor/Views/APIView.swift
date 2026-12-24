@@ -30,7 +30,7 @@ struct APIView: View {
                     ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
                 }
                 if res == nil && (loading || resError == nil) {
-                    GlassPanel { ATLoadingRow(text: "正在读取平台额度…") }
+                    ATCard { ATLoadingRow(text: "正在读取平台额度…") }
                 } else if let e = resError, res == nil {
                     GlassPanel {
                         ATEmptyState(symbol: "server.rack", message: "额度读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
@@ -87,7 +87,7 @@ struct APIManagementCard: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        GlassPanel(tint: Palette.accent) {
+        ATCard {
             DisclosureGroup {
               VStack(alignment: .leading, spacing: Space.xxs) {
                 NavigationLink { ServicesView() } label: { row("服务注册表", "server.rack") }
@@ -97,6 +97,8 @@ struct APIManagementCard: View {
               }
             } label: {
                 Text("管理入口").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
         }
     }

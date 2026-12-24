@@ -240,7 +240,6 @@ enum StatusPalette {
         case "info", "completed": return "checkmark.seal.fill"
         case "red", "down", "critical", "failed", "error", "disabled", "denied": return "xmark.octagon.fill"
         case "recent": return "clock.fill"
-        case "completed": return "checkmark.seal.fill"
         default: return "questionmark.circle.fill"
         }
     }

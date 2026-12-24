@@ -132,7 +132,7 @@ struct CollaborationGraphView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 4)
 
-                HStack(spacing: 8) {
+                HStack(spacing: Space.sm) {
                     if let focusedName {
                         Text("已聚焦 \(focusedName)")
                             .font(Typo.mono(10, .semibold))
@@ -243,9 +243,9 @@ struct CollaborationGraphView: View {
     }
 
     private var watchList: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
-                Text("触发链").font(Typo.mono(10, .semibold)).foregroundStyle(Palette.purple)
+                Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.purple)
 
                 Spacer()
                 if dedupedWatch.count > 6 {
@@ -256,7 +256,7 @@ struct CollaborationGraphView: View {
                 }
             }
             ForEach(visibleWatchEdges) { edge in
-                HStack(spacing: 5) {
+                HStack(spacing: Space.xs) {
                     Text(edge.fromName).font(Typo.mono(10, .semibold))
                         .foregroundStyle(Palette.text)
                     if let label = edge.displayLabel, !label.isEmpty {
@@ -454,9 +454,9 @@ struct CollaborationGraphView: View {
             let center = chosen ?? CGPoint(x: (label.start.x + label.end.x) / 2, y: (label.start.y + label.end.y) / 2)
             let rect = CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h)
             if chosen == nil { placed.append(rect) }
-            context.fill(Path(roundedRect: rect, cornerRadius: 7),
+            context.fill(Path(roundedRect: rect, cornerRadius: Radius.xs),
                          with: .color(Palette.panel.opacity(0.94)))
-            context.stroke(Path(roundedRect: rect, cornerRadius: 7),
+            context.stroke(Path(roundedRect: rect, cornerRadius: Radius.xs),
                            with: .color(Palette.cyan.opacity(0.45)), lineWidth: 0.7)
             let text = Text(label.text)
                 .font(.system(size: 9, weight: .semibold, design: .monospaced))
@@ -489,7 +489,7 @@ struct GraphNodeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: Space.xxs) {
             TeamAvatarView(name: employee.name, size: 38, resting: employee.isResting, ring: color)
             Text(employee.name ?? "—")
                 .font(Typo.ui(11.5, .semibold))
@@ -506,7 +506,7 @@ struct GraphNodeView: View {
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
-                    .font(Typo.mono(11))
+                    .font(Typo.auxText)
                     .foregroundStyle(employee.isResting ? Palette.blue : Palette.warn)
             }
         }

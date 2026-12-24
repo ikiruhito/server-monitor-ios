@@ -16,7 +16,7 @@ struct ServicesView: View {
         V22Page(title: "基础设施", subtitle: "") {
             if let err = store.services.error {
                 if items.isEmpty {
-                    GlassPanel { ErrorStateView(error: err) { Task { await store.loadServices() } } }
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: "服务列表读取失败：\(err)", actionTitle: "重试", action: { Task { await store.loadServices() } })
                 } else {
                     GlassPanel {
                         HStack(spacing: 8) {
@@ -60,7 +60,7 @@ struct ServicesView: View {
             if items.isEmpty && store.services.isLoading {
                 ATLoadingRow(text: "读取服务列表…")
             } else if items.isEmpty && store.services.error == nil {
-                ATEmptyState(symbol: "server.rack", message: "还没有服务：后端登记服务后，这里就会列出来。", actionTitle: nil, action: nil)
+                ATEmptyState(symbol: "server.rack", message: "还没有已登记的服务", actionTitle: nil, action: nil)
             } else {
                 ForEach(items) { item in
                     ServiceCard(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)

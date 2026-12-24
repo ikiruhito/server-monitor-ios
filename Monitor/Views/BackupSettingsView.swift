@@ -968,7 +968,7 @@ struct BackupSettingsView: View {
                 } else if manager.lastError != nil {
                     MetricRow(label: "服务器最新版本", value: "读取失败，稍后再试", valueColor: Palette.danger)
                 } else {
-                    MetricRow(label: "服务器最新版本", value: "读取中…", valueColor: Palette.dim)
+                    ATLoadingRow(text: "正在读取备份状态…")
                 }
                 if let count = manager.status?.versionCount {
                     MetricRow(label: "服务器版本数", value: "\(count)")

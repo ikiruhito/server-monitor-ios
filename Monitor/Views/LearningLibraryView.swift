@@ -827,7 +827,7 @@ struct LearningHomeView: View {
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                                     } else if files.isEmpty {
                                         Text("这个库还没有文件")
-                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                                     }
                                 } else if lib.fileCount == 0 {
                                     Text("这个库还没有文件")
@@ -1125,7 +1125,7 @@ struct LearningHomeView: View {
                 } else if learning != nil {
                     Text(stats == nil ? "还没拿到统计数据"
                          : "统计不可用：\(stats?.error?.displayText ?? "加载失败")")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
@@ -1135,7 +1135,7 @@ struct LearningHomeView: View {
                 } else {
                     Text(learning == nil ? "Anki 入口还没加载"
                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1276,10 +1276,8 @@ private struct LearningFlatPanel<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        content
-            .padding(Space.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+        ATCard {
+            content
+        }
     }
 }

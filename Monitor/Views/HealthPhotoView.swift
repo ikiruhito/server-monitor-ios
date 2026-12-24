@@ -833,9 +833,8 @@ struct HealthPhotoView: View {
                             Text("第 \(index + 1) 张")
                                 .font(Typo.bodyText)
                                 .monospacedDigit()
-                            Text(item.error ?? "识别完成，待确认")
-                                .font(Typo.auxText)
-                                .foregroundStyle(item.error == nil ? Palette.ok : Palette.danger)
+                            ATStatusDot(color: item.error == nil ? Palette.ok : Palette.danger,
+                                        text: item.error ?? "识别完成，待确认")
                         }
                         Spacer()
                         Button {
@@ -1005,15 +1004,8 @@ struct HealthPhotoView: View {
                         .foregroundStyle(Palette.dim)
                 }
                 if let kb = result?.kbWritten {
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: kb ? "books.vertical.fill" : "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(kb ? Palette.ok : Palette.warn)
-                        Text(kb ? "已写入个人知识库"
-                                 : "健康记录已写入，但知识库写入失败")
-                            .font(Typo.auxText)
-                            .foregroundStyle(kb ? Palette.dim : Palette.warn)
-                    }
+                    ATStatusDot(color: kb ? Palette.ok : Palette.warn,
+                                text: kb ? "已写入个人知识库" : "健康记录已写入，但知识库写入失败")
                 }
                 Button {
                     dismiss()

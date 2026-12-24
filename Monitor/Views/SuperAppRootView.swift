@@ -20,7 +20,7 @@ struct SuperAppRootView: View {
             Palette.bg
                 .ignoresSafeArea()
             selectedModule
-                .padding(.bottom, SuperAppTabBar.height + 14)
+                .padding(.bottom, SuperAppTabBar.height + Space.md)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
@@ -95,13 +95,13 @@ private struct SuperAppTabBar: View {
             item(.infrastructure, badge: false)
             item(.settings, badge: hasUpdate)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, Space.xs)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background(Capsule(style: .continuous).fill(Palette.panel))
         .overlay(Capsule(style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.bottom, Space.sm)
     }
 
     private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
@@ -195,13 +195,14 @@ struct DashboardModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.md)
+                {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(greeting)
                             .font(Typo.pageTitle)
                             .foregroundStyle(Palette.text)
                         Text(dateText)
-                            .font(Typo.ui(13, .medium))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
 
@@ -210,9 +211,9 @@ struct DashboardModuleView: View {
                     aiSummaryPanel
                     entryGrid
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 24)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.top, Space.xxs)
+                .padding(.bottom, Space.xl)
             }
             .background(Palette.bg)
             .navigationTitle("总览")
@@ -233,13 +234,13 @@ struct DashboardModuleView: View {
     }
 
     private func summaryValue(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(value)
-                .font(Typo.mono(26))
+                .font(Typo.coreNumber)
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
             Text(title)
-                .font(Typo.ui(12.5, .medium))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -250,7 +251,7 @@ struct DashboardModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "AI 今日总结", symbol: "sparkles")
                 aiSummaryText
-                    .font(Typo.ui(14))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -270,7 +271,7 @@ struct DashboardModuleView: View {
     }
 
     private var entryGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.itemGap), GridItem(.flexible(), spacing: Space.itemGap)], spacing: Space.itemGap) {
             entryCard(title: "计划", symbol: "checklist", tab: .plan)
             entryCard(title: "学习", symbol: "book.closed", tab: .learning)
             entryCard(title: "健康", symbol: "heart.text.square", tab: .health)
@@ -330,7 +331,7 @@ struct ModuleCapsuleBar: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.sm) {
                 ForEach(items.indices, id: \.self) { index in
                     let item = items[index]
                     let selected = selection == item.id
@@ -338,10 +339,10 @@ struct ModuleCapsuleBar: View {
                         selection = item.id
                     } label: {
                         Text(item.title)
-                            .font(Typo.ui(12.5, .semibold))
+                            .font(Typo.bodyText.weight(.semibold))
                             .foregroundStyle(selected ? Palette.bg : Palette.text)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
+                            .padding(.horizontal, Space.md)
+                            .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .background {
@@ -1108,11 +1109,11 @@ struct ClusterAgent: Decodable, Identifiable {
         }
     }
     var statusColor: Color {
-        if stale == true { return Palette.red }
+        if stale == true { return Palette.danger }
         switch status {
-        case "working": return Palette.green
-        case "waiting_human": return Palette.amber
-        case "error", "stale": return Palette.red
+        case "working": return Palette.ok
+        case "waiting_human": return Palette.warn
+        case "error", "stale": return Palette.danger
         default: return Palette.dim
         }
     }
@@ -1319,12 +1320,12 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
-            HStack(spacing: 6) {
-                statusChip("干活", working, Palette.green)
+            HStack(spacing: Space.xs) {
+                statusChip("干活", working, Palette.ok)
                 statusChip("待命", idle, Palette.dim)
-                statusChip("过期", stale, Palette.red)
-                statusChip("出错", error, Palette.red)
-                statusChip("等人工", waiting, Palette.amber)
+                statusChip("过期", stale, Palette.danger)
+                statusChip("出错", error, Palette.danger)
+                statusChip("等人工", waiting, Palette.warn)
             }
         }
     }

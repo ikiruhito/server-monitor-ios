@@ -8,7 +8,7 @@ struct InterfacesView: View {
     private var data: InterfacesResponse? { store.interfaces.value }
 
     var body: some View {
-        V22Page(title: "统一接口", subtitle: "只读展示，密钥值永不返回 app。") {
+        V22Page(title: "统一接口", subtitle: "") {
             if let err = store.interfaces.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
             } else if let err = store.interfaces.error {
@@ -16,7 +16,7 @@ struct InterfacesView: View {
             }
 
             if let counts = data?.counts {
-                GlassPanel {
+                ATCard {
                     HStack(spacing: 0) {
                         StatCell(title: "入口", value: counts.total.display, accent: Palette.accent)
                         StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.ok : Palette.warn)
@@ -28,7 +28,7 @@ struct InterfacesView: View {
             SectionHeader(title: "服务入口", trailing: "\(data?.interfaces.count ?? 0) 项", symbol: "point.3.connected.trianglepath.dotted")
             if let items = data?.interfaces, !items.isEmpty {
                 ForEach(items) { item in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
                                 Text(item.service ?? item.serviceId ?? "服务")
@@ -152,7 +152,7 @@ struct TimersView: View {
             SectionHeader(title: "Systemd Timer", trailing: "\(data?.timers.count ?? 0) 项", symbol: "timer")
             if let timers = data?.timers, !timers.isEmpty {
                 ForEach(timers) { timer in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack(spacing: Space.xs) {
                                 Text(timer.unit ?? "—")
@@ -245,7 +245,7 @@ struct KeyManagementView: View {
     private var externalRows: [NewAPIKeyRow] { data?.externalRows ?? [] }
 
     var body: some View {
-        V22Page(title: "Key 管理", subtitle: "仅管理 AllTime 客户端 Token；列表只显示掩码尾号。") {
+        V22Page(title: "Key 管理", subtitle: "") {
             if let err = store.keys.error, data == nil {
                 GlassPanel { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
@@ -284,7 +284,7 @@ struct KeyManagementView: View {
 
             if let errorText { V22WriteError(text: errorText) }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
                     LuxuryTextField("名称，例如 nekomoni-ios", text: $newName)
@@ -296,6 +296,7 @@ struct KeyManagementView: View {
                         Text("admin").tag("admin")
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityLabel("权限范围")
                     Text("admin 可管理 Key 并重启服务器")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -314,7 +315,7 @@ struct KeyManagementView: View {
             SectionHeader(title: "AllTime 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text(token.name ?? "未命名")
@@ -333,11 +334,13 @@ struct KeyManagementView: View {
                             if token.managed == true {
                                 HStack(spacing: 7) {
                                     Button("停用") { pendingDisable = token }
+                                        .accessibilityLabel("停用 \(token.name ?? "未命名")")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.warn)
                                         .frame(minHeight: 44)
                                         .disabled(working || token.disabled == true || token.deleted == true)
                                     Button("软删除") { pendingDelete = token }
+                                        .accessibilityLabel("软删除 \(token.name ?? "未命名")")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.danger)
                                         .frame(minHeight: 44)

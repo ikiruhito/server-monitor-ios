@@ -15,7 +15,7 @@ struct ServerControlCard: View {
     @State private var errorText: String?
 
     var body: some View {
-        GlassPanel(tint: isRebooting ? Palette.warn : nil) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 Button {
                     expanded.toggle()
@@ -40,6 +40,8 @@ struct ServerControlCard: View {
                 }
                 .buttonStyle(.plain)
                 .frame(minHeight: 44)
+                .accessibilityLabel("服务器操作")
+                .accessibilityHint(expanded ? "收起服务器操作" : "展开服务器操作")
 
                 if expanded {
                     Divider().overlay(Palette.stroke)
@@ -150,7 +152,7 @@ private struct RebootConfirmationSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Space.lg) {
-                GlassPanel(tint: Palette.danger) {
+                ATCard {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("重启整台服务器？")
                             .font(Typo.pageTitle)
@@ -185,6 +187,7 @@ private struct RebootConfirmationSheet: View {
                 .buttonStyle(LuxuryButtonStyle())
                 .tint(Palette.danger)
                 .disabled(!confirmed)
+                .accessibilityHint(confirmed ? "确认后立即重启服务器" : "请输入指定确认文字后才能重启")
 
                 Button("取消") { onCancel() }
                     .font(Typo.ui(12, .medium))
@@ -198,7 +201,9 @@ private struct RebootConfirmationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { onCancel() }.foregroundStyle(Palette.accent)
+                    Button("关闭") { onCancel() }
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
             }
         }

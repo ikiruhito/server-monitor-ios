@@ -518,7 +518,7 @@ struct ServerAIModuleView: View {
     }()
 
     private var topErrorAndRefresh: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             if !store.errors.isEmpty {
                 let rows = store.errorRows
                 luxuryPanel(delay: 0.04) {
@@ -546,7 +546,7 @@ struct ServerAIModuleView: View {
 
     private func segmentTitle(_ title: String, symbol: String) -> some View {
         ATSectionHeader(title: title, symbol: symbol)
-            .padding(.top, 10)
+            .padding(.top, Space.sm)
     }
 
     private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
@@ -677,7 +677,7 @@ struct ServerAIModuleView: View {
     private func metricText(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(Typo.mono(10))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim.opacity(0.9))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -693,7 +693,7 @@ struct ServerAIModuleView: View {
     private func summaryMetric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(Typo.mono(10))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .lineLimit(1)
             Text(value)
@@ -826,7 +826,7 @@ struct ServerAIModuleView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(serviceName(svc))
-                        .font(Typo.ui(14))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -853,7 +853,7 @@ struct ServerAIModuleView: View {
                 .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
             TextField("搜索服务", text: $serviceSearchText)
-                .font(Typo.ui(13))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -872,7 +872,7 @@ struct ServerAIModuleView: View {
                 .accessibilityLabel("清空搜索")
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Space.sm)
         .frame(minHeight: 44)
         .background(Palette.fieldBackground)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -918,7 +918,7 @@ struct ServerAIModuleView: View {
                             )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
-                                    .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                                    .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .lineLimit(2)
                                     .truncationMode(.tail)
                                 if let state = alert.state, !state.isEmpty {
@@ -1091,11 +1091,11 @@ struct ServerAIModuleView: View {
                             HStack(spacing: 8) {
                                 if hasSource {
                                     Text("来源：\(src)")
-                                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                                 if !updated.isEmpty {
                                     Text("更新：\(updated)")
-                                        .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                             }
                         }

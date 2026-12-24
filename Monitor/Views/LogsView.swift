@@ -59,7 +59,7 @@ struct LogsView: View {
                     let visible = items
                     if let err = store.logs.error, !allItems.isEmpty {
                         Text("刷新失败，下面还是上一次的数据：\(err.message)")
-                            .font(Typo.mono(10))
+                            .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,7 +126,7 @@ struct TimelineEntry: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Space.sm) {
             VStack(spacing: 0) {
                 ZStack {
                     Circle()
@@ -154,7 +154,7 @@ struct TimelineEntry: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.humanTitle)
-                            .font(Typo.ui(13, .medium))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.text.opacity(0.95))
                             .multilineTextAlignment(.leading)
                             .lineLimit(expanded ? nil : 2)
@@ -190,7 +190,7 @@ struct TimelineEntry: View {
                     detailBlock
                 }
             }
-            .padding(.bottom, 12)
+            .padding(.bottom, Space.md)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -204,10 +204,10 @@ struct TimelineEntry: View {
     }
 
     private var detailBlock: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             if let detail = item.detail, !detail.isEmpty {
                 Text(detail)
-                    .font(Typo.ui(11))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.text.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -218,13 +218,13 @@ struct TimelineEntry: View {
                     Text(StatusPalette.label(for: status))
                 }
             }
-            .font(Typo.mono(9.5))
+            .font(Typo.auxText)
             .foregroundStyle(Palette.dim)
 
             if !item.outputs.isEmpty {
                 ForEach(Array(item.outputs.enumerated()), id: \.offset) { entry in
                     Text("· \(entry.element)")
-                        .font(Typo.mono(11))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -233,13 +233,13 @@ struct TimelineEntry: View {
             if !item.evidence.isEmpty {
                 ForEach(Array(item.evidence.enumerated()), id: \.offset) { entry in
                     Text("· \(entry.element)")
-                        .font(Typo.mono(9))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .padding(9)
+        .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.bgRaised.opacity(0.65), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .contextMenu {

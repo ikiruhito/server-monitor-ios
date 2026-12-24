@@ -150,6 +150,7 @@ struct CompanyView: View {
                                     TeamMemberCard(employee: employee)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityHint("打开成员详情")
                             }
                         }
                     } else {
@@ -343,7 +344,7 @@ struct TeamMemberCard: View {
     }
 
     var body: some View {
-        GlassPanel(tint: resting ? Palette.dim : accent, padding: Space.sm) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(alignment: .top, spacing: 8) {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
@@ -414,7 +415,7 @@ struct TeamConclusionStrip: View {
     private var working: [Employee] { employees.filter(\.isWorking) }
     private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
     var body: some View {
-        GlassPanel(padding: Space.md) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
@@ -470,7 +471,7 @@ struct AgentCardSummaryView: View {
 
     var body: some View {
         if let card {
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 7) {
                     SectionHeader(title: "Agent Card",
                                   trailing: agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）",
@@ -574,7 +575,7 @@ struct TeamMemberDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    GlassPanel(tint: StatusPalette.color(for: status)) {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top, spacing: 10) {
                                 TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.color(for: status))
@@ -588,13 +589,7 @@ struct TeamMemberDetailView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer(minLength: 4)
-                                HStack(spacing: 5) {
-                                    Image(systemName: "circle.fill")
-                                        .font(.system(size: 10, weight: .semibold))
-                                    Text("\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
-                                        .font(Typo.mono(11, .medium))
-                                }
-                                .foregroundStyle(StatusPalette.color(for: status))
+                                ATStatusDot(color: StatusPalette.color(for: status), text: "\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                             }
 
                             if employee.isWorking {
@@ -610,7 +605,7 @@ struct TeamMemberDetailView: View {
 
                     AgentCardSummaryView(employeeName: employee.name)
 
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
                             Text(detailIdeaText)
@@ -620,7 +615,7 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
@@ -630,7 +625,7 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    GlassPanel(tint: Palette.accent) {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
@@ -645,7 +640,7 @@ struct TeamMemberDetailView: View {
                                         Text(sending ? "发送中" : "发送")
                                     }
                                     .font(Typo.ui(11, .semibold))
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
                                 .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

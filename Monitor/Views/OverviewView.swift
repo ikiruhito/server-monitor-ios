@@ -940,10 +940,7 @@ struct QuotaSummaryCard: View {
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("还没拿到额度统计")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
             if store.summary.value?.llm?.stale.bool == true {
                 Text("统计日期 \(store.summary.value?.llm?.statsDate ?? "未知")，不是今天；今日调用量未知")
@@ -1001,10 +998,8 @@ struct FooterStamp: View {
 
 struct OverviewSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ATLoadingRow(text: "还没配置服务器，去设置里填一下地址")
-
-        }
-        .luxuryCard()
+        ATEmptyState(symbol: "server.rack", message: "还没配置服务器，去设置里填一下地址")
+            .padding(Space.md)
+            .luxuryCard()
     }
 }

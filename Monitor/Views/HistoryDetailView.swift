@@ -23,7 +23,7 @@ struct HistoryDetailView: View {
 
             if let err = store.historyBatch.error, data != nil {
                 GlassPanel {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         Text("刷新失败，以下为上次读取的数据：\(err.message)")
                             .font(Typo.mono(10))
                             .foregroundStyle(Palette.warn)
@@ -41,7 +41,7 @@ struct HistoryDetailView: View {
 
             if let coverage = data?.coverage {
                 GlassPanel {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         SectionHeader(title: "数据覆盖", trailing: coverage.stale == true ? "样本偏旧" : nil,
                                       trailingColor: coverage.stale == true ? Palette.warn : Palette.dim,
                                       symbol: "chart.bar.doc.horizontal")
@@ -53,12 +53,12 @@ struct HistoryDetailView: View {
                                 .foregroundStyle(Palette.text)
                         } else {
                             Text("还没有覆盖数据")
-                                .font(Typo.mono(10))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                         }
                         if coverage.partial == true || (data?.seriesMeta.values.contains(where: { !$0.gaps.isEmpty }) ?? false) {
                             Text("部分时段没有数据，曲线在缺口处断开。")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -133,10 +133,10 @@ struct MetricChartCard: View {
         let segs = segments
         let latestPoint = latest
         ATCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.itemGap) {
                 HStack {
                     Text(title)
-                        .font(Typo.ui(12.5, .semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                     Spacer()
                     if let latest = latestPoint, let v = latest.value {
@@ -145,7 +145,7 @@ struct MetricChartCard: View {
                             .foregroundStyle(color)
                     } else {
                         Text("无样本")
-                            .font(Typo.mono(9.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -200,7 +200,7 @@ struct MetricChartCard: View {
                 }
 
                 if let meta {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.sm) {
                         Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 桶有数据")
                         if !meta.gaps.isEmpty {
                             let counts = meta.gaps.compactMap { $0.missingBuckets.int }

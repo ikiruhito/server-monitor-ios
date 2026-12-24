@@ -128,13 +128,13 @@ struct LuxuryTextField: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("清除")
+                .accessibilityLabel("清除输入内容")
             }
         }
         .padding(.horizontal, Space.md)
         .frame(minHeight: 52)
         .background(
-            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.cyan : nil)
+            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.accent : nil)
         )
         .overlay(
             LuxuryGradientStroke(cornerRadius: 16, active: isFocused)
@@ -179,7 +179,7 @@ struct LuxuryTextEditor: View {
         }
         .padding(Space.sm)
         .background(
-            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.cyan : nil)
+            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.accent : nil)
         )
         .overlay(
             LuxuryGradientStroke(cornerRadius: 16, active: isFocused)

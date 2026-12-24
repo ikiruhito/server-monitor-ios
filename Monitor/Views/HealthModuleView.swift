@@ -480,9 +480,7 @@ struct HealthModuleView: View {
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "exclamationmark.circle.fill", message: error, actionTitle: nil, action: nil)
                 }
                 weightChart
                 let recentItems = weight.recentItems
@@ -640,8 +638,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("近 30 天还不到 2 条体重记录")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "scalemass.fill", message: "近 30 天还不到 2 条体重记录", actionTitle: nil, action: nil)
             } else {
                 Chart(points) { p in
                     LineMark(
@@ -703,8 +700,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("近 30 天还不到 2 条血糖记录")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "drop.fill", message: "近 30 天还不到 2 条血糖记录", actionTitle: nil, action: nil)
             } else {
                 Chart(points) { p in
                     LineMark(
@@ -789,9 +785,7 @@ struct HealthModuleView: View {
                     }
                 }
                 if let error = glucose.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "exclamationmark.circle.fill", message: error, actionTitle: nil, action: nil)
                 }
                 glucoseChart
                 if !recentItems.isEmpty {

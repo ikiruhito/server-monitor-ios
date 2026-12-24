@@ -975,7 +975,7 @@ struct DTPendingQuestionCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "当前题目",
                 trailing: dtClean(courseTitle),
@@ -989,7 +989,7 @@ struct DTPendingQuestionCard: View {
                 content
             }
         }
-        .padding(16)
+        .padding(Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
@@ -1084,19 +1084,19 @@ struct DTPendingQuestionCard: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(color)
             Text(notice)
-                .font(Typo.ui(size: 13, weight: .regular))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(10)
+        .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .fill(color.opacity(0.08))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .stroke(color.opacity(0.30), lineWidth: 1)
         )
     }
@@ -1140,7 +1140,7 @@ struct DTPendingQuestionCard: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(pending.displayPrompt)
-                .font(Typo.ui(size: 17, weight: .semibold))
+                .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -1320,7 +1320,7 @@ struct DTPendingQuestionCard: View {
                     .frame(minWidth: 24, alignment: .leading)
 
                 Text(option.body)
-                    .font(Typo.ui(size: 15, weight: .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -1330,15 +1330,15 @@ struct DTPendingQuestionCard: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .fill(isSelected ? Palette.accent.opacity(0.18) : Palette.panel)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .stroke(isSelected ? Palette.accent : Palette.stroke, lineWidth: 1)
             )
         }
@@ -1384,7 +1384,7 @@ struct DTPendingQuestionCard: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(state.title)
-                        .font(Typo.ui(size: 17, weight: .semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
 
                     if let detail = state.detail {
@@ -1451,13 +1451,13 @@ struct DTPendingQuestionCard: View {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         }
-        .padding(14)
+        .padding(Space.sm)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                 .fill(state.color.opacity(0.10))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                 .stroke(state.color.opacity(0.35), lineWidth: 1)
         )
     }
@@ -1524,7 +1524,7 @@ struct DTPendingQuestionCard: View {
             .foregroundStyle(disabled ? Palette.dim : Palette.bg)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .fill(disabled ? Palette.stroke : Palette.accent)
             )
         }
@@ -1577,8 +1577,8 @@ private struct DTStudyPill: View {
             .font(Typo.ui(size: 12, weight: .medium))
             .foregroundStyle(color)
             .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
             .background(
                 Capsule()
                     .fill(color.opacity(0.12))

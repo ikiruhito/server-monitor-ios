@@ -77,7 +77,12 @@ struct V22Empty: View {
 
     var body: some View {
         ATCard {
-            EmptyStateView(symbol: symbol, title: title, detail: detail)
+            ATEmptyState(
+                symbol: symbol,
+                message: detail.map { "\(title)：\($0)" } ?? title,
+                actionTitle: nil,
+                action: nil
+            )
         }
     }
 }
