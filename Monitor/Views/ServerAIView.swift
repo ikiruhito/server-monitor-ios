@@ -581,8 +581,9 @@ struct ServerAIModuleView: View {
                     let health = healthState(for: ov)
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
+                    let servicesTruncated = (store.servicesStats?.total ?? ov.services?.total ?? 0) > store.services.count
                     let auxParts = [
-                        nonCoreDown > 0 ? "非核心服务失败 \(nonCoreDown) 项" : nil,
+                        nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项") : nil,
                         degradedReminderCount > 0 ? "服务健康提醒 \(degradedReminderCount) 项" : nil,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)

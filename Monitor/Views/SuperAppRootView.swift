@@ -2861,9 +2861,11 @@ final class PlanStore: ObservableObject {
             await load(force: true)
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
+            await load(force: true)
             error = e.message
         } catch {
             if Task.isCancelled { return }
+            await load(force: true)
             self.error = "移除失败，请稍后重试"
         }
     }
@@ -3622,13 +3624,13 @@ struct PlanOverviewModuleView: View {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
                             if plan.today?.diary == submitted {
-                                diarySaveAttempted = false
                                 var drafts = loadDiaryDrafts()
                                 if drafts[submittedDay] == submitted {
                                     drafts.removeValue(forKey: submittedDay)
                                     saveDiaryDrafts(drafts)
                                 }
                             }
+                            diarySaveAttempted = false
                         }
                     }
                     .font(Typo.ui(13, .semibold))

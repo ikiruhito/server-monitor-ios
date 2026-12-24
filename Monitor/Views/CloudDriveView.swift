@@ -1688,12 +1688,12 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if store.loading && store.shares.isEmpty {
-                    ATLoadingRow(text: "正在加载分享…")
-                } else if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
+                if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
                         Task { await store.loadShares() }
                     })
+                } else if store.loading && store.shares.isEmpty {
+                    ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty {
                     ATEmptyState(symbol: "link", message: "暂无分享")
                 } else {
