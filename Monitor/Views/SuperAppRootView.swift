@@ -1381,7 +1381,7 @@ struct CloudModuleView: View {
                                     MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "—")
                                     MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "—")
                                 } else if s.reachable == false {
-                                    V22WriteError(text: "不可达：\(s.error?.displayText ?? "未配置或离线")（不自动切换源，不展示缓存）")
+                                    V22WriteError(text: s.error.map { err in "暂时无法连接该云盘源：\(err.displayText)" } ?? "暂时无法连接该云盘源")
                                 } else {
                                     MetricRow(label: "配额", value: "—")
                                     MetricRow(label: "已用", value: "—")
@@ -2084,7 +2084,7 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var queueView: some View {
         let items = cluster.workflow?.queueItems ?? []
-        let q = cluster.workflow?.queueCount ?? items.count
+        let q = max(cluster.workflow?.queueCount ?? 0, items.count)
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         if q > 0 {
             VStack(alignment: .leading, spacing: Space.xs) {
@@ -2111,7 +2111,7 @@ struct ClusterStatusPanel: View {
     private func agentRow(_ agent: ClusterAgent, showIdleMeta: Bool = true) -> some View {
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
-        let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
+        let age = max(0, (agent.heartbeatAgeSeconds ?? 0) + elapsed)
         let stage = normalizedStage(agent)
         let stageColor: Color = stage == "stale" || stage == "error" ? Palette.danger : (stage == "working" ? Palette.ok : (stage == "waiting_human" ? Palette.warn : Palette.dim))
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -2470,6 +2470,7 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: timeout)
             if r.data.ok == false {
+                await load(force: true)
                 error = "操作失败"
                 return false
             }
@@ -3442,6 +3443,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var tomorrowSettingsRow: some View {
+        let enabled = planConfig?.autoEnabled ?? false
         let timeText = planConfig?.autoTime.flatMap { value in Self.timeFormatter.date(from: value) }.map { value in Self.timeFormatter.string(from: value) }
         let statusText: String
         if planConfig?.autoEnabled == true {
@@ -3465,11 +3467,9 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
             }
             Spacer()
-            if enabled {
+            if enabled, let autoDate = planConfig?.autoTime.flatMap({ value in Self.timeFormatter.date(from: value) }) {
                 DatePicker("生成时间", selection: Binding(
-                    get: {
-                        Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? Self.timeFormatter.date(from: "23:30") ?? Date()
-                    },
+                    get: { autoDate },
                     set: { date in
                         Task { await plan.updateConfig(autoTime: Self.timeFormatter.string(from: date)) }
                     }), displayedComponents: .hourAndMinute)
@@ -3512,7 +3512,9 @@ struct PlanOverviewModuleView: View {
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Group {
-                        if plan.isSavingDiary {
+                        if plan.today == nil || diaryLoadedDay != plan.today?.day {
+                            Text(plan.isLoading ? "读取中…" : "状态未读取")
+                        } else if plan.isSavingDiary {
                             Text("保存中…")
                         } else if diarySaveAttempted, diaryDraft != (plan.today?.diary ?? "") {
                             Text("保存失败，内容已保留")
@@ -3638,7 +3640,7 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                     }
-                    ForEach(["long", "mid", "short", "other"], id: \.self) { horizon in
+                    ForEach(["long", "mid", "short", "unset", "other"], id: \.self) { horizon in
                         let group = plan.goals.filter { $0.horizonKey == horizon }
                         if !group.isEmpty {
                             HStack(spacing: Space.xs) {

@@ -70,7 +70,7 @@ final class HealthWeightStore: ObservableObject {
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthWeight)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "体重数据不可用"
             } else {
                 apply(r.data)
@@ -117,7 +117,7 @@ final class HealthWeightStore: ObservableObject {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeight,
                                    body: ["date": dateString, "kg": kg])
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else {
@@ -145,7 +145,7 @@ final class HealthWeightStore: ObservableObject {
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeightDelete, body: ["id": id])
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "删除失败"
             } else {
                 apply(r.data)
@@ -221,7 +221,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthGlucose)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "血糖数据不可用"
             } else {
                 apply(r.data)
@@ -259,7 +259,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthGlucose, body: payload)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else {
@@ -287,7 +287,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthGlucoseDelete, body: ["id": id])
-            if r.data.ok == false {
+            if r.data.ok != true {
                 error = r.data.error?.message ?? "删除失败"
             } else {
                 apply(r.data)

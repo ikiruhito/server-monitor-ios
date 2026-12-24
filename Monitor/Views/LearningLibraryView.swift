@@ -1075,7 +1075,7 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
+                        ATEmptyState(symbol: "doc", message: library.selectedKBFilesError == nil ? "这个库还没有文件" : "上次获取时这个库没有文件", actionTitle: nil, action: {})
                     }
                 } else {
                     ForEach(files) { file in

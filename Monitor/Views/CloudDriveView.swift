@@ -420,6 +420,10 @@ final class CloudDriveStore: ObservableObject {
         return error.localizedDescription
     }
 
+    func acknowledgeShareVerification() {
+        shareNeedsVerification = false
+    }
+
     // MARK: 派生状态
 
     var pcSource: SuperAppCloudSource? {
@@ -609,7 +613,6 @@ final class CloudDriveStore: ObservableObject {
             shares = res.data.items
             activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
             sharesError = nil
-            shareNeedsVerification = false
         } catch {
             guard gen == sharesGeneration else { return }
             // 分享列表失败不阻塞主流程，但要让用户可见
@@ -2063,6 +2066,11 @@ private struct FileDetailSheet: View {
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if store.shareNeedsVerification {
+                            CDActionButton(title: "已核对分享列表", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
+                                store.acknowledgeShareVerification()
+                            }
                         }
                     }
                 }

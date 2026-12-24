@@ -479,7 +479,7 @@ struct TokenSection: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "令牌安全", symbol: "key")
                     MetricRow(label: "存储位置", value: "本机钥匙串")
-                    MetricRow(label: "可访问性", value: "仅本机，设备解锁后可用")
+                    MetricRow(label: "可访问性", value: "仅本机，屏幕解锁时可访问")
                     MetricRow(label: "客户端", value: "iOS 客户端，与网页版独立")
                     MetricRow(label: "保存状态", value: store.config.token.isEmpty ? "未保存令牌" : "已保存在本机")
                 }

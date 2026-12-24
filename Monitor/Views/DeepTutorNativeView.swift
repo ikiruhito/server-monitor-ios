@@ -1564,6 +1564,7 @@ struct DTCourseDetailView: View {
     @ObservedObject var store: DeepTutorStore
     @State private var loadedCourseID: String?
     @State private var detailLoadFailed = false
+    @State private var isLoadingDetail = false
 
     private var detail: DTCourseDetail? {
         !courseID.isEmpty && loadedCourseID == courseID ? store.courseDetail : nil
@@ -1574,6 +1575,9 @@ struct DTCourseDetailView: View {
     }
 
     @MainActor private func loadDetail() async {
+        guard !isLoadingDetail else { return }
+        isLoadingDetail = true
+        defer { isLoadingDetail = false }
         await store.loadCourse(id: courseID)
         guard !Task.isCancelled else { return }
         detailLoadFailed = store.error != nil
