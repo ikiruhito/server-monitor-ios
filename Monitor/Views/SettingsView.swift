@@ -303,13 +303,14 @@ struct TokenSection: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill")
+                    .monospacedDigit()
 
                 MetricRow(label: "存储位置", value: "Keychain · GenericPassword")
                 MetricRow(label: "可访问性", value: "WhenUnlockedThisDeviceOnly")
                 MetricRow(label: "客户端", value: "ios（与 web 分离）")
                 MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim)
 
-                HStack(spacing: Space.sm) {
+                VStack(spacing: Space.sm) {
                     Button(role: .destructive) {
                         confirmClear = true
                     } label: {
@@ -794,8 +795,8 @@ struct AboutSection: View {
                             .foregroundStyle((latest?.latestVersion != nil && version?.updateAvailable != nil) ? Palette.ok : Palette.dim)
                             .accessibilityHidden(true)
                         Text(checkText)
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)

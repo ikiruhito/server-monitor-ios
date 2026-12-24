@@ -380,7 +380,7 @@ struct ServiceDetailView: View {
 
     private func detailLine(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
-            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
+            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 64, alignment: .leading)
             Text(value).font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

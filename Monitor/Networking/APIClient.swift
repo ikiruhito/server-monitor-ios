@@ -43,15 +43,15 @@ enum APIError: LocalizedError, Equatable {
         case .timeout:
             return "请求超时"
         case .unauthorized:
-            return "Token 无效或已轮换"
+            return "登录凭证已失效"
         case .forbidden:
             return "没有权限访问"
         case .notFound:
-            return "接口不存在（404）"
+            return "该功能暂不可用"
         case .rateLimited:
             return "请求过于频繁，请稍后再试"
         case .conflict(let why):
-            return "操作冲突：\(why)"
+            return "状态已变化，请刷新后重试"
         case .confirmationExpired:
             return "确认码已过期，请重新发起"
         case .faceIDRequired:
@@ -85,7 +85,7 @@ enum APIError: LocalizedError, Equatable {
         case .timeout:
             return "服务器可能繁忙或链路很慢，稍后下拉刷新重试。"
         case .unauthorized:
-            return "到「设置 → Token 管理」重新粘贴 iOS 客户端 token，保存时会自动校验。"
+            return "前往「设置」更新访问凭证，保存时会自动校验。"
         case .forbidden:
             return "这个 token 没有该接口权限，请换用 iOS 客户端 token。"
         case .notFound:
@@ -102,7 +102,7 @@ enum APIError: LocalizedError, Equatable {
             return "请先在设备上设置 Face ID；本 app 不降级为无确认写操作。"
         case .server(_, let detail):
             if let detail, !detail.isEmpty {
-                return "后端返回：\(detail)。请稍后重试，或联系管理员查看服务端日志。"
+                return "请稍后重试；若持续失败，请联系管理员查看服务日志。"
             }
             return "后端处理异常，请稍后重试，或联系管理员查看服务端日志。"
         case .badResponse:

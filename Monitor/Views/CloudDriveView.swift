@@ -956,8 +956,8 @@ struct CloudDriveModuleView: View {
                     if store.sourceOffline {
                         offlinePanel
                     } else {
-                        if store.source == "server" || store.source == "muse" { quotaPanel }
                         browserPanel
+                        if store.source == "server" || store.source == "muse" { quotaPanel }
                     }
                     sharesPanel
                 }
@@ -1079,7 +1079,7 @@ struct CloudDriveModuleView: View {
                         fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"
                     ),
                     trailing: "离线",
-                    trailingColor: Palette.danger,
+                    trailingColor: Palette.warn,
                     symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
                 Text(store.source == "muse"
@@ -1314,7 +1314,7 @@ struct CloudDriveModuleView: View {
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Palette.panel)
+            .background(Palette.bg)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1426,7 +1426,7 @@ struct CloudDriveModuleView: View {
         }
         .padding(Space.sm)
         .frame(minHeight: 64)
-        .background(Palette.panel)
+        .background(Palette.bg)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1519,7 +1519,7 @@ private struct CDActionButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(Typo.ui(14, .medium))
+                .font(Typo.ui(15, .semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(color.opacity(0.12))
                 .foregroundColor(color)
@@ -1577,11 +1577,11 @@ private struct FileDetailSheet: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                    .fill(Palette.danger.opacity(0.12))
+                                    .fill(Palette.danger.opacity(0.10))
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                    .stroke(Palette.danger.opacity(0.35), lineWidth: 1)
+                                    .stroke(Palette.danger.opacity(0.24), lineWidth: 1)
                             )
                     }
                     if let r = shareResult {
@@ -1696,6 +1696,10 @@ private struct FileDetailSheet: View {
                     .frame(maxWidth: .infinity, maxHeight: 240, alignment: .topLeading)
                     .background(Palette.fieldBackground)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                            .stroke(Palette.fieldBorder, lineWidth: 1)
+                    )
                 case .image(let image):
                     Image(uiImage: image)
                         .resizable()

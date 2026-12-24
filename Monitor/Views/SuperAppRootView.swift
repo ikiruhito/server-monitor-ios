@@ -317,7 +317,7 @@ struct ModuleCapsuleBar: View {
                     } label: {
                         Text(item.title)
                             .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
-                            .foregroundStyle(Palette.text)
+                            .foregroundStyle(selected ? Palette.accent : Palette.dim)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
@@ -351,7 +351,7 @@ struct OverviewStatusBanner: View {
 
     var body: some View {
         if !store.isConfigured {
-            NotConfiguredView()
+            ATCard { NotConfiguredView() }
         } else if let err = overview.error {
             ATCard {
                 ErrorStateView(error: err.apiError) {
@@ -1049,15 +1049,15 @@ struct HealthPlaceholderModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
                     ATCard {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
                             ATEmptyState(symbol: "heart.fill", message: "健康模块正在准备中")
                         }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -1253,8 +1253,8 @@ struct ClusterStatusPanel: View {
     }()
 
     var body: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+        ATCard {
+            VStack(alignment: .leading, spacing: Space.md) {
                 HStack {
                     SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
                     Spacer()
@@ -1345,7 +1345,7 @@ struct ClusterStatusPanel: View {
 
     private func statusChip(_ label: String, _ count: Int, _ color: Color) -> some View {
         Text("\(label) \(count)")
-            .font(Typo.ui(11, .medium))
+            .font(Typo.ui(12, .semibold))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -1415,7 +1415,7 @@ struct ClusterStatusPanel: View {
                                 .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(stage.key == "idle" ? Palette.dim : Palette.text)
                             Text("\(count)人")
-                                .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                                .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if stage.key == "stale" {
                             let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
@@ -2362,6 +2362,7 @@ struct PlanOverviewModuleView: View {
                         }
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, Space.xs)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -2379,6 +2380,7 @@ struct PlanOverviewModuleView: View {
                         }
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, Space.xs)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -2435,12 +2437,6 @@ struct PlanOverviewModuleView: View {
                                     .strikethrough(item.done, color: Palette.dim)
                                 Text(item.categoryLabel)
                                     .font(Typo.auxText).foregroundStyle(Palette.dim)
-                                if let reason = item.reason, !reason.isEmpty {
-                                    Text(reason)
-                                        .font(Typo.ui(11.5))
-                                        .foregroundStyle(Palette.dim)
-                                        .lineLimit(2)
-                                }
                             }
                             Spacer()
                             Button {
@@ -2486,12 +2482,7 @@ struct PlanOverviewModuleView: View {
                         .buttonStyle(LuxuryButtonStyle())
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
-                if let note = plan.today?.contextNote, !note.isEmpty {
-                    Text(note)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+
             }
         }
     }

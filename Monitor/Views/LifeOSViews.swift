@@ -863,14 +863,14 @@ struct LifeOSStudyView: View {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("总学习时长").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Text(a.totalHours.map { String(format: "%.1f h", $0) } ?? "—")
-                                .font(Typo.coreNumber).foregroundStyle(Palette.text)
+                                .font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
                     LifeOSCard {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("连续学习").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Text(a.streakDays.map { "\($0) 天" } ?? "—")
-                                .font(Typo.coreNumber).foregroundStyle(Palette.text)
+                                .font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
                 }

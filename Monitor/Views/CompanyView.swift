@@ -153,7 +153,8 @@ struct CompanyView: View {
                                     TeamMemberCard(employee: employee)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("打开\(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")详情")
+                                .contentShape(Rectangle())
+                                .accessibilityLabel("打开\(employee.name ?? "成员")详情，\(StatusPalette.teamLabel(for: employee.effectiveStatus))")
                                 .accessibilityHint("查看状态、想法、任务与对话")
                             }
                         }
@@ -282,7 +283,7 @@ struct TeamAvatarView: View {
                     .font(.system(size: max(8, size * 0.28), weight: .semibold))
                     .foregroundStyle(Palette.bgRaised)
                     .padding(max(2, size * 0.07))
-                    .background(Palette.blue, in: Circle())
+                    .background(Palette.accent, in: Circle())
                     .overlay(Circle().strokeBorder(Palette.stroke.opacity(0.5), lineWidth: 0.5))
                     .offset(x: size * 0.06, y: size * 0.06)
             }
@@ -363,7 +364,7 @@ struct TeamMemberCard: View {
                         Text(employee.roleDisplay)
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                            .lineLimit(2)
+                            .lineLimit(1)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -374,6 +375,8 @@ struct TeamMemberCard: View {
                         .font(.system(size: 12, weight: .semibold))
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.auxText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Spacer(minLength: Space.xxs)
                     if employee.isWorking {
                         WorkDurationText(startTs: employee.workStartTs)
@@ -635,7 +638,7 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
-                                .font(Typo.bodyText)
+                                .font(Typo.ui(16, .semibold))
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

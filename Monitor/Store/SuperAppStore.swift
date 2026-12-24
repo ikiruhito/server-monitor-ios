@@ -216,7 +216,7 @@ enum SuperAppAPIError: LocalizedError, Equatable {
         case .http(let code): return code >= 500 ? "服务暂时异常，请稍后重试" : (code > 0 ? "请求未完成，请稍后重试" : "服务器返回异常响应")
         case .envelope(let e):
             switch e.knownCode {
-            case .authMissing, .authInvalid: return "Token 无效或缺失"
+            case .authMissing, .authInvalid: return "登录凭证无效或缺失"
             case .authScopeInsufficient: return "Token 权限不足"
             case .sourceOffline: return "数据源离线：\(e.displayText)"
             case .sourceUnavailable: return "数据源不可用：\(e.displayText)"
@@ -232,8 +232,8 @@ enum SuperAppAPIError: LocalizedError, Equatable {
             case .unsupportedMediaType: return "不支持的文件类型：\(e.displayText)"
             default: return e.displayText
             }
-        case .decoding: return "数据格式不匹配"
-        case .cancelled: return "请求已取消"
+        case .decoding: return "数据加载异常"
+        case .cancelled: return "操作已取消"
         }
     }
 

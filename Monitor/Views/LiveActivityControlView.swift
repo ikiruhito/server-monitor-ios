@@ -14,6 +14,7 @@ struct LiveActivitySection: View {
                     ATStatusDot(color: manager.isActive ? Palette.ok : Palette.inactive, text: manager.isActive ? "灵动岛进行中" : "灵动岛未开启")
                     Spacer(minLength: 0)
                 }
+                .accessibilityElement(children: .combine)
 
                 VStack(spacing: Space.sm) {
                     HStack(spacing: Space.sm) {

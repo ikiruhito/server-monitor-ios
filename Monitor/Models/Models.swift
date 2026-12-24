@@ -89,11 +89,13 @@ enum Flex: Decodable, Hashable {
     var display: String {
         switch self {
         case .number(let d):
-            if d.isFinite && d == d.rounded() && abs(d) < 1e15,
+            guard d.isFinite else { return "—" }
+            if d == d.rounded() && abs(d) < 1e15,
                let v = Int(exactly: d) { return String(v) }
             return String(format: "%.1f", d)
         case .text(let s):
-            return Self.unknownTexts.contains(s.lowercased()) ? "—" : s
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Self.unknownTexts.contains(trimmed.lowercased()) ? "—" : (trimmed.isEmpty ? "—" : trimmed)
         case .bool(let b):
             return b ? "是" : "否"
         case .none:

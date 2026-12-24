@@ -234,6 +234,7 @@ struct TimelineEntry: View {
                 }
             }
             .font(Typo.auxText)
+            .monospacedDigit()
             .foregroundStyle(Palette.dim)
 
             if !item.outputs.isEmpty {

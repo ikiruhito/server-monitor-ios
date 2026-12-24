@@ -666,14 +666,14 @@ struct DispatchVizView: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: Space.sm) {
                     statCell(label: "成功率", value: stats?.successPercent,
-                             decimals: 1, suffix: "%", color: Palette.accent)
-                    statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
+                             decimals: 1, suffix: "%", color: Palette.accent, compact: true)
+                    statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init), compact: true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("平均时长")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
-                            .font(Typo.coreNumber)
+                            .font(Typo.mono(20, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
@@ -686,13 +686,14 @@ struct DispatchVizView: View {
     }
 
     private func statCell(label: String, value: Double?, decimals: Int = 0,
-                          suffix: String = "", color: Color = Palette.text) -> some View {
+                          suffix: String = "", color: Color = Palette.text,
+                          compact: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
-                          font: Typo.coreNumber, color: color)
+                          font: compact ? Typo.mono(20, .semibold) : Typo.coreNumber, color: color)
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -721,6 +722,7 @@ struct DispatchVizView: View {
                                 .lineLimit(2)
                             Text(queueMeta(item))
                                 .font(Typo.mono(12))
+                                .monospacedDigit()
                                 .foregroundStyle(overdue ? Palette.danger : Palette.dim)
                             Text(overdue ? "已超时" : (overdueKnown ? "排队中" : "超时状态未知"))
                                 .font(Typo.ui(11, .semibold))
@@ -890,6 +892,7 @@ struct DispatchVizView: View {
                     .lineLimit(2)
                 Text(orderMeta(o))
                     .font(Typo.mono(11))
+                    .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 if let summary = o.summary, !summary.isEmpty {

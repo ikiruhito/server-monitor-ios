@@ -879,7 +879,7 @@ struct ServiceRowView: View {
                         .foregroundStyle(Palette.text)
                     if item.core == true {
                         Text("CORE")
-                            .font(Typo.mono(9.5, .bold))
+                            .font(Typo.mono(10.5, .bold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)

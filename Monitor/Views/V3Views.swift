@@ -338,13 +338,14 @@ struct TasksView: View {
                         // 分类计数（重试成功/后续交付取代/状态误报/早期尝试取代）
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(archiveCategoryRows) { row in
-                                HStack(spacing: 6) {
+                                HStack(spacing: Space.xs) {
                                     Text(row.label)
-                                        .font(Typo.mono(10, .semibold))
+                                        .font(Typo.ui(12, .medium))
                                         .foregroundStyle(Palette.dim)
-                                    Spacer(minLength: 4)
+                                    Spacer(minLength: Space.xs)
                                     Text("\(row.count)")
-                                        .font(Typo.mono(10, .semibold))
+                                        .font(Typo.mono(12, .semibold))
+                                        .monospacedDigit()
                                         .foregroundStyle(Palette.text)
                                 }
                             }
@@ -629,12 +630,12 @@ struct EventsView: View {
     @ViewBuilder
     func searchRow(_ r: V3SearchItem) -> some View {
         let label = HStack {
-            Text(r.kindLabel).font(.caption.bold()).foregroundStyle(Palette.accent)
+            Text(r.kindLabel).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 .frame(width: 34, alignment: .leading)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(r.title ?? "—").foregroundStyle(Palette.text).lineLimit(2)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(r.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
                 if let sub = r.subtitle, !sub.isEmpty {
-                    Text(sub).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
+                    Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                 }
             }
             Spacer()
@@ -997,9 +998,9 @@ struct ProviderQuotaCard: View {
     }
 
     private func detailRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 4) {
-            Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
-            Text(value).font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
+        HStack(alignment: .top, spacing: Space.xs) {
+            Text(title).font(Typo.auxText).fontWeight(.semibold).foregroundStyle(Palette.dim)
+            Text(value).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1124,13 +1125,17 @@ struct ChannelQuotaCard: View {
                     Spacer()
                     ATStatusDot(color: statusColor, text: statusText)
                 }
-                HStack(spacing: 10) {
-                    QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
-                    QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
-                    QuotaMetric(title: "缓存", value: "未知", unknown: true)
-                    QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
-                    QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
-                        unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    HStack(spacing: Space.xs) {
+                        QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
+                        QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
+                        QuotaMetric(title: "缓存", value: "未知", unknown: true)
+                    }
+                    HStack(spacing: Space.xs) {
+                        QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
+                        QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
+                            unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
+                    }
                 }
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.channel(c))
                     .accessibilityIdentifier("quota-bar-channel-\(c.channelId ?? 0)")
@@ -1176,9 +1181,9 @@ struct ChannelQuotaCard: View {
     }
 
     private func detailRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 4) {
-            Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
-            Text(value).font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
+        HStack(alignment: .top, spacing: Space.xs) {
+            Text(title).font(Typo.auxText).fontWeight(.semibold).foregroundStyle(Palette.dim)
+            Text(value).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1309,7 +1314,7 @@ struct QuotaCaliberDisclosure: View {
             }
             .padding(.top, 3)
         }
-        .font(.caption2)
+        .font(Typo.auxText)
         .foregroundStyle(Palette.dim)
         .frame(minHeight: 44)
         .accessibilityLabel("口径与来源（整页）")
@@ -1838,7 +1843,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(.subheadline.bold())
+                        Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(Typo.ui(15, .semibold)).monospacedDigit()
                         if let arts = task.artifacts, arts.isEmpty {
                             Text("还没有产物").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.artifacts == nil {

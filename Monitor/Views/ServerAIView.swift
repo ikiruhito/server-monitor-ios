@@ -529,7 +529,7 @@ struct ServerAIModuleView: View {
                                       symbol: "exclamationmark.triangle.fill")
                         ForEach(rows.indices, id: \.self) { i in
                             let item = rows[i]
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: Space.xs) {
                                 Text(item.label).font(Typo.auxText).foregroundStyle(Palette.dim)
                                     .frame(width: 68, alignment: .leading)
                                 Text(item.message).font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -991,6 +991,7 @@ struct ServerAIModuleView: View {
                             }
                             Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
                                 .font(Typo.mono(12, .medium)).monospacedDigit().foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .frame(minHeight: 44, alignment: .center)
                         .accessibilityElement(children: .combine)
@@ -1050,7 +1051,7 @@ struct ServerAIModuleView: View {
                                 Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
                                 Spacer()
                                 Text(String(format: "%.2f / %.0f", used, budget))
-                                    .font(Typo.mono(11)).foregroundStyle(Palette.text)
+                                    .font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.text)
                             }
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
@@ -1115,7 +1116,11 @@ struct ServerAIModuleView: View {
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if let r = store.resources, r.ok != false {
-                    VStack(alignment: .leading, spacing: Space.md) {
+                    LazyVGrid(
+                            columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)],
+                            alignment: .leading,
+                            spacing: Space.md
+                        ) {
                         metricText("Providers", r.providers?.total.map(String.init) ?? "—")
                         metricText("NewAPI 渠道",
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")
@@ -1128,7 +1133,7 @@ struct ServerAIModuleView: View {
                         let updated = wb.updatedAt ?? ""
                         let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         if hasSource || !updated.isEmpty {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.xs) {
                                 if hasSource {
                                     Text("来源：\(src)")
                                         .font(Typo.auxText).foregroundStyle(Palette.dim)

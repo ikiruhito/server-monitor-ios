@@ -13,7 +13,7 @@ struct SectionHeader: View, Equatable {
         HStack(spacing: Space.sm) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(Typo.ui(15, .semibold))
+                    .font(Typo.ui(17, .semibold))
                     .foregroundStyle(Palette.accent)
             }
             Text(title)
@@ -101,7 +101,7 @@ struct MetricRow: View, Equatable {
                 .lineLimit(2)
         }
         .padding(.vertical, Space.xxs)
-        .frame(minHeight: 36, alignment: .center)
+        .frame(minHeight: 44, alignment: .center)
         .accessibilityElement(children: .combine)
     }
 }
@@ -471,6 +471,7 @@ struct ATLoadingRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, Space.xs)
+        .frame(minHeight: 44, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

@@ -29,7 +29,18 @@ struct APIView: View {
 
                 if let e = resError, res != nil {
                     ATCard {
-                        ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
+                        HStack(alignment: .top, spacing: Space.xs) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(Typo.ui(13))
+                                .foregroundStyle(Palette.warn)
+                                .accessibilityHidden(true)
+                            Text("刷新失败：\(e)")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 if res == nil && (loading || resError == nil) {

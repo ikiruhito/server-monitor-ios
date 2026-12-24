@@ -260,7 +260,7 @@ struct CollaborationGraphView: View {
     private var watchList: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
-                Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                Text("触发链").font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                     .accessibilityAddTraits(.isHeader)
 
                 Spacer()
@@ -503,8 +503,8 @@ struct GraphNodeView: View {
 
     private var color: Color {
         if employee.isWorking { return Palette.ok }
-        if employee.isResting { return Palette.blue }
-        return Palette.warn
+        if employee.isResting { return Palette.dim }
+        return StatusPalette.color(for: employee.effectiveStatus)
     }
 
     var body: some View {

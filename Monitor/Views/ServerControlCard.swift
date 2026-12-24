@@ -203,6 +203,7 @@ private struct RebootConfirmationSheet: View {
                 .accessibilityHint(confirmed ? "确认后立即重启服务器" : "请输入指定确认文字后才能重启")
 
                 Button("取消") { onCancel() }
+                    .buttonStyle(.plain)
                     .font(Typo.ui(14, .medium))
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)

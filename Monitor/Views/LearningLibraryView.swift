@@ -705,7 +705,7 @@ struct LearningHomeView: View {
                                     .font(Typo.ui(12, .semibold))
                                     .foregroundStyle(Palette.dim)
                             }
-                            .frame(minHeight: 44, alignment: .leading)
+                            .frame(minHeight: 52, alignment: .leading)
                             .contentShape(Rectangle())
                             .accessibilityElement(children: .combine)
                         }
@@ -737,7 +737,9 @@ struct LearningHomeView: View {
                     }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, Space.sm)
+                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
@@ -814,7 +816,7 @@ struct LearningHomeView: View {
                                                     .background(Palette.accent.opacity(0.1), in: Capsule())
                                             }
                                         }
-                                        .frame(minHeight: 44, alignment: .leading)
+                                        .frame(minHeight: 52, alignment: .leading)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -987,7 +989,7 @@ struct LearningHomeView: View {
                                     .foregroundStyle(Palette.dim)
                                     .accessibilityHidden(true)
                             }
-                            .frame(minHeight: 44, alignment: .leading)
+                            .frame(minHeight: 52, alignment: .leading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1036,7 +1038,7 @@ struct LearningHomeView: View {
                         .foregroundStyle(Palette.bg)
                         .padding(.horizontal, Space.md)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(Palette.accent, in: Capsule())
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("搜索知识库")
@@ -1099,13 +1101,8 @@ struct LearningHomeView: View {
                                         .lineLimit(3)
                                 }
                             }
-                            .padding(Space.sm)
-                            .frame(minHeight: 44, alignment: .leading)
-                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                                    .stroke(Palette.stroke, lineWidth: 1)
-                            )
+                            .padding(.vertical, Space.xs)
+                            .frame(minHeight: 52, alignment: .leading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1133,14 +1130,12 @@ struct LearningHomeView: View {
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
                         MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")
                         MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "不可用")
-                    }
-                    .padding(Space.sm)
-                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                    VStack(alignment: .leading, spacing: Space.xs) {
                         MetricRow(label: "今日学习",
                                   value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
                         MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
                     }
+                    .padding(Space.sm)
+                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 } else if let r = review {
                     Label(r.error?.displayText ?? "Anki 不可用", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText)
@@ -1170,7 +1165,9 @@ struct LearningHomeView: View {
                     }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, Space.sm)
+                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "Anki 入口还没加载"
@@ -1203,7 +1200,9 @@ struct LearningHomeView: View {
                     }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, Space.sm)
+                        .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .contentShape(Rectangle())
                 } else {
                     Label(learning == nil ? "语言频道入口还没加载" : "语言频道入口未配置或链接无效",

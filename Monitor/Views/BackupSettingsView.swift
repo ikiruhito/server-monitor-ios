@@ -939,12 +939,6 @@ struct BackupSettingsView: View {
                 MetricRow(label: "上次成功备份",
                           value: LocalBackupManager.displayDate(manager.lastBackupDate))
                     .monospacedDigit()
-                if let failure = manager.lastFailure {
-                    MetricRow(label: "上次错误",
-                              value: LocalBackupManager.displayDate(failure.date),
-                              valueColor: Palette.danger)
-                        .monospacedDigit()
-                }
                 if let latest = manager.status?.latest {
                     MetricRow(label: "服务器最新版本",
                               value: LocalBackupManager.displayTime(latest.createdAt))

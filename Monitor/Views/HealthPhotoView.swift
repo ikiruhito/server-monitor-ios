@@ -814,6 +814,7 @@ struct HealthPhotoView: View {
                     Label(e, systemImage: "exclamationmark.circle.fill")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel("错误：\(e)")
                 }
             }
@@ -847,7 +848,7 @@ struct HealthPhotoView: View {
                             ATStatusDot(color: item.error == nil ? Palette.ok : Palette.danger,
                                         text: item.error ?? "识别完成，待确认")
                         }
-                        Spacer()
+                        Spacer(minLength: Space.xs)
                         Button {
                             localError = nil
                             form = item.form
@@ -1466,7 +1467,7 @@ struct HealthPhotoEntryButton: View {
                         .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("拍照识别")
-                            .font(Typo.moduleTitle)
+                            .font(Typo.ui(16, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("体重、血糖、血压或饮食照片")
                             .font(Typo.auxText)

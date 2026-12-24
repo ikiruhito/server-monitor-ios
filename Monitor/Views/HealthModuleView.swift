@@ -390,16 +390,7 @@ struct HealthModuleView: View {
     private var todayPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "今日", symbol: "heart.fill")
-                MetricRow(label: "步数",
-                          value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(14))
-                MetricRow(label: "活动消耗",
-                          value: life.activeKcal.map { "\($0) kcal" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(14))
-                MetricRow(label: "睡眠",
-                          value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
-                    .font(Typo.mono(14))
+                ATSectionHeader(title: "健康数据状态", symbol: "heart.fill")
                 if let note = life.healthNote, !note.contains("未授权") {
                     Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
@@ -475,6 +466,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityLabel("最近体重 \(String(format: "%.1f", latest.kg)) 公斤，日期 \(latest.date)")
                     let target = targetKg
                     // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
@@ -488,6 +480,7 @@ struct HealthModuleView: View {
                 }
                 HStack(spacing: Space.sm) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
+                        .frame(minHeight: 44)
                         .accessibilityLabel("今日体重，单位公斤")
                     Button("记录体重") {
                         let submittedText = kgText
@@ -810,6 +803,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityLabel("最近血糖 \(String(format: "%.1f", latest.valueMmol)) mmol/L，\(Self.glucoseContextLabel(latest.context))，\(Self.glucoseTimeLabel(latest.measuredAt))")
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
@@ -823,8 +817,10 @@ struct HealthModuleView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(minHeight: 44)
+                    .accessibilityLabel("血糖测量场景")
                     HStack(spacing: Space.sm) {
                         LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
+                            .frame(minHeight: 44)
                             .accessibilityLabel("血糖数值，单位 mmol/L")
                         Button("记录血糖") {
                             let submittedText = glucoseText

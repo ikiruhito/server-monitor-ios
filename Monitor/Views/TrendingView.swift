@@ -206,6 +206,7 @@ struct TrendingPanel: View {
                                                 .lineLimit(1)
                                         }
                                     }
+                                    .padding(.vertical, Space.xs)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 .buttonStyle(.plain)

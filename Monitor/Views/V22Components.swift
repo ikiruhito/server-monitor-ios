@@ -57,7 +57,7 @@ struct V22WriteError: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
+                .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.danger)
                 .accessibilityHidden(true)
             Text(text)
