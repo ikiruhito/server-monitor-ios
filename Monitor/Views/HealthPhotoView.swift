@@ -373,7 +373,7 @@ fileprivate struct PhotoProcessingResult: Sendable {
 
 enum HealthPhotoImage {
     static let maxLongEdge: CGFloat = 2048
-    static let maxBase64Count = ((100 * 1024 * 1024 + 2) / 3) * 4
+    static let maxBase64Count = 100 * 1024 * 1024
 
     /// 压缩到长边 2048 的 JPEG 0.8，超 100MB base64 时逐级降质量；仍不行返回 nil。
     static func payload(from image: UIImage) -> (base64: String, mime: String)? {

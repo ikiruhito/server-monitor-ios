@@ -2397,6 +2397,7 @@ struct DTQuestionPracticeView: View {
             scoredCount = 0
             correctCount = 0
             unscoredCount = 0
+            finished = false
             index = 0
             scoredCount = 0
             correctCount = 0
