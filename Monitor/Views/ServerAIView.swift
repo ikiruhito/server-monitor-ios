@@ -916,7 +916,7 @@ struct ServerAIModuleView: View {
                     } else {
                         ATLoadingRow(text: "读取告警…")
                     }
-                } else if store.errors["alerts"] != nil {
+                } else if store.errors["alerts"] != nil && active.isEmpty {
                     Text("告警刷新失败，数据可能过期")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {

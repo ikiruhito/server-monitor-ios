@@ -573,7 +573,6 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func openFolder(_ item: CDFileItem) async {
-        guard loadFilesActive == 0 else { return }
         guard item.isDirectory else { return }
         if let p = item.path, !p.isEmpty {
             path = p
@@ -586,20 +585,17 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func openCrumb(_ crumb: CDCrumb) async {
-        guard loadFilesActive == 0 else { return }
         path = crumb.path ?? ""
         await loadFiles()
     }
 
     func goToRoot() async {
-        guard loadFilesActive == 0 else { return }
         guard !path.isEmpty else { return }
         path = ""
         await loadFiles()
     }
 
     func goUp() async {
-        guard loadFilesActive == 0 else { return }
         guard !path.isEmpty else { return }
         var comps = path.split(separator: "/").map(String.init)
         if !comps.isEmpty { comps.removeLast() }

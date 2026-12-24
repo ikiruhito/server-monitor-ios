@@ -82,6 +82,7 @@ struct APIView: View {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil
         } catch {
+            if Task.isCancelled || error is CancellationError { return }
             resError = (error as? APIError)?.message ?? "资源接口加载失败"
         }
     }

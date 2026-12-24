@@ -545,6 +545,8 @@ struct LifeOSModuleView: View {
                     } else if let err = overview.error {
                         Text(err.message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    } else if section?.news?.ok == false {
+                        ATEmptyState(symbol: "newspaper", message: "新闻数据暂时不可用")
                     } else if overview.overview != nil {
                         ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                     } else {
