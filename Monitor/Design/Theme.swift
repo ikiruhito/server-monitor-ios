@@ -83,6 +83,15 @@ enum Palette {
     static let glassFill = dyn(light: 0xFFFFFF, dark: 0x1E2421)
     static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2C332E)
 
+    // MARK: 轻量 Liquid Glass（配合系统 material，不叠加 blur）
+    /// 顶部一道高光；底部淡描边可直接用 glassHighlightSoft.opacity(0.45)。
+    static let glassHighlightTop = glassHighlight
+    /// 细边缘描边：浅色清晰但克制，深色只微微提亮。
+    static let glassEdge = dyn(light: 0xE3E7E1, dark: 0x353E38)
+    /// 背景淡光晕：品牌绿主光与微冷辅光，建议再以 .opacity(0.5...0.8) 使用。
+    static let ambientGlowA = dyn(light: 0xDFECE4, dark: 0x1D2C24)
+    static let ambientGlowB = dyn(light: 0xE3ECE9, dark: 0x192628)
+
     /// 输入框背景/边框/聚焦边框（深浅双模式）。
     static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x181D1A)
     static let fieldBorder = dyn(light: 0xDDE1DA, dark: 0x2C332E)

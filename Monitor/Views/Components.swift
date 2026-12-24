@@ -376,21 +376,27 @@ struct UpdatedStamp: View {
 
 // MARK: - 统一组件
 
-/// 二级卡片：面板底色、中圆角、大内边距、1pt 描边。
+/// 二级卡片：轻量系统材质、连续大圆角与一道顶部高光描边。
 struct ATCard<Content: View>: View {
     private let content: Content
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
         content
             .padding(Space.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.panel)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .background(.thinMaterial, in: shape)
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .strokeBorder(Palette.stroke, lineWidth: 1)
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Palette.glassHighlight, Palette.stroke.opacity(0.65)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
             )
     }
 }
@@ -403,14 +409,16 @@ struct ATSectionHeader: View {
         HStack(spacing: Space.sm) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(Typo.ui(17, .semibold))
+                    .font(Typo.ui(16, .semibold))
                     .foregroundStyle(Palette.accent)
             }
             Text(title)
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
+                .lineLimit(1)
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -479,7 +487,7 @@ struct ATStatusDot: View {
     }
 }
 
-/// 指标：灰色标签加等宽核心数字。
+/// 指标：弱化的辅助标签加突出的等宽核心数字。
 struct ATMetric: View {
     let label: String
     let value: String
@@ -488,13 +496,14 @@ struct ATMetric: View {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
+                .lineLimit(1)
             Text(value)
-                .font(Typo.coreNumber)
-                .monospacedDigit()
+                .font(Typo.coreNumber.monospacedDigit())
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

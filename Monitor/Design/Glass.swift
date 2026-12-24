@@ -8,21 +8,48 @@ import UIKit
 ///
 /// 用 `#if compiler(>=6.2)` 而不是只看 `#available`，是为了让工程在
 /// 没有 iOS 26 SDK 的 Xcode（例如 GitHub macos-latest 上的 Xcode 16）也能编译。
+/// 轻量 Liquid Glass 背景：单层系统材质 + 极淡 tint + 顶部高光描边。
+/// 不使用 shadow、多层 blur 或持续动画，深色与浅色模式均由系统材质自适应。
+struct LiquidGlassBackground: View {
+    var cornerRadius: CGFloat = Radius.lg
+    var tint: Color? = nil
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    var body: some View {
+        shape
+            .fill(.thinMaterial)
+            .overlay {
+                if let tint {
+                    shape.fill(tint.opacity(0.06))
+                }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.42), Color.white.opacity(0.06)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .overlay {
+                shape.strokeBorder(tint?.opacity(0.12) ?? Palette.stroke.opacity(0.7), lineWidth: 0.5)
+            }
+            .allowsHitTesting(false)
+    }
+}
+
 struct GlassSurface: ViewModifier {
     var cornerRadius: CGFloat = Radius.md
     var tint: Color? = nil
 
     func body(content: Content) -> some View {
         content
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Palette.panel)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(tint?.opacity(0.45) ?? Palette.stroke, lineWidth: 1)
-                    .allowsHitTesting(false)
-            )
+            .background(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
     }
 }
 
@@ -59,8 +86,7 @@ private struct LuxuryGlassBackground: View {
     var tint: Color?
 
     var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(Palette.panel)
+        LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint)
     }
 }
 
@@ -289,6 +315,11 @@ struct GlassEntranceModifier: ViewModifier {
 }
 
 extension View {
+    /// 轻量液态玻璃卡面：单层材质、极淡染色与连续圆角高光描边。
+    func liquidGlass(cornerRadius: CGFloat = Radius.lg, tint: Color? = nil) -> some View {
+        background(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
+    }
+
     /// 错峰入场：`.glassEntrance(index: 2)`。同屏卡片按 0、1、2… 编号即可。
     func glassEntrance(index: Int = 0) -> some View {
         modifier(GlassEntranceModifier(index: index))

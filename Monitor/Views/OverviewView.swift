@@ -50,6 +50,25 @@ struct OverviewView: View {
 
 // MARK: 二级入口
 
+private extension View {
+    func lightGlassCard() -> some View {
+        self
+            .padding(Space.lg)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Palette.glassHighlight, Palette.stroke.opacity(0.6)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
+            )
+    }
+}
+
 private struct OverviewPressButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -65,7 +84,7 @@ struct HistoryTrendEntryCard: View {
         } label: {
             HStack(spacing: Space.sm) {
                 Image(systemName: "chart.xyaxis.line")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(Typo.ui(19, .semibold))
                     .foregroundStyle(Palette.accent)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("24h 趋势")
@@ -80,7 +99,7 @@ struct HistoryTrendEntryCard: View {
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .luxuryCard()
+            .lightGlassCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
         .accessibilityHint("查看 24 小时趋势详情")
@@ -103,7 +122,7 @@ struct ServicesSummaryCard: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
                     Image(systemName: "server.rack")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(Typo.ui(16, .semibold))
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
                     Text("基础设施")
                         .font(Typo.moduleTitle)
@@ -135,7 +154,7 @@ struct ServicesSummaryCard: View {
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .luxuryCard()
+            .lightGlassCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
         .accessibilityHint("查看基础设施详情")
@@ -231,7 +250,7 @@ struct StatusHeroCard: View {
                 .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.25), lineWidth: 0.7))
             }
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 }
 
@@ -260,7 +279,7 @@ struct DeepTutorCard: View {
                 ProbeTile(title: "后端", probe: dt?.backend)
             }
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 }
 
@@ -361,7 +380,7 @@ struct VitalsCard: View {
                 )
             }
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 
     private func fraction(_ flex: Flex?) -> Double? {
@@ -512,7 +531,7 @@ struct ChartCard: View {
             chartBody
                 .frame(height: 168)
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 
     @ViewBuilder
@@ -866,7 +885,7 @@ struct ServicesCard: View {
                 }
             }
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 }
 
@@ -976,7 +995,7 @@ struct QuotaSummaryCard: View {
                 }
             }
         }
-        .luxuryCard()
+        .lightGlassCard()
     }
 }
 
@@ -1016,7 +1035,6 @@ struct FooterStamp: View {
 struct OverviewSkeleton: View {
     var body: some View {
         ATLoadingRow(text: "正在读取总览…")
-            .padding(Space.md)
-            .luxuryCard()
+            .lightGlassCard()
     }
 }

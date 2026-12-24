@@ -98,8 +98,18 @@ private struct SuperAppTabBar: View {
         .padding(.horizontal, Space.xs)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background(Capsule(style: .continuous).fill(Palette.panel))
-        .overlay(Capsule(style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+        .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.72), Palette.stroke.opacity(0.65)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+        )
         .padding(.horizontal, Space.pageMargin)
         .padding(.bottom, Space.sm)
     }
@@ -130,7 +140,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Palette.accent : Palette.dim)
+            .foregroundStyle(selected ? Color.white : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -138,7 +148,7 @@ private struct SuperAppTabBar: View {
             .background {
                 if selected {
                     Capsule(style: .continuous)
-                        .fill(Palette.accent.opacity(0.18))
+                        .fill(Palette.accent)
                 }
             }
             .contentShape(Capsule(style: .continuous))
@@ -164,6 +174,12 @@ struct DashboardModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
 
+    private var lifeos: SuperAppLifeOSSection? { overview.overview?.lifeos }
+    private var anki: SuperAppAnkiReview? { lifeos?.anki }
+    private var news: SuperAppNews? { lifeos?.news }
+    private var points: SuperAppPoints? { lifeos?.points }
+    private var rings: SuperAppLifeOSSection.Rings? { lifeos?.rings }
+
     private var dateText: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
@@ -182,100 +198,357 @@ struct DashboardModuleView: View {
         }
     }
 
-    private var dueText: String {
-        if let value = overview.overview?.lifeos?.anki?.dueReview { return "\(value)" }
-        return "—"
-    }
-
-    private var newsText: String {
-        if let value = overview.overview?.lifeos?.news?.todayCount { return "\(value)" }
-        return "—"
+    private var statusSubtitle: String? {
+        var parts: [String] = []
+        if let due = anki?.dueReview { parts.append("待复习 \(due) 张") }
+        if let minutes = anki?.todayMinutes ?? rings?.studyMinutes {
+            parts.append("已学习 \(Int(minutes.rounded())) 分钟")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.groupGap) {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(greeting)
-                            .font(Typo.pageTitle)
-                            .foregroundStyle(Palette.text)
-                        Text(dateText)
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                    }
+            ZStack {
+                Palette.bg.ignoresSafeArea()
+                RadialGradient(
+                    colors: [Palette.accent.opacity(0.14), Palette.accent.opacity(0)],
+                    center: .topLeading,
+                    startRadius: 12,
+                    endRadius: 360
+                )
+                .ignoresSafeArea()
+                RadialGradient(
+                    colors: [Palette.blue.opacity(0.09), Palette.blue.opacity(0)],
+                    center: .bottomTrailing,
+                    startRadius: 20,
+                    endRadius: 420
+                )
+                .ignoresSafeArea()
 
-                    OverviewStatusBanner()
-                    summaryCard
-                    entryGrid
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.groupGap) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Text(greeting)
+                                .font(Typo.pageTitle)
+                                .foregroundStyle(Palette.text)
+                            Text(dateText)
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                            if let statusSubtitle {
+                                Text(statusSubtitle)
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.accent)
+                            }
+                        }
+
+                        OverviewStatusBanner()
+                        summaryCard
+                        entryGrid
+                        newsCard
+                        weekTrendCard
+                        pointsCard
+                    }
+                    .padding(.horizontal, Space.pageMargin)
+                    .padding(.top, Space.xs)
+                    .padding(.bottom, Space.xl)
                 }
-                .padding(.horizontal, Space.pageMargin)
-                .padding(.top, Space.xxs)
-                .padding(.bottom, Space.xl)
             }
-            .background(Palette.bg)
             .navigationTitle("总览")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
 
     private var summaryCard: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "今日摘要", symbol: "list.bullet")
-                HStack(spacing: Space.md) {
-                    summaryValue(title: "待复习", value: dueText)
-                    summaryValue(title: "今日资讯", value: newsText)
-                }
+        VStack(alignment: .leading, spacing: Space.md) {
+            ATSectionHeader(title: "今日摘要", symbol: "square.grid.2x2")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)], spacing: Space.md) {
+                metric(title: "待复习", value: intText(anki?.dueReview), unit: "张")
+                metric(title: "今日资讯", value: intText(news?.todayCount), unit: "条")
+                metric(title: "学习分钟", value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes), unit: "分钟")
+                metric(title: "步数", value: intText(rings?.steps), unit: "步")
             }
         }
+        .padding(Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(DashboardGlassModifier())
     }
 
-    private func summaryValue(title: String, value: String) -> some View {
+    private func metric(title: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
-                .font(Typo.coreNumber)
-                .monospacedDigit()
-                .foregroundStyle(Palette.text)
+            HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
+                Text(value)
+                    .font(Typo.coreNumber)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                Text(unit)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+            }
             Text(title)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 
     private var entryGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.itemGap), GridItem(.flexible(), spacing: Space.itemGap)], spacing: Space.itemGap) {
-            entryCard(title: "计划", symbol: "checklist", tab: .plan)
-            entryCard(title: "学习", symbol: "book.closed", tab: .learning)
-            entryCard(title: "健康", symbol: "heart.text.square", tab: .health)
-            entryCard(title: "基础设施", symbol: "externaldrive.connected.to.line.below", tab: .infrastructure)
+            entryCard(
+                title: "计划",
+                symbol: "checklist",
+                value: decimalText(points?.todayUsed),
+                status: points?.balance.map { "今日用分 · 余额 \(decimalText($0))" } ?? (news?.todayCount.map { "今日资讯 \($0) 条" } ?? "积分数据暂未提供"),
+                tab: .plan
+            )
+            entryCard(
+                title: "学习",
+                symbol: "book.closed",
+                value: intText(anki?.dueReview),
+                status: learningStatus,
+                tab: .learning
+            )
+            entryCard(
+                title: "健康",
+                symbol: "heart.text.square",
+                value: intText(rings?.steps),
+                status: rings?.activeKcal.map { "活动消耗 \(Int($0.rounded())) kcal" } ?? "活动消耗暂未同步",
+                tab: .health
+            )
+            infrastructureEntryCard
         }
     }
 
-    private func entryCard(title: String, symbol: String, tab: SuperAppTab) -> some View {
+    private var learningStatus: String {
+        var parts: [String] = []
+        if let reviews = anki?.todayReviews { parts.append("已复习 \(reviews)") }
+        if let streak = anki?.streakDays { parts.append("连续 \(streak) 天") }
+        return parts.isEmpty ? "学习状态暂未提供" : parts.joined(separator: " · ")
+    }
+
+    private var infrastructureEntryCard: some View {
+        Button {
+            store.selectedTab = SuperAppTab.infrastructure.rawValue
+        } label: {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                entryHeader(symbol: "externaldrive.connected.to.line.below", title: "基础设施")
+                Text(infrastructureValue)
+                    .font(Typo.coreNumber)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                HStack(spacing: Space.sm) {
+                    ATStatusDot(color: teamColor, text: "团队")
+                    ATStatusDot(color: cloudColor, text: "云盘")
+                }
+                .font(Typo.auxText)
+            }
+            .padding(Space.md)
+            .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
+            .modifier(DashboardGlassModifier())
+            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("进入基础设施，\(infrastructureValue)")
+    }
+
+    private var infrastructureValue: String {
+        if let monitor = overview.overview?.team?.monitor,
+           let ok = monitor.coreOk, let total = monitor.coreTotal {
+            return "\(ok)/\(total)"
+        }
+        if let services = overview.overview?.team?.monitor?.services,
+           let ok = services.okCount, let total = services.total {
+            return "\(ok)/\(total)"
+        }
+        return "—"
+    }
+
+    private var teamColor: Color {
+        guard let ok = overview.overview?.team?.ok else { return Palette.inactive }
+        return ok ? Palette.ok : Palette.warn
+    }
+
+    private var cloudColor: Color {
+        guard let ok = overview.overview?.cloud?.ok else { return Palette.inactive }
+        return ok ? Palette.ok : Palette.warn
+    }
+
+    private func entryCard(title: String, symbol: String, value: String, status: String, tab: SuperAppTab) -> some View {
         Button {
             store.selectedTab = tab.rawValue
         } label: {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                Image(systemName: symbol)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.accent)
-                Text(title)
-                    .font(Typo.bodyText.weight(.semibold))
+            VStack(alignment: .leading, spacing: Space.xs) {
+                entryHeader(symbol: symbol, title: title)
+                Text(value)
+                    .font(Typo.coreNumber)
+                    .monospacedDigit()
                     .foregroundStyle(Palette.text)
+                Text(status)
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .padding(Space.md)
-            .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).fill(Palette.panel))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+            .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
+            .modifier(DashboardGlassModifier())
             .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("进入\(title)")
+        .accessibilityLabel("进入\(title)，\(value)，\(status)")
+    }
+
+    private func entryHeader(symbol: String, title: String) -> some View {
+        HStack(spacing: Space.xs) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .foregroundStyle(Palette.accent)
+            Text(title)
+                .font(Typo.bodyText.weight(.semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 24)
+    }
+
+    private var newsCard: some View {
+        VStack(alignment: .leading, spacing: Space.sm) {
+            ATSectionHeader(title: "资讯头条", symbol: "newspaper")
+            if let items = news?.items, !items.isEmpty {
+                ForEach(Array(items.prefix(3))) { item in
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(item.title ?? "无标题")
+                            .font(Typo.bodyText.weight(.medium))
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(2)
+                        if let at = item.at {
+                            Text(shortTime(at))
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .monospacedDigit()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+            } else {
+                Text(news?.error != nil ? "资讯加载失败，请稍后重试" : "今日暂无资讯")
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+        }
+        .padding(Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(DashboardGlassModifier())
+    }
+
+    private var weekTrendCard: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
+            if let week = anki?.week, !week.isEmpty {
+                let maxReviews = max(week.map { $0.reviews ?? 0 }.max() ?? 0, 1)
+                HStack(alignment: .bottom, spacing: Space.sm) {
+                    ForEach(week) { day in
+                        VStack(spacing: Space.xs) {
+                            Text(intText(day.reviews))
+                                .font(Typo.auxText)
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.dim)
+                            RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                                .fill(Palette.accent.opacity(day.reviews ?? 0 > 0 ? 0.82 : 0.2))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: barHeight(day.reviews, maxReviews: maxReviews))
+                            Text(weekdayText(day.date))
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 112, alignment: .bottom)
+            } else {
+                Text("暂无周学习数据")
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.dim)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+        }
+        .padding(Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(DashboardGlassModifier())
+    }
+
+    private var pointsCard: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            ATSectionHeader(title: "AI 积分", symbol: "sparkles")
+            HStack(spacing: Space.lg) {
+                metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
+                metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
+            }
+            if let updated = points?.updatedAt {
+                Text("更新于 \(shortTime(updated))")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+        .padding(Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(DashboardGlassModifier())
+    }
+
+    private func intText(_ value: Int?) -> String {
+        value.map(String.init) ?? "—"
+    }
+
+    private func decimalText(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    private func barHeight(_ value: Int?, maxReviews: Int) -> CGFloat {
+        guard let value, value > 0 else { return 4 }
+        return max(8, CGFloat(value) / CGFloat(maxReviews) * 64)
+    }
+
+    private func weekdayText(_ raw: String?) -> String {
+        guard let raw else { return "—" }
+        let parts = raw.split(separator: "-")
+        return parts.last.map(String.init) ?? raw
+    }
+
+    private func shortTime(_ raw: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        if let date = formatter.date(from: raw) {
+            let output = DateFormatter()
+            output.locale = Locale(identifier: "zh_CN")
+            output.dateFormat = "MM-dd HH:mm"
+            return output.string(from: date)
+        }
+        return raw
+    }
+
+    private struct DashboardGlassModifier: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.78), Palette.stroke.opacity(0.55)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        }
     }
 }
 
