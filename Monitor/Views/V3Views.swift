@@ -401,7 +401,7 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 6) {
                             NavigationLink {
-                                TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
+                                TaskDetailView(task: t.taskId.flatMap { id in v3.tasks.first(where: { $0.taskId == id }) } ?? t, allTasks: v3.tasks) { transition(t, $0) }
                             } label: {
                                 HStack(alignment: .top) { Text(t.title).font(.headline)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -620,7 +620,7 @@ struct EventsView: View {
             Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
         }
         if r.kind == "task", let taskKey = v3Key(r.id), let t = v3.taskIndex[taskKey] {
-            NavigationLink { TaskDetailView(task: t, allTasks: v3.tasks) { state in
+            NavigationLink { TaskDetailView(task: v3.taskIndex[taskKey] ?? t, allTasks: v3.tasks) { state in
                 guard !v3.loading, let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
                 transitioningTaskIds.insert(taskId)
                 Task {

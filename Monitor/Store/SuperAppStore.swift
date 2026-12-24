@@ -184,8 +184,8 @@ struct SuperAppRoute: Equatable {
     static func serverAI(_ subpage: String = "dispatch", detailId: String? = nil) -> SuperAppRoute {
         infrastructure(subpage, detailId: detailId)
     }
-    static func cloud(_ subpage: String = "home") -> SuperAppRoute {
-        infrastructure("cloud")
+    static func cloud(_ subpage: String = "cloud") -> SuperAppRoute {
+        infrastructure(subpage)
     }
     static func lifeos(_ subpage: String = "home") -> SuperAppRoute { dashboard(subpage) }
 }
@@ -265,7 +265,7 @@ enum SuperAppAPIError: LocalizedError, Equatable {
     var apiError: APIError {
         if self.code == "HTTP_401" { return .unauthorized }
         switch self {
-        case .notConfigured: return .invalidServerURL(self.message)
+        case .notConfigured: return .notConfigured
         case .transport: return .offline(self.message)
         case .http(let c): return .server(code: c, detail: self.message)
         case .envelope(let e):
@@ -501,6 +501,7 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
             error = nil
         } catch let e as SuperAppAPIError {
             guard gen == generation else { return }
+            if case .cancelled = e { return }
             error = e
         } catch let err {
             guard gen == generation else { return }

@@ -739,7 +739,13 @@ final class LocalBackupManager: ObservableObject {
             return out
         }
         if let arr = value as? [Any] {
-            return arr.compactMap { strippingNulls($0) }
+            var out: [Any] = []
+            out.reserveCapacity(arr.count)
+            for item in arr {
+                guard let cleaned = strippingNulls(item) else { return nil }
+                out.append(cleaned)
+            }
+            return out
         }
         return value
     }

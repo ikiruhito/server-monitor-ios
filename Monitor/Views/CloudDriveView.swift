@@ -446,6 +446,7 @@ final class CloudDriveStore: ObservableObject {
             await loadFiles()
         }
         await loadShares()
+        loadingOwnedByReload = false
         loading = false
     }
 

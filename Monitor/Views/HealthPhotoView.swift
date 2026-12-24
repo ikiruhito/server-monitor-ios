@@ -1092,7 +1092,6 @@ struct HealthPhotoView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var dateFields: some View {
         HStack {
             Text("日期")

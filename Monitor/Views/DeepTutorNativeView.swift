@@ -1939,7 +1939,7 @@ struct DTChatView: View {
         .safeAreaInset(edge: .bottom) { inputBar }
         .task {
             await store.loadMessages(sessionID: sessionID)
-            if !Task.isCancelled, store.error == nil { loadedSessionID = sessionID }
+            if !Task.isCancelled { loadedSessionID = sessionID }
         }
     }
 
@@ -2501,16 +2501,17 @@ struct DTQuestionPracticeView: View {
     private func refreshSummaryIfNeeded() async {
         guard !didRefreshSummary else { return }
         didRefreshSummary = true
-        await store.refreshOverviewAndQuestions(filter: filter.rawValue, course: courseID)
-        if hasKnowledgePointContext {
-            await store.loadQuestions(
-                filter: filter.rawValue,
-                type: nil,
-                course: courseID,
-                limit: 50,
-                knowledgePointID: knowledgePointID,
-                knowledgePointName: knowledgePointName
-            )
+        await store.loadOverview()
+        await store.loadQuestions(
+            filter: filter.rawValue,
+            type: nil,
+            course: courseID,
+            limit: 50,
+            knowledgePointID: knowledgePointID,
+            knowledgePointName: knowledgePointName
+        )
+        if let courseID, !courseID.isEmpty {
+            await store.loadCourse(id: courseID)
         }
     }
 

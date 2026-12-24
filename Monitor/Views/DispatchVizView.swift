@@ -702,7 +702,7 @@ struct DispatchVizView: View {
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
                               trailingColor: Palette.warn, symbol: "hourglass")
                 let shown = Array(items.prefix(50))
-                ForEach(shown, id: \.rowId) { item in
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: 8) {
@@ -762,7 +762,7 @@ struct DispatchVizView: View {
                     symbol: "person.3.fill"
                 )
                 if let members, !members.isEmpty {
-                    ForEach(Array(members.enumerated()), id: \.element.rowId) { pair in
+                    ForEach(Array(members.enumerated()), id: \.offset) { pair in
                         memberRow(pair.element)
                         if pair.offset < members.count - 1 {
                             Divider().overlay(Palette.stroke.opacity(0.45))
@@ -852,7 +852,7 @@ struct DispatchVizView: View {
                             .offset(x: 8)
                             .padding(.vertical, 8)
                         LazyVStack(alignment: .leading, spacing: 16) {
-                            ForEach(shown, id: \.rowId) { order in
+                            ForEach(Array(shown.enumerated()), id: \.offset) { _, order in
                                 timelineRow(order)
                             }
                         }
