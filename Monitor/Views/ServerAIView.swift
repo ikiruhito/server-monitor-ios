@@ -842,7 +842,7 @@ struct ServerAIModuleView: View {
                 }
                 if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
-                        Text("共 \(sorted.count)").foregroundStyle(Palette.dim)
+                        Text(stats?.total.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "共 \(sorted.count)").foregroundStyle(Palette.dim)
                         Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
                         let downCount = sorted.filter { $0.status == "down" }.count
                         if downCount > 0 {

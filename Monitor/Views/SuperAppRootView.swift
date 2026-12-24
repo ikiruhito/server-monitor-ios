@@ -3102,7 +3102,7 @@ struct PlanOverviewModuleView: View {
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         var drafts = loadDiaryDrafts()
-        if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty {
+        if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty && !diaryDraft.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
             saveDiaryDrafts(drafts)
         }
