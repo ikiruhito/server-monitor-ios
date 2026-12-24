@@ -527,7 +527,7 @@ final class DTPendingStore: ObservableObject {
     @Published private(set) var isSkipping: Bool = false
     @Published private(set) var skipNotice: String?
 
-    private let api: SuperAppAPI? = SuperAppAPI(config: AppStore.shared.config)
+    private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
     private var requestSeq: Int = 0
     private var hintRequestSeq: Int = 0
     private var hintQuestionID: String?
@@ -1022,7 +1022,7 @@ struct DTPendingQuestionCard: View {
 
     @ViewBuilder
     private var content: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.md) {
             if let notice = dtClean(store.skipNotice) {
                 skipNoticeView(notice)
             }
@@ -1131,7 +1131,7 @@ struct DTPendingQuestionCard: View {
         let displayDifficulty = pending.displayDifficulty
         let displayKnowledgePoint = pending.displayKnowledgePoint
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: Space.md) {
             Text(pending.displayPrompt)
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
@@ -1140,7 +1140,7 @@ struct DTPendingQuestionCard: View {
             hintSection(submitting: submitting)
 
             if displayDifficulty != nil || displayKnowledgePoint != nil {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.xs) {
                     if let difficulty = displayDifficulty {
                         DTStudyPill(text: "难度 \(difficulty)", color: Palette.warn)
                     }
@@ -1151,7 +1151,7 @@ struct DTPendingQuestionCard: View {
             }
 
             if pending.isChoice {
-                VStack(spacing: 8) {
+                VStack(spacing: Space.xs) {
                     ForEach(pending.options.indices, id: \.self) { index in
                         optionRow(
                             option: pending.options[index],
@@ -1245,7 +1245,7 @@ struct DTPendingQuestionCard: View {
                                     .foregroundStyle(Palette.warn)
                                     .padding(.top, 2)
                                 Text("提示 \(index + 1)：\(store.displayedHints[index])")
-                                    .font(Typo.ui(size: 14, weight: .regular))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -1273,7 +1273,7 @@ struct DTPendingQuestionCard: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.warn)
                         Text(error)
-                            .font(Typo.ui(size: 13, weight: .regular))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
@@ -1369,8 +1369,8 @@ struct DTPendingQuestionCard: View {
         let state = gradeState(response)
         let masteryAfter = response.masteryFraction
 
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
+        return VStack(alignment: .leading, spacing: Space.md) {
+            HStack(alignment: .top, spacing: Space.sm) {
                 Image(systemName: state.symbol)
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(state.color)
@@ -1382,7 +1382,7 @@ struct DTPendingQuestionCard: View {
 
                     if let detail = state.detail {
                         Text(detail)
-                            .font(Typo.ui(size: 13, weight: .regular))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1393,21 +1393,21 @@ struct DTPendingQuestionCard: View {
 
             if let answer = dtClean(store.submittedAnswer) {
                 Text("你的答案：\(answer)")
-                    .font(Typo.ui(size: 14, weight: .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let result = dtClean(response.result) {
                 Text("结果：\(result)")
-                    .font(Typo.ui(size: 14, weight: .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let feedback = dtClean(response.feedback) {
                 Text(feedback)
-                    .font(Typo.ui(size: 14, weight: .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1567,7 +1567,7 @@ private struct DTStudyPill: View {
 
     var body: some View {
         Text(text)
-            .font(Typo.ui(size: 12, weight: .medium))
+            .font(Typo.auxText)
             .foregroundStyle(color)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)

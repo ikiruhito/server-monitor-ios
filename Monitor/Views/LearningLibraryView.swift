@@ -827,8 +827,7 @@ struct LearningHomeView: View {
                                         Text("只显示了 \(files.count)/\(total) 个文件")
                                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                                     } else if files.isEmpty {
-                                        Text("这个库还没有文件")
-                                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                        ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                                     }
                                 } else if lib.fileCount == 0 {
                                     Text("这个库还没有文件")
@@ -948,8 +947,7 @@ struct LearningHomeView: View {
                         Text("文件列表不全，只显示 0/\(total) 个文件")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                     } else {
-                        Text("这个库还没有文件")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     }
                 } else {
                     ForEach(files) { file in
@@ -1045,8 +1043,7 @@ struct LearningHomeView: View {
                 .buttonStyle(.plain)
             } else if let q = library.kbSearchQuery {
                 if library.kbSearchResults.isEmpty {
-                    Text("未找到与“\(q)”相关的结果")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "magnifyingglass", message: "未找到与“\(q)”相关的结果", actionTitle: nil, action: {})
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library

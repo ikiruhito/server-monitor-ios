@@ -118,7 +118,7 @@ struct CollaborationGraphView: View {
                     Spacer()
                     UpdatedStamp(ts: generatedTs)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, Space.xs)
 
                 Text(liveChainLine)
                     .font(Typo.auxText)
@@ -271,7 +271,7 @@ struct CollaborationGraphView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(Palette.purple)
-                    Text(edge.toName).font(Typo.mono(10, .semibold))
+                    Text(edge.toName).font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.text)
                     if isWorking(edge.toName) {
                         ATStatusDot(color: Palette.ok, text: "工作中")
@@ -465,7 +465,7 @@ struct CollaborationGraphView: View {
             context.stroke(Path(roundedRect: rect, cornerRadius: Radius.xs),
                            with: .color(Palette.accent.opacity(0.45)), lineWidth: 0.7)
             let text = Text(label.text)
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .font(Typo.mono(9, .semibold))
                 .foregroundColor(Palette.text)
             context.draw(text, at: center, anchor: .center)
         }

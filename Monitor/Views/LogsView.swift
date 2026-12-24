@@ -154,14 +154,14 @@ struct TimelineEntry: View {
                 Button {
                     expanded.toggle()
                 } label: {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         Text(item.humanTitle)
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.text.opacity(0.95))
                             .multilineTextAlignment(.leading)
                             .lineLimit(expanded ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 5) {
+                        HStack(spacing: Space.xs) {
                             Text(Fmt.dayTime(item.ts))
                             Text("·")
                             Text(item.whoLabel)
@@ -179,7 +179,7 @@ struct TimelineEntry: View {
                                 Text("异常")
                                     .foregroundStyle(Palette.danger)
                             }
-                            Spacer(minLength: 2)
+                            Spacer(minLength: Space.xxs)
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                                 .font(.system(size: 8, weight: .semibold))
                         }
@@ -220,7 +220,7 @@ struct TimelineEntry: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: Space.sm) {
                 Text(categoryLabel)
                 if let status = item.status, !status.isEmpty {
                     Text(StatusPalette.label(for: status))

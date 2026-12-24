@@ -30,7 +30,7 @@ struct ServicesView: View {
                             Button("重试") { Task { await store.loadServices() } }
                                 .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                     }
@@ -281,7 +281,7 @@ struct ServiceDetailView: View {
 
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "状态", trailing: serviceStatusText(item), symbol: "waveform.path.ecg")
+                    ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
                     detailLine("Unit", item.unit ?? "—")
                     detailLine("状态", serviceStatusText(item))
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))

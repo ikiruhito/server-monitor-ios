@@ -191,42 +191,12 @@ struct EmptyStateView: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: Space.md) {
-            ZStack {
-                Circle()
-                    .fill(Palette.accent.opacity(0.12))
-                    .frame(width: 58, height: 58)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Palette.accent.opacity(0.35), lineWidth: 1)
-                    )
-                Image(systemName: symbol)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(Palette.accent)
-            }
-            Text(title)
-                .font(Typo.moduleTitle)
-                .foregroundStyle(Palette.text)
-            if let detail {
-                Text(detail)
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(2)
-            }
-            if let actionTitle, let action {
-                Button(action: action) {
-                    Text(actionTitle)
-                        .font(Typo.ui(13, .semibold))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(LuxuryButtonStyle())
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.xxl)
-        .padding(.horizontal, Space.lg)
+        ATEmptyState(
+            symbol: symbol,
+            message: detail.map { "\(title)：\($0)" } ?? title,
+            actionTitle: actionTitle,
+            action: action
+        )
     }
 }
 

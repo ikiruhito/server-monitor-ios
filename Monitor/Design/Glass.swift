@@ -97,6 +97,7 @@ struct LuxuryTextField: View {
                     .font(Typo.ui(15, .semibold))
                     .foregroundStyle(isFocused ? Palette.accent : Palette.dim)
                     .frame(width: 18)
+                    .accessibilityHidden(true)
             }
 
             ZStack(alignment: .leading) {
@@ -106,6 +107,7 @@ struct LuxuryTextField: View {
                         .foregroundStyle(Palette.dim.opacity(0.85))
                         .lineLimit(1)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
 
                 TextField("", text: $text)
@@ -165,6 +167,7 @@ struct LuxuryTextEditor: View {
                     .padding(.top, Space.xs)
                     .padding(.leading, Space.xxs)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
 
             TextEditor(text: $text)
@@ -196,6 +199,7 @@ struct LuxuryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.panel)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
+            .frame(minWidth: 44, minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .fill(Palette.accent)

@@ -136,7 +136,7 @@ struct TrendingPanel: View {
                                 Text("重试")
                                     .font(Typo.ui(12, .semibold))
                                     .foregroundStyle(Palette.accent)
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                             }
                             .buttonStyle(.plain)
                         }
@@ -203,6 +203,7 @@ struct TrendingPanel: View {
                                 .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
+                                .accessibilityHint(item.url == nil ? "无可用链接" : "轻点打开链接")
                             }
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {

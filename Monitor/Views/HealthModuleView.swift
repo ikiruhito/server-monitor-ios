@@ -388,7 +388,7 @@ struct HealthModuleView: View {
     private var todayPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "今日", trailing: "HealthKit · 设备端", symbol: "heart.fill")
+                ATSectionHeader(title: "今日", symbol: "heart.fill")
                 MetricRow(label: "步数",
                           value: life.steps.map { "\($0) 步" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))

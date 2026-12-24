@@ -54,7 +54,7 @@ struct InterfacesView: View {
 
             if let bark = data?.bark {
                 ATSectionHeader(title: "Bark", symbol: "bell.badge.fill")
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 7) {
                         if let entry = bark.sendEntry {
                             line("发送入口", entry.path ?? "未下发")
@@ -67,7 +67,7 @@ struct InterfacesView: View {
                 }
 
                 if let summary = bark.ledgerSummary {
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "推送台账", trailing: summary.window, symbol: "list.bullet.rectangle")
                             HStack(spacing: 0) {
@@ -85,7 +85,7 @@ struct InterfacesView: View {
                 }
 
                 if !bark.callers.isEmpty {
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "调用方", trailing: "\(bark.callers.count) 个", symbol: "person.2.wave.2")
                             ForEach(bark.callers) { c in
@@ -136,7 +136,7 @@ struct TimersView: View {
             }
 
             if let counts = data?.counts {
-                GlassPanel {
+                ATCard {
                     HStack(spacing: 0) {
                         StatCell(title: "Timer", value: counts.timers.display, accent: Palette.accent)
                         StatCell(title: "只读", value: counts.readOnly.display, accent: Palette.dim)
@@ -187,7 +187,7 @@ struct TimersView: View {
             SectionHeader(title: "Cron", trailing: "\(data?.cron.count ?? 0) 项", symbol: "calendar.badge.clock")
             if let cron = data?.cron, !cron.isEmpty {
                 ForEach(cron) { c in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text(c.source ?? "cron").font(Typo.mono(9.5, .medium)).foregroundStyle(Palette.text)
@@ -214,7 +214,7 @@ struct TimersView: View {
             if let external = data?.external, !external.isEmpty {
                 ATSectionHeader(title: "外部任务", symbol: "arrow.up.forward.app")
                 ForEach(external) { e in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
                             Text(e.available == true ? "可用" : "不可用 / 未提供清单")
@@ -290,7 +290,7 @@ struct KeyManagementView: View {
 
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
+                    ATSectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
                     LuxuryTextField("名称，例如 nekomoni-ios", text: $newName)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -364,7 +364,7 @@ struct KeyManagementView: View {
             SectionHeader(title: "外部服务 Key（只读）", trailing: "\(externalRows.count) 个", symbol: "key.horizontal.fill")
             if !externalRows.isEmpty {
                 ForEach(externalRows) { row in
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text(row.name ?? "未命名")

@@ -474,7 +474,7 @@ struct TasksView: View {
         }
     }
     func transition(_ t: V3Task, _ s: String) {
-        guard !v3.loading, let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+        guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
         transitioningTaskIds.insert(taskId)
         Task {
             defer { transitioningTaskIds.remove(taskId) }
@@ -630,7 +630,7 @@ struct EventsView: View {
         }
         if r.kind == "task", let taskKey = v3Key(r.id), let t = v3.taskIndex[taskKey] {
             NavigationLink { TaskDetailView(task: v3.taskIndex[taskKey] ?? t, allTasks: v3.tasks) { state in
-                guard !v3.loading, let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
+                guard let taskId = v3Key(t.taskId), !transitioningTaskIds.contains(taskId) else { return }
                 transitioningTaskIds.insert(taskId)
                 Task {
                     defer { transitioningTaskIds.remove(taskId) }

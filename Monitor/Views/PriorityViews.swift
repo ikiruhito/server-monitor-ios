@@ -46,7 +46,7 @@ struct PriorityStatusCard: View {
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Spacer()
-                        TagChip(text: statusText, color: task.isRunning ? Palette.warn : Palette.dim)
+                        ATStatusDot(color: task.isRunning ? Palette.warn : Palette.dim, text: statusText)
                     }
 
                     if !task.allocation.isEmpty {

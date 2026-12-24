@@ -62,10 +62,19 @@ struct ServerControlCard: View {
                         .buttonStyle(.bordered)
                         .tint(Palette.danger)
                         .disabled(isSubmitting)
+                        .accessibilityHint("打开重启确认弹窗")
                     }
 
-                    if let note { Text(note).font(Typo.auxText).foregroundStyle(Palette.dim) }
-                    if let errorText { V22WriteError(text: errorText) }
+                    if let note {
+                        Text(note)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .accessibilityLiveRegion(.polite)
+                    }
+                    if let errorText {
+                        V22WriteError(text: errorText)
+                            .accessibilityLiveRegion(.assertive)
+                    }
                 }
             }
         }
@@ -167,6 +176,7 @@ private struct RebootConfirmationSheet: View {
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.warn)
                             LuxuryTextField(rebootConfirmPhrase, text: $confirmText, icon: "exclamationmark.triangle")
+                                .accessibilityLabel("确认文字，请输入重启")
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
@@ -184,6 +194,7 @@ private struct RebootConfirmationSheet: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Space.md)
+                    .frame(minHeight: 44)
                 }
                 .buttonStyle(LuxuryButtonStyle())
                 .tint(Palette.danger)

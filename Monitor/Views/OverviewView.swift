@@ -195,9 +195,12 @@ struct StatusHeroCard: View {
 
             if case .failed(let err, _) = store.summary {
                 Divider().overlay(Palette.stroke)
-                ErrorStateView(error: err) {
-                    Task { await store.refreshAll(force: true) }
-                }
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: "整体状态读取失败：\(err.localizedDescription)",
+                    actionTitle: "重试",
+                    action: { Task { await store.refreshAll(force: true) } }
+                )
             } else {
                 if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
                     HStack(alignment: .top, spacing: 8) {
@@ -521,10 +524,13 @@ struct ChartCard: View {
                 HistoryChart(series: series, metric: store.historyMetric)
             }
         } else if let err = store.history.error {
-            ErrorStateView(error: err, compact: true) {
-                Task { await store.loadHistory() }
-            }
-            .frame(height: 168, alignment: .top)
+            ATEmptyState(
+                symbol: "exclamationmark.triangle",
+                message: "曲线读取失败：\(err.localizedDescription)",
+                actionTitle: "重试",
+                action: { Task { await store.loadHistory() } }
+            )
+            .frame(height: 168, alignment: .center)
         } else if store.history.isLoading || !store.history.hasLoadedOnce {
             ATLoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
@@ -806,9 +812,12 @@ struct ServicesCard: View {
             }
 
             if let err = store.services.error, items.isEmpty {
-                ErrorStateView(error: err) {
-                    Task { await store.loadServices() }
-                }
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: "服务状态读取失败：\(err.localizedDescription)",
+                    actionTitle: "重试",
+                    action: { Task { await store.loadServices() } }
+                )
             } else if items.isEmpty {
                 if store.services.isLoading || !store.services.hasLoadedOnce {
                     ATLoadingRow(text: "正在读取服务…")

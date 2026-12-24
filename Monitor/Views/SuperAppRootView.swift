@@ -225,7 +225,7 @@ struct DashboardModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "今日摘要", symbol: "list.bullet")
-                HStack(spacing: 12) {
+                HStack(spacing: Space.md) {
                     summaryValue(title: "待复习", value: dueText)
                     summaryValue(title: "今日资讯", value: newsText)
                 }
@@ -288,7 +288,7 @@ struct DashboardModuleView: View {
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.accent)
                 Text(title)
-                    .font(Typo.ui(14, .semibold))
+                    .font(Typo.bodyText.weight(.semibold))
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -1026,7 +1026,7 @@ struct SettingsModuleView: View {
                             Label("重新加载", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(12, .medium))
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                                 .foregroundStyle(Palette.accent)
                         }
                         .buttonStyle(.plain)
@@ -1349,7 +1349,7 @@ struct ClusterStatusPanel: View {
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .foregroundStyle(color)
-            .padding(.horizontal, 6).padding(.vertical, 2)
+            .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
             .background(color.opacity(0.12)).clipShape(Capsule())
     }
 
@@ -1808,10 +1808,12 @@ final class PlanStore: ObservableObject {
             error = nil
             return true
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return false }
             await load()  // 失败后重新校准，避免本地状态与服务器不一致
             error = e.message
             return false
         } catch {
+            if Task.isCancelled { return false }
             await load()
             self.error = "操作失败"
             return false
@@ -1955,10 +1957,12 @@ final class PlanStore: ObservableObject {
                 self.error = nil
                 return true
             } catch let e as SuperAppAPIError {
+                if case .cancelled = e { return false }
                 await self.loadGoalsAndKB()
                 self.error = e.message
                 return false
             } catch {
+                if Task.isCancelled { return false }
                 await self.loadGoalsAndKB()
                 self.error = "目标操作失败"
                 return false
@@ -2009,10 +2013,12 @@ final class PlanStore: ObservableObject {
             error = nil
             return true
         } catch let e as SuperAppAPIError {
+            if case .cancelled = e { return false }
             await loadGoalsAndKB()
             error = e.message
             return false
         } catch {
+            if Task.isCancelled { return false }
             await loadGoalsAndKB()
             self.error = "知识库操作失败"
             return false
@@ -2288,7 +2294,7 @@ struct PlanOverviewModuleView: View {
                         HStack(spacing: 10) {
                             ATStatusDot(color: item.done ? Palette.ok : Palette.dim, text: item.done ? "已完成" : "未完成")
                             Text(item.title)
-                                .font(Typo.ui(13.5))
+                                .font(Typo.bodyText)
                                 .lineLimit(1)
                                 .strikethrough(item.done, color: Palette.dim)
                                 .opacity(item.done ? 0.6 : 1)
@@ -2421,7 +2427,7 @@ struct PlanOverviewModuleView: View {
                             .accessibilityLabel(item.done ? "标记为未完成" : "标记为已完成")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
-                                    .font(Typo.ui(13.5))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                     .strikethrough(item.done, color: Palette.dim)
                                 Text(item.categoryLabel)
@@ -2555,7 +2561,7 @@ struct PlanOverviewModuleView: View {
                             ForEach(group) { goal in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(goal.title)
-                                        .font(Typo.ui(13.5))
+                                        .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                     if goal.confirmed != true {
                                         Button {
@@ -2653,7 +2659,7 @@ struct PlanOverviewModuleView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.title)
-                                    .font(Typo.ui(13.5))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text("\(entry.categoryLabel) · \(entry.embeddingLabel)")
                                     .font(Typo.mono(10)).foregroundStyle(Palette.dim)

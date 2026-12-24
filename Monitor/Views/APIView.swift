@@ -25,6 +25,7 @@ struct APIView: View {
 
                 SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, Space.xxs)
+                    .accessibilityAddTraits(.isHeader)
 
                 if let e = resError, res != nil {
                     ATStatusDot(color: Palette.warn, text: "刷新失败：\(e)")
@@ -45,6 +46,7 @@ struct APIView: View {
 
                 SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     .padding(.top, Space.xs)
+                    .accessibilityAddTraits(.isHeader)
                 if res == nil {
                     if loading || resError == nil {
                         ATCard { ATLoadingRow(text: "正在读取渠道数据…") }
@@ -114,9 +116,12 @@ struct APIManagementCard: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(Palette.dim)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, Space.xs)
         .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

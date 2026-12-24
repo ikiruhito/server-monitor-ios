@@ -435,7 +435,7 @@ struct QuietHoursSection: View {
                 )
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").monospacedDigit()
+                    MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { "\(start):00 – \($0):00" } } ?? "后端未返回").monospacedDigit()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
                               valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))

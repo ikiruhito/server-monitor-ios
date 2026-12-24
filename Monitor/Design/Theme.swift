@@ -112,9 +112,9 @@ enum Space {
     static let xxxl: CGFloat = 32
 
     // MARK: 语义间距
-    static let pageMargin: CGFloat = 16
-    static let groupGap: CGFloat = 16
-    static let itemGap: CGFloat = 8
+    static let pageMargin: CGFloat = lg
+    static let groupGap: CGFloat = lg
+    static let itemGap: CGFloat = sm
 }
 
 enum Radius {

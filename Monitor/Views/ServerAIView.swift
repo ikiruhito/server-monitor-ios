@@ -522,7 +522,7 @@ struct ServerAIModuleView: View {
             if !store.errors.isEmpty {
                 let rows = store.errorRows
                 luxuryPanel(delay: 0.04) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         SectionHeader(title: "数据读取失败",
                                       trailing: "\(rows.count) 项",
                                       trailingColor: Palette.danger,
@@ -574,12 +574,12 @@ struct ServerAIModuleView: View {
                         Text(auxParts.joined(separator: " · "))
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
-                    HStack(spacing: 12) {
+                    HStack(spacing: Space.md) {
                         summaryMetric("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
                         summaryMetric("活跃告警", "\(ov.alerts?.active.map(String.init) ?? "—")")
                     }
                     if let v = ov.vitals {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.md), GridItem(.flexible(), spacing: Space.md)], spacing: Space.md) {
                             vitalMetric("CPU", v.cpuPct)
                             vitalMetric("内存", v.memPct)
                             vitalMetric("磁盘", v.diskPct)
@@ -745,7 +745,7 @@ struct ServerAIModuleView: View {
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : store.priorityServices)
         return luxuryPanel(delay: 0.12) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "服务",
                               trailing: stats.map { s in
                     var parts = ["正常 \(s.okCount.map(String.init) ?? "—")/\(s.total.map(String.init) ?? "—")"]
@@ -776,7 +776,7 @@ struct ServerAIModuleView: View {
                     if visible.isEmpty {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? "没有匹配的服务" : "没有核心或异常服务", actionTitle: nil, action: nil)
                     } else {
-                        LazyVStack(alignment: .leading, spacing: 8) {
+                        LazyVStack(alignment: .leading, spacing: Space.xs) {
                             ForEach(Array(visible.enumerated()), id: \.offset) { entry in
                                 serviceRow(entry.element)
                             }
@@ -824,8 +824,8 @@ struct ServerAIModuleView: View {
     }
 
     private func serviceRow(_ svc: MonitorServiceItem) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: 6) {
                     Text(serviceName(svc))
                         .font(Typo.bodyText)
@@ -890,7 +890,7 @@ struct ServerAIModuleView: View {
     private var alertsPanel: some View {
         let active = store.activeAlerts
         return luxuryPanel(delay: 0.16) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "告警",
                               trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.danger : Palette.dim,
@@ -918,7 +918,7 @@ struct ServerAIModuleView: View {
                         Text("仅显示 \(active.count)/\(total) 条活跃告警")
                             .font(Typo.mono(11.5)).foregroundStyle(Palette.warn)
                     }
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    LazyVStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
                         HStack(alignment: .top, spacing: 8) {
                             ATStatusDot(
@@ -948,7 +948,7 @@ struct ServerAIModuleView: View {
 
     private var processesPanel: some View {
         luxuryPanel(delay: 0.20) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
                 if store.errors["processes"] != nil,
                    let oldTop = store.processes?.topMemory, !oldTop.isEmpty,
@@ -962,7 +962,7 @@ struct ServerAIModuleView: View {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: 8) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
-                                .font(Typo.ui(13)).foregroundStyle(Palette.text).lineLimit(1)
+                                .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             if let pid = proc.pid {
                                 Text(String(pid)).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
                             }

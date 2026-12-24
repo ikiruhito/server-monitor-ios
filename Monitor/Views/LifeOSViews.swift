@@ -874,14 +874,10 @@ struct LifeOSStudyView: View {
                 }
             } else {
                 LifeOSCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
-                        Text("暂无").font(Typo.coreNumber).foregroundStyle(Palette.text)
-                        if store.summary == nil, store.loadError == nil {
-                            ATLoadingRow(text: "正在加载学习数据…")
-                        } else {
-                            ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "还没有学习数据，稍后再来看看", actionTitle: nil, action: nil)
-                        }
+                    if store.summary == nil, store.loadError == nil {
+                        ATLoadingRow(text: "正在加载学习数据…")
+                    } else {
+                        ATEmptyState(symbol: "tray", message: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? "还没有学习数据，稍后再来看看", actionTitle: nil, action: nil)
                     }
                 }
             }
@@ -971,7 +967,11 @@ struct LifeOSHealthView: View {
                     if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
-                        LifeOSEmpty(text: "这一周还没有步数记录")
+                        if store.healthLoading {
+                            ATLoadingRow(text: "正在读取步数趋势…")
+                        } else {
+                            LifeOSEmpty(text: "这一周还没有步数记录")
+                        }
                     }
                 }
             }
@@ -988,7 +988,6 @@ struct LifeOSHealthView: View {
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
             }
-            EmptyView()
         }
     }
     private func metric(icon: String, color: Color, title: String, value: String?) -> some View {
@@ -1249,13 +1248,14 @@ struct LifeOSMeView: View {
         if let p = store.summary?.points, p.ok == true {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    ATSectionHeader(title: "积分预算", symbol: "wallet.pass") {
+                    ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
+                    HStack {
                         Text("今日已用").foregroundStyle(Palette.dim)
                         Spacer()
-                        Text(p.todayUsed.map { used in
+                        Text((p.todayUsed.map { used in
                             p.teamBudget.map { String(format: "%.2f / %d 分", used, $0) }
                                 ?? String(format: "%.2f 分", used)
-                        } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无"))
+                        } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无")))
                             .fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
                     }
                     if let used = p.todayUsed, let budget = p.teamBudget {
@@ -1296,8 +1296,6 @@ struct LifeOSMeView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 8) {
                     ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
-                    Text("今日已用：还没有").foregroundStyle(Palette.text)
-                    Text(store.summary == nil && store.loadError == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "积分数据加载中…")
                     } else {

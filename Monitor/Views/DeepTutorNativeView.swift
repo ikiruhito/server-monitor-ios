@@ -911,7 +911,9 @@ final class DeepTutorStore: ObservableObject {
         let token = messageRequestID
         isLoadingEarlierMessages = true
         defer {
-            isLoadingEarlierMessages = false
+            if token == messageRequestID {
+                isLoadingEarlierMessages = false
+            }
         }
         do {
             let r: (data: DTMessagesResponse, meta: SuperAppMeta?) = try await api.get(
@@ -1501,7 +1503,7 @@ struct DTCourseDetailView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "rectangle.stack.fill")
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("练本课题目")
@@ -1528,7 +1530,7 @@ struct DTCourseDetailView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "bubble.left.and.bubble.right.fill")
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(courseID.isEmpty ? "和 DeepTutor 聊聊" : "和 DeepTutor 聊本课")
@@ -1790,10 +1792,10 @@ private struct DTKnowledgePointDetailSheet: View {
                                 Spacer()
                                 Text(DTFormat.percent(fraction))
                                     .font(Typo.mono(12, .medium))
-                                    .foregroundStyle(Palette.cyan)
+                                    .foregroundStyle(Palette.accent)
                             }
                             MeterBar(fraction: fraction,
-                                     color: Palette.cyan,
+                                     color: Palette.accent,
                                      height: 6, showTicks: false)
                         }
                     } else {
@@ -1805,10 +1807,10 @@ private struct DTKnowledgePointDetailSheet: View {
                     if pointIDValue == nil {
                         Text("未拿到知识点编号，将按名称筛选本课题目。")
                             .font(Typo.ui(12))
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.warn)
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Palette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                            .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                     }
 
                     NavigationLink {
@@ -1899,7 +1901,7 @@ struct DTChatView: View {
                         } label: {
                             Text(store.isLoadingEarlierMessages ? "加载中…" : "加载更早消息")
                                 .font(Typo.ui(12, .medium))
-                                .foregroundStyle(store.isLoadingEarlierMessages ? Palette.dim : Palette.cyan)
+                                .foregroundStyle(store.isLoadingEarlierMessages ? Palette.dim : Palette.accent)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .padding(.vertical, 6)
                                 .frame(minHeight: 44)
@@ -2022,7 +2024,7 @@ struct DTChatView: View {
             if let notice = sendNotice {
                 HStack(alignment: .top, spacing: 8) {
                     Text(notice)
-                        .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                        .font(Typo.ui(12)).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     if !isSending && !trimmedDraft.isEmpty {
@@ -2327,15 +2329,15 @@ struct DTQuestionPracticeView: View {
                         if filtered {
                             Text("已按知识点过滤")
                                 .font(Typo.ui(12, .medium))
-                                .foregroundStyle(Palette.green)
+                                .foregroundStyle(Palette.ok)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Palette.green.opacity(0.12), in: Capsule())
+                                .background(Palette.ok.opacity(0.12), in: Capsule())
                         } else {
                             Text((courseID ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "这个知识点还没有专属题，下面是全部题目" : "这个知识点还没有专属题，下面是本课题目")
                                 .font(Typo.ui(12, .medium))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Palette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                                .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                         }
                     }
                 }
@@ -2572,11 +2574,11 @@ struct DTQuestionPracticeView: View {
                     .foregroundStyle(Palette.text)
                 HStack(spacing: 10) {
                     DTStatCell(value: scoredCount, label: "已计分",
-                               color: Palette.cyan)
+                               color: Palette.accent)
                     DTStatCell(value: correctCount, label: "答对",
-                               color: Palette.green)
+                               color: Palette.ok)
                     DTStatCell(value: unscoredCount, label: "未计分",
-                               color: Palette.amber)
+                               color: Palette.warn)
                 }
                 if scoredCount > 0 {
                     Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))")
@@ -2887,11 +2889,11 @@ struct DTQuestionPracticeView: View {
     }
 
     private func failurePanel(_ message: String, question: DTQuestion) -> some View {
-        GlassPanel(tint: Palette.amber) {
+        GlassPanel(tint: Palette.warn) {
             VStack(alignment: .leading, spacing: 10) {
                 Label("提交失败", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.ui(14, .semibold))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
                 Text(message)
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.text)
@@ -2899,12 +2901,12 @@ struct DTQuestionPracticeView: View {
                 HStack(spacing: 10) {
                     actionButton(title: "重试提交",
                                  systemImage: "arrow.clockwise",
-                                 color: Palette.cyan) {
+                                 color: Palette.accent) {
                         retrySubmit(question: question)
                     }
                     actionButton(title: "跳过本题",
                                  systemImage: "forward.end.fill",
-                                 color: Palette.amber) {
+                                 color: Palette.warn) {
                         skipCurrent()
                     }
                 }
@@ -3285,6 +3287,9 @@ struct DTNewChatView: View {
             selectedCourseID = initialCourseID
             selectedCourseTitle = initialCourseTitle
         } else if knowledgePointID != nil {
+            selectedCourseID = nil
+            selectedCourseTitle = nil
+        } else {
             selectedCourseID = nil
             selectedCourseTitle = nil
         }

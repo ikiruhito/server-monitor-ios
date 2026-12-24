@@ -616,6 +616,7 @@ struct DispatchVizView: View {
             Image(systemName: "point.3.connected.trianglepath.dotted")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.accent)
+                .accessibilityHidden(true)
             Text("调度跟踪")
                 .font(Typo.pageTitle)
                 .foregroundStyle(Palette.text)
@@ -814,6 +815,7 @@ struct DispatchVizView: View {
                     .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func memberTaskText(_ m: DispatchPayload.Member) -> String {
@@ -859,7 +861,7 @@ struct DispatchVizView: View {
                     }
                     if orders.count > shown.count {
                         Text("仅显示前 \(shown.count) 条，共 \(orders.count) 条")
-                            .font(Typo.mono(9.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
@@ -970,7 +972,7 @@ struct DispatchVizView: View {
                     MetricRow(label: "Router 默认", value: routing.routerDefault ?? "—")
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
-                        ForEach(Array(routes.enumerated()), id: \.element.rowId) { pair in
+                        ForEach(Array(routes.enumerated()), id: \.offset) { pair in
                             HStack(spacing: 8) {
                                 Text(pair.element.slot ?? "—")
                                     .font(Typo.mono(11.5))
@@ -978,6 +980,7 @@ struct DispatchVizView: View {
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 9, weight: .semibold))
                                     .foregroundStyle(Palette.dim)
+                                    .accessibilityHidden(true)
                                 Text(pair.element.target ?? "—")
                                     .font(Typo.mono(11.5, .medium))
                                     .foregroundStyle(Palette.text)
@@ -990,7 +993,7 @@ struct DispatchVizView: View {
                     }
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
-                        ForEach(Array(providers.enumerated()), id: \.element.rowId) { pair in
+                        ForEach(Array(providers.enumerated()), id: \.offset) { pair in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pair.element.name ?? "未命名 provider")
                                     .font(Typo.bodyText)
@@ -1015,15 +1018,8 @@ struct DispatchVizView: View {
     }
 
     private func healthItem(name: String, ok: Bool?) -> some View {
-        HStack(spacing: 6) {
-            PulseDot(color: healthColor(ok), pulse: ok == true, size: 8)
-            Text(name)
-                .font(Typo.mono(11.5, .medium))
-                .foregroundStyle(Palette.text)
-            Text(healthLabel(ok))
-                .font(Typo.mono(10))
-                .foregroundStyle(healthColor(ok))
-        }
+        ATStatusDot(color: healthColor(ok), text: "\(name) · \(healthLabel(ok))")
+            .accessibilityLabel("\(name) 状态：\(healthLabel(ok))")
     }
 
     private func healthLabel(_ ok: Bool?) -> String {
@@ -1168,7 +1164,8 @@ struct DispatchVizView: View {
             ATEmptyState(symbol: "chart.bar", message: "暂无近 7 天积分数据", actionTitle: nil, action: nil)
         } else {
             Chart {
-                ForEach(series, id: \.rowId) { item in
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    let item = pair.element
                     BarMark(
                         x: .value("日期", item.label),
                         y: .value("积分", item.used ?? 0)

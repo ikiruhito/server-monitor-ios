@@ -878,7 +878,6 @@ struct BackupSettingsView: View {
             contentPanel
         }
         .task {
-            await manager.refreshStatus()
             await manager.autoBackupIfNeeded()
         }
         .confirmationDialog(

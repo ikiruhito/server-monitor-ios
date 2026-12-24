@@ -112,7 +112,7 @@ struct CompanyView: View {
                 NotConfiguredView()
             } else {
                 if let err = store.company.error, employees.isEmpty {
-                    GlassPanel {
+                    ATCard {
                         ErrorStateView(error: err) { Task { await store.loadCompany() } }
                     }
                 }
@@ -283,6 +283,7 @@ struct TeamAvatarView: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -646,6 +647,7 @@ struct TeamMemberDetailView: View {
                                     .frame(minWidth: 44, minHeight: 44)
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
+                                .accessibilityLabel(sending ? "正在发送消息" : "发送消息")
                                 .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                             if let messageError { V22WriteError(text: messageError) }
@@ -685,7 +687,7 @@ struct TeamMemberDetailView: View {
                     }
 
                     if conv.count > 5 {
-                        GlassPanel {
+                        ATCard {
                             DisclosureGroup {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ForEach(Array(conv.dropLast(5).suffix(10).enumerated()), id: \.offset) { _, msg in
@@ -785,6 +787,7 @@ struct TeamMemberDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
                         .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
             }
         }
