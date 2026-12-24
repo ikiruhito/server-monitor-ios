@@ -584,7 +584,7 @@ struct ServerAIModuleView: View {
                     let servicesTruncated = (store.servicesStats?.total ?? ov.services?.total ?? 0) > store.services.count
                     let auxParts = [
                         nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项") : nil,
-                        degradedReminderCount > 0 ? "服务健康提醒 \(degradedReminderCount) 项" : nil,
+                        degradedReminderCount > 0 ? ((servicesTruncated && store.errors["services"] == nil) ? "服务健康提醒至少 \(degradedReminderCount) 项" : "服务健康提醒 \(degradedReminderCount) 项") : nil,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
                     ].compactMap { $0 }
@@ -908,7 +908,7 @@ struct ServerAIModuleView: View {
                 } else {
                     serviceSearchField
                     if visible.isEmpty {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? "没有匹配的服务" : "没有核心或异常服务", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? (servicesTruncated ? "已返回的服务中没有匹配项" : "没有匹配的服务") : "没有核心或异常服务", actionTitle: nil, action: nil)
                     } else {
                         LazyVStack(alignment: .leading, spacing: Space.xs) {
                             ForEach(Array(visible.enumerated()), id: \.offset) { entry in

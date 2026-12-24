@@ -1082,6 +1082,9 @@ struct DTPendingQuestionCard: View {
                     message: "这道题缺少有效标识或题干内容，暂时无法提交或跳过",
                     actionTitle: "换一题",
                     action: {
+                        selectedOptionIndex = nil
+                        textAnswer = ""
+                        draftQuestionID = ""
                         Task { await store.nextQuestion(courseID: trimmedCourseID) }
                     }
                 )
@@ -1179,6 +1182,9 @@ struct DTPendingQuestionCard: View {
             message: isDefaultEmpty ? "当前没有待答题目" : store.emptyHint,
             actionTitle: "让 DeepTutor 出一道题",
             action: {
+                selectedOptionIndex = nil
+                textAnswer = ""
+                draftQuestionID = ""
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         )
