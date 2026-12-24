@@ -1076,6 +1076,7 @@ struct HealthPhotoView: View {
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .frame(minHeight: 44)
+                .disabled(isBatchSaving || store.isConfirming)
         }
     }
 
@@ -1746,6 +1747,7 @@ struct HealthPhotoView: View {
     // MARK: - 关闭、清空与相机
 
     private func requestClose() {
+        guard !isBatchSaving, !store.isConfirming else { return }
         if hasUnsavedResults {
             showDiscardConfirm = true
         } else {
@@ -1756,6 +1758,7 @@ struct HealthPhotoView: View {
     }
 
     private func discardAndClose() {
+        guard !isBatchSaving, !store.isConfirming else { return }
         cancelRequested = true
         recognitionTask?.cancel()
         recognitionTask = nil

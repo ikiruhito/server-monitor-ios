@@ -76,7 +76,7 @@ struct ServicesView: View {
                     : "没拿到写操作状态，按钮暂不可用")
             }
 
-            if items.isEmpty && (store.services.isLoading || (response == nil && store.services.error == nil)) {
+            if items.isEmpty && store.services.error == nil && (store.services.isLoading || response == nil) {
                 ATCard { ATLoadingRow(text: "读取服务列表…") }
             } else if items.isEmpty && response != nil && store.services.error == nil {
                 ATCard { ATEemptyInline(message: "还没有已登记的服务") }

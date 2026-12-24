@@ -399,13 +399,13 @@ final class LearningLibraryStore: ObservableObject {
     }
 
     func selectKB(_ name: String) async {
+        clearKBSearch()
         if selectedKB == name, selectedKBFiles != nil, selectedKBFilesError == nil {
             return
         }
         selectedKB = name
         selectedKBFiles = nil
         selectedKBFilesError = nil
-        clearKBSearch()
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             selectedKBFilesError = "还没配置服务器"
             return
@@ -606,7 +606,7 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if refreshedOverview || ankiDataStamp == nil,
+                if refreshedOverview,
                    overview.overview?.learning?.anki?.review?.ok == true {
                     ankiDataStamp = Date()
                 }

@@ -585,7 +585,7 @@ final class CloudDriveStore: ObservableObject {
     // MARK: 导航
 
     func selectSource(_ id: String) {
-        guard id != source else { return }
+        guard id != source, busyText == nil else { return }
         source = id
         path = ""
         items = []
@@ -604,7 +604,7 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func openFolder(_ item: CDFileItem) async {
-        guard item.isDirectory else { return }
+        guard item.isDirectory, busyText == nil else { return }
         if let p = item.path, !p.isEmpty {
             path = p
         } else if path.isEmpty {
@@ -612,25 +612,30 @@ final class CloudDriveStore: ObservableObject {
         } else {
             path = path + "/" + item.name
         }
+        items = []
         await loadFiles()
     }
 
     func openCrumb(_ crumb: CDCrumb) async {
+        guard busyText == nil else { return }
         path = crumb.path ?? ""
+        items = []
         await loadFiles()
     }
 
     func goToRoot() async {
-        guard !path.isEmpty else { return }
+        guard !path.isEmpty, busyText == nil else { return }
         path = ""
+        items = []
         await loadFiles()
     }
 
     func goUp() async {
-        guard !path.isEmpty else { return }
+        guard !path.isEmpty, busyText == nil else { return }
         var comps = path.split(separator: "/").map(String.init)
         if !comps.isEmpty { comps.removeLast() }
         path = comps.joined(separator: "/")
+        items = []
         await loadFiles()
     }
 
@@ -1120,6 +1125,7 @@ struct CloudDriveModuleView: View {
         }
         .pickerStyle(.segmented)
         .frame(minHeight: 44)
+        .disabled(store.busyText != nil)
         .accessibilityLabel("云盘来源")
     }
 
@@ -1988,7 +1994,7 @@ private struct FileDetailSheet: View {
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，稍后再试一次。")
+                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，请先在下方「我的分享」中核对，避免重复创建。")
                 }
             }
         }
