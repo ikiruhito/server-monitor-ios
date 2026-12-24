@@ -727,8 +727,7 @@ struct ServerAIModuleView: View {
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
         guard let counts = coreServiceCounts(ov) else { return nil }
         if counts.ok >= counts.total { return "核心服务正常" }
-        if counts.ok == 0 { return "核心服务全部异常" }
-        return "核心服务异常 \(counts.total - counts.ok) 项"
+        return "核心服务未全部正常"
     }
 
     private func sampleAgeText(_ ov: MonitorOverviewData) -> String? {

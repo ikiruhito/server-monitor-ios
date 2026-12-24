@@ -375,6 +375,8 @@ final class LearningLibraryStore: ObservableObject {
             if summaries.isEmpty {
                 if entries.isEmpty {
                     kbLibraries = []
+                    kbFiles = LearningKBFiles(ok: true, error: nil, libraries: [])
+                    kbError = nil
                     selectedKB = nil
                     selectedKBFiles = nil
                     selectedKBFilesError = nil
@@ -436,7 +438,7 @@ final class LearningLibraryStore: ObservableObject {
     }
 
     func retrySelectedKBFiles() async {
-        guard let name = selectedKB else { return }
+        guard !selectedKBFilesLoading, let name = selectedKB else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             selectedKBFilesError = "还没配置服务器"
             return

@@ -1081,7 +1081,7 @@ struct HealthPhotoView: View {
                 Button("继续识别剩余 \(queue.count) 张") { startQueuedRecognition() }
                     .buttonStyle(LuxuryButtonStyle())
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .disabled(store.isExtracting || isBatchSaving)
+                    .disabled(store.isExtracting || isBatchSaving || recognitionTask != nil || retryingBatchIndex != nil)
             }
             if !sessionSaved.isEmpty { savedSessionCard }
             Button("关闭（未保存结果需先处理）") { requestClose() }

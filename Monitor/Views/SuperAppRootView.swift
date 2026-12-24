@@ -1383,9 +1383,9 @@ struct CloudModuleView: View {
                                 } else if s.reachable == false {
                                     V22WriteError(text: "不可达：\(s.error?.displayText ?? "未配置或离线")（不自动切换源，不展示缓存）")
                                 } else {
-                                    MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "—")
-                                    MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "—")
-                                    Text("在线状态未上报")
+                                    MetricRow(label: "配额", value: "—")
+                                    MetricRow(label: "已用", value: "—")
+                                    Text("在线状态未上报，配额暂不可确认")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                 }
