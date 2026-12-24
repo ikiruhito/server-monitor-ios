@@ -147,6 +147,7 @@ struct ConnectionSection: View {
     @State private var revealToken = false
     @State private var isTesting = false
     @State private var result: Result<String, APIError>? = nil
+    @State private var validatedURL: String? = nil
     @State private var didLoad = false
     @State private var editingAddress = false
     @State private var confirmResetAddress = false
@@ -345,10 +346,10 @@ struct ConnectionSection: View {
             if urlText == previousURL, nextURL != urlText {
                 urlText = nextURL
             }
-            result = nil
+            if newValue != validatedURL { result = nil }
         }
         .onChange(of: urlText) { _, _ in
-            if result != nil { result = nil }
+            if urlText != store.config.baseURLString, result != nil { result = nil }
         }
         .onChange(of: tokenText) { _, _ in
             if result != nil { result = nil }
@@ -417,6 +418,7 @@ struct ConnectionSection: View {
 
         do {
             let v = try await store.client.validate(baseURL: url, token: token)
+            validatedURL = url.absoluteString
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
             if urlText != url.absoluteString { urlText = url.absoluteString }
             let version = v.version.map { "v\($0)" } ?? "版本未知"

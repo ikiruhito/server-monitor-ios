@@ -851,6 +851,10 @@ struct ServerAIModuleView: View {
                             Text("已停 \(downCount)").foregroundStyle(Palette.danger)
                         }
                     }
+                    .font(Typo.auxText)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     HStack(spacing: Space.sm) {
                         let knownStatuses = ["ok", "down", "disabled", "warn", "warning", "degraded"]
                         let attentionCount = sorted.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count

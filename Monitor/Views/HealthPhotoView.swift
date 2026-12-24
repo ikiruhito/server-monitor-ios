@@ -727,6 +727,7 @@ struct HealthPhotoView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { requestClose() }
                         .disabled(store.isConfirming || isBatchSaving)
+                        .accessibilityHint(store.isConfirming || isBatchSaving ? "正在保存，完成后可关闭" : "关闭拍照识别")
                 }
                 if !queue.isEmpty || !batchItems.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -1087,6 +1088,7 @@ struct HealthPhotoView: View {
                 .foregroundStyle(Palette.dim)
                 .frame(minHeight: 44)
                 .disabled(isBatchSaving || store.isConfirming)
+                .accessibilityHint(isBatchSaving || store.isConfirming ? "正在保存，完成后可关闭" : "关闭并处理未保存结果")
         }
     }
 
