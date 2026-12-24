@@ -1212,7 +1212,7 @@ struct LifeOSLifeView: View {
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
-        if store.sleepMinutes != nil { return "HealthKit" }
+        if store.sleepMinutes != nil { return "健康 App" }
         return store.healthLoading ? "读取中" : "未记录"
     }
     var body: some View {
@@ -1524,7 +1524,7 @@ private struct LifeOSMeDetailView: View {
                     Section("服务器配置") {
                         let cfg = AppStore.shared.config
                         LabeledContent("服务器", value: cfg.isReady ? "已配置" : "未配置")
-                        Text("修改地址与 token 请到 AllTime 设置页。")
+                        Text("修改服务器地址与访问令牌请到 AllTime 设置页。")
                     }
                 }
             }

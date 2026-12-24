@@ -1303,6 +1303,11 @@ struct HealthModuleView: View {
                     .pickerStyle(.segmented)
                     .frame(minHeight: 44)
                     .accessibilityLabel("血糖测量场景")
+                    .onChange(of: glucoseContext) { _, newContext in
+                        if newContext != "postprandial" {
+                            postprandialDuration = ""
+                        }
+                    }
                     if glucoseContext == "postprandial" {
                         Picker("餐后时长", selection: $postprandialDuration) {
                             Text("不填").tag("")

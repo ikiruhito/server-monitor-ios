@@ -2727,14 +2727,21 @@ final class PlanStore: ObservableObject {
         let day = dayKey
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
-            let generated = today?.generatedItems ?? []
+            let generatedItems = today?.generatedItems
+            let generated = generatedItems ?? []
             let generatedDay = today?.day ?? day
-            let n = today?.generatedCount ?? generated.count
+            let reportedCount = today?.generatedCount
             await load()
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+                if let reportedCount {
+                    notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+                } else if !generated.isEmpty {
+                    notice = "AI 生成了 \(generated.count) 条计划"
+                } else {
+                    notice = "生成已完成，但未返回新增明细"
+                }
             }
         }
     }
@@ -2758,15 +2765,22 @@ final class PlanStore: ObservableObject {
                 error = "操作失败"
                 return
             }
-            let generated = r.data.generatedItems ?? []
-            let n = r.data.generatedCount ?? generated.count
+            let generatedItems = r.data.generatedItems
+            let generated = generatedItems ?? []
+            let reportedCount = r.data.generatedCount
             let generatedDay = r.data.day ?? targetDay
             await load()
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                let belongsToday = generatedDay == dayKey
-                notice = n > 0 ? (belongsToday ? "AI 生成了 \(n) 条今日计划" : "AI 生成了 \(n) 条明日计划") : "AI 没有生成新条目（可能与已有重复）"
+                let dayLabel = generatedDay == dayKey ? "今日" : "明日"
+                if let reportedCount {
+                    notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条\(dayLabel)计划" : "AI 没有生成新条目（可能与已有重复）"
+                } else if !generated.isEmpty {
+                    notice = "AI 生成了 \(generated.count) 条\(dayLabel)计划"
+                } else {
+                    notice = "生成已完成，但未返回新增明细"
+                }
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }

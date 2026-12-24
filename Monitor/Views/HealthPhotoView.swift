@@ -496,8 +496,8 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
                                    body: ["draft": draftBody])
-            if r.data.ok == false {
-                error = r.data.error?.message ?? "保存失败"
+            if r.data.ok == false || (r.data.ok != true && r.data.record == nil && r.data.kbWritten == nil) {
+                error = r.data.error?.message ?? "保存结果未确认，请核对后重试"
                 return nil
             }
             error = nil
@@ -1615,7 +1615,7 @@ struct HealthPhotoView: View {
                 result = res
                 localError = nil
                 batchSaveMessage = nil
-                sessionSaved.append(form.summaryText)
+                sessionSaved.append(form.summaryText + (res.kbWritten == false ? "（个人知识库未写入）" : ""))
                 onConfirmed?()
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
@@ -2051,7 +2051,7 @@ struct HealthPhotoView: View {
                 let summary = batchItems[index].form.summaryText
                 if let confirmResult = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
-                    sessionSaved.append(summary)
+                    sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : ""))
                     if confirmResult.kbWritten == false { kbFailedCount += 1 }
                 } else {
                     batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"

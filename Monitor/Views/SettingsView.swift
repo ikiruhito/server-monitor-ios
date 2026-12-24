@@ -512,6 +512,7 @@ struct NotificationsSection: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var notifications: NotificationManager
     @State private var isRequestingPermission = false
+    @State private var isRetryingPermission = false
 
     init(notifications: NotificationManager) {
         self.notifications = notifications
@@ -566,9 +567,14 @@ struct NotificationsSection: View {
                     .disabled(isRequestingPermission)
                 case .unknown:
                     Button {
-                        Task { await notifications.refreshPermission() }
+                        guard !isRetryingPermission else { return }
+                        isRetryingPermission = true
+                        Task {
+                            await notifications.refreshPermission()
+                            isRetryingPermission = false
+                        }
                     } label: {
-                        Text("重试读取权限状态")
+                        Text(isRetryingPermission ? "正在读取…" : "重试读取权限状态")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -576,6 +582,7 @@ struct NotificationsSection: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(isRetryingPermission)
                 }
             }
         }
@@ -603,6 +610,7 @@ struct NotificationsSection: View {
 
 struct QuietHoursSection: View {
     @EnvironmentObject private var store: AppStore
+    @State private var isRefreshingRules = false
 
     private var quiet: QuietHours? { store.summary.value?.quietHours }
 
@@ -653,11 +661,12 @@ struct QuietHoursSection: View {
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                             Spacer(minLength: Space.xs)
-                            Button("重试") { Task { await store.refreshAll(force: true) } }
+                            Button(isRefreshingRules ? "重试中…" : "重试") { Task { await retryRefresh() } }
                                 .font(Typo.ui(14, .medium))
                                 .foregroundStyle(Palette.accent)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
+                                .disabled(isRefreshingRules)
                         }
                     }
                 } else {
@@ -665,15 +674,23 @@ struct QuietHoursSection: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     if store.summary.error != nil {
-                        Button("重试") { Task { await store.refreshAll(force: true) } }
+                        Button(isRefreshingRules ? "重试中…" : "重试") { Task { await retryRefresh() } }
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+                            .disabled(isRefreshingRules)
                     }
                 }
             }
         }
+    }
+
+    private func retryRefresh() async {
+        guard !isRefreshingRules else { return }
+        isRefreshingRules = true
+        defer { isRefreshingRules = false }
+        await store.refreshAll(force: true)
     }
 
     private static func paddedHour<T>(_ value: T) -> String {

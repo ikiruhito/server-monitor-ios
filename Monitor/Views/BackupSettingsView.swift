@@ -467,6 +467,7 @@ final class LocalBackupManager: ObservableObject {
                     + (result.revision?.value.map { "（版本 \($0)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
                 await refreshStatus()
+                clearFailure()
                 lastNotice = nil
                 return
             }
@@ -999,8 +1000,15 @@ struct BackupSettingsView: View {
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.accent)
                     .frame(minHeight: 44)
-                } else {
+                } else if manager.lastError == nil {
                     ATLoadingRow(text: "正在读取服务器备份状态…")
+                } else {
+                    Button("重新读取备份状态") {
+                        Task { await manager.refreshStatus() }
+                    }
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
                 }
                 if let count = manager.status?.versionCount {
                     MetricRow(label: "服务器版本数", value: "\(count)")
