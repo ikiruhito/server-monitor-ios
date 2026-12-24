@@ -3278,17 +3278,6 @@ struct PlanOverviewModuleView: View {
                             }
                         }
                         .padding(.vertical, Space.xxs)
-                        .confirmationDialog("移除这条计划？", isPresented: Binding(
-                            get: { pendingDeleteItem?.id == item.id },
-                            set: { shown in if !shown && pendingDeleteItem?.id == item.id { pendingDeleteItem = nil } }),
-                            titleVisibility: .visible) {
-                            Button("移除", role: .destructive) {
-                                let target = item
-                                pendingDeleteItem = nil
-                                Task { await plan.delete(target) }
-                            }
-                            Button("取消", role: .cancel) { pendingDeleteItem = nil }
-                        }
                     }
                 }
 
@@ -3338,6 +3327,17 @@ struct PlanOverviewModuleView: View {
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
             }
+        }
+        .confirmationDialog("移除这条计划？", isPresented: Binding(
+            get: { pendingDeleteItem != nil },
+            set: { shown in if !shown { pendingDeleteItem = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDeleteItem) { target in
+            Button("移除", role: .destructive) {
+                pendingDeleteItem = nil
+                Task { await plan.delete(target) }
+            }
+            Button("取消", role: .cancel) { pendingDeleteItem = nil }
         }
     }
 

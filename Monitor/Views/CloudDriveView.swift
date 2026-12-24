@@ -841,6 +841,9 @@ final class CloudDriveStore: ObservableObject {
         if env.ok == false || (env.ok == nil && env.error != nil) {
             throw CDError.message(env.error ?? "上传被拒绝")
         }
+        guard env.ok == true else {
+            throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")
+        }
     }
 
     func download(item: CDFileItem) async throws -> URL {

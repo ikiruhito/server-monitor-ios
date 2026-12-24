@@ -727,7 +727,7 @@ struct HealthPhotoView: View {
                 if !queue.isEmpty || !batchItems.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("清空") { showClearConfirm = true }
-                            .disabled(store.isConfirming || isBatchSaving || recognitionTask != nil)
+                            .disabled(store.isConfirming || isBatchSaving || recognitionTask != nil || store.isExtracting || retryingBatchIndex != nil)
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -1842,6 +1842,10 @@ struct HealthPhotoView: View {
                     HealthPhotoImage.process(data: data)
                 }.value
                 guard generation == queueGeneration else { return }
+                guard queue.count < 9 else {
+                    queueNotice = "最多 9 张，超出的照片未加入"
+                    break
+                }
                 guard let image = processed.image?.value, let payload = processed.payload else {
                     failedCount += 1
                     continue

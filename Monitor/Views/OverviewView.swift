@@ -148,7 +148,7 @@ struct ServicesSummaryCard: View {
         var parts: [String] = []
         if inactiveCount > 0 { parts.append("\(inactiveCount) 项已停") }
         if disabledCount > 0 { parts.append("\(disabledCount) 项已停用") }
-        return "另有 " + parts.joined(separator: "、")
+        return parts.joined(separator: "、")
     }
     private var summaryColor: Color {
         if items.isEmpty { return Palette.dim }
@@ -984,9 +984,26 @@ struct ServiceRowView: View {
         return raw == "disabled" ? "inactive" : raw
     }
 
+    private var isSecondaryStopped: Bool {
+        guard !item.isOK else { return false }
+        let raw = (item.activeState ?? "").lowercased()
+        return raw == "inactive" || raw == "disabled"
+    }
+
+    private var statusText: String {
+        if !item.isOK {
+            let raw = (item.activeState ?? "").lowercased()
+            if raw == "disabled" { return "已停用" }
+            if raw == "inactive" { return "已停" }
+        }
+        return StatusPalette.label(for: status)
+    }
+
     var body: some View {
         HStack(spacing: Space.sm) {
-            StatusDot(status: status, size: 7)
+            Circle()
+                .fill(isSecondaryStopped ? Palette.dim : StatusPalette.color(for: status))
+                .frame(width: 7, height: 7)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
                     Text(item.label ?? "未命名服务")
@@ -1004,9 +1021,9 @@ struct ServiceRowView: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(!item.isOK && (item.activeState ?? "").lowercased() == "disabled" ? "已停用" : StatusPalette.label(for: status))
+                Text(statusText)
                     .font(Typo.auxText.weight(.medium))
-                    .foregroundStyle(StatusPalette.color(for: status))
+                    .foregroundStyle(isSecondaryStopped ? Palette.dim : StatusPalette.color(for: status))
                 HStack(spacing: 6) {
                     if !item.memoryMb.isUnknown {
                         Text(Fmt.mb(item.memoryMb))

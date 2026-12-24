@@ -696,6 +696,11 @@ struct LifeOSHomeView: View {
         guard let a = store.summary?.anki, a.ok == true else { return nil }
         return a.todayMinutes
     }
+    private var studyFallback: String {
+        if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
+        guard let a = store.summary?.anki else { return "暂未获取" }
+        return a.ok == false ? "暂不可用" : "暂无"
+    }
     private var doneTodoCount: Int {
         store.todos.reduce(0) { $0 + ($1.done ? 1 : 0) }
     }
@@ -717,7 +722,7 @@ struct LifeOSHomeView: View {
                                        title: "今日学习",
                                        number: studyMinutes,
                                        suffix: "分钟",
-                                       fallback: store.summary == nil && store.loadError == nil ? "读取中" : "暂无",
+                                       fallback: studyFallback,
                                        delay: 0.0,
                                        sub: "目标 \(studyGoalText)")
                             Spacer()
@@ -1443,7 +1448,7 @@ struct LifeOSMeView: View {
                         Text(String(format: "%.2f", bal))
                             .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text("暂未获取")
+                        Text(p.balanceError?.isEmpty == false ? "获取失败" : "暂未获取")
                             .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
                     }
                 }
