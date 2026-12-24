@@ -943,7 +943,7 @@ struct DispatchVizView: View {
         case .working: return m.isWorking
         case .standby: return ["idle", "standby", "available", "ready"].contains(status)
         case .timeout: return ["timeout", "timed_out"].contains(status)
-        case .failure: return m.needsAttention && !["timeout", "timed_out", "needs_approval", "waiting_human", "awaiting_human"].contains(status)
+        case .failure: return m.needsAttention
         case .human: return ["needs_approval", "waiting_human", "awaiting_human"].contains(status)
         }
     }

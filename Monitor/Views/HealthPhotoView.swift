@@ -1062,7 +1062,7 @@ struct HealthPhotoView: View {
                                     .frame(width: 44, height: 44)
                             }
                             .foregroundStyle(Palette.danger)
-                            .disabled(isBatchSaving)
+                            .disabled(isBatchSaving || retryingBatchIndex != nil)
                             .accessibilityLabel("移除第 \(index + 1) 张的识别结果")
                         }
                     }

@@ -1263,7 +1263,7 @@ struct LearningModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: learning?.deeptutor?.error != nil || (overview.overview == nil && overview.error != nil) ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (overview.overview == nil && overview.error != nil ? "读取失败" : "状态未知"))
+                    ATStatusDot(color: learning?.deeptutor?.error != nil || (learning?.deeptutor == nil && overview.error != nil) ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (learning?.deeptutor == nil && overview.error != nil ? "读取失败" : "状态未知"))
                 }
                 if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
