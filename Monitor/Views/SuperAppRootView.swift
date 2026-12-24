@@ -1300,7 +1300,7 @@ struct LearningModuleView: View {
                             Text("当前入口无法连接").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
-                } else if learning?.languageChannel != nil {
+                } else if learning?.languageChannel != nil, overview.error == nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
                         VStack(alignment: .leading, spacing: Space.xxs) {

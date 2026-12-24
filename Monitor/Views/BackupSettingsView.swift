@@ -408,7 +408,8 @@ final class LocalBackupManager: ObservableObject {
                 try await api.get(SuperAppEndpoint.backupStatus)
             status = r.data
             if lastError?.hasPrefix("读取备份状态失败") == true
-                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true {
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
+                || lastError == "服务器上还没有备份" {
                 clearFailure()
             }
         } catch let e as SuperAppAPIError {

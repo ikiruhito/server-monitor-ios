@@ -404,6 +404,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var actionError: String?
     @Published var actionInfo: String?
     @Published var busyText: String?
+    @Published private(set) var shareNeedsVerification = false
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
@@ -753,6 +754,7 @@ final class CloudDriveStore: ObservableObject {
     func createShare(item: CDFileItem) async -> CDShareResult? {
         actionError = nil
         actionInfo = nil
+        shareNeedsVerification = false
         busyText = "创建分享…"
         defer { busyText = nil }
         do {
@@ -761,7 +763,16 @@ final class CloudDriveStore: ObservableObject {
                 target: ["source": "server", "item_id": item.itemId],
                 params: ["expires_in_s": 604800]
             )
-            let exec = try await executeAction(plan, typedText: nil)
+            let exec: CDActionExecute
+            do {
+                exec = try await executeAction(plan, typedText: nil)
+            } catch let e as CDError {
+                throw e
+            } catch {
+                shareNeedsVerification = true
+                actionError = "分享结果未能确认，请关闭本页，在「我的分享」中核对，避免重复创建"
+                return nil
+            }
             await loadShares()
             actionInfo = (exec.result?.link ?? "").isEmpty ? nil : "分享已创建"
             return exec.result
@@ -2158,6 +2169,7 @@ private struct FileDetailSheet: View {
             shareNeedsCheck = (r.link ?? "").isEmpty
         } else if let e = store.actionError {
             localError = e
+            shareNeedsCheck = store.shareNeedsVerification
         } else {
             shareNeedsCheck = true
             localError = "请求已返回，但未拿到分享信息，请关闭本页，在「我的分享」中核对，避免重复创建。"

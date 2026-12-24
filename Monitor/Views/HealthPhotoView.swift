@@ -1534,21 +1534,26 @@ struct HealthPhotoView: View {
               !store.isConfirming,
               let base64 = batchItems[index].base64 else { return }
         let itemID = batchItems[index].id
+        let generation = queueGeneration
         retryingBatchIndex = index
         localError = nil
         recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: "image/jpeg")
-            if let currentIndex = batchItems.firstIndex(where: { $0.id == itemID }) {
-                if let draft {
-                    batchItems[currentIndex].form = PhotoForm(draft: draft)
-                    batchItems[currentIndex].error = nil
-                    batchItems[currentIndex].saveError = nil
-                } else {
-                    batchItems[currentIndex].error = store.error ?? "请重试"
+            if generation == queueGeneration, !Task.isCancelled {
+                if let currentIndex = batchItems.firstIndex(where: { $0.id == itemID }) {
+                    if let draft {
+                        batchItems[currentIndex].form = PhotoForm(draft: draft)
+                        batchItems[currentIndex].error = nil
+                        batchItems[currentIndex].saveError = nil
+                    } else {
+                        batchItems[currentIndex].error = store.error ?? "请重试"
+                    }
                 }
             }
-            recognitionTask = nil
-            retryingBatchIndex = nil
+            if generation == queueGeneration {
+                recognitionTask = nil
+                retryingBatchIndex = nil
+            }
         }
     }
 
@@ -1612,6 +1617,9 @@ struct HealthPhotoView: View {
     }
 
     private func resetToPick() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        retryingBatchIndex = nil
         stage = .pick
         form = PhotoForm()
         preview = nil

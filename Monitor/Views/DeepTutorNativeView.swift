@@ -1563,32 +1563,37 @@ struct DTCourseDetailView: View {
     let fallbackTitle: String
     @ObservedObject var store: DeepTutorStore
     @State private var loadedCourseID: String?
+    @State private var detailLoadFailed = false
 
     private var detail: DTCourseDetail? {
-        loadedCourseID == courseID ? store.courseDetail : nil
+        !courseID.isEmpty && loadedCourseID == courseID ? store.courseDetail : nil
     }
 
     private var resolvedTitle: String {
         DTFormat.courseTitle(detail?.displayTitle ?? fallbackTitle)
     }
 
+    @MainActor private func loadDetail() async {
+        await store.loadCourse(id: courseID)
+        guard !Task.isCancelled, !store.isLoading else { return }
+        detailLoadFailed = store.error != nil
+        if !detailLoadFailed, !courseID.isEmpty {
+            loadedCourseID = courseID
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.md) {
                 headerPanel
-                if detail != nil, store.error != nil {
+                if detail != nil, detailLoadFailed {
                     HStack(spacing: Space.sm) {
                         Text("更新失败，显示的是上次数据")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer(minLength: 0)
                         Button("重试") {
-                            Task {
-                                await store.loadCourse(id: courseID)
-                                if !Task.isCancelled, !store.isLoading, store.error == nil {
-                                    loadedCourseID = courseID
-                                }
-                            }
+                            Task { await loadDetail() }
                         }
                         .font(Typo.ui(13, .medium))
                         .foregroundStyle(Palette.accent)
@@ -1664,7 +1669,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (store.error != nil ? "课程详情加载失败，请重试" : "课程信息暂未获取") : "还没有模块数据", actionTitle: detail == nil && store.error != nil ? "重试" : nil, action: detail == nil && store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
+                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取") : "还没有模块数据", actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -1676,12 +1681,10 @@ struct DTCourseDetailView: View {
         .navigationTitle(resolvedTitle)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            await store.loadCourse(id: courseID)
-            if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID }
+            await loadDetail()
         }
         .refreshable {
-            await store.loadCourse(id: courseID)
-            if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID }
+            await loadDetail()
         }
     }
 
@@ -1705,9 +1708,9 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(store.isLoading ? "课程信息加载中…" : (store.error != nil ? "课程信息加载失败" : "课程信息暂未获取"))
+                        Text(store.isLoading ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取"))
                             .font(Typo.auxText)
-                            .foregroundStyle(store.error != nil && !store.isLoading ? Palette.warn : Palette.dim)
+                            .foregroundStyle(detailLoadFailed && !store.isLoading ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let count = detail?.interactions?.value {
