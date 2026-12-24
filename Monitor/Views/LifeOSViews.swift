@@ -325,6 +325,8 @@ final class LifeOSStore: ObservableObject {
         }
         healthLoading = true
         healthRefreshPending = false
+        healthNote = nil
+        trendNote = nil
         defer { healthLoading = false }
         guard HKHealthStore.isHealthDataAvailable() else {
             healthNote = "此设备不支持 HealthKit"

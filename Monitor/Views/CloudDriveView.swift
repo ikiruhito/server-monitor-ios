@@ -607,6 +607,7 @@ final class CloudDriveStore: ObservableObject {
             shares = res.data.items
             activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
             sharesError = nil
+            shareNeedsVerification = false
         } catch {
             guard gen == sharesGeneration else { return }
             // 分享列表失败不阻塞主流程，但要让用户可见
@@ -784,7 +785,9 @@ final class CloudDriveStore: ObservableObject {
                 return nil
             }
             await loadShares()
-            actionInfo = (exec.result?.link ?? "").isEmpty ? nil : "分享已创建"
+            let link = exec.result?.link ?? ""
+            shareNeedsVerification = link.isEmpty
+            actionInfo = link.isEmpty ? nil : "分享已创建"
             return exec.result
         } catch {
             actionError = describeError(error)
@@ -1726,6 +1729,7 @@ struct CloudDriveModuleView: View {
     }
 
     private func retryUpload(_ failure: CDUploadFailure) async {
+        guard store.busyText == nil else { return }
         uploadFailures.removeAll { $0.id == failure.id }
         store.actionError = nil
         await store.uploadPicked(url: failure.url, refresh: true)
@@ -2044,8 +2048,14 @@ private struct FileDetailSheet: View {
                         }
                     }
                     if store.source == "server" && item.canShare {
-                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy || shareNeedsCheck) {
+                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy || shareNeedsCheck || store.shareNeedsVerification) {
                             Task { await createShare() }
+                        }
+                        if store.shareNeedsVerification && shareResult == nil && !shareNeedsCheck {
+                            Text("上次分享结果未确认，请关闭本页，在「我的分享」中核对")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

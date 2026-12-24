@@ -1082,6 +1082,15 @@ struct QuotaSummaryCard: View {
         return nil
     }
 
+    private var hasCachedQuotaData: Bool {
+        let llm = store.summary.value?.llm
+        let alerts = store.summary.value?.alerts
+        return summaryText != nil || llm?.statsDate != nil || llm?.stale.bool == true
+            || alerts?.pushed24h.isUnknown == false
+            || alerts?.silenced24h.isUnknown == false
+            || alerts?.maintenance24h.isUnknown == false
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
@@ -1104,7 +1113,7 @@ struct QuotaSummaryCard: View {
                     .font(Typo.mono(12.5, .medium))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if store.summary.error != nil {
+            } else if store.summary.error != nil && !hasCachedQuotaData {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
                     message: "额度统计暂未获取",
