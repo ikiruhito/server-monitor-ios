@@ -2133,7 +2133,7 @@ struct HealthPhotoView: View {
             let kbNote = kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : ""
             batchSaveMessage = (failedCount == 0
                 ? "已保存 \(savedCount) 条记录"
-                : "已保存 \(savedCount) 条，\(failedCount) 条未保存，可核对后重试") + kbNote
+                : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试") + kbNote
             if batchItems.isEmpty {
                 stage = .pick
             }

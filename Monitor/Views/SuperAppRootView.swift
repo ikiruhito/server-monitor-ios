@@ -2218,14 +2218,15 @@ struct ClusterStatusPanel: View {
     }
 
     private func fallbackHeadline(working: Int, idle: Int, stale: Int, error: Int, waiting: Int) -> String {
+        if cluster.agents.isEmpty { return "成员状态未上报，干活人数待确认" }
+        let known = ["working", "waiting_human", "error", "stale", "idle"]
+        let unknown = cluster.agents.filter { !known.contains(normalizedStage($0)) }.count
         var parts: [String] = []
-        parts.append(working > 0 ? "\(working)人干活中" : "现在没人干活")
+        parts.append(working > 0 ? "\(working)人干活中" : (unknown > 0 ? "干活人数待确认" : "现在没人干活"))
         parts.append("\(idle)人待命(没干活)")
         if stale > 0 { parts.append("\(stale)人过期无响应") }
         if error > 0 { parts.append("\(error)人出错") }
         if waiting > 0 { parts.append("\(waiting)人等人工") }
-        let known = ["working", "waiting_human", "error", "stale", "idle"]
-        let unknown = cluster.agents.filter { !known.contains(normalizedStage($0)) }.count
         if unknown > 0 { parts.append("\(unknown)人未知阶段") }
         return parts.joined(separator: " · ")
     }
@@ -2372,7 +2373,9 @@ struct KBEntry: Decodable, Identifiable {
         guard let status = embeddingStatus else { return "向量状态未知" }
         switch status {
         case "ready": return "已向量化"
-        default: return "向量待补"
+        case "pending", "queued", "processing": return "向量待补"
+        case "failed", "error": return "向量化失败"
+        default: return "向量状态未知"
         }
     }
 }

@@ -169,7 +169,16 @@ final class LocalBackupManager: ObservableObject {
     @Published private(set) var lastError: String?
     @Published private(set) var lastNotice: String?
     @Published private(set) var lastNoticeIsWarning = false
-    @Published private(set) var conflictWarning: String?
+    @Published private(set) var conflictWarning: String? = UserDefaults.standard.string(forKey: "alltime.backup.conflict") {
+        didSet {
+            let defaults = UserDefaults.standard
+            if let value = conflictWarning, !value.isEmpty {
+                defaults.set(value, forKey: "alltime.backup.conflict")
+            } else {
+                defaults.removeObject(forKey: "alltime.backup.conflict")
+            }
+        }
+    }
     /// 已拉取、待二次确认的恢复预览（键数/版本时间先展示，确认后才写）。
     @Published private(set) var pendingRestore: LocalBackupLatest?
     /// 二次确认期间占用 isBusy 的归属标记，取消时必须释放，避免永久卡死。

@@ -404,6 +404,7 @@ struct ConnectionSection: View {
 
         guard let url = ServerConfig.normalize(urlText) else {
             result = .failure(.invalidServerURL(urlText))
+            editingAddress = true
             focus = .url
             return
         }

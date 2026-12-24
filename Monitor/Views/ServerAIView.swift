@@ -1341,7 +1341,7 @@ struct ServerAIModuleView: View {
                         Button("重试") { Task { await store.load() } }
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }

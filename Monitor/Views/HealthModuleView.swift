@@ -636,7 +636,7 @@ struct HealthModuleView: View {
                     healthSummaryColumn("活动", life.activeKcal.map { Self.groupedInt($0) } ?? "—", unit: life.activeKcal == nil ? nil : "千卡")
                     healthSummaryColumn("睡眠", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—", unit: life.sleepMinutes == nil ? nil : "小时")
                 }
-                if life.sleepMinutes == nil && life.healthNote == nil {
+                if life.sleepMinutes == nil && life.healthNote == nil && !life.healthLoading {
                     Text("睡眠暂无数据")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -830,6 +830,7 @@ struct HealthModuleView: View {
                         }
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                        .frame(minHeight: 44, alignment: .leading)
                     }
                 }
             }
@@ -941,6 +942,7 @@ struct HealthModuleView: View {
                     }
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
+                    .frame(minHeight: 44, alignment: .leading)
                 }
             }
         }

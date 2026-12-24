@@ -82,6 +82,10 @@ struct HistoryTrendEntryCard: View {
 
     private var pointCountText: String {
         if let history = store.history.value {
+            if history.range != store.historyRange.rawValue {
+                if store.history.error != nil { return "暂未获取" }
+                return store.history.isLoading ? "读取中" : "待更新"
+            }
             let count: Int
             if store.historyMetric == .net {
                 count = history.points.filter { point in point.rx != nil || point.tx != nil }.count
@@ -619,6 +623,7 @@ struct ChartCard: View {
     @ViewBuilder
     private var chartBody: some View {
         if let series = store.history.value,
+           series.range == store.historyRange.rawValue,
            series.points.contains(where: { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }) {
             VStack(spacing: Space.xs) {
                 if store.history.error != nil {
