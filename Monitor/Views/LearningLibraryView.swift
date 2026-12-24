@@ -1503,6 +1503,11 @@ struct LearningKBFileViewer: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.groupGap) {
+                    Text("原始文件名：\(name)")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {

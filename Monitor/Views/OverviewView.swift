@@ -26,6 +26,11 @@ struct OverviewView: View {
                             .foregroundStyle(Palette.warn)
                     }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
+                } else if store.priority.error != nil {
+                    Label("优先级数据读取失败，可下拉重试", systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DeepTutorCard()
                 VitalsCard()

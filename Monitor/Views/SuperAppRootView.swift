@@ -2978,7 +2978,9 @@ struct PlanOverviewModuleView: View {
         }
         let saved = today.diary ?? ""
         let day = today.day
-        if diaryDraftDay == day, diaryDraft != saved { return "有未保存草稿" }
+        if diaryDraftDay == day, diaryDraft != saved {
+            return diarySaveAttempted ? "保存失败" : "有未保存草稿"
+        }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
@@ -3141,11 +3143,7 @@ struct PlanOverviewModuleView: View {
         diarySaveAttempted = false
         var drafts = loadDiaryDrafts()
         if !diaryDraftDay.isEmpty, diaryDraftDay != day {
-            if diaryDraft.isEmpty {
-                drafts.removeValue(forKey: diaryDraftDay)
-            } else {
-                drafts[diaryDraftDay] = diaryDraft
-            }
+            drafts[diaryDraftDay] = diaryDraft
         } else if diaryDraftDay.isEmpty && !diaryLoadedDay.isEmpty && !diaryDraft.isEmpty {
             drafts[diaryLoadedDay] = diaryDraft
         }
@@ -3624,13 +3622,13 @@ struct PlanOverviewModuleView: View {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
                             if plan.today?.diary == submitted {
+                                diarySaveAttempted = false
                                 var drafts = loadDiaryDrafts()
                                 if drafts[submittedDay] == submitted {
                                     drafts.removeValue(forKey: submittedDay)
                                     saveDiaryDrafts(drafts)
                                 }
                             }
-                            diarySaveAttempted = false
                         }
                     }
                     .font(Typo.ui(13, .semibold))

@@ -1694,6 +1694,14 @@ struct DTCourseDetailView: View {
         .task {
             await loadDetail()
         }
+        .onAppear {
+            if loadedCourseID != courseID {
+                Task { await loadDetail() }
+            }
+        }
+        .onDisappear {
+            loadedCourseID = nil
+        }
         .refreshable {
             await loadDetail()
         }
