@@ -840,6 +840,7 @@ struct HealthModuleView: View {
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }
+                            .accessibilityElement(children: .combine)
                             Spacer()
                             Button(role: .destructive) {
                                 Task { await glucose.delete(id: item.id) }

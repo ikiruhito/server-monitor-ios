@@ -59,6 +59,7 @@ struct V22WriteError: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.warn)
+                .accessibilityHidden(true)
             Text(text)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.text)

@@ -264,7 +264,7 @@ struct ServiceDetailView: View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
         V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
-                GlassPanel(tint: Palette.danger) {
+                ATCard {
                     HStack(alignment: .top, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.danger)
                         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -424,7 +424,7 @@ struct ServiceActionSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.lg) {
-                    GlassPanel(tint: extraDanger ? Palette.danger : Palette.accent) {
+                    ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
                                 .font(Typo.moduleTitle)
@@ -456,6 +456,7 @@ struct ServiceActionSheet: View {
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                     LuxuryTextField(expected, text: $confirmText)
+                                        .accessibilityLabel("输入服务名确认")
                                         .textInputAutocapitalization(.never)
                                         .autocorrectionDisabled()
                                         .disabled(working)

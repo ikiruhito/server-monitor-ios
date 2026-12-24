@@ -1137,7 +1137,7 @@ struct CloudDriveModuleView: View {
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                     } else {
-                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.auxText).foregroundColor(Palette.dim)
+                        Text("暂无容量数据").font(Typo.auxText).foregroundColor(Palette.dim)
                     }
                 } else {
                     SectionHeader(
@@ -1161,7 +1161,7 @@ struct CloudDriveModuleView: View {
                         if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                         if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                     } else {
-                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.auxText).foregroundColor(Palette.dim)
+                        Text("暂无容量数据").font(Typo.auxText).foregroundColor(Palette.dim)
                     }
                 }
             }
@@ -1187,7 +1187,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.loadFiles() }
                     })
                 } else if store.items.isEmpty {
-                    ATEmptyState(symbol: "folder", message: "这个文件夹还是空的，上传文件后会显示在这里。")
+                    ATEmptyState(symbol: "folder", message: "此文件夹为空")
                 } else {
                     LazyVStack(spacing: Space.sm) {
                         ForEach(store.items) { item in
@@ -1369,7 +1369,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.loadShares() }
                     })
                 } else if store.shares.isEmpty {
-                    ATEmptyState(symbol: "link", message: "还没有分享过文件，创建分享后会出现在这里。")
+                    ATEmptyState(symbol: "link", message: "暂无分享")
                 } else {
                     LazyVStack(spacing: Space.xs) {
                         ForEach(store.shares) { share in
@@ -1436,13 +1436,7 @@ struct CloudDriveModuleView: View {
         if store.busyText != nil || !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 if let busy = store.busyText {
-                    HStack(spacing: Space.xs) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text(busy)
-                            .font(Typo.auxText)
-                            .foregroundColor(Palette.dim)
-                    }
+                    ATLoadingRow(text: busy)
                 }
                 if let e = store.actionError, !e.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")

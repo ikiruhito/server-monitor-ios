@@ -191,8 +191,7 @@ enum StatusPalette {
         case "info", "completed":
             return Palette.blue
         case "recent":
-            // 任务刚结束的过渡态（V11-02）：用青色区分「空闲」和「已完成」
-            return Palette.cyan
+            return Palette.accent
         default:
             return Palette.inactive
         }
@@ -233,8 +232,8 @@ enum StatusPalette {
 
     static func symbol(for raw: String?) -> String {
         switch (raw ?? "").lowercased() {
-        case "green", "ok", "active", "enabled", "working": return "checkmark.circle.fill"
-        case "yellow", "degraded", "warning", "stale", "unknown": return "exclamationmark.triangle.fill"
+        case "green", "ok", "active", "enabled", "working", "authorized", "success": return "checkmark.circle.fill"
+        case "yellow", "degraded", "warning", "stale", "unknown", "provisional": return "exclamationmark.triangle.fill"
         case "idle": return "moon.zzz.fill"
         case "maintenance": return "wrench.and.screwdriver.fill"
         case "info", "completed": return "checkmark.seal.fill"

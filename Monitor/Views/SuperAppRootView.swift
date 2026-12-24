@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Palette.bgRaised)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))
@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Color.white : Palette.dim)
+            .foregroundStyle(selected ? Palette.bgRaised : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -316,7 +316,7 @@ struct ModuleCapsuleBar: View {
                     } label: {
                         Text(item.title)
                             .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
-                            .foregroundStyle(selected ? Color.white : Palette.text)
+                            .foregroundStyle(selected ? Palette.bgRaised : Palette.text)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)

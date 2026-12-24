@@ -625,7 +625,7 @@ struct DispatchVizView: View {
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.sm)
             Button {
                 Task { await store.refresh() }
             } label: {
@@ -710,7 +710,7 @@ struct DispatchVizView: View {
                     HStack(alignment: .top, spacing: Space.sm) {
                         PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
                             .padding(.top, 4)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(item.titleText)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
@@ -782,17 +782,17 @@ struct DispatchVizView: View {
         return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: m.isWorking)
                 .padding(.top, 4)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
                     Text(m.name ?? "未命名成员")
-                        .font(Typo.ui(14, .semibold))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
-                        .font(Typo.ui(11, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(color)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, Space.xs)
+                        .padding(.vertical, Space.xxs)
                         .background(color.opacity(0.12), in: Capsule())
                 }
                 Text(memberTaskText(m))
@@ -806,7 +806,7 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.sm)
             VStack(alignment: .trailing, spacing: Space.xxs) {
                 Text("已工作")
                     .font(Typo.auxText)
@@ -853,7 +853,7 @@ struct DispatchVizView: View {
                             .fill(Palette.stroke)
                             .frame(width: 2)
                             .offset(x: 8)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, Space.sm)
                         LazyVStack(alignment: .leading, spacing: Space.md) {
                             ForEach(Array(shown.enumerated()), id: \.offset) { _, order in
                                 timelineRow(order)
@@ -874,7 +874,7 @@ struct DispatchVizView: View {
 
     private func timelineRow(_ o: DispatchPayload.Order) -> some View {
         let color = orderColor(o.status)
-        return HStack(alignment: .top, spacing: 10) {
+        return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: isRunning(o.status))
                 .frame(width: 18)
                 .padding(.top, 3)
@@ -997,7 +997,7 @@ struct DispatchVizView: View {
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(providers.enumerated()), id: \.offset) { pair in
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(pair.element.name ?? "未命名 provider")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)

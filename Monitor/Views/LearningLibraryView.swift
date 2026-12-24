@@ -796,7 +796,7 @@ struct LearningHomeView: View {
                                             Spacer(minLength: 0)
                                             if let ext = file.ext {
                                                 Text(ext.uppercased())
-                                                    .font(Typo.ui(11, .medium)).monospaced().foregroundStyle(Palette.dim)
+                                                    .font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                                             }
                                         }
                                         .frame(minHeight: 44, alignment: .leading)
@@ -901,7 +901,7 @@ struct LearningHomeView: View {
             if let selected = selectedName {
                 HStack(spacing: Space.xs) {
                     Text(selected)
-                        .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                        .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         .accessibilityAddTraits(.isHeader)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
@@ -955,7 +955,7 @@ struct LearningHomeView: View {
                                 Spacer(minLength: 0)
                                 if let ext = file.ext {
                                     Text(ext.uppercased())
-                                        .font(Typo.ui(11, .medium)).monospaced().foregroundStyle(Palette.dim)
+                                        .font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                                 }
                             }
                             .frame(minHeight: 44, alignment: .leading)

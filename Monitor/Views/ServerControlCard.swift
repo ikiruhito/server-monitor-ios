@@ -186,9 +186,9 @@ private struct RebootConfirmationSheet: View {
                 Button {
                     onConfirm()
                 } label: {
-                    HStack(spacing: 7) {
+                    HStack(spacing: Space.xs) {
                         Text("确认并重启")
-                            .font(Typo.ui(14, .semibold))
+                            .font(Typo.bodyText)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Space.sm)
@@ -200,7 +200,7 @@ private struct RebootConfirmationSheet: View {
                 .accessibilityHint(confirmed ? "确认后立即重启服务器" : "请输入指定确认文字后才能重启")
 
                 Button("取消") { onCancel() }
-                    .font(Typo.ui(13, .medium))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)

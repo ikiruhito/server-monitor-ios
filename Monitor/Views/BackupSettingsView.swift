@@ -1004,7 +1004,7 @@ struct BackupSettingsView: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             if manager.isBusy {
-                                ProgressView().controlSize(.small).tint(Color.white)
+                                ProgressView().controlSize(.small).tint(Palette.bgRaised)
                                     .accessibilityLabel("正在处理备份")
                             } else {
                                 Image(systemName: "arrow.up.circle.fill")
@@ -1018,7 +1018,7 @@ struct BackupSettingsView: View {
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
                                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Palette.bgRaised)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")

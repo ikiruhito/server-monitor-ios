@@ -352,7 +352,7 @@ struct TeamMemberCard: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(alignment: .top, spacing: Space.sm) {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
                             .font(Typo.ui(16, .semibold))
                             .foregroundStyle(Palette.text)
@@ -598,7 +598,7 @@ struct TeamMemberDetailView: View {
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
-                                Spacer(minLength: 4)
+                                Spacer(minLength: Space.xs)
                                 ATStatusDot(color: StatusPalette.color(for: status), text: "\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                             }
 
@@ -702,9 +702,9 @@ struct TeamMemberDetailView: View {
                     if conv.count > 5 {
                         ATCard {
                             DisclosureGroup {
-                                VStack(alignment: .leading, spacing: 7) {
+                                VStack(alignment: .leading, spacing: Space.xs) {
                                     ForEach(Array(conv.dropLast(5).suffix(10).enumerated()), id: \.offset) { _, msg in
-                                        HStack(spacing: 5) {
+                                        HStack(spacing: Space.xs) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(11, .semibold))
                                                 .foregroundStyle(Palette.dim)
@@ -720,7 +720,7 @@ struct TeamMemberDetailView: View {
                                 .padding(.top, 7)
                             } label: {
                                 Text("更早对话 \(conv.count - 5) 条" + (conv.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
-                                    .font(Typo.ui(12, .medium))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
@@ -737,7 +737,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 if outputs.count > 3 {
                                     DisclosureGroup {
-                                        VStack(alignment: .leading, spacing: 7) {
+                                        VStack(alignment: .leading, spacing: Space.xs) {
                                             ForEach(Array(outputs.dropFirst(3).prefix(10).enumerated()), id: \.offset) { _, output in
                                                 TeamOutputRow(output: output)
                                             }
@@ -745,7 +745,7 @@ struct TeamMemberDetailView: View {
                                         .padding(.top, 7)
                                     } label: {
                                         Text("更早产出 \(sortedOutputs.count - 3) 个" + (sortedOutputs.count - 3 > 10 ? "（仅显示最近 10 个）" : ""))
-                                            .font(Typo.ui(12, .medium))
+                                            .font(Typo.auxText)
                                             .foregroundStyle(Palette.dim)
                                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
@@ -773,7 +773,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 if !older.isEmpty {
                                     DisclosureGroup {
-                                        VStack(alignment: .leading, spacing: 7) {
+                                        VStack(alignment: .leading, spacing: Space.xs) {
                                             ForEach(Array(older.prefix(10).enumerated()), id: \.offset) { item in
                                                 TeamEventRow(event: item.element)
                                             }
@@ -781,7 +781,7 @@ struct TeamMemberDetailView: View {
                                         .padding(.top, 7)
                                     } label: {
                                         Text("其余事件 \(older.count) 条" + (older.count > 10 ? "（仅显示最近 10 条）" : ""))
-                                            .font(Typo.ui(12, .medium))
+                                            .font(Typo.auxText)
                                             .foregroundStyle(Palette.dim)
                                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
@@ -906,7 +906,7 @@ struct TeamOutputRow: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             if let kind = output.kindLabel, !kind.isEmpty {
                 TagChip(text: kind, color: Palette.blue)
             }
@@ -928,7 +928,7 @@ struct TeamEventRow: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             Text(Fmt.ago(event.ts))
                 .font(Typo.mono(11))
                 .foregroundStyle(Palette.dim)

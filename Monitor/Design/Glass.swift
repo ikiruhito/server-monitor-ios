@@ -103,7 +103,7 @@ struct LuxuryTextField: View {
             ZStack(alignment: .leading) {
                 if text.isEmpty {
                     Text(placeholder)
-                        .font(Typo.ui(16, .regular))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.dim.opacity(0.85))
                         .lineLimit(1)
                         .allowsHitTesting(false)
@@ -112,7 +112,7 @@ struct LuxuryTextField: View {
 
                 TextField("", text: $text)
                     .accessibilityLabel(placeholder)
-                    .font(Typo.ui(16, .medium))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .keyboardType(keyboard)
                     .focused($isFocused)
@@ -162,7 +162,7 @@ struct LuxuryTextEditor: View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 Text(placeholder)
-                    .font(Typo.ui(16, .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.dim.opacity(0.85))
                     .padding(.top, Space.xs)
                     .padding(.leading, Space.xxs)
@@ -172,7 +172,7 @@ struct LuxuryTextEditor: View {
 
             TextEditor(text: $text)
                 .accessibilityLabel(placeholder)
-                .font(Typo.ui(16, .medium))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)

@@ -178,6 +178,7 @@ struct StatusHeroCard: View {
                     Circle()
                         .fill(tint.opacity(0.14))
                         .frame(width: 50, height: 50)
+                        .accessibilityHidden(true)
                     Circle()
                         .strokeBorder(tint.opacity(0.40), lineWidth: 1)
                         .frame(width: 50, height: 50)

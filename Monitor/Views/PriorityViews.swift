@@ -149,7 +149,7 @@ struct HighestPrioritySheet: View {
                                     VStack(alignment: .leading, spacing: Space.sm) {
                                         ATSectionHeader(title: "提升已有任务（\(options.count) 个进行中）", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
-                                            ATLoadingRow(text: "任务还在加载，稍后再看或先发个新任务。")
+                                            ATLoadingRow(text: "进行中任务加载中…")
                                         } else if options.isEmpty {
                                             ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
                                         } else {

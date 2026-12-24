@@ -640,7 +640,7 @@ private struct LifeOSScreen<Content: View>: View {
         VStack(alignment: .leading, spacing: Space.lg) {
             HStack(spacing: Space.sm) {
                 Image(systemName: icon).font(Typo.moduleTitle).accessibilityHidden(true)
-                Text(title).font(Typo.pageTitle)
+                Text(title).font(Typo.pageTitle).accessibilityAddTraits(.isHeader)
                 Spacer()
             }
             .foregroundStyle(Palette.text)
@@ -683,7 +683,7 @@ struct LifeOSHomeView: View {
         // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
         VStack(alignment: .leading, spacing: Space.lg) {
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text("LifeOS").font(Typo.pageTitle).foregroundStyle(Palette.text)
+                        Text("LifeOS").font(Typo.pageTitle).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                         Text(dateText).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
@@ -912,6 +912,7 @@ struct LifeOSStudyView: View {
                     Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.ui(10)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
         .frame(maxWidth: .infinity)
@@ -1098,7 +1099,7 @@ private struct LifeOSStepTrend: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -1271,13 +1272,13 @@ struct LifeOSMeView: View {
                             .tint(Palette.accent)
                     }
                     HStack {
-                        Text("宝宝额度").foregroundStyle(Palette.dim)
+                        Text("宝宝额度").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         Spacer()
                         Text(p.babyUsed.map { used in
                             p.babyBudget.map { String(format: "%.2f / %d 分", used, $0) }
                                 ?? String(format: "%.2f 分", used)
                         } ?? (p.babyBudget.map { "未单独记账 / \($0) 分" } ?? "未单独记账"))
-                            .foregroundStyle(Palette.text)
+                            .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     }
                     if let bal = p.balance {
                         HStack {
@@ -1325,7 +1326,7 @@ struct LifeOSMeView: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim).accessibilityHidden(true)
             }
             .frame(minHeight: 52)
             .contentShape(Rectangle())

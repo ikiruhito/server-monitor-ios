@@ -1269,11 +1269,9 @@ struct DeepTutorNativeView: View {
                 DTBooksSection()
                 sessionsSection
                 if let err = store.error {
-                    Label(err, systemImage: "exclamationmark.triangle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("加载错误：\(err)")
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
+                        Task { await store.loadHome() }
+                    })
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -1634,8 +1632,7 @@ struct DTCourseDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if module.points.isEmpty {
-                    Text("还没有知识点")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "square.stack.3d.up", message: "还没有知识点", actionTitle: nil, action: nil)
                 } else {
                     ForEach(module.points, id: \.stableID) { point in
                         knowledgeRow(point, moduleName: module.displayName)
@@ -3419,24 +3416,12 @@ struct DTNewChatView: View {
             if isLoadingCourses {
                 ATLoadingRow(text: "课程列表加载中…")
             } else if let courseLoadError, !courseLoadError.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
-                    Text("无法加载课程列表：" + courseLoadError)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button("重试") {
-                        Task { await loadCourseOptions() }
-                    }
-                    .font(Typo.ui(12, .medium))
-                    .foregroundStyle(Palette.accent)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .disabled(isLoadingCourses)
-                }
+                ATEmptyState(symbol: "exclamationmark.triangle", message: "无法加载课程列表：" + courseLoadError, actionTitle: "重试", action: {
+                    Task { await loadCourseOptions() }
+                })
+                .disabled(isLoadingCourses)
             } else if didLoadCourses && courseStore.courses.isEmpty {
-                Text("还没有可选课程")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "book.closed", message: "还没有可选课程", actionTitle: nil, action: nil)
             }
         }
         .padding(Space.md)
@@ -4135,20 +4120,10 @@ struct DTBookReaderView: View {
         if isLoadingMore {
             ATLoadingRow(text: "正在加载下一段…")
         } else if let errorText, !content.isEmpty {
-            VStack(spacing: 8) {
-                Text(errorText)
-                    .font(Typo.ui(12, .regular))
-                    .foregroundStyle(Palette.danger)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("重试") {
-                    Task { await load(offset: pendingOffset, append: pendingAppend) }
-                }
-                .font(Typo.ui(13, .medium))
-                .frame(minHeight: 44)
-                .disabled(isLoading || isLoadingMore)
-            }
-            .frame(maxWidth: .infinity)
+            ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
+                Task { await load(offset: pendingOffset, append: pendingAppend) }
+            })
+            .disabled(isLoading || isLoadingMore)
         } else if canLoadMore {
             Button {
                 guard let next = nextOffset else { return }
@@ -4272,22 +4247,3 @@ struct DTChatEntryCard: View {
     }
 }
 
-/*
- 【主视图插入点】
- 在 DeepTutorNativeView 的 body 中，找到主 ScrollView 内的 VStack/LazyVStack：
-
-   1) 概览区下方、题卡/统计区上方插入：
-          DTChatEntryCard()
-
-   2) 题卡区下方、历史对话区上方插入：
-          DTBooksSection()
-
- 若主视图改用 TabView，可替换为：
-   TabView {
-       // ...已有 Tab...
-       NavigationStack { DTNewChatView().navigationTitle("AI 对话") }
-           .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right.fill") }
-       NavigationStack { ScrollView { DTBooksSection().padding(.vertical, 12) } }
-           .tabItem { Label("资料", systemImage: "books.vertical.fill") }
-   }
-*/

@@ -784,19 +784,12 @@ struct AboutSection: View {
                 ATLoadingRow(text: "版本检查中…")
             } else {
                 if let error = store.version.error {
-                    ResultBanner(symbol: error.symbol, color: Palette.danger, title: "版本检查失败", detail: error.message)
+                    ATEmptyState(symbol: error.symbol, message: "版本检查失败：\(error.message)")
                 } else {
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
-                            .font(Typo.ui(12, .medium))
-                            .foregroundStyle((latest?.latestVersion != nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
-                            .accessibilityHidden(true)
-                        Text(checkText)
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
+                    ATEmptyState(
+                        symbol: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill",
+                        message: checkText
+                    )
                 }
             }
         }

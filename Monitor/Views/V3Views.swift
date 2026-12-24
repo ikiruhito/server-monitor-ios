@@ -525,10 +525,9 @@ struct EventsView: View {
                                     .accessibilityLabel("搜索任务、事件、成员或服务")
                             }
                             if let se = v3.searchError {
-                                DataStateView(kind: .offline, text: "搜索失败：\(se)",
-                                              retry: { Task { await v3.search(store, query) } })
+                                ATEmptyState(symbol: "exclamationmark.triangle", message: "搜索失败：\(se)", actionTitle: "重试", action: { Task { await v3.search(store, query) } })
                             } else if v3.searched && v3.searchResults.isEmpty {
-                                DataStateView(kind: .empty, text: "没找到相关内容，换个关键词试试")
+                                ATEmptyState(symbol: "magnifyingglass", message: "没找到相关内容，换个关键词试试")
                             }
                             ForEach(v3.searchResults.indices, id: \.self) { idx in
                                 searchRow(v3.searchResults[idx])
@@ -581,11 +580,9 @@ struct EventsView: View {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取事件…")
                     } else if let e = v3.error {
-                        V3Card { DataStateView(kind: .offline,
-                            text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
-                            retry: { Task { await v3.load(store) } }) }
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     } else if visibleEvents.isEmpty && v3.loadedOnce {
-                        V3Card { DataStateView(kind: .empty, text: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件") }
+                        ATEmptyState(symbol: "tray", message: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件")
                     }
                     ForEach(visibleEvents) { e in
                         NavigationLink {
@@ -1351,9 +1348,7 @@ struct ResourceView: View {
                     if loading && res == nil {
                         ATLoadingRow(text: "读取资源…")
                     } else if let e = resError {
-                        V3Card { DataStateView(kind: .offline,
-                            text: res == nil ? "资源读取失败：\(e)" : "部分数据刷新失败：\(e)",
-                            retry: { Task { await load() } }) }
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: res == nil ? "资源读取失败：\(e)" : "部分数据刷新失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                     }
 
                     SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
@@ -1361,7 +1356,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
                         } else {
-                            V3Card { Text(resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider").foregroundStyle(Palette.dim).font(.caption) }
+                            ATEmptyState(symbol: "cpu.fill", message: resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider")
                         }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
@@ -1371,7 +1366,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
                         } else {
-                            V3Card { Text("还没拿到渠道数据").foregroundStyle(Palette.dim).font(.caption) }
+                            ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没拿到渠道数据")
                         }
                     }
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
@@ -1379,7 +1374,11 @@ struct ResourceView: View {
 
                     SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")).foregroundStyle(Palette.dim).font(.caption) }
+                        if loading {
+                            ATLoadingRow(text: "正在加载服务…")
+                        } else {
+                            ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")
+                        }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
@@ -1409,7 +1408,11 @@ struct ResourceView: View {
 
                     SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
                     if sortedTimers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")).foregroundStyle(Palette.dim).font(.caption) }
+                        if loading {
+                            ATLoadingRow(text: "正在加载定时任务…")
+                        } else {
+                            ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")
+                        }
                     } else {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
@@ -1575,8 +1578,7 @@ struct PendingOverviewCard: View {
                 if loading && cockpit == nil {
                     ATLoadingRow(text: "读取需处理事项…")
                 } else if let loadError, cockpit == nil, topItems.isEmpty {
-                    DataStateView(kind: .offline, text: "需处理事项读取失败：\(loadError)",
-                                  retry: { Task { await load() } })
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: "需处理事项读取失败：\(loadError)", actionTitle: "重试", action: { Task { await load() } })
                 } else {
                     Text(conclusion)
                         .font(Typo.moduleTitle)

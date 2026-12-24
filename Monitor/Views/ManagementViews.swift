@@ -68,7 +68,7 @@ struct InterfacesView: View {
 
                 if let summary = bark.ledgerSummary {
                     ATCard {
-                        VStack(alignment: .leading, spacing: 7) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "推送台账", trailing: summary.window, symbol: "list.bullet.rectangle")
                             HStack(spacing: 0) {
                                 StatCell(title: "成功", value: summary.ok.display, accent: Palette.ok)
@@ -89,9 +89,9 @@ struct InterfacesView: View {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "调用方", trailing: "\(bark.callers.count) 个", symbol: "person.2.wave.2")
                             ForEach(bark.callers) { c in
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: Space.xxs) {
                                     Text(c.label ?? c.caller ?? "调用方")
-                                        .font(Typo.ui(11.5, .medium))
+                                        .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                     Text([c.via, c.endpoint, c.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                         .font(Typo.mono(11))
@@ -220,7 +220,7 @@ struct TimersView: View {
                 ATSectionHeader(title: "外部任务", symbol: "arrow.up.forward.app")
                 ForEach(external) { e in
                     ATCard {
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
                             ATStatusDot(
                                 color: e.available == true ? Palette.ok : Palette.warn,
@@ -331,7 +331,7 @@ struct KeyManagementView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack(spacing: Space.xs) {
                                 Text(token.name ?? "未命名")
-                                    .font(Typo.ui(14, .semibold))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 TagChip(text: token.tailDisplay, color: Palette.accent)
                                 TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
@@ -373,10 +373,10 @@ struct KeyManagementView: View {
             if !externalRows.isEmpty {
                 ForEach(externalRows) { row in
                     ATCard {
-                        VStack(alignment: .leading, spacing: 7) {
-                            HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            HStack(spacing: Space.xs) {
                                 Text(row.name ?? "未命名")
-                                    .font(Typo.ui(14, .semibold))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 TagChip(text: row.tailDisplay, color: Palette.accent)
                                 Spacer(minLength: 2)
