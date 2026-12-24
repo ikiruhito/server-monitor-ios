@@ -120,7 +120,7 @@ struct ServicesSummaryCard: View {
                 }
                 if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {
                     Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else if usesSummaryFallback {
                     Text("服务明细暂不可用，以下为摘要数据")
@@ -252,7 +252,7 @@ struct DeepTutorCard: View {
             )
             if store.summary.error != nil, dt != nil {
                 Text("刷新失败，下面还是上一次的数据")
-                    .font(Typo.mono(9.5, .medium))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
             }
             HStack(spacing: Space.md) {
@@ -312,7 +312,7 @@ struct VitalsCard: View {
             }
             if store.summary.error != nil, v != nil {
                 Text("刷新失败，下面还是上一次的数据")
-                    .font(Typo.mono(9.5, .medium))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
             }
 
@@ -845,7 +845,8 @@ struct ServicesCard: View {
                         showAll.toggle()
                     } label: {
                         Text(showAll ? "收起" : "展开全部 \(items.count) 项")
-                            .font(Typo.mono(10.5, .semibold))
+                            .font(Typo.ui(13, .semibold))
+                            .monospacedDigit()
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)

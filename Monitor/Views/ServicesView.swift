@@ -209,6 +209,7 @@ struct ServiceActionRow: View {
                 .buttonStyle(.bordered)
                 .tint(action.id == "stop" ? Palette.danger : Palette.accent)
                 .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
+                .accessibilityHint(supported ? "打开二次确认弹窗" : "当前服务或写操作策略不允许此操作")
                 .disabled(!supported)
                 .opacity(supported ? 1 : 0.6)
             }
@@ -364,6 +365,7 @@ struct ServiceDetailView: View {
             Text(value).font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .frame(minHeight: 44, alignment: .top)
         .accessibilityElement(children: .combine)
     }
 }
@@ -442,7 +444,7 @@ struct ServiceActionSheet: View {
                                     .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
-                                    .font(Typo.auxText)
+                                    .font(Typo.bodyText)
                                     .tint(Palette.danger)
                                     .disabled(working)
                                     .padding(.top, 2)

@@ -13,8 +13,8 @@ struct SettingsView: View {
             await store.refreshAll(force: true)
         } content: {
             AppearanceSection()
-            DataAndAskSection()
             ConnectionSection()
+            DataAndAskSection()
             TokenSection()
             NotificationsSection(notifications: store.notifications)
             QuietHoursSection()
@@ -153,7 +153,7 @@ struct ConnectionSection: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             if isTesting {
-                                ProgressView().controlSize(.small).tint(Palette.bg)
+                                ProgressView().controlSize(.small).tint(Color.white)
                             } else {
                                 Image(systemName: "bolt.horizontal.circle.fill")
                             }
@@ -168,6 +168,7 @@ struct ConnectionSection: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
+                    .accessibilityHint("保存服务器地址与 Token，并立即测试连接")
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTesting ? 0.45 : 1)
 
@@ -571,7 +572,7 @@ struct AlertPolicySection: View {
                 ATSectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
-                    VStack(alignment: .leading, spacing: Space.xxs) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         HStack(spacing: Space.xs) {
                             Text(rule.title)
                                 .font(Typo.bodyText)
@@ -658,6 +659,7 @@ struct AboutSection: View {
                     Text("AllTime \(AppVersion.full)")
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
+                        .accessibilityLabel("当前版本，\(AppVersion.full)")
 
                     Spacer()
                     Button {
@@ -902,6 +904,7 @@ struct DataAndAskSection: View {
                     Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
                     if !subtitle.isEmpty {
                         Text(subtitle).font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer()

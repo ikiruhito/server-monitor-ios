@@ -624,6 +624,13 @@ struct ServerAIModuleView: View {
             case .down: return Palette.danger
             }
         }
+        var symbol: String {
+            switch self {
+            case .healthy: return "checkmark.circle.fill"
+            case .degraded: return "exclamationmark.triangle.fill"
+            case .down: return "xmark.octagon.fill"
+            }
+        }
     }
 
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
@@ -648,7 +655,11 @@ struct ServerAIModuleView: View {
     }
 
     private func statusHeader(_ state: ServerHealthState) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+            Image(systemName: state.symbol)
+                .font(Typo.ui(20, .semibold))
+                .foregroundStyle(state.color)
+                .accessibilityHidden(true)
             Text(state.chinese)
                 .font(Typo.coreNumber)
                 .foregroundStyle(state.color)
@@ -1088,7 +1099,7 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "AI 资源", symbol: "sparkles")
+                SectionHeader(title: "AI 资源", trailing: nil, symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据。")

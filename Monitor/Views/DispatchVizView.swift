@@ -577,13 +577,13 @@ struct DispatchVizView: View {
         LazyVStack(alignment: .leading, spacing: Space.md) {
             header(p)
             if p.ok == false {
-                Text("调度数据不完整，以下是已返回的部分。")
+                Label("调度数据不完整，以下是已返回的部分。", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error = store.error {
-                Text("刷新失败，显示上次数据：\(error.message)")
+                Label("刷新失败，显示上次数据：\(error.message)", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
@@ -748,7 +748,7 @@ struct DispatchVizView: View {
 
     private func membersCard(_ members: [DispatchPayload.Member]?) -> some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "成员",
                     trailing: members.flatMap { list -> String? in
@@ -957,7 +957,7 @@ struct DispatchVizView: View {
 
     private func routingCard(_ routing: DispatchPayload.Routing?) -> some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "路由健康",
                     trailing: healthLabel(routing?.ok),
@@ -1042,7 +1042,7 @@ struct DispatchVizView: View {
         let cumulative = cumulativeSeries(points)
         let daily = (points?.daily ?? []).filter { $0.used != nil }
         return ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "积分",
                     trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : ""),

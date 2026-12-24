@@ -55,7 +55,7 @@ struct InterfacesView: View {
             if let bark = data?.bark {
                 ATSectionHeader(title: "Bark", symbol: "bell.badge.fill")
                 ATCard {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         if let entry = bark.sendEntry {
                             line("发送入口", entry.path ?? "未下发")
                             line("可用", entry.connectable == true ? "可连接" : (entry.connectable == false ? "不可连接" : "未知"), entry.connectable == true ? Palette.ok : (entry.connectable == false ? Palette.warn : Palette.dim))
@@ -161,7 +161,7 @@ struct TimersView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack(spacing: Space.xs) {
                                 Text(timer.unit ?? "—")
-                                    .font(Typo.mono(11, .medium))
+                                    .font(Typo.mono(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer(minLength: 2)
@@ -285,7 +285,7 @@ struct KeyManagementView: View {
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                         Button("我已保存，隐藏") { newKeyOnce = nil }
-                            .font(Typo.ui(11, .medium))
+                            .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.accent)
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -331,7 +331,7 @@ struct KeyManagementView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack(spacing: Space.xs) {
                                 Text(token.name ?? "未命名")
-                                    .font(Typo.ui(12.5, .semibold))
+                                    .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 TagChip(text: token.tailDisplay, color: Palette.accent)
                                 TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
@@ -344,7 +344,7 @@ struct KeyManagementView: View {
                                     .foregroundStyle(Palette.dim)
                             }
                             if token.managed == true {
-                                HStack(spacing: 7) {
+                                HStack(spacing: Space.xs) {
                                     Button("停用") { pendingDisable = token }
                                         .accessibilityLabel("停用 \(token.name ?? "未命名")")
                                         .buttonStyle(.bordered)
@@ -376,7 +376,7 @@ struct KeyManagementView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text(row.name ?? "未命名")
-                                    .font(Typo.ui(12.5, .semibold))
+                                    .font(Typo.ui(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 TagChip(text: row.tailDisplay, color: Palette.accent)
                                 Spacer(minLength: 2)

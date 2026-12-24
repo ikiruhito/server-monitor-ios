@@ -816,7 +816,7 @@ private struct LifeOSTodoRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("删除待办")
+            .accessibilityLabel("删除待办：\(todo.title)")
             .confirmationDialog("删除这条待办？", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("删除", role: .destructive) { onDelete() }
                 Button("取消", role: .cancel) {}
@@ -1001,7 +1001,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                Text(value ?? "暂无").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(value == nil ? Palette.dim : Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1138,7 +1138,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 250 毫升水")
                             Button { store.addWater(-250) } label: { Text("-250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 250 毫升水")
-                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
@@ -1152,7 +1152,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 100 千卡饮食热量")
                             Button { store.addDiet(-100) } label: { Text("-100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 100 千卡饮食热量")
-                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
@@ -1169,12 +1169,12 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
-                        }.font(Typo.ui(12, .semibold)).buttonStyle(.bordered).controlSize(.small)
+                        }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
             }
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "本周学习", symbol: "calendar")
                     if let a = store.summary?.anki, a.ok == true, let week = a.week, !week.isEmpty {
                         let minsList = week.compactMap { $0.minutes }
@@ -1188,7 +1188,7 @@ struct LifeOSLifeView: View {
                             let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
-                                .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
+                                .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     } else {
                         if store.summary == nil, store.loadError == nil {
@@ -1225,9 +1225,9 @@ struct LifeOSMeView: View {
     var body: some View {
         LifeOSScreen(title: "我的", icon: "person.crop.circle.fill") {
             LifeOSCard {
-                HStack(spacing: 12) {
+                HStack(spacing: Space.md) {
                     Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("妈妈").font(Typo.moduleTitle).foregroundStyle(Palette.text)
 
                     }
@@ -1236,7 +1236,7 @@ struct LifeOSMeView: View {
             }
             pointsCard
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     menuButton(.goals, icon: "target", title: "我的目标", sub: "学习 · 健康 · 生活")
                     menuButton(.report, icon: "chart.bar.doc.horizontal", title: "数据报告", sub: "尚未上线")
                     menuButton(.reminders, icon: "bell.fill", title: "智能提醒", sub: "尚未排程")
@@ -1258,13 +1258,13 @@ struct LifeOSMeView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
                     HStack {
-                        Text("今日已用").foregroundStyle(Palette.dim)
+                        Text("今日已用").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         Spacer()
                         Text((p.todayUsed.map { used in
                             p.teamBudget.map { String(format: "%.2f / %d 分", used, $0) }
                                 ?? String(format: "%.2f 分", used)
                         } ?? (p.teamBudget.map { "暂无 / \($0) 分" } ?? "暂无")))
-                            .fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
+                            .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     }
                     if let used = p.todayUsed, let budget = p.teamBudget {
                         ProgressView(value: min(used / Double(max(budget, 1)), 1))

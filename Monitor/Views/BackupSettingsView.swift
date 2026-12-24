@@ -1004,7 +1004,7 @@ struct BackupSettingsView: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             if manager.isBusy {
-                                ProgressView().controlSize(.small).tint(Palette.bg)
+                                ProgressView().controlSize(.small).tint(Color.white)
                                     .accessibilityLabel("正在处理备份")
                             } else {
                                 Image(systemName: "arrow.up.circle.fill")
@@ -1044,6 +1044,7 @@ struct BackupSettingsView: View {
                     .accessibilityLabel("恢复最新备份")
                     .accessibilityHint("先预览服务器备份内容，确认后才会写入")
                     .disabled(manager.isBusy)
+                    .opacity(manager.isBusy ? 0.45 : 1)
                 }
 
                 if let snapshot = manager.preRestoreSnapshot {
@@ -1067,6 +1068,7 @@ struct BackupSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(manager.isBusy)
+                    .opacity(manager.isBusy ? 0.45 : 1)
                 }
 
                 Toggle(isOn: Binding(
@@ -1080,6 +1082,7 @@ struct BackupSettingsView: View {
                 }
                 .tint(Palette.accent)
                 .frame(minHeight: 44)
+                .accessibilityHint("每天最多自动备份一次，备份内容不包含 Token")
             }
         }
     }

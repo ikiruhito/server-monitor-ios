@@ -102,19 +102,20 @@ struct APIManagementCard: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
+            .tint(Palette.accent)
         }
     }
 
     private func row(_ title: String, _ symbol: String) -> some View {
         HStack(spacing: Space.xs) {
             Image(systemName: symbol)
-                .font(.system(size: 13))
+                .font(Typo.ui(13, .medium))
                 .foregroundStyle(Palette.accent)
                 .frame(width: 20)
             Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
+                .font(Typo.ui(10, .semibold))
                 .foregroundStyle(Palette.dim)
                 .accessibilityHidden(true)
         }

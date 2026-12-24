@@ -354,7 +354,7 @@ struct TeamMemberCard: View {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
-                            .font(Typo.ui(15, .semibold))
+                            .font(Typo.ui(16, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Text(employee.roleDisplay)
@@ -421,9 +421,9 @@ struct TeamConclusionStrip: View {
     private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.xxs) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
-                    .font(Typo.moduleTitle)
+                    .font(Typo.coreNumber)
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(conclusionLine)
@@ -501,7 +501,7 @@ struct AgentCardSummaryView: View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(label)
                 .font(Typo.auxText)
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.dim)
                 .frame(width: 44, alignment: .leading)
             Text(value)
                 .font(Typo.bodyText)

@@ -54,8 +54,10 @@ struct LiveActivitySection: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(Typo.ui(14, .medium))
+                .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.bordered)
         .tint(role == .destructive ? Palette.danger : Palette.accent)

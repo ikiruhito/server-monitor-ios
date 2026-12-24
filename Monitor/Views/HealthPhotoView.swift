@@ -787,7 +787,7 @@ struct HealthPhotoView: View {
                     showCamera = true
                 } label: {
                     Label("拍照", systemImage: "camera.fill")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(LuxuryButtonStyle())
                 .controlSize(.large)
@@ -798,7 +798,7 @@ struct HealthPhotoView: View {
                     showLibrary = true
                 } label: {
                     Label("从相册选择（最多 9 张）", systemImage: "photo.on.rectangle")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -975,8 +975,9 @@ struct HealthPhotoView: View {
 
             if let e = localError {
                 Label(e, systemImage: "exclamationmark.circle.fill")
-                    .font(Typo.auxText)
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("错误：\(e)")
             }
 
@@ -1465,8 +1466,11 @@ struct HealthPhotoEntryButton: View {
                         .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("拍照识别")
-                            .font(Typo.bodyText)
+                            .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
+                        Text("体重、血糖、血压或饮食照片")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")

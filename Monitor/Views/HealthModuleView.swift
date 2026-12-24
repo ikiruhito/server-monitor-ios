@@ -299,7 +299,6 @@ struct HealthModuleView: View {
                         }
                     }
                     healthSummaryPanel
-                    todayPanel
                     trendPanel
                     weightPanel
                     glucosePanel
@@ -372,6 +371,9 @@ struct HealthModuleView: View {
         VStack(alignment: .center, spacing: Space.xs) {
             Text(value)
                 .font(Typo.coreNumber)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .foregroundStyle(Palette.text)
             Text(label)
                 .font(Typo.auxText)
@@ -781,6 +783,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.text)
                         Text("最近血糖 mmol/L · \(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))")
                             .font(Typo.auxText)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)

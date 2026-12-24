@@ -267,9 +267,7 @@ struct TasksView: View {
                     taskSection("执行中", running, Palette.ok)
                     if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty {
                         V3Card {
-                            Text("现在没有正在执行的任务")
-                                .font(.subheadline).foregroundStyle(Palette.dim)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            ATEemptyStateReplacementNotUsed
                         }
                     }
                     // 真失败清单直接展示（不折叠隐藏）；只含后端默认回的真需处理失败。

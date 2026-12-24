@@ -440,7 +440,7 @@ struct ATEmptyState: View {
                 .foregroundStyle(Palette.dim)
             Text(message)
                 .font(Typo.bodyText)
-                .foregroundStyle(Palette.dim)
+                .foregroundStyle(Palette.text)
                 .multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
@@ -467,6 +467,7 @@ struct ATLoadingRow: View {
                 .foregroundStyle(Palette.dim)
             Spacer(minLength: 0)
         }
+        .padding(.vertical, Space.xs)
     }
 }
 

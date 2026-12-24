@@ -316,7 +316,7 @@ struct PriorityProgressView: View {
                     }
                     if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
-                        Text("整体进度 \(current.progress.display)").font(Typo.mono(12, .medium)).foregroundStyle(Palette.accent)
+                        Text("整体进度 \(current.progress.display)").font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.accent)
                     }
                     if let result = current.result, !result.isEmpty {
                         Text(result).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)

@@ -1771,7 +1771,7 @@ private struct DTKnowledgePointDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     Text(point.displayName)
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
@@ -1977,9 +1977,9 @@ struct DTChatView: View {
                 .foregroundStyle(Palette.dim)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                         .strokeBorder(Palette.stroke, lineWidth: 0.8)
                 )
             Spacer(minLength: 44)
@@ -1996,7 +1996,7 @@ struct DTChatView: View {
             VStack(alignment: isUser ? .trailing : .leading, spacing: 3) {
                 if let capability = message.capability, !capability.isEmpty, !isUser {
                     Text(capability)
-                        .font(Typo.mono(9)).foregroundStyle(Palette.purple)
+                        .font(Typo.mono(11)).foregroundStyle(Palette.purple)
                 }
                 Text(content.isEmpty ? "（空消息）" : content)
                     .font(Typo.bodyText)
@@ -2033,7 +2033,7 @@ struct DTChatView: View {
         return VStack(alignment: .leading, spacing: 6) {
             if let notice = sendNotice {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(notice)
+                    Label(notice, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(12)).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -2313,7 +2313,7 @@ struct DTQuestionPracticeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 Picker("题卡范围", selection: filterBinding) {
                     ForEach(DTQuestionFilter.allCases) { f in
                         Text(f.label).tag(f)
@@ -2369,8 +2369,8 @@ struct DTQuestionPracticeView: View {
                     emptyPanel
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.sm)
             .padding(.bottom, 92)
         }
         .scrollIndicators(.hidden)
@@ -2561,6 +2561,8 @@ struct DTQuestionPracticeView: View {
                 showTicks: false
             )
         }
+        .accessibilityElement(children: .combine)
+        }
     }
 
     @ViewBuilder
@@ -2653,7 +2655,7 @@ struct DTQuestionPracticeView: View {
 
     private func metaPill(_ text: String, _ color: Color) -> some View {
         Text(text)
-            .font(Typo.mono(11))
+            .font(Typo.auxText)
             .foregroundStyle(color)
             .padding(.horizontal, Space.xs)
             .padding(.vertical, Space.xxs)
@@ -3029,7 +3031,8 @@ struct DTQuestionPracticeView: View {
                     ) {
                         ForEach(items) { item in
                             Text(item.text)
-                                .font(Typo.mono(11))
+                                .font(Typo.auxText)
+                                .monospacedDigit()
                                 .foregroundStyle(item.color)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
@@ -3419,7 +3422,7 @@ struct DTNewChatView: View {
             } else if let courseLoadError, !courseLoadError.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
                     Text("无法加载课程列表：" + courseLoadError)
-                        .font(Typo.ui(11.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -3433,7 +3436,7 @@ struct DTNewChatView: View {
                 }
             } else if didLoadCourses && courseStore.courses.isEmpty {
                 Text("还没有可选课程")
-                    .font(Typo.ui(11.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
         }
@@ -3499,6 +3502,7 @@ struct DTNewChatView: View {
                 .textSelection(.enabled)
             if !m.isUser { Spacer(minLength: 40) }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var typingRow: some View {
@@ -3557,10 +3561,11 @@ struct DTNewChatView: View {
                             .frame(width: 32, height: 32)
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 30))
+                            .font(.system(size: 32))
                             .foregroundStyle(canSend ? Palette.accent : Palette.inactive.opacity(0.4))
                     }
                 }
+                .buttonStyle(.plain)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .disabled(!canSend || isSending)

@@ -582,7 +582,7 @@ struct LearningHomeView: View {
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("学习")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .task {
                 if overview.overview == nil {
                     await overview.refresh(force: true)
@@ -796,7 +796,7 @@ struct LearningHomeView: View {
                                             Spacer(minLength: 0)
                                             if let ext = file.ext {
                                                 Text(ext.uppercased())
-                                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                                    .font(Typo.ui(11, .medium)).monospaced().foregroundStyle(Palette.dim)
                                             }
                                         }
                                         .frame(minHeight: 44, alignment: .leading)
@@ -897,11 +897,11 @@ struct LearningHomeView: View {
         let selectedSummary = selectedName.flatMap { name in
             library.kbLibraries.first(where: { $0.name == name })
         }
-        return LazyVStack(alignment: .leading, spacing: Space.xs) {
+        return LazyVStack(alignment: .leading, spacing: Space.sm) {
             if let selected = selectedName {
                 HStack(spacing: Space.xs) {
                     Text(selected)
-                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                        .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                         .accessibilityAddTraits(.isHeader)
                     if let summary = selectedSummary {
                         Text((summary.fileCount ?? library.selectedKBFiles?.count).map { "\($0) 个文件" } ?? "文件数没拿到")
@@ -955,7 +955,7 @@ struct LearningHomeView: View {
                                 Spacer(minLength: 0)
                                 if let ext = file.ext {
                                     Text(ext.uppercased())
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                        .font(Typo.ui(11, .medium)).monospaced().foregroundStyle(Palette.dim)
                                 }
                             }
                             .frame(minHeight: 44, alignment: .leading)
@@ -998,10 +998,10 @@ struct LearningHomeView: View {
                 } label: {
                     Text("搜索")
                         .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, Space.sm)
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, Space.md)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(Palette.accent.opacity(0.12), in: Capsule())
+                        .background(Palette.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(library.isSearchingKB)
@@ -1014,7 +1014,7 @@ struct LearningHomeView: View {
                     Text("清除搜索")
                         .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .buttonStyle(.plain)
             }
@@ -1029,7 +1029,7 @@ struct LearningHomeView: View {
                 )
             } else if let q = library.kbSearchQuery {
                 if library.kbSearchResults.isEmpty {
-                    ATEmptyState(symbol: "magnifyingglass", message: "未找到与“\(q)”相关的结果", actionTitle: nil, action: {})
+                    ATEmptyState(symbol: "magnifyingglass", message: "未找到与「\(q)」相关的结果", actionTitle: nil, action: {})
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library
@@ -1079,7 +1079,7 @@ struct LearningHomeView: View {
                 let review = learning?.anki?.review
                 ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                 ATStatusDot(
-                    color: review?.ok == true ? Palette.ok : Palette.warn,
+                    color: learning == nil ? Palette.dim : (review?.ok == true ? Palette.ok : Palette.warn),
                     text: learning == nil ? "状态未知" : (review?.ok == true ? "正常" : "不可用")
                 )
                 if let r = review, r.ok == true {
@@ -1262,6 +1262,7 @@ private struct LearningFlatPanel<Content: View>: View {
     var body: some View {
         ATCard {
             content
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

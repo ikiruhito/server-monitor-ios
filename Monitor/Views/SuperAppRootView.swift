@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Palette.bg : Palette.dim)
+            .foregroundStyle(selected ? Color.white : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -244,30 +244,6 @@ struct DashboardModuleView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var aiSummaryPanel: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: "AI 今日总结", symbol: "sparkles")
-                aiSummaryText
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var aiSummaryText: Text {
-        if let due = overview.overview?.lifeos?.anki?.dueReview,
-           let news = overview.overview?.lifeos?.news?.todayCount {
-            return Text("今天要复习 ")
-                + Text("\(due)").font(Typo.mono(14))
-                + Text(" 张卡片，有 ")
-                + Text("\(news)").font(Typo.mono(14))
-                + Text(" 条新资讯。")
-        }
-        return Text("数据还没到，刷新后再看")
-    }
-
     private var entryGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.itemGap), GridItem(.flexible(), spacing: Space.itemGap)], spacing: Space.itemGap) {
             entryCard(title: "计划", symbol: "checklist", tab: .plan)
@@ -319,6 +295,7 @@ struct InfrastructureModuleView: View {
                 ServerAIModuleView()
             }
         }
+        .background(Palette.bg.ignoresSafeArea())
     }
 }
 
@@ -339,7 +316,7 @@ struct ModuleCapsuleBar: View {
                     } label: {
                         Text(item.title)
                             .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
-                            .foregroundStyle(selected ? Palette.bg : Palette.text)
+                            .foregroundStyle(selected ? Color.white : Palette.text)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
@@ -2405,7 +2382,7 @@ struct PlanOverviewModuleView: View {
                         .accessibilityLabel("自动生成时间")
                         .disabled(planConfig == nil || plan.isUpdatingConfig)
                     Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
-                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")

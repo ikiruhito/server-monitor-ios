@@ -953,7 +953,7 @@ struct CloudDriveModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.md) {
+                VStack(alignment: .leading, spacing: Space.groupGap) {
                     OverviewStatusBanner()
                     sourcePicker
                     statusLine
@@ -1172,7 +1172,7 @@ struct CloudDriveModuleView: View {
 
     private var browserPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "文件浏览",
                     trailing: store.path.isEmpty ? "/" : store.path,
@@ -1262,7 +1262,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.goUp() }
                     } label: {
                         Label("上级", systemImage: "arrow.up")
-                            .font(Typo.ui(12))
+                            .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -1295,6 +1295,7 @@ struct CloudDriveModuleView: View {
                         .lineLimit(1)
                     Text(item.modifiedAt ?? item.mime ?? (item.isDirectory ? "目录" : "文件"))
                         .font(Typo.auxText)
+                        .monospacedDigit()
                         .foregroundColor(Palette.dim)
                         .lineLimit(1)
                 }
@@ -1306,12 +1307,12 @@ struct CloudDriveModuleView: View {
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .background(Palette.panel)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.md))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(item.name)，\(item.displaySize)")
+        .accessibilityLabel(item.isDirectory ? "文件夹 \(item.name)" : "文件 \(item.name)，大小 \(item.displaySize)")
         .accessibilityHint(item.isDirectory ? "打开文件夹" : "查看文件详情")
     }
 
@@ -1336,7 +1337,7 @@ struct CloudDriveModuleView: View {
 
     private var sharesPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "我的分享",
                     trailing: "\(store.activeShareCount) 个有效",
@@ -1414,9 +1415,9 @@ struct CloudDriveModuleView: View {
             }
         }
         .padding(Space.sm)
-        .frame(minHeight: 56)
+        .frame(minHeight: 64)
         .background(Palette.panel)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.md))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 
     private func shareSubtitle(_ share: CDShareItem) -> String {
@@ -1510,7 +1511,7 @@ private struct CDActionButton: View {
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                         .stroke(color.opacity(0.22), lineWidth: 1)
                 )
-                .opacity(isDisabled ? 0.4 : 1)
+                .opacity(isDisabled ? 0.5 : 1)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1744,10 +1745,13 @@ private struct FileDetailSheet: View {
                             .font(Typo.ui(14, .medium))
                             .foregroundColor(Palette.ok)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, Space.sm)
+                            .background(Palette.ok.opacity(0.10))
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .contentShape(Rectangle())
                     }
                     Text("已保存到临时文件：\(url.lastPathComponent)")
-                        .font(Typo.mono(11))
+                        .font(Typo.mono(12, .regular))
                         .foregroundColor(Palette.dim)
                 }
             }

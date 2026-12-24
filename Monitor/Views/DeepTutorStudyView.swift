@@ -1335,6 +1335,7 @@ struct DTPendingQuestionCard: View {
         .disabled(submitting)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("选项 \(option.label)：\(option.body)")
+        .accessibilityValue(isSelected ? "已选择" : "未选择")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
