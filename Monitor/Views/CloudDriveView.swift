@@ -1037,7 +1037,7 @@ struct CloudDriveModuleView: View {
     // MARK: 来源切换
 
     private var sourcePicker: some View {
-        let serverLabel = store.sourceLabel(for: "server", fallback: "服务器")
+        let serverLabel = store.sourceLabel(for: "server", fallback: "基础设施")
         let museLabel = store.sourceLabel(for: "muse", fallback: "Muse 云盘")
         let pcLabel = store.sourceLabel(for: "personal_pc", fallback: "个人电脑")
         return Picker("来源", selection: Binding(
@@ -1062,7 +1062,7 @@ struct CloudDriveModuleView: View {
                         fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"
                     ),
                     trailing: "离线",
-                    trailingColor: Palette.red,
+                    trailingColor: Palette.danger,
                     symbol: store.source == "muse" ? "cloud" : "desktopcomputer"
                 )
                 Text(store.source == "muse"
@@ -1075,22 +1075,24 @@ struct CloudDriveModuleView: View {
                 if let err = store.currentSource?.error, !err.displayText.isEmpty {
                     Text(err.displayText)
                         .font(Typo.mono(11))
-                        .foregroundColor(Palette.red)
+                        .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.source == "personal_pc",
                    let err = store.section?.pcError, !err.displayText.isEmpty {
                     Text(err.displayText)
                         .font(Typo.mono(11))
-                        .foregroundColor(Palette.red)
+                        .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button {
                     store.selectSource("server")
                 } label: {
-                    Label("切回服务器", systemImage: "arrow.left.arrow.right")
+                    Label("切回基础设施", systemImage: "arrow.left.arrow.right")
                         .font(Typo.ui(13, .medium))
-                        .foregroundColor(Palette.cyan)
+                        .foregroundColor(Palette.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -1106,7 +1108,7 @@ struct CloudDriveModuleView: View {
                     SectionHeader(
                         title: "容量",
                         trailing: "Muse 云盘",
-                        trailingColor: Palette.cyan,
+                        trailingColor: Palette.accent,
                         symbol: "cloud"
                     )
                     if let q = store.fileListQuota ?? store.museSource?.quota {
@@ -1115,13 +1117,13 @@ struct CloudDriveModuleView: View {
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                     } else {
-                        Text("还没有容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 } else {
                     SectionHeader(
                         title: "容量",
-                        trailing: "服务器",
-                        trailingColor: Palette.cyan,
+                        trailing: "基础设施",
+                        trailingColor: Palette.accent,
                         symbol: "internaldrive"
                     )
                     if let q = store.fileListQuota ?? store.section?.quota {
@@ -1131,7 +1133,7 @@ struct CloudDriveModuleView: View {
                         if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                         if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                     } else {
-                        Text("还没有容量数据").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.ui(13)).foregroundColor(Palette.dim)
                     }
                 }
             }
@@ -1146,7 +1148,7 @@ struct CloudDriveModuleView: View {
                 SectionHeader(
                     title: "文件浏览",
                     trailing: store.path.isEmpty ? "/" : store.path,
-                    trailingColor: Palette.cyan,
+                    trailingColor: Palette.accent,
                     symbol: "folder"
                 )
                 breadcrumbRow
@@ -1159,14 +1161,14 @@ struct CloudDriveModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("加载失败：\(err)")
                             .font(Typo.ui(13))
-                            .foregroundColor(Palette.red)
+                            .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             Task { await store.loadFiles() }
                         } label: {
                             Label("重试", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(13, .medium))
-                                .foregroundColor(Palette.cyan)
+                                .foregroundColor(Palette.accent)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -1174,7 +1176,7 @@ struct CloudDriveModuleView: View {
                         .disabled(store.loading)
                     }
                 } else if store.items.isEmpty {
-                    Text("此目录为空").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    Text("这个文件夹还是空的，上传文件后会显示在这里。").font(Typo.ui(13)).foregroundColor(Palette.dim)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(store.items) { item in
@@ -1185,7 +1187,7 @@ struct CloudDriveModuleView: View {
                 if let e = store.actionError, !e.isEmpty {
                     Text(e)
                         .font(Typo.ui(12))
-                        .foregroundColor(Palette.red)
+                        .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 actionButtons
@@ -1226,7 +1228,9 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Text("根目录")
                         .font(Typo.mono(12))
-                        .foregroundColor(Palette.cyan)
+                        .foregroundColor(Palette.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
 
@@ -1239,7 +1243,9 @@ struct CloudDriveModuleView: View {
                     } label: {
                         Text(crumb.name)
                             .font(Typo.mono(12))
-                            .foregroundColor(Palette.cyan)
+                            .foregroundColor(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -1250,7 +1256,9 @@ struct CloudDriveModuleView: View {
                     } label: {
                         Label("上级", systemImage: "arrow.up")
                             .font(Typo.ui(12))
-                            .foregroundColor(Palette.amber)
+                            .foregroundColor(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

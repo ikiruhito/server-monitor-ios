@@ -18,9 +18,9 @@ struct InterfacesView: View {
             if let counts = data?.counts {
                 GlassPanel {
                     HStack(spacing: 0) {
-                        StatCell(title: "入口", value: counts.total.display, accent: Palette.cyan)
-                        StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.green : Palette.amber)
-                        StatCell(title: "鉴权未知", value: counts.unknownAuth.display, accent: Palette.amber)
+                        StatCell(title: "入口", value: counts.total.display, accent: Palette.accent)
+                        StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.ok : Palette.warn)
+                        StatCell(title: "鉴权未知", value: counts.unknownAuth.display, accent: Palette.warn)
                     }
                 }
             }
@@ -34,14 +34,14 @@ struct InterfacesView: View {
                                 Text(item.service ?? item.serviceId ?? "服务")
                                     .font(Typo.ui(12.5, .semibold))
                                     .foregroundStyle(Palette.text)
-                                if item.core == true { TagChip(text: "CORE", color: Palette.cyan) }
-                                if (item.danger ?? "").lowercased() == "high" { TagChip(text: "危险", color: Palette.red) }
+                                if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
+                                if (item.danger ?? "").lowercased() == "high" { TagChip(text: "危险", color: Palette.danger) }
                                 Spacer(minLength: 2)
                                 V22ReadonlyBadge(text: "只读")
                             }
-                            if let pub = item.publicEntry, !pub.isEmpty { line("入口", pub, Palette.cyan) }
+                            if let pub = item.publicEntry, !pub.isEmpty { line("入口", pub, Palette.accent) }
                             if let up = item.upstream, !up.isEmpty { line("上游", up) }
-                            line("鉴权", item.auth ?? "未知", item.auth == "无鉴权" ? Palette.amber : Palette.dim)
+                            line("鉴权", item.auth ?? "未知", item.auth == "无鉴权" ? Palette.warn : Palette.dim)
                             if let note = item.note, !note.isEmpty { line("说明", note) }
                         }
                     }
@@ -49,7 +49,7 @@ struct InterfacesView: View {
             } else if store.interfaces.isLoading {
                 GlassPanel { LoadingRow(text: "读取接口清单…") }
             } else if data != nil {
-                V22Empty(symbol: "point.3.connected.trianglepath.dotted", title: "没有接口数据")
+                V22Empty(symbol: "point.3.connected.trianglepath.dotted", title: "服务器还没下发接口清单")
             }
 
             if let bark = data?.bark {
@@ -58,7 +58,7 @@ struct InterfacesView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         if let entry = bark.sendEntry {
                             line("发送入口", entry.path ?? "未下发")
-                            line("可用", entry.connectable == true ? "可连接" : "不可连接", entry.connectable == true ? Palette.green : Palette.amber)
+                            line("可用", entry.connectable == true ? "可连接" : "不可连接", entry.connectable == true ? Palette.ok : Palette.warn)
                             line("鉴权", entry.auth ?? "未下发")
                             line("测试推送", entry.testPushEndpoint ?? "未下发")
                             line("限流", entry.testPushLimit ?? "未下发")
@@ -75,13 +75,13 @@ struct InterfacesView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             SectionHeader(title: "推送台账", trailing: summary.window, symbol: "list.bullet.rectangle")
                             HStack(spacing: 0) {
-                                StatCell(title: "成功", value: summary.ok.display, accent: Palette.green)
+                                StatCell(title: "成功", value: summary.ok.display, accent: Palette.ok)
                                 StatCell(title: "跳过", value: summary.skip.display, accent: Palette.dim)
-                                StatCell(title: "失败", value: summary.fail.display, accent: summary.fail.int == 0 ? Palette.green : Palette.red)
+                                StatCell(title: "失败", value: summary.fail.display, accent: summary.fail.int == 0 ? Palette.ok : Palette.danger)
                             }
                             if !bark.failures.isEmpty {
                                 ForEach(bark.failures.prefix(5)) { f in
-                                    line("失败 \(Fmt.clock(f.ts))", f.detail ?? f.source ?? "—", Palette.red)
+                                    line("失败 \(Fmt.clock(f.ts))", f.detail ?? f.source ?? "—", Palette.danger)
                                 }
                             }
                         }
@@ -142,7 +142,7 @@ struct TimersView: View {
             if let counts = data?.counts {
                 GlassPanel {
                     HStack(spacing: 0) {
-                        StatCell(title: "Timer", value: counts.timers.display, accent: Palette.cyan)
+                        StatCell(title: "Timer", value: counts.timers.display, accent: Palette.accent)
                         StatCell(title: "只读", value: counts.readOnly.display, accent: Palette.dim)
                         StatCell(title: "Cron", value: counts.cron.display, accent: Palette.blue)
                     }
@@ -164,7 +164,7 @@ struct TimersView: View {
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer(minLength: 2)
-                                V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.amber : Palette.dim)
+                                V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.warn : Palette.dim)
                             }
                             if let activates = timer.activates, !activates.isEmpty {
                                 Text("触发 \(activates)").font(Typo.mono(9)).foregroundStyle(Palette.dim)
@@ -215,7 +215,7 @@ struct TimersView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(e.source ?? "外部").font(Typo.ui(11.5, .medium)).foregroundStyle(Palette.text)
                             Text(e.available == true ? "可用" : "不可用 / 未提供清单")
-                                .font(Typo.mono(9)).foregroundStyle(e.available == true ? Palette.green : Palette.amber)
+                                .font(Typo.mono(9)).foregroundStyle(e.available == true ? Palette.ok : Palette.warn)
                             if let note = e.note, !note.isEmpty {
                                 Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                             }

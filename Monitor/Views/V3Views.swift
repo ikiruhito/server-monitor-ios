@@ -218,12 +218,15 @@ struct TasksView: View {
                             Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
                                 .font(.title3.weight(.semibold))
                                 .tracking(0.2)
-                                .foregroundStyle(failed.isEmpty ? Palette.text : Palette.amber)
+                                .monospacedDigit()
+                                .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
                             Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                                .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
                                 .font(.caption)
-                                .foregroundStyle(failed.isEmpty ? Palette.dim : Palette.amber)
+                                .monospacedDigit()
+                                .foregroundStyle(failed.isEmpty ? Palette.dim : Palette.danger)
                                 .fixedSize(horizontal: false, vertical: true)
                             UpdatedStamp(ts: v3.tasksGeneratedTs)
                             DisclosureGroup("新任务", isExpanded: $showCreate) {
@@ -606,10 +609,10 @@ struct EventsView: View {
                         v3.error = (error as? APIError)?.message ?? "任务状态更新失败"
                     }
                 }
-            } } label: { label }
+            } } label: { label.frame(minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain)
         } else if r.kind == "event", let eventKey = v3Key(r.id), let e = v3.eventIndex[eventKey] {
-            NavigationLink { EventDetailView(event: e, tasks: v3.tasks) } label: { label }
+            NavigationLink { EventDetailView(event: e, tasks: v3.tasks) } label: { label.frame(minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain)
         } else {
             Button {
@@ -620,12 +623,12 @@ struct EventsView: View {
                 case "event": store.selectedTab = SuperAppTab.serverAI.rawValue
                 default: store.selectedTab = SuperAppTab.settings.rawValue
                 }
-            } label: { label }
+            } label: { label.frame(minHeight: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain)
         }
     }
     func sevColor(_ s: String?) -> Color {
-        switch s { case "critical", "error": return Palette.red; case "warning": return Palette.amber; default: return Palette.cyan }
+        switch s { case "critical", "error": return Palette.danger; case "warning": return Palette.warn; default: return Palette.accent }
     }
     @State private var deciding = false
     func decide(_ a: V3Approval, _ ok: Bool) {
@@ -680,10 +683,10 @@ struct QuotaMetric: View {
             Text(value).font(.caption.bold()).lineLimit(1)
                 .monospacedDigit()
                 .minimumScaleFactor(0.85)
-                .foregroundStyle(unknown ? Palette.amber : Palette.text)
+                .foregroundStyle(unknown ? Palette.warn : Palette.text)
             if !sub.isEmpty {
                 Text(sub).font(.caption2)
-                    .foregroundStyle(subAmber ? Palette.amber : Palette.dim)
+                    .foregroundStyle(subAmber ? Palette.warn : Palette.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }

@@ -24,7 +24,7 @@ struct OverviewView: View {
                     if store.priority.error != nil {
                         Text("优先级数据刷新失败，以下为上次数据")
                             .font(Typo.mono(9.5, .medium))
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.warn)
                     }
                     PriorityStatusCard(task: active) { priorityToOpen = active }
                 }
@@ -68,7 +68,7 @@ struct HistoryTrendEntryCard: View {
             HStack(spacing: 12) {
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.accent)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("24h 趋势")
                         .font(Typo.ui(16, .bold))
@@ -80,6 +80,8 @@ struct HistoryTrendEntryCard: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Palette.dim.opacity(0.8))
             }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .luxuryCard()
         }
         .buttonStyle(OverviewPressButtonStyle())
@@ -103,14 +105,15 @@ struct ServicesSummaryCard: View {
                 HStack(spacing: 9) {
                     Image(systemName: "server.rack")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
-                    Text("服务")
+                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
+                    Text("基础设施")
                         .font(Typo.ui(16, .bold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Text(summaryText)
                         .font(Typo.mono(10.5, .semibold))
-                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.green : Palette.red))
+                        .monospacedDigit()
+                        .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Palette.dim.opacity(0.8))
@@ -118,7 +121,7 @@ struct ServicesSummaryCard: View {
                 if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {
                     Text(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
                         .font(Typo.mono(9.5, .medium))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                 } else if usesSummaryFallback {
                     Text("服务明细暂不可用，以下为摘要数据")
                         .font(Typo.mono(9.5, .medium))
@@ -144,7 +147,7 @@ struct ServicesSummaryCard: View {
         if items.isEmpty {
             if store.services.error != nil { return "读取失败" }
             if store.services.isLoading { return "读取中" }
-            return store.services.hasLoadedOnce ? "无服务" : "未知"
+            return store.services.hasLoadedOnce ? "暂无服务" : "状态未知"
         }
         let ok = items.filter { $0.isOK }.count
         return "\(ok)/\(items.count) 正常"
@@ -187,7 +190,7 @@ struct StatusHeroCard: View {
                     Text(headline)
                         .font(Typo.ui(22, .bold))
                         .foregroundStyle(Palette.text)
-                    Text("后端结论")
+                    Text("整体判断")
                         .font(Typo.mono(10, .medium))
                         .foregroundStyle(Palette.dim)
                 }
@@ -222,11 +225,11 @@ struct StatusHeroCard: View {
                     Text(q.inMaintenance == true ? "维护窗口内：推送抑制，仍落库" : "夜间静默中：要命类告警照推")
                         .font(Typo.mono(10.5, .medium))
                 }
-                .foregroundStyle(Palette.purple)
+                .foregroundStyle(Palette.accent)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
-                .background(Palette.purple.opacity(0.12), in: Capsule())
-                .overlay(Capsule().strokeBorder(Palette.purple.opacity(0.25), lineWidth: 0.7))
+                .background(Palette.accent.opacity(0.12), in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.25), lineWidth: 0.7))
             }
         }
         .luxuryCard()
@@ -243,7 +246,7 @@ struct DeepTutorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
-                title: "DEEPTUTOR 健康",
+                title: "学习助手",
                 trailing: StatusPalette.label(for: dt?.overall),
                 trailingColor: StatusPalette.color(for: dt?.overall),
                 symbol: "graduationcap.fill"

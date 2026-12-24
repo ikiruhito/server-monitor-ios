@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - AllTime 步骤6/6b Trending 聚合（国内热榜 + 国际大事 + X热门）
 //
-// 归属合理默认：计划总览区块（她可改）。国内 11 平台经后端 lifeos/trending
+// 归属合理默认：总览区块（她可改）。国内 11 平台经后端 lifeos/trending
 // （newsnow 公开 API，服务端 30 分钟缓存，stale 如实标注）；国际大事吃
 // news-radar clusters；X热门主源 FxTwitter 第三方公开 API、备源 getdaytrends 美国区，服务端 30 分钟缓存。
 
@@ -78,7 +78,7 @@ final class TrendingStore: ObservableObject {
     func load() async {
         guard !isLoading else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "尚未配置服务器"
+            error = "还没连接服务器，去设置里配置基础设施"
             return
         }
         isLoading = true
@@ -120,13 +120,13 @@ struct TrendingPanel: View {
                 if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
                     LoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
-                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
                     Button {
                         Task { await store.load() }
                     } label: {
                         Text("重试")
                             .font(Typo.ui(12, .semibold))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.accent)
                             .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
@@ -135,14 +135,14 @@ struct TrendingPanel: View {
                         HStack(spacing: 8) {
                             Text("刷新失败，以下为旧数据：\(err)")
                                 .font(Typo.mono(10))
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button {
                                 Task { await store.load() }
                             } label: {
                                 Text("重试")
                                     .font(Typo.ui(12, .semibold))
-                                    .foregroundStyle(Palette.cyan)
+                                    .foregroundStyle(Palette.accent)
                                     .frame(minHeight: 44)
                             }
                             .buttonStyle(.plain)
@@ -153,22 +153,24 @@ struct TrendingPanel: View {
                             ForEach(sections) { s in
                                 Button(s.label) { selected = s.platform }
                                     .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
-                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .padding(.horizontal, 12).padding(.vertical, 7)
                                     .background(s.platform == current?.platform
-                                                ? Palette.cyan.opacity(0.22) : Palette.dim.opacity(0.12))
+                                                ? Palette.accent.opacity(0.22) : Palette.dim.opacity(0.12))
                                     .clipShape(Capsule())
-                                    .foregroundStyle(s.ok ? Palette.text : Palette.amber)
+                                    .foregroundStyle(s.ok ? Palette.text : Palette.warn)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                         }
                     }
                     if let s = current {
                         if !s.ok {
                             Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
-                                .font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                                .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                         }
                         if s.items.isEmpty {
                             if s.ok {
-                                Text("还没有数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                                Text("这个平台现在没内容，稍后再来看看。").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                             }
                         } else {
                             ForEach(s.items.prefix(10)) { item in
@@ -178,7 +180,8 @@ struct TrendingPanel: View {
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text("\(item.rank)")
                                             .font(Typo.mono(11, .semibold))
-                                            .foregroundStyle(item.rank <= 3 ? Palette.amber : Palette.dim)
+                                            .monospacedDigit()
+                                            .foregroundStyle(item.rank <= 3 ? Palette.accent : Palette.dim)
                                             .frame(width: 20, alignment: .trailing)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(item.title)
@@ -199,22 +202,24 @@ struct TrendingPanel: View {
                                         Spacer()
                                         if let hot = item.hot {
                                             Text(hot).font(Typo.mono(10))
+                                                .monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
                                         }
                                     }
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
-                                .padding(.vertical, 2)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {
                             Text(s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
-                                .font(Typo.ui(11)).foregroundStyle(Palette.amber)
+                                .font(Typo.ui(11)).foregroundStyle(Palette.warn)
                         }
                     }
                     if sections.isEmpty {
-                        Text("还没有热榜数据")
+                        Text("热榜还没内容，稍后再来看看。")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 }

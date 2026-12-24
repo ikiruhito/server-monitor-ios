@@ -13,7 +13,7 @@ struct ServicesView: View {
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
     var body: some View {
-        V22Page(title: "服务注册表", subtitle: "") {
+        V22Page(title: "基础设施", subtitle: "") {
             if let err = store.services.error {
                 if items.isEmpty {
                     GlassPanel { ErrorStateView(error: err) { Task { await store.loadServices() } } }
@@ -21,7 +21,7 @@ struct ServicesView: View {
                     GlassPanel {
                         HStack(spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(Palette.amber)
+                                .foregroundStyle(Palette.warn)
                             Text("刷新失败，以下为上次成功读取的数据。")
                                 .font(Typo.mono(9.5))
                                 .foregroundStyle(Palette.dim)
@@ -29,7 +29,9 @@ struct ServicesView: View {
                             Spacer(minLength: 2)
                             Button("重试") { Task { await store.loadServices() } }
                                 .font(Typo.mono(9.5, .medium))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                     }
                 }
@@ -41,7 +43,7 @@ struct ServicesView: View {
 
             if writeEnabled {
                 HStack(spacing: 6) {
-                    Image(systemName: "lock.open.fill").foregroundStyle(Palette.green)
+                    Image(systemName: "lock.open.fill").foregroundStyle(Palette.ok)
                     Text("写网关已启用：敏感操作需 Face ID + 二次确认，并写入审计。")
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
@@ -56,9 +58,9 @@ struct ServicesView: View {
             SectionHeader(title: "已登记服务", trailing: (items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项", symbol: "server.rack")
 
             if items.isEmpty && store.services.isLoading {
-                GlassPanel { LoadingRow(text: "读取服务注册表…") }
+                GlassPanel { LoadingRow(text: "读取服务列表…") }
             } else if items.isEmpty && store.services.error == nil {
-                V22Empty(symbol: "server.rack", title: "没有服务", detail: "后端未返回注册表项目。")
+                V22Empty(symbol: "server.rack", title: "还没有服务", detail: "后端登记服务后，这里就会列出来。")
             } else {
                 ForEach(items) { item in
                     ServiceCard(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
@@ -92,7 +94,7 @@ struct ServicesView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         SectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
-                            Text("· \(p)").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            Text("· \(p)").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                         }
                     }
                 }
@@ -129,15 +131,15 @@ struct ServiceCard: View {
 
     private var statusColor: Color {
         switch (item.status ?? item.activeState ?? "").lowercased() {
-        case "ok", "active", "running": return Palette.green
-        case "down", "failed": return Palette.red
+        case "ok", "active", "running": return Palette.ok
+        case "down", "failed": return Palette.danger
         case "inactive", "disabled": return Palette.dim
-        default: return Palette.amber
+        default: return Palette.warn
         }
     }
 
     var body: some View {
-        GlassPanel(tint: item.isDangerous ? Palette.red : nil, padding: 13) {
+        GlassPanel(tint: item.isDangerous ? Palette.danger : nil, padding: 13) {
             VStack(alignment: .leading, spacing: 10) {
                 NavigationLink {
                     ServiceDetailView(item: item)
@@ -148,8 +150,8 @@ struct ServiceCard: View {
                                 .font(Typo.ui(13.5, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)
-                            if item.core == true { TagChip(text: "CORE", color: Palette.cyan) }
-                            if item.isDangerous { TagChip(text: "危险", color: Palette.red) }
+                            if item.core == true { TagChip(text: "CORE", color: Palette.accent) }
+                            if item.isDangerous { TagChip(text: "危险", color: Palette.danger) }
                             Spacer(minLength: 2)
                             Text(statusText)
                                 .font(Typo.mono(10, .medium))
@@ -170,6 +172,8 @@ struct ServiceCard: View {
                         .foregroundStyle(Palette.dim.opacity(0.9))
                         .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
 
@@ -200,11 +204,11 @@ struct ServiceActionRow: View {
                 } label: {
                     Label(action.title, systemImage: action.symbol)
                         .font(Typo.mono(9.5, .medium))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.bordered)
-                .tint(action.id == "stop" ? Palette.red : Palette.cyan)
+                .tint(action.id == "stop" ? Palette.danger : Palette.accent)
                 .disabled(!supported)
                 .opacity(supported ? 1 : 0.45)
             }

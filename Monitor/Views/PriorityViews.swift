@@ -22,11 +22,8 @@ struct PriorityEntryButton: View {
             .foregroundStyle(Palette.bg)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity)
-            .background(
-                LinearGradient(colors: [Palette.amber, Palette.red], startPoint: .leading, endPoint: .trailing),
-                in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-            )
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Palette.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -39,17 +36,17 @@ struct PriorityStatusCard: View {
 
     var body: some View {
         Button(action: onOpen) {
-            GlassPanel(tint: task.isRunning ? Palette.amber : Palette.dim) {
+            GlassPanel(tint: task.isRunning ? Palette.warn : Palette.dim) {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.fill")
-                            .foregroundStyle(task.isRunning ? Palette.amber : Palette.dim)
+                            .foregroundStyle(task.isRunning ? Palette.warn : Palette.dim)
                         Text(task.title?.isEmpty == false ? (task.title ?? "") : "最高优先级任务")
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Spacer()
-                        TagChip(text: statusText, color: task.isRunning ? Palette.amber : Palette.dim)
+                        TagChip(text: statusText, color: task.isRunning ? Palette.warn : Palette.dim)
                     }
 
                     if !task.allocation.isEmpty {
@@ -150,12 +147,12 @@ struct HighestPrioritySheet: View {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
-                                            Text("任务还没加载出来，可切回「新任务」直接输入。")
-                                                .font(Typo.mono(10))
+                                            Text("任务还在加载，稍后再看或先发个新任务。")
+                                                .font(Typo.ui(11, .regular))
                                                 .foregroundStyle(Palette.dim)
                                         } else if options.isEmpty {
-                                            Text("还没有进行中的任务，可切回「新任务」直接输入。")
-                                                .font(Typo.mono(10))
+                                            Text("现在没有进行中的任务，先发个新任务吧。")
+                                                .font(Typo.ui(11, .regular))
                                                 .foregroundStyle(Palette.dim)
                                         } else {
                                             ForEach(options) { task in
@@ -164,7 +161,7 @@ struct HighestPrioritySheet: View {
                                                 } label: {
                                                     HStack(spacing: 7) {
                                                         Image(systemName: selectedTaskID == task.id ? "checkmark.circle.fill" : "circle")
-                                                            .foregroundStyle(selectedTaskID == task.id ? Palette.cyan : Palette.dim)
+                                                            .foregroundStyle(selectedTaskID == task.id ? Palette.accent : Palette.dim)
                                                         VStack(alignment: .leading, spacing: 2) {
                                                             Text(task.title.isEmpty ? (task.text.isEmpty ? "未命名任务" : task.text) : task.title)
                                                                 .font(Typo.ui(11.5, .medium))
@@ -176,7 +173,9 @@ struct HighestPrioritySheet: View {
                                                         }
                                                         Spacer()
                                                     }
-                                                    .padding(.vertical, 5)
+                                                    .padding(.vertical, 6)
+                                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                                    .contentShape(Rectangle())
                                                 }
                                                 .buttonStyle(.plain)
                                             }
@@ -206,9 +205,9 @@ struct HighestPrioritySheet: View {
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
                                         .font(Typo.ui(13, .semibold))
                                 }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .background(Palette.amber, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Palette.warn, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .contentShape(Rectangle())
                                 .foregroundStyle(Palette.bg)
                             }
                             .disabled(working || !canSubmitNow)
@@ -223,7 +222,7 @@ struct HighestPrioritySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(Palette.cyan).disabled(working)
+                    Button("关闭") { dismiss() }.foregroundStyle(Palette.accent).disabled(working)
                 }
             }
         }

@@ -68,8 +68,8 @@ struct ConnectionSection: View {
     var body: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "服务器", trailing: store.isConfigured ? "已配置" : "未配置",
-                              trailingColor: store.isConfigured ? Palette.cyan : Palette.amber,
+                SectionHeader(title: "基础设施", trailing: store.isConfigured ? "已配置" : "未配置",
+                              trailingColor: store.isConfigured ? Palette.ok : Palette.warn,
                               symbol: "network")
                     .equatable()
 
@@ -101,7 +101,7 @@ struct ConnectionSection: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(revealToken ? Palette.cyan : Palette.dim)
+                        .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
                     }
                     HStack(spacing: 6) {
                         if revealToken {
@@ -122,7 +122,7 @@ struct ConnectionSection: View {
                                 focus = .token
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(Palette.cyan.opacity(0.9))
+                                    .foregroundStyle(Palette.accent.opacity(0.9))
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }
@@ -148,7 +148,7 @@ struct ConnectionSection: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
                         .frame(minHeight: 44)
-                        .background(Palette.cyan.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
@@ -172,9 +172,9 @@ struct ConnectionSection: View {
                 if let result {
                     switch result {
                     case .success(let msg):
-                        ResultBanner(symbol: "checkmark.seal.fill", color: Palette.green, title: "连通性校验通过", detail: msg)
+                        ResultBanner(symbol: "checkmark.seal.fill", color: Palette.ok, title: "连通性校验通过", detail: msg)
                     case .failure(let err):
-                        ResultBanner(symbol: err.symbol, color: Palette.red, title: err.message, detail: err.hint)
+                        ResultBanner(symbol: err.symbol, color: Palette.danger, title: err.message, detail: err.hint)
                     }
                 }
 

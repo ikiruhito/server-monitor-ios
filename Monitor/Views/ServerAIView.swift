@@ -522,12 +522,12 @@ struct ServerAIModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "数据读取失败",
                                       trailing: "\(rows.count) 项",
-                                      trailingColor: Palette.red,
+                                      trailingColor: Palette.danger,
                                       symbol: "exclamationmark.triangle.fill")
                         ForEach(rows.indices, id: \.self) { i in
                             let item = rows[i]
                             HStack(alignment: .top, spacing: 8) {
-                                Text(item.label).font(Typo.mono(10.5)).foregroundStyle(Palette.amber)
+                                Text(item.label).font(Typo.mono(10.5)).foregroundStyle(Palette.warn)
                                     .frame(width: 68, alignment: .leading)
                                 Text(item.message).font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(3)
                                 Spacer(minLength: 0)
@@ -545,14 +545,14 @@ struct ServerAIModuleView: View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Palette.cyan)
+                .foregroundStyle(Palette.accent)
                 .frame(width: 32, height: 32)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Palette.cyan.opacity(0.14))
+                        .fill(Palette.accent.opacity(0.14))
                         .overlay(
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(Palette.cyan.opacity(0.35), lineWidth: 1)
+                                .stroke(Palette.accent.opacity(0.35), lineWidth: 1)
                         )
                 )
 
@@ -588,7 +588,7 @@ struct ServerAIModuleView: View {
                     statusHeader(health)
                     if store.errors["overview"] != nil {
                         Text("服务器状态刷新失败，显示的是上次数据")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                     }
                     let auxParts = [coreServiceStatusText(ov), sampleAgeText(ov)].compactMap { $0 }
                     if !auxParts.isEmpty {
@@ -607,14 +607,14 @@ struct ServerAIModuleView: View {
                             vitalMetric("Swap", v.swapPct)
                         }
                     } else {
-                        Text("没拿到资源数据").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                        Text("暂时读不到资源数据，稍后再试").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                     }
                     if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
                         Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
                     statusHeader(.down)
-                    Text("没拿到服务器状态").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("暂时读不到服务器状态，稍后再试").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
                     LoadingRow(text: "读取服务器状态…")
                 }
@@ -640,9 +640,9 @@ struct ServerAIModuleView: View {
         }
         var color: Color {
             switch self {
-            case .healthy: return Palette.green
-            case .degraded: return Palette.amber
-            case .down: return Palette.red
+            case .healthy: return Palette.ok
+            case .degraded: return Palette.warn
+            case .down: return Palette.danger
             }
         }
     }
@@ -719,6 +719,7 @@ struct ServerAIModuleView: View {
                 .lineLimit(1)
             Text(value)
                 .font(Typo.mono(20, .semibold))
+                .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -734,6 +735,7 @@ struct ServerAIModuleView: View {
                 .lineLimit(1)
             Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
                 .font(Typo.mono(24, .semibold))
+                .monospacedDigit()
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -742,7 +744,7 @@ struct ServerAIModuleView: View {
                     Capsule().fill(Palette.stroke.opacity(0.5))
                     if let pct, pct.isFinite {
                         Capsule()
-                            .fill((pct >= 90 ? Palette.red : (pct >= 75 ? Palette.amber : Palette.cyan)).opacity(0.85))
+                            .fill((pct >= 90 ? Palette.danger : (pct >= 75 ? Palette.warn : Palette.accent)).opacity(0.85))
                             .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
                     }
                 }
@@ -771,11 +773,11 @@ struct ServerAIModuleView: View {
                     if let d = s.disabledCount, d > 0 { parts.append("停用 \(d)") }
                     return parts.joined(separator: " · ")
                 },
-                trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.red : Palette.dim,
+                trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.danger : Palette.dim,
                               symbol: "list.bullet.rectangle")
                 if store.errors["services"] != nil && !store.services.isEmpty {
                     Text("服务列表刷新失败，显示的是上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
                     Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)

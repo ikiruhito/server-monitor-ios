@@ -58,9 +58,10 @@ struct LogsView: View {
                 GlassPanel(padding: 12) {
                     let visible = items
                     if let err = store.logs.error, !allItems.isEmpty {
-                        Text("刷新失败，以上为旧数据：\(err.message)")
+                        Text("刷新失败，下面还是上一次的数据：\(err.message)")
                             .font(Typo.mono(10))
-                            .foregroundStyle(Palette.amber)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let err = store.logs.error, allItems.isEmpty {
@@ -78,7 +79,11 @@ struct LogsView: View {
                             )
                         }
                     } else if visible.isEmpty {
-                        EmptyStateView(symbol: "line.3.horizontal.decrease", title: "该筛选下没有记录")
+                        EmptyStateView(
+                            symbol: "line.3.horizontal.decrease",
+                            title: "这个筛选下还没有记录",
+                            detail: "换个筛选看看，或者等下一条记录出现。"
+                        )
                     } else {
                         TimelineList(items: visible)
                     }
@@ -112,11 +117,10 @@ struct TimelineEntry: View {
     @State private var expanded = false
 
     private var accent: Color {
-        if item.isRecovered { return Palette.green }
-        if item.isCleanup { return Palette.amber }
+        if item.isRecovered { return Palette.ok }
+        if item.isCleanup { return Palette.warn }
         if item.isAlert { return StatusPalette.color(for: item.severity) }
-        if item.isCompany { return Palette.purple }
-        return Palette.blue
+        return Palette.accent
     }
 
     var body: some View {
@@ -164,7 +168,8 @@ struct TimelineEntry: View {
                         .font(Typo.mono(9.5))
                         .foregroundStyle(Palette.dim)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
 
