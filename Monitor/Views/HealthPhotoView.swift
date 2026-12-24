@@ -1221,6 +1221,7 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func loadPickedItem(_ item: PhotosPickerItem) async {
+        stage = .extracting
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 localError = "无法读取所选图片"
@@ -1243,6 +1244,7 @@ struct HealthPhotoView: View {
     }
 
     private func handlePicked(_ image: UIImage) {
+        stage = .extracting
         preview = image
         localError = nil
         result = nil

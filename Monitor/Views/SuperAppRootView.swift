@@ -1257,6 +1257,7 @@ final class ClusterStore: ObservableObject {
 struct ClusterStatusPanel: View {
     @Environment(\.superAppTabActive) private var superAppTabActive
     @StateObject private var cluster = ClusterStore()
+    @State private var heartbeatNow = Date()
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
@@ -1307,6 +1308,13 @@ struct ClusterStatusPanel: View {
         .task(id: superAppTabActive) {
             guard superAppTabActive else { return }
             await cluster.poll()
+        }
+        .task(id: superAppTabActive) {
+            guard superAppTabActive else { return }
+            while !Task.isCancelled {
+                heartbeatNow = Date()
+                do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
+            }
         }
     }
 
@@ -1419,7 +1427,7 @@ struct ClusterStatusPanel: View {
                                 .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                         }
                         if stage.key == "stale" {
-                            let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+                            let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
                             let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
                             let agePart = maxAge.map { " · 最长已过期 \(ageText($0))" } ?? ""
                             Text("\(count) 人已过期\(agePart)")
@@ -1465,7 +1473,7 @@ struct ClusterStatusPanel: View {
 
     @ViewBuilder
     private func agentRow(_ agent: ClusterAgent) -> some View {
-        let elapsed = cluster.fetchedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
+        let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
         let stage = normalizedStage(agent)

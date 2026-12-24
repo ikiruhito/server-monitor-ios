@@ -522,7 +522,7 @@ final class LearningLibraryStore: ObservableObject {
             kbSearchResults = hits.map { hit in
                 LearningKBSearchResult(
                     name: hit.name ?? hit.file ?? hit.path,
-                    library: hit.library ?? hit.kb,
+                    library: hit.library ?? hit.kb ?? selectedKB,
                     snippet: hit.snippet ?? hit.preview ?? hit.excerpt ?? hit.content,
                     score: hit.score
                 )
@@ -570,7 +570,6 @@ struct LearningHomeView: View {
                     if let first = library.courses?.items?.first {
                         DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
                     }
-                    languageOverviewPanel
                     studyPlanPanel
                     coursesPanel
                     kbPanel
@@ -611,32 +610,6 @@ struct LearningHomeView: View {
                 LearningKBFileViewer(library: item.library, name: item.name)
             }
         }
-    }
-
-    // 多语言总览：四门语言与当前目标
-    private var languageOverviewPanel: some View {
-        LearningFlatPanel {
-            LazyVStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "多语言", symbol: "globe")
-                languageRow("英语", "雅思备考")
-                languageRow("日语", "JLPT N2")
-                languageRow("韩语", "TOPIK 3 · 目标 2027-04")
-                languageRow("俄语", "入门")
-            }
-        }
-    }
-
-    private func languageRow(_ name: String, _ status: String) -> some View {
-        HStack(spacing: Space.sm) {
-            Text(name)
-                .font(Typo.bodyText).foregroundStyle(Palette.text)
-            Spacer(minLength: 0)
-            Text(status)
-                .font(Typo.auxText).monospacedDigit()
-                .foregroundStyle(Palette.dim)
-        }
-        .frame(minHeight: 44, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     // 学习计划：今日 study 条目（plan 域，勾选存服务器）

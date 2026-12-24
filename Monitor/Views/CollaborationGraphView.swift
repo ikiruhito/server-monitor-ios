@@ -223,7 +223,13 @@ struct CollaborationGraphView: View {
                 }
             }
         }
-        .task { await load() }
+        .task(id: store.configRevision) {
+            edges = []
+            generatedTs = nil
+            loadedOnce = false
+            loadError = nil
+            await load()
+        }
         .onChange(of: knownNames) { _, names in
             if let f = focusedName, !names.contains(f) { focusedName = nil }
         }
@@ -241,7 +247,7 @@ struct CollaborationGraphView: View {
                         Rectangle().fill(Palette.purple).frame(width: 5, height: 2)
                     }
                 }
-                Text("Watch 触发（虚线 · 产出触发开工）")
+                Text(agentCards.watchIsBackend ? "Watch 触发（虚线 · 产出触发开工）" : "Watch 触发（静态定义兜底 · 非后端记录）")
             }
         }
         .font(Typo.auxText)
