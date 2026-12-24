@@ -313,24 +313,31 @@ struct DeepTutorCard: View {
     @EnvironmentObject private var store: AppStore
 
     private var dt: DeepTutorStatus? { store.summary.value?.deeptutor }
+    private var isInitialLoading: Bool {
+        store.summary.value == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "学习助手",
-                trailing: StatusPalette.label(for: dt?.overall),
-                trailingColor: StatusPalette.color(for: dt?.overall),
+                trailing: isInitialLoading ? "读取中" : StatusPalette.label(for: dt?.overall),
+                trailingColor: isInitialLoading ? Palette.dim : StatusPalette.color(for: dt?.overall),
                 symbol: "graduationcap.fill"
             )
-            if store.summary.error != nil {
-                Text(dt == nil ? "学习助手状态暂未获取，其他总览数据不受影响" : "刷新失败，数据截至上次更新")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: Space.md) {
-                ProbeTile(title: "前端", probe: dt?.frontend)
-                ProbeTile(title: "后端", probe: dt?.backend)
+            if isInitialLoading {
+                ATLoadingRow(text: "正在读取学习助手状态…")
+            } else {
+                if store.summary.error != nil {
+                    Text(dt == nil ? "学习助手状态暂未获取，其他总览数据不受影响" : "刷新失败，数据截至上次更新")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: Space.md) {
+                    ProbeTile(title: "前端", probe: dt?.frontend)
+                    ProbeTile(title: "后端", probe: dt?.backend)
+                }
             }
         }
         .lightGlassCard()

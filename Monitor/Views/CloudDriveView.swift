@@ -554,9 +554,7 @@ final class CloudDriveStore: ObservableObject {
             errorText = nil
         } catch {
             guard gen == loadGeneration else { return }
-            items = []
-            breadcrumb = []
-            fileListQuota = nil
+            // 刷新失败保留已有文件，配合上方内联错误与重试行；首次加载时 items 仍为空
             errorText = describeError(error)
         }
     }

@@ -344,11 +344,11 @@ struct ConnectionSection: View {
             }
             result = nil
         }
-        .onChange(of: urlText) { _, newValue in
-            if newValue != store.config.baseURLString, result != nil { result = nil }
+        .onChange(of: urlText) { _, _ in
+            if result != nil { result = nil }
         }
-        .onChange(of: tokenText) { _, newValue in
-            if newValue != store.config.token, result != nil { result = nil }
+        .onChange(of: tokenText) { _, _ in
+            if result != nil { result = nil }
         }
         .confirmationDialog("恢复默认服务器地址？", isPresented: $confirmResetAddress, titleVisibility: .visible) {
             Button("恢复默认地址") {
