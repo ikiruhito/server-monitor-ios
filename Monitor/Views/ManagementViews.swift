@@ -114,7 +114,7 @@ struct InterfacesView: View {
     private func line(_ key: String, _ value: String, _ color: Color = Palette.text) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 50, alignment: .leading)
-            Text(value).font(Typo.auxText).foregroundStyle(color.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(Typo.bodyText).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }
@@ -173,7 +173,7 @@ struct TimersView: View {
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                             if let note = timer.note, !note.isEmpty {
-                                Text(note).font(Typo.mono(9)).foregroundStyle(Palette.dim.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                                Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

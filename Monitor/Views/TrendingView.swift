@@ -183,7 +183,7 @@ struct TrendingPanel: View {
                                                 .multilineTextAlignment(.leading)
                                             if item.urlFallback == true {
                                                 Text("搜索链接")
-                                                    .font(Typo.mono(9))
+                                                    .font(Typo.auxText)
                                                     .foregroundStyle(Palette.dim)
                                             }
                                             if let why = item.whyMatters, !why.isEmpty {

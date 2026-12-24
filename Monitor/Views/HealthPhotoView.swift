@@ -816,11 +816,11 @@ struct HealthPhotoView: View {
 
     private var batchPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "批量识别结果", trailing: "共 \(batchItems.count) 张", symbol: "photo.stack")
 
                 ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.sm) {
                         if let image = item.preview {
                             Image(uiImage: image)
                                 .resizable()
@@ -870,7 +870,7 @@ struct HealthPhotoView: View {
 
     private var extractingPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别中", symbol: "sparkles")
                 previewThumb
                 ATLoadingRow(text: batchTotal > 1 ? "正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "正在读取图中数据…")
@@ -883,11 +883,11 @@ struct HealthPhotoView: View {
 
     private var failedPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 Text(localError ?? "没读出来，换张更清晰的图或重试。")
-                    .font(Typo.auxText)
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
                 HStack(spacing: 10) {
                     Button {
@@ -914,7 +914,7 @@ struct HealthPhotoView: View {
     private var editingPanel: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             ATCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "识别结果",
                                   trailing: confidenceText ?? "",
                                   symbol: "sparkles")
@@ -928,7 +928,7 @@ struct HealthPhotoView: View {
             }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "类型与数值", symbol: "slider.horizontal.3")
                     HStack {
                         Text("类型")
@@ -1007,6 +1007,7 @@ struct HealthPhotoView: View {
                 ATSectionHeader(title: "已入库", symbol: "checkmark.seal.fill")
                 Text(form.summaryText)
                     .font(Typo.bodyText)
+                    .monospacedDigit()
                     .foregroundStyle(Palette.text)
                 if let id = result?.record?.id, !id.isEmpty {
                     Text("记录 ID：\(id)")
@@ -1065,7 +1066,7 @@ struct HealthPhotoView: View {
             textRow("份量", $form.foodPortion, "如 1 碗 / 200g")
 
         default:
-            HStack(spacing: 8) {
+            HStack(spacing: Space.sm) {
                 TextField("数值", text: $form.valueText)
                     .font(Typo.mono(15))
                     .keyboardType(.decimalPad)
@@ -1128,7 +1129,7 @@ struct HealthPhotoView: View {
     private func numberRow(_ title: String, _ text: Binding<String>, _ placeholder: String) -> some View {
         HStack(spacing: Space.sm) {
             Text(title)
-                .font(Typo.bodyText)
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             Spacer(minLength: Space.sm)
             TextField(placeholder, text: text)

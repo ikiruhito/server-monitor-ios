@@ -403,11 +403,11 @@ struct TasksView: View {
                             NavigationLink {
                                 TaskDetailView(task: t.taskId.flatMap { id in v3.tasks.first(where: { $0.taskId == id }) } ?? t, allTasks: v3.tasks) { transition(t, $0) }
                             } label: {
-                                HStack(alignment: .top) { Text(t.title).font(.headline)
+                                HStack(alignment: .top) { Text(t.title).font(Typo.ui(15, .semibold))
                                         .fixedSize(horizontal: false, vertical: true)
                                         .foregroundStyle(Palette.text)
                                         .multilineTextAlignment(.leading); Spacer()
-                                    Text(t.stateLabel).font(.caption.bold())
+                                    Text(t.stateLabel).font(Typo.auxText).monospacedDigit()
                                         .foregroundStyle(t.state == "failed" ? Palette.danger : t.state == "completed" ? Palette.ok : Palette.accent)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
@@ -926,7 +926,7 @@ struct ProviderQuotaCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
-                HStack(spacing: 10) {
+                HStack(spacing: Space.xs) {
                     QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
                     QuotaMetric(title: "Token", value: tokensValue, unknown: tokensUnknown)
                     QuotaMetric(title: "缓存", value: cacheValue, unknown: cacheUnknown)

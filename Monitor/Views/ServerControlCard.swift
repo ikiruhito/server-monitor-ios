@@ -42,6 +42,7 @@ struct ServerControlCard: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("服务器操作")
                 .accessibilityHint(expanded ? "收起服务器操作" : "展开服务器操作")
+                .accessibilityValue(expanded ? "已展开" : "已收起")
 
                 if expanded {
                     Divider().overlay(Palette.stroke)
@@ -163,7 +164,7 @@ private struct RebootConfirmationSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("手动输入“重启”确认")
-                                .font(Typo.mono(10.5))
+                                .font(Typo.bodyText)
                                 .foregroundStyle(Palette.warn)
                             LuxuryTextField(rebootConfirmPhrase, text: $confirmText, icon: "exclamationmark.triangle")
                                 .textInputAutocapitalization(.never)

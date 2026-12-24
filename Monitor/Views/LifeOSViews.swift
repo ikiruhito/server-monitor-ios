@@ -715,7 +715,7 @@ struct LifeOSHomeView: View {
                         }
                     }
                     LifeOSCard(interactive: false) {
-                        LazyVStack(alignment: .leading, spacing: 14) {
+                        LazyVStack(alignment: .leading, spacing: Space.md) {
                             ATSectionHeader(title: "今日待办 · \(store.todos.count)", symbol: "checklist")
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
@@ -834,7 +834,7 @@ struct LifeOSStudyView: View {
                         }
                         if let age = a.ageS {
                             Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
-                                .font(.caption2).foregroundStyle(Palette.dim)
+                                .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if a.stale == true {
                             ATStatusDot(color: Palette.warn, text: "数据可能已过期")
@@ -944,7 +944,7 @@ struct LifeOSHealthView: View {
     @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
     var body: some View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
                        value: store.activeKcal.map { "\($0) kcal" } ?? (store.healthLoading ? "读取中" : nil))
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
@@ -978,7 +978,7 @@ struct LifeOSHealthView: View {
                             .tint(Palette.ok)
                     }
                     Text("目标 \(dietGoalKcal.formatted()) kcal")
-                        .font(.caption).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                 }
             }
             EmptyView()
@@ -989,7 +989,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "还没有").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                Text(value ?? "还没有").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1119,7 +1119,7 @@ struct LifeOSLifeView: View {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                        Text("目标 \(waterGoalML.formatted())").font(.caption2).foregroundStyle(Palette.dim)
+                        Text("目标 \(waterGoalML.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("增加 250 毫升水")
@@ -1133,7 +1133,7 @@ struct LifeOSLifeView: View {
                         Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                        Text("目标 \(dietGoalKcal.formatted())").font(.caption2).foregroundStyle(Palette.dim)
+                        Text("目标 \(dietGoalKcal.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("增加 100 千卡饮食热量")
@@ -1146,7 +1146,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3)
                         Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(.headline).monospacedDigit().foregroundStyle(Palette.text)
+                        Text(sleepText).font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(.caption2).foregroundStyle(Palette.dim)

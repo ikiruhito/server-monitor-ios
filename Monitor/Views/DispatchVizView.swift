@@ -688,7 +688,7 @@ struct DispatchVizView: View {
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
-                          font: Typo.coreNumber, color: color)
+                          font: Typo.ui(20, .semibold), color: color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -714,7 +714,7 @@ struct DispatchVizView: View {
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                             Text(queueMeta(item))
-                                .font(Typo.mono(11))
+                                .font(Typo.mono(12))
                                 .foregroundStyle(overdue ? Palette.danger : Palette.dim)
                             if overdue {
                                 Text("已超时")
@@ -1176,7 +1176,7 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.accent.opacity(0.85))
                     .annotation(position: .top) {
                         Text(DispatchFmt.points(item.used))
-                            .font(Typo.mono(8.5))
+                            .font(Typo.mono(10))
                             .foregroundStyle(Palette.dim)
                     }
                 }

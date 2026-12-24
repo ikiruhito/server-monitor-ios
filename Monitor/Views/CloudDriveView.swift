@@ -1082,14 +1082,14 @@ struct CloudDriveModuleView: View {
                 MetricRow(label: "最近在线", value: store.currentLastSeenText)
                 if let err = store.currentSource?.error, !err.displayText.isEmpty {
                     Text(err.displayText)
-                        .font(Typo.mono(11))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.source == "personal_pc",
                    let err = store.section?.pcError, !err.displayText.isEmpty {
                     Text(err.displayText)
-                        .font(Typo.mono(11))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1218,7 +1218,7 @@ struct CloudDriveModuleView: View {
                     Task { await store.goToRoot() }
                 } label: {
                     Text("根目录")
-                        .font(Typo.mono(12))
+                        .font(Typo.ui(12, .medium))
                         .foregroundColor(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -1234,7 +1234,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.openCrumb(crumb) }
                     } label: {
                         Text(crumb.name)
-                            .font(Typo.mono(12))
+                            .font(Typo.ui(12, .medium))
                             .foregroundColor(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -1282,7 +1282,7 @@ struct CloudDriveModuleView: View {
                 }
                 Spacer()
                 Text(item.displaySize)
-                    .font(Typo.mono(11))
+                    .font(Typo.auxText)
                     .monospacedDigit()
                     .foregroundColor(Palette.dim)
             }
@@ -1325,7 +1325,7 @@ struct CloudDriveModuleView: View {
                 .buttonStyle(.plain)
                 .disabled(!store.canUpload || store.busyText != nil)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Space.sm) {
                 Button {
                     showPhotoPicker = true
                 } label: {
@@ -1362,11 +1362,11 @@ struct CloudDriveModuleView: View {
                 SectionHeader(
                     title: "我的分享",
                     trailing: "\(store.activeShareCount) 个有效",
-                    trailingColor: Palette.ok,
+                    trailingColor: store.activeShareCount > 0 ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )
                 if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         Text("分享列表刷新失败：\(err)")
                             .font(Typo.ui(13))
                             .foregroundColor(Palette.danger)
@@ -1433,6 +1433,7 @@ struct CloudDriveModuleView: View {
             }
         }
         .padding(Space.sm)
+        .frame(minHeight: 56)
         .background(Palette.panel)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md))
     }
@@ -1726,7 +1727,7 @@ private struct FileDetailSheet: View {
 
     private func shareResultPanel(_ result: CDShareResult) -> some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "分享信息",
                     trailing: "已创建",
@@ -1745,7 +1746,7 @@ private struct FileDetailSheet: View {
                     Text("提取码：\(token)")
                         .font(Typo.mono(12))
                         .monospacedDigit()
-                        .foregroundColor(Palette.warn)
+                        .foregroundColor(Palette.text)
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {

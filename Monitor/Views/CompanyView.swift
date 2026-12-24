@@ -140,6 +140,7 @@ struct CompanyView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .frame(minHeight: 44)
 
                     if mode == .cards {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: Space.sm) {
@@ -366,7 +367,7 @@ struct TeamMemberCard: View {
                     Image(systemName: employee.isWorking ? "bolt.circle.fill" : (resting ? "moon.fill" : "circle"))
                         .font(.system(size: 12, weight: .semibold))
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
-                        .font(Typo.mono(11, .medium))
+                        .font(Typo.auxText)
                     Spacer(minLength: Space.xxs)
                     if employee.isWorking {
                         WorkDurationText(startTs: employee.workStartTs)
@@ -473,7 +474,7 @@ struct AgentCardSummaryView: View {
     var body: some View {
         if let card {
             ATCard {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     SectionHeader(title: "Agent Card",
                                   trailing: agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）",
                                   symbol: "person.text.rectangle")
@@ -492,14 +493,14 @@ struct AgentCardSummaryView: View {
     }
 
     private func summaryRow(label: String, value: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: Space.sm) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 44, alignment: .leading)
             Text(value)
                 .font(Typo.bodyText)
-                .foregroundStyle(Palette.text.opacity(0.92))
+                .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
@@ -519,9 +520,9 @@ struct WorkDurationText: View {
                     Image(systemName: "clock.fill")
                         .font(.system(size: 10))
                     Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
-                        .font(Typo.mono(10, .medium))
+                        .font(Typo.auxText)
                 }
-                .foregroundStyle(Palette.ok.opacity(0.9))
+                .foregroundStyle(Palette.ok)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -544,7 +545,8 @@ struct TeamStaleBanner: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(Palette.warn)
-        .padding(.horizontal, Space.xxs)
+        .padding(Space.xs)
+        .background(Palette.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 }
 
@@ -672,8 +674,8 @@ struct TeamMemberDetailView: View {
                                             Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                         }
                                         Text(TeamTextClean.messageText(msg.text, multiline: true))
-                                            .font(Typo.ui(11))
-                                            .foregroundStyle(Palette.text.opacity(0.9))
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.text)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
                                     .padding(.vertical, 2)
@@ -689,11 +691,11 @@ struct TeamMemberDetailView: View {
                                     ForEach(Array(conv.dropLast(5).suffix(10).enumerated()), id: \.offset) { _, msg in
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
-                                                .font(Typo.mono(9, .semibold))
+                                                .font(Typo.mono(11, .semibold))
                                                 .foregroundStyle(Palette.dim)
                                             Text(TeamTextClean.messageText(msg.text))
-                                                .font(Typo.ui(11))
-                                                .foregroundStyle(Palette.dim)
+                                                .font(Typo.auxText)
+                                                .foregroundStyle(Palette.text)
                                                 .lineLimit(1)
                                             Spacer()
                                             Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)

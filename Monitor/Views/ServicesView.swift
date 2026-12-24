@@ -306,6 +306,8 @@ struct ServiceDetailView: View {
                                     text: probe.ok == true ? "正常" : (probe.ok == false ? "异常" : "未知")
                                 )
                             }
+                            .frame(minHeight: 44, alignment: .center)
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 }
@@ -446,8 +448,8 @@ struct ServiceActionSheet: View {
                             if let expected = expectedConfirmText, !expected.isEmpty {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("输入服务名确认：\(expected)")
-                                        .font(Typo.auxText)
-                                        .foregroundStyle(Palette.warn)
+                                        .font(Typo.bodyText)
+                                        .foregroundStyle(Palette.text)
                                     LuxuryTextField(expected, text: $confirmText)
                                         .textInputAutocapitalization(.never)
                                         .autocorrectionDisabled()
@@ -490,7 +492,11 @@ struct ServiceActionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(Palette.accent).disabled(working)
+                    Button("关闭") { dismiss() }
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .disabled(working)
                 }
             }
         }

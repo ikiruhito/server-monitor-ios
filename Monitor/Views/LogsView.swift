@@ -216,7 +216,7 @@ struct TimelineEntry: View {
             if let detail = item.detail, !detail.isEmpty {
                 Text(detail)
                     .font(Typo.auxText)
-                    .foregroundStyle(Palette.text.opacity(0.85))
+                    .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -246,6 +246,17 @@ struct TimelineEntry: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+
+            Button {
+                UIPasteboard.general.string = copyText
+            } label: {
+                Label("复制详情", systemImage: "doc.on.doc")
+                    .font(Typo.ui(12.5, .semibold))
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -213,11 +213,11 @@ enum SuperAppAPIError: LocalizedError, Equatable {
         switch self {
         case .notConfigured: return "尚未配置服务器"
         case .transport(let why): return "无法连接服务器：\(why)"
-        case .http(let code): return code > 0 ? "服务暂时异常（HTTP \(code)）" : "服务器返回异常响应"
+        case .http(let code): return code >= 500 ? "服务暂时异常，请稍后重试" : (code > 0 ? "请求未完成，请稍后重试" : "服务器返回异常响应")
         case .envelope(let e):
             switch e.knownCode {
-            case .authMissing, .authInvalid: return "Token 无效或缺失（\(e.code ?? "")）"
-            case .authScopeInsufficient: return "Token 权限不足（\(e.code ?? "")）"
+            case .authMissing, .authInvalid: return "Token 无效或缺失"
+            case .authScopeInsufficient: return "Token 权限不足"
             case .sourceOffline: return "数据源离线：\(e.displayText)"
             case .sourceUnavailable: return "数据源不可用：\(e.displayText)"
             case .confirmationRequired: return "需要确认：\(e.displayText)"

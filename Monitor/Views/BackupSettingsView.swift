@@ -940,6 +940,7 @@ struct BackupSettingsView: View {
                 ATSectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
                 MetricRow(label: "上次成功备份",
                           value: LocalBackupManager.displayDate(manager.lastBackupDate))
+                    .monospacedDigit()
                 if let failure = manager.lastFailure {
                     MetricRow(label: "上次错误",
                               value: LocalBackupManager.displayDate(failure.date),
@@ -953,6 +954,7 @@ struct BackupSettingsView: View {
                 if let latest = manager.status?.latest {
                     MetricRow(label: "服务器最新版本",
                               value: LocalBackupManager.displayTime(latest.createdAt))
+                        .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
                         MetricRow(label: "备份设备", value: device)
                     }
@@ -978,6 +980,7 @@ struct BackupSettingsView: View {
                 if let serverTime = manager.status?.serverTime {
                     MetricRow(label: "服务器时间", value: LocalBackupManager.displayTime(serverTime))
                         .monospacedDigit()
+                        .accessibilityLabel("服务器时间，\(LocalBackupManager.displayTime(serverTime))")
                 }
                 if let warning = manager.conflictWarning {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,

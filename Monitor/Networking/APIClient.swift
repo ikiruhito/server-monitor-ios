@@ -110,7 +110,7 @@ enum APIError: LocalizedError, Equatable {
         case .decoding:
             return "字段不兼容，通常是后端版本与 app 不匹配。"
         case .tls:
-            return "仅支持 TLS 1.2+。Tailscale 证书异常时请确认 tailnet 名称。"
+            return "加密连接或证书异常，请确认服务器地址正确且证书有效后重试。"
         case .cancelled:
             return "本次操作已取消，可稍后重新发起。"
         case .unknown:

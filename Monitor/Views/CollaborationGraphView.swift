@@ -121,7 +121,7 @@ struct CollaborationGraphView: View {
                 .padding(.horizontal, 4)
 
                 Text(liveChainLine)
-                    .font(Typo.mono(10, .semibold))
+                    .font(Typo.auxText)
                     .foregroundStyle(liveChains.isEmpty ? Palette.dim : Palette.purple)
                     .padding(.horizontal, 4)
                 Picker("合作图模式", selection: $modeRaw) {
@@ -262,10 +262,10 @@ struct CollaborationGraphView: View {
             }
             ForEach(visibleWatchEdges) { edge in
                 HStack(spacing: Space.xs) {
-                    Text(edge.fromName).font(Typo.mono(10, .semibold))
+                    Text(edge.fromName).font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.text)
                     if let label = edge.displayLabel, !label.isEmpty {
-                        Text(label).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                        Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     Image(systemName: "arrow.right")
                         .font(.system(size: 8, weight: .semibold))

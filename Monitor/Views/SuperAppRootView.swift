@@ -217,7 +217,7 @@ struct DashboardModuleView: View {
             }
             .background(Palette.bg)
             .navigationTitle("总览")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -358,8 +358,8 @@ struct ModuleCapsuleBar: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.vertical, Space.xs)
         }
     }
 }
@@ -1297,7 +1297,7 @@ struct ClusterStatusPanel: View {
                     }
                 }
                 Text(cluster.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0)) · 每 10 秒自动刷新" } ?? "尚未刷新 · 每 10 秒自动刷新")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
             }
         }
         .task(id: superAppTabActive) {
@@ -2175,7 +2175,7 @@ struct PlanOverviewModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.itemGap) {
                     OverviewStatusBanner()
                     headerPanel
                     planPanel
@@ -2185,7 +2185,7 @@ struct PlanOverviewModuleView: View {
                     kbPanel
                     TrendingPanel()
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -2379,7 +2379,7 @@ struct PlanOverviewModuleView: View {
                         get: { planConfig?.autoEnabled ?? false },
                         set: { value in Task { await plan.updateConfig(autoEnabled: value) } }))
                         .font(Typo.ui(12.5, .regular))
-                        .tint(Palette.cyan)
+                        .tint(Palette.accent)
                         .disabled(planConfig?.autoEnabled == nil || plan.isUpdatingConfig)
                     Spacer()
                     DatePicker("", selection: Binding(
@@ -2475,12 +2475,11 @@ struct PlanOverviewModuleView: View {
                         .buttonStyle(LuxuryButtonStyle())
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty || plan.isAddingItem)
                 }
-                if let basis = plan.today?.contextBasis, !basis.isEmpty {
-                    Text("本次依据：" + basis.map(planBasisLabel).joined(separator: "、"))
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
-                }
                 if let note = plan.today?.contextNote, !note.isEmpty {
-                    Text(note).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    Text(note)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -2497,7 +2496,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var diaryPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "今日日记",
                               trailing: plan.today?.diaryUpdatedAt == nil ? nil : "已保存",
@@ -2530,7 +2529,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var goalsPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
                               trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
@@ -2632,7 +2631,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var kbPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "个人知识库",
                               trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",

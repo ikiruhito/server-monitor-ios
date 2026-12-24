@@ -1261,9 +1261,11 @@ struct DeepTutorNativeView: View {
                 DTBooksSection()
                 sessionsSection
                 if let err = store.error {
-                    Text(err)
-                        .font(Typo.auxText).foregroundStyle(Palette.danger)
+                    Label(err, systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("加载错误：\(err)")
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -1296,7 +1298,10 @@ struct DeepTutorNativeView: View {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
-                HStack(spacing: 4) {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
+                    spacing: Space.md
+                ) {
                     DTStatCell(value: store.overview?.courseCount, label: "课程")
                     DTStatCell(value: store.overview?.sessionCount, label: "对话")
                     DTStatCell(value: store.overview?.questionCount, label: "题卡")
@@ -1403,10 +1408,12 @@ struct DeepTutorNativeView: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("题卡练习")
+        .accessibilityHint("打开题卡练习页面")
     }
 
     private var sessionsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             SectionHeader(title: "最近对话",
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
@@ -1976,10 +1983,11 @@ struct DTChatView: View {
                         .font(Typo.mono(9)).foregroundStyle(Palette.purple)
                 }
                 Text(content.isEmpty ? "（空消息）" : content)
-                    .font(Typo.ui(14))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
+                    .textSelection(.enabled)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(
@@ -2546,7 +2554,7 @@ struct DTQuestionPracticeView: View {
         if store.isLoading {
             ATLoadingRow(text: "题卡加载中…")
         } else {
-            ATEmptyState(symbol: "rectangle.stack", message: store.error == nil ? "这个范围暂时没有题卡。" : "题卡加载失败。", actionTitle: "重试", action: {
+            ATEmptyState(symbol: store.error == nil ? "rectangle.stack" : "exclamationmark.triangle", message: store.error ?? "这个范围暂时没有题卡。", actionTitle: "重试", action: {
                 Task { await loadInitial() }
             })
         }
@@ -2799,7 +2807,7 @@ struct DTQuestionPracticeView: View {
         } else {
             actionButton(title: "提交答案",
                          systemImage: "paperplane.fill",
-                         color: Palette.cyan,
+                         color: Palette.accent,
                          disabled: selectedKey == nil) {
                 submitChoice(question)
             }
@@ -3315,6 +3323,7 @@ struct DTNewChatView: View {
         .safeAreaInset(edge: .bottom) {
             composer
         }
+        .background(Palette.bg.ignoresSafeArea())
         .onDisappear {
             sendTask?.cancel()
         }
@@ -3454,9 +3463,11 @@ struct DTNewChatView: View {
         HStack(alignment: .top) {
             if m.isUser { Spacer(minLength: 40) }
             Text(m.content)
-                .font(Typo.ui(14, .regular))
+                .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
-                .padding(.horizontal, 12)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, Space.md)
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -3911,6 +3922,7 @@ struct DTBooksSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(book.displayTitle)
                         .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                     if let sub = book.subtitle {
                         Text(sub)
@@ -4037,8 +4049,9 @@ struct DTBookReaderView: View {
                     } else {
                         if !content.isEmpty {
                             Text(content)
-                                .font(Typo.ui(15, .regular))
-                                .lineSpacing(5)
+                                .font(Typo.bodyText)
+                                .foregroundStyle(Palette.text)
+                                .lineSpacing(Space.xxs)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -4125,7 +4138,7 @@ struct DTBookReaderView: View {
         if !content.isEmpty && !isLoadingMore {
             Text(progressText)
                 .font(Typo.mono(11, .regular))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Palette.dim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

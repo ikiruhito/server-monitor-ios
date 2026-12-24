@@ -82,6 +82,7 @@ struct ConnectionSection: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
+                        .accessibilityLabel("服务器地址")
                     Text("默认：\(ServerConfig.defaultBaseURL)（仅 tailnet 可达）")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -144,7 +145,7 @@ struct ConnectionSection: View {
                     }
                 }
 
-                HStack(spacing: 8) {
+                HStack(spacing: Space.sm) {
                     Button {
                         Task { await saveAndTest() }
                     } label: {
@@ -448,7 +449,7 @@ struct QuietHoursSection: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("静默期间仍会推送")
                         .font(Typo.bodyText)
-                        .foregroundStyle(Palette.warn)
+                        .foregroundStyle(Palette.text)
                     ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "exclamationmark.shield.fill")
@@ -580,11 +581,11 @@ struct AlertPolicySection: View {
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
-                MetricRow(label: "去重窗口", value: dedupeText).equatable()
+                MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit().equatable()
                 MetricRow(label: "恢复通知", value: policy?.recoveryNotify ?? "仅推送过的触发发一条").equatable()
                 MetricRow(label: "推送失败", value: "只记日志，不重试轰炸").equatable()
                 MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送").equatable()
-                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").equatable()
+                MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit().equatable()
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
                 if policy == nil {
                     Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
@@ -671,7 +672,7 @@ struct AboutSection: View {
                             Text(isChecking ? "检查中" : "检查更新")
                                 .font(Typo.ui(12, .medium))
                         }
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, Space.xs)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                         .foregroundStyle(Palette.accent)
@@ -884,7 +885,7 @@ struct DataAndAskSection: View {
     private func entry<Destination: View>(symbol: String, title: String, subtitle: String,
                                           @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink { destination() } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: symbol)
                     .font(.system(size: 17))
                     .foregroundStyle(Palette.accent)

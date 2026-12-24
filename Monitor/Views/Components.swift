@@ -35,6 +35,7 @@ struct SectionHeader: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -48,6 +49,7 @@ struct StatusDot: View {
         Circle()
             .fill(StatusPalette.color(for: status))
             .frame(width: size, height: size)
+            .accessibilityLabel(StatusPalette.label(for: status))
     }
 }
 
@@ -169,6 +171,7 @@ struct BigStat: View {
             if let caption {
                 Text(caption)
                     .font(Typo.mono(12))
+                    .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
             }
@@ -467,7 +470,7 @@ struct ATEmptyState: View {
                 .multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .frame(minHeight: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                     .buttonStyle(LuxuryButtonStyle())
             }

@@ -140,11 +140,15 @@ struct MetricChartCard: View {
                     Text(title)
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
+                        .layoutPriority(1)
                     Spacer()
                     if let latest = latestPoint, let v = latest.value {
                         Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.month().day().hour().minute()))")
                             .font(Typo.mono(11, .medium))
+                            .monospacedDigit()
                             .foregroundStyle(color)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     } else {
                         Text("无样本")
                             .font(Typo.auxText)

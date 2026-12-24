@@ -405,15 +405,16 @@ struct HealthModuleView: View {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }
                         }
-                        .font(Typo.ui(12.5))
-                        .buttonStyle(.bordered)
+                        .font(Typo.ui(13))
+                        .buttonStyle(.borderedProminent)
+                        .tint(Palette.accent)
                         .frame(minHeight: 44)
                         Button("前往系统设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
                             }
                         }
-                        .font(Typo.ui(12.5))
+                        .font(Typo.ui(13))
                         .buttonStyle(.bordered)
                         .frame(minHeight: 44)
                     }
@@ -495,21 +496,22 @@ struct HealthModuleView: View {
                 if !recentItems.isEmpty {
                     Divider()
                     ForEach(recentItems) { item in
-                        HStack {
-                            Text(item.date).font(Typo.auxText).foregroundStyle(Palette.dim)
-                            Spacer()
+                        HStack(spacing: Space.sm) {
+                            Text(item.date).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                            Spacer(minLength: Space.xs)
                             Text(String(format: "%.1f kg", item.kg))
                                 .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
                             Button(role: .destructive) {
                                 Task { await weight.delete(id: item.id) }
                             } label: {
-                                Image(systemName: "trash").font(.caption)
+                                Image(systemName: "trash").font(Typo.ui(14))
                             }
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .accessibilityLabel("删除 \(item.date) 的体重记录")
                             .disabled(weight.isDeleting || weight.isSaving || weight.isLoading)
                         }
+                        .frame(minHeight: 44)
                     }
                 }
             }
@@ -670,6 +672,8 @@ struct HealthModuleView: View {
                     }
                 }
                 .frame(height: 160)
+                .accessibilityLabel("近 30 天体重趋势折线图")
+                .accessibilityHint("展示日期与体重公斤数的变化趋势")
             }
         }
     }
@@ -737,6 +741,8 @@ struct HealthModuleView: View {
                 }
                 .chartLegend(position: .bottom, alignment: .leading)
                 .frame(height: 170)
+                .accessibilityLabel("近 30 天血糖趋势图")
+                .accessibilityHint("按空腹、餐后和随机三种测量场景展示血糖变化")
             }
         }
     }

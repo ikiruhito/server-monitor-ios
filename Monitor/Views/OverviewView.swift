@@ -14,7 +14,6 @@ struct OverviewView: View {
         } content: {
             if !store.isConfigured {
                 NotConfiguredView()
-                OverviewSkeleton()
             } else {
                 PendingOverviewCard()
                 StatusHeroCard()
@@ -444,7 +443,7 @@ struct ChartCard: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "曲线",
                 trailing: store.history.value.map { "\($0.points.count) 点" },

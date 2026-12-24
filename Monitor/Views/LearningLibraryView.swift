@@ -616,7 +616,7 @@ struct LearningHomeView: View {
     // 多语言总览：四门语言与当前目标
     private var languageOverviewPanel: some View {
         LearningFlatPanel {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "多语言", symbol: "globe")
                 languageRow("英语", "雅思备考")
                 languageRow("日语", "JLPT N2")
@@ -642,7 +642,7 @@ struct LearningHomeView: View {
         let items = studyItems
         let doneCount = items.filter { $0.done }.count
         return LearningFlatPanel {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "今日学习计划",
                               trailing: items.isEmpty ? nil
                                   : "\(doneCount)/\(items.count) 已做",
@@ -652,8 +652,12 @@ struct LearningHomeView: View {
                         ATLoadingRow(text: "学习计划加载中…")
                     }
                 } else if items.isEmpty {
-                    Text("今天还没有学习计划，去计划添加或让 AI 生成。")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    ATEmptyState(
+                        symbol: "checklist",
+                        message: "今天还没有学习计划，去计划添加或让 AI 生成。",
+                        actionTitle: nil,
+                        action: {}
+                    )
                 } else {
                     ForEach(items) { item in
                         Button {
@@ -686,7 +690,7 @@ struct LearningHomeView: View {
     // 入口一：DeepTutor 课程
     private var coursesPanel: some View {
         LearningFlatPanel {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "DeepTutor 课程",
                               trailing: learning == nil ? "状态未知"
                                   : (learning?.deeptutor == nil ? "状态未知"
@@ -753,7 +757,7 @@ struct LearningHomeView: View {
     // 入口二：学习类知识库文件（个人库不在此展示）
     private var kbPanel: some View {
         LearningFlatPanel {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
                     Text(notice)
@@ -878,7 +882,7 @@ struct LearningHomeView: View {
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(
-                            (selected ? Palette.accent.opacity(0.18) : Palette.bg.opacity(0.6)),
+                            (selected ? Palette.accent.opacity(0.16) : Palette.bgRaised),
                             in: Capsule()
                         )
                         .overlay(
@@ -921,7 +925,7 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError {
                 Text(err)
-                    .font(Typo.auxText).foregroundStyle(Palette.warn)
+                    .font(Typo.auxText).foregroundStyle(Palette.danger)
                 Button {
                     if let selected = selectedName {
                         Task { await library.selectKB(selected) }
@@ -930,7 +934,7 @@ struct LearningHomeView: View {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
             } else if let files = library.selectedKBFiles {
@@ -988,7 +992,7 @@ struct LearningHomeView: View {
                     .font(Typo.bodyText)
                     .accessibilityLabel("知识库搜索关键词")
                     .padding(.horizontal, Space.sm)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, Space.sm)
                     .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
                     .frame(minHeight: 44)
@@ -1016,7 +1020,7 @@ struct LearningHomeView: View {
                     Text("清除搜索")
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }
@@ -1024,20 +1028,20 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "搜索中…")
             } else if let err = library.kbSearchError {
                 Text(err)
-                    .font(Typo.auxText).foregroundStyle(Palette.warn)
+                    .font(Typo.auxText).foregroundStyle(Palette.danger)
                 Button {
                     Task { await library.searchKB(query: kbSearchText) }
                 } label: {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
             } else if let q = library.kbSearchQuery {
                 if library.kbSearchResults.isEmpty {
                     Text("未找到与“\(q)”相关的结果")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library
@@ -1099,7 +1103,8 @@ struct LearningHomeView: View {
                     MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
                 } else if let r = review {
                     Text(r.error?.displayText ?? "Anki 不可用")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(learning == nil ? "Anki 状态还没加载" : "Anki 未接入")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -1162,7 +1167,7 @@ struct LearningKBFileViewer: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.md) {
+                VStack(alignment: .leading, spacing: Space.groupGap) {
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {

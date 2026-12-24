@@ -838,7 +838,7 @@ struct QuotaBarSpec: Equatable {
                                 isRealZero: false, prefix: "")
         }
         let realZero = remaining == 0
-        guard remaining >= 0 else {
+        guard remaining.isFinite, remaining >= 0 else {
             return QuotaBarSpec(fraction: nil, percent: nil, tier: nil,
                                 unknownReason: "数值异常", knownValue: nil,
                                 isRealZero: false, prefix: "")

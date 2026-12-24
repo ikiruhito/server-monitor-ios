@@ -355,8 +355,8 @@ struct PriorityProgressView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                 if !a.quota.isEmpty {
                                     Text("额度快照：" + a.quota.keys.sorted().map { "\($0) \(a.quota[$0]?.display ?? "—")" }.joined(separator: " · "))
-                                        .font(Typo.mono(8.8))
-                                        .foregroundStyle(Palette.dim.opacity(0.9))
+                                        .font(Typo.mono(11))
+                                        .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -377,7 +377,7 @@ struct PriorityProgressView: View {
                             HStack {
                                 Text(a.member ?? "—").font(Typo.mono(10)).foregroundStyle(Palette.text)
                                 Spacer()
-                                Text(progressText(a)).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                Text(progressText(a)).font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                             }
                             if let reply = state?.reply, !reply.isEmpty {
                                 Text(reply)
@@ -405,10 +405,10 @@ struct PriorityProgressView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ATSectionHeader(title: "暂停 / 恢复清单", symbol: "pause.circle")
                         ForEach(current.paused) { p in
-                            Text("暂停 · \(p.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            Text("暂停 · \(p.display)").font(Typo.mono(11)).foregroundStyle(Palette.warn)
                         }
                         ForEach(current.resumed) { r in
-                            Text("恢复 · \(r.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.ok)
+                            Text("恢复 · \(r.display)").font(Typo.mono(11)).foregroundStyle(Palette.ok)
                         }
                     }
                 }

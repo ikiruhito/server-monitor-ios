@@ -540,7 +540,9 @@ struct ServerAIModuleView: View {
                 }
             }
             Text(store.fetchedAt.map { "上次刷新 \(Self.timeFormatter.string(from: $0))" } ?? "尚未刷新")
-                .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                .font(Typo.auxText)
+                .monospacedDigit()
+                .foregroundStyle(Palette.dim)
         }
     }
 
@@ -652,10 +654,6 @@ struct ServerAIModuleView: View {
                 .foregroundStyle(state.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text(state.title)
-                .font(Typo.mono(11, .semibold))
-                .foregroundStyle(Palette.dim)
-                .lineLimit(1)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
@@ -733,6 +731,8 @@ struct ServerAIModuleView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityValue(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "暂无数据")
     }
 
     @State private var serviceSearchText = ""
@@ -1051,7 +1051,7 @@ struct ServerAIModuleView: View {
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
-                            Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.warn)
+                            Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.accent)
                             Text(item.titleText)
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
@@ -1059,6 +1059,8 @@ struct ServerAIModuleView: View {
                                 Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
                             }
                         }
+                        .frame(minHeight: 44, alignment: .center)
+                        .accessibilityElement(children: .combine)
                     }
                 } else if store.dispatch?.ok == false {
                     Text("调度数据暂时读不到。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)

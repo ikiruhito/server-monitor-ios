@@ -56,8 +56,7 @@ struct LiveActivitySection: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(Typo.bodyText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.vertical, Space.sm)
         }
