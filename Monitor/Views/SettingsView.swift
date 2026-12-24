@@ -443,32 +443,34 @@ struct TokenSection: View {
     @State private var confirmClear = false
 
     var body: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "令牌安全", symbol: "key")
-                MetricRow(label: "存储位置", value: "本机钥匙串")
-                MetricRow(label: "可访问性", value: "仅本机，设备解锁后可用")
-                MetricRow(label: "客户端", value: "iOS 客户端，与网页版独立")
-                MetricRow(label: "保存状态", value: store.config.token.isEmpty ? "未保存令牌" : "已保存在本机")
-            }
+        VStack(alignment: .leading, spacing: Space.sm) {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    ATSectionHeader(title: "令牌安全", symbol: "key")
+                    MetricRow(label: "存储位置", value: "本机钥匙串")
+                    MetricRow(label: "可访问性", value: "仅本机，设备解锁后可用")
+                    MetricRow(label: "客户端", value: "iOS 客户端，与网页版独立")
+                    MetricRow(label: "保存状态", value: store.config.token.isEmpty ? "未保存令牌" : "已保存在本机")
+                }
             }
 
             if !store.config.token.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "危险操作", symbol: "exclamationmark.triangle")
-                    Divider().overlay(Palette.stroke.opacity(0.6))
-                    Button(role: .destructive) {
-                        confirmClear = true
-                    } label: {
-                        Text("清除已保存令牌")
-                            .font(Typo.bodyText)
-                            .foregroundStyle(Palette.danger)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                        Divider().overlay(Palette.stroke.opacity(0.6))
+                        Button(role: .destructive) {
+                            confirmClear = true
+                        } label: {
+                            Text("清除已保存令牌")
+                                .font(Typo.bodyText)
+                                .foregroundStyle(Palette.danger)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }

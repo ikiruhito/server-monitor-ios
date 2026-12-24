@@ -78,6 +78,8 @@ private struct OverviewPressButtonStyle: ButtonStyle {
 }
 
 struct HistoryTrendEntryCard: View {
+    @EnvironmentObject private var store: AppStore
+
     var body: some View {
         NavigationLink {
             HistoryDetailView()

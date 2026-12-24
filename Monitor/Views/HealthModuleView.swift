@@ -1154,7 +1154,7 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel("血糖数据未更新：\(error)")
+                    .accessibilityLabel(glucose.list == nil ? "血糖数据读取失败" : "血糖数据未更新，当前为上次数据")
                 }
                 glucoseChart
                 if !recentItems.isEmpty {
