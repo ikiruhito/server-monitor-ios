@@ -399,10 +399,10 @@ final class LearningLibraryStore: ObservableObject {
     }
 
     func selectKB(_ name: String) async {
-        clearKBSearch()
         if selectedKB == name, selectedKBFiles != nil, selectedKBFilesError == nil {
             return
         }
+        clearKBSearch()
         selectedKB = name
         selectedKBFiles = nil
         selectedKBFilesError = nil

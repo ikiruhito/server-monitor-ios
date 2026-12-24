@@ -669,7 +669,7 @@ struct DispatchVizView: View {
             Text("调度跟踪")
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
-            if let updated = DispatchFmt.clock(p.generatedAt) {
+            if let updated = DispatchFmt.dayClock(p.generatedAt) {
                 Text("更新于 \(updated)")
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
@@ -810,7 +810,7 @@ struct DispatchVizView: View {
     private func queueMeta(_ item: DispatchPayload.Queue.Item) -> String {
         var parts: [String] = []
         if let to = item.to, !to.isEmpty { parts.append("→ \(to)") }
-        if let at = DispatchFmt.clock(item.queuedAt) { parts.append("入队 \(at)") }
+        if let at = DispatchFmt.dayClock(item.queuedAt) { parts.append("入队 \(at)") }
         if let timeout = DispatchFmt.duration(item.timeoutS) { parts.append("超时 \(timeout)") }
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
@@ -1300,7 +1300,8 @@ struct DispatchVizView: View {
             ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: emptyMessage, actionTitle: nil, action: nil)
         } else {
             Chart {
-                ForEach(series) { point in
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    let point = pair.element
                     AreaMark(
                         x: .value("小时", point.hour),
                         y: .value("累计积分", point.cumulative)
@@ -1314,7 +1315,8 @@ struct DispatchVizView: View {
                         )
                     )
                 }
-                ForEach(series) { point in
+                ForEach(Array(series.enumerated()), id: \.offset) { pair in
+                    let point = pair.element
                     LineMark(
                         x: .value("小时", point.hour),
                         y: .value("累计积分", point.cumulative)

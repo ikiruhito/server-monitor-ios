@@ -899,7 +899,7 @@ struct ServicesCard: View {
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
                 trailingColor: attentionBadCount > 0
                     ? (items.contains { !$0.isOK && $0.core == true && !["inactive", "disabled"].contains(($0.activeState ?? "").lowercased()) } ? Palette.danger : Palette.warn)
-                    : (badCount > 0 ? Palette.warn : Palette.ok),
+                    : (badCount > 0 ? Palette.dim : Palette.ok),
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {

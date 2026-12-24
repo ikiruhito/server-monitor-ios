@@ -664,8 +664,9 @@ struct ServerAIModuleView: View {
     }
 
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
-        let serviceTotal = ov.services?.total ?? 0
-        let downCount = ov.services?.downCount ?? 0
+        let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
+        let serviceTotal = hasServiceList ? store.services.count : (ov.services?.total ?? 0)
+        let downCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : (ov.services?.downCount ?? 0)
         if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
@@ -714,6 +715,9 @@ struct ServerAIModuleView: View {
     }
 
     private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int {
+        if store.errors["services"] == nil, !store.services.isEmpty {
+            return store.services.filter { $0.status == "down" && $0.core != true }.count
+        }
         let down = ov.services?.downCount ?? 0
         let coreTotal = ov.coreTotal ?? 0
         let coreBad = max(coreTotal - (ov.coreOk ?? coreTotal), 0)

@@ -1280,8 +1280,15 @@ struct CloudDriveModuleView: View {
                                 .lineLimit(2)
                         }
                         Spacer()
-                        Button("重试") {
-                            Task { await retryUpload(failure) }
+                        Button(failure.message.contains("上传结果未能确认") ? "刷新核对" : "重试") {
+                            Task {
+                                if failure.message.contains("上传结果未能确认") {
+                                    uploadFailures.removeAll { $0.id == failure.id }
+                                    await store.loadFiles()
+                                } else {
+                                    await retryUpload(failure)
+                                }
+                            }
                         }
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.accent)
@@ -1994,7 +2001,7 @@ private struct FileDetailSheet: View {
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，请先在下方「我的分享」中核对，避免重复创建。")
+                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，请关闭本页，在「我的分享」中核对，避免重复创建。")
                 }
             }
         }

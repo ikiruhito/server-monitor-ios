@@ -752,7 +752,7 @@ struct HealthPhotoView: View {
                 Button("重新选图") { resetToPick() }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("将清除当前未保存的识别结果并返回选图，已保存记录不受影响。")
+                Text("将清除当前未保存的识别结果和待识别队列，已保存记录不受影响。")
             }
             .photosPicker(isPresented: $showLibrary,
                           selection: $pickedItems,

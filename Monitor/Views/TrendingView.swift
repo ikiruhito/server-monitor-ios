@@ -349,6 +349,10 @@ struct TrendingPanel: View {
             }
         }
         .padding(.bottom, Space.lg)
-        .task { await store.load() }
+        .task {
+            if !store.hasLoadedOnce {
+                await store.load()
+            }
+        }
     }
 }
