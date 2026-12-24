@@ -1003,7 +1003,7 @@ struct BackupSettingsView: View {
                     .frame(minHeight: 44)
                 } else if manager.lastError == nil {
                     ATLoadingRow(text: "正在读取服务器备份状态…")
-                } else {
+                } else if manager.lastError != "服务器上还没有备份" {
                     Button("重新读取备份状态") {
                         Task { await manager.refreshStatus() }
                     }

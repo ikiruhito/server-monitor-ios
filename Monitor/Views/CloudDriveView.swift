@@ -1497,7 +1497,7 @@ struct CloudDriveModuleView: View {
                             Text("根目录")
                                 .font(Typo.ui(13, .medium))
                                 .foregroundColor(Palette.accent)
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1833,6 +1833,7 @@ private struct FileDetailSheet: View {
     @State private var busyText: String?
     @State private var localError: String?
     @State private var shareResult: CDShareResult?
+    @State private var shareNeedsCheck = false
     @State private var downloadedURL: URL?
     @State private var showRenameAlert = false
     @State private var renameText = ""
@@ -2023,7 +2024,7 @@ private struct FileDetailSheet: View {
                         }
                     }
                     if store.source == "server" && item.canShare {
-                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy) {
+                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy || shareNeedsCheck) {
                             Task { await createShare() }
                         }
                     }
@@ -2147,14 +2148,18 @@ private struct FileDetailSheet: View {
 
     private func createShare() async {
         localError = nil
+        shareResult = nil
+        shareNeedsCheck = false
         busyText = "创建分享…"
         let result = await store.createShare(item: item)
         busyText = nil
         if let r = result {
             shareResult = r
+            shareNeedsCheck = (r.link ?? "").isEmpty
         } else if let e = store.actionError {
             localError = e
         } else {
+            shareNeedsCheck = true
             localError = "请求已返回，但未拿到分享信息，请关闭本页，在「我的分享」中核对，避免重复创建。"
         }
     }

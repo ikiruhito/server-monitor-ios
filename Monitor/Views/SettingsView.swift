@@ -352,7 +352,7 @@ struct ConnectionSection: View {
             if urlText != store.config.baseURLString, result != nil { result = nil }
         }
         .onChange(of: tokenText) { _, _ in
-            if result != nil { result = nil }
+            if tokenText != store.config.token, result != nil { result = nil }
         }
         .confirmationDialog("恢复默认服务器地址？", isPresented: $confirmResetAddress, titleVisibility: .visible) {
             Button("恢复默认地址") {
