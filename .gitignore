@@ -17,3 +17,5 @@ xcuserdata/
 tools/__pycache__/
 *.pyc
 .swiftpm/
+
+*.bak*
