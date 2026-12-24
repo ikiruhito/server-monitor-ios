@@ -992,7 +992,7 @@ struct LearningHomeView: View {
                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     }
                 } else {
-                    ForEach(Array(files.prefix(3))) { file in
+                    ForEach(files) { file in
                         Button {
                             if let selected = selectedName {
                                 selectedKBFile = LearningKBFileRef(library: selected, name: file.name)
@@ -1018,8 +1018,8 @@ struct LearningHomeView: View {
                         .accessibilityHint("轻点两下打开文件预览")
                     }
                     if let summary = selectedSummary,
-                       let total = summary.fileCount, min(files.count, 3) < total {
-                        Label("只显示了 \(min(files.count, 3))/\(total) 个文件", systemImage: "exclamationmark.triangle")
+                       let total = summary.fileCount, files.count < total {
+                        Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }

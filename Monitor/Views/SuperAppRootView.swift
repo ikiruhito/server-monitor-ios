@@ -1374,14 +1374,18 @@ struct CloudModuleView: View {
                         ATCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionHeader(title: s.label ?? s.id,
-                                              trailing: s.isReachable ? "在线" : "不可达",
-                                              trailingColor: s.isReachable ? Palette.ok : Palette.danger,
+                                              trailing: s.isReachable ? "在线" : (s.reachable == false ? "不可达" : "状态未知"),
+                                              trailingColor: s.isReachable ? Palette.ok : (s.reachable == false ? Palette.danger : Palette.dim),
                                               symbol: "externaldrive")
                                 if s.isReachable {
-                                    MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "未知")
-                                    MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "未知")
-                                } else {
+                                    MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "—")
+                                    MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "—")
+                                } else if s.reachable == false {
                                     V22WriteError(text: "不可达：\(s.error?.displayText ?? "未配置或离线")（不自动切换源，不展示缓存）")
+                                } else {
+                                    Text("在线状态未上报")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
                                 }
                             }
                         }

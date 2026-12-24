@@ -751,7 +751,7 @@ struct AlertPolicySection: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Spacer(minLength: Space.xs)
-                                Text(rule.title == "内存告急" ? (store.summary.value?.quietHours?.neverSilenced.contains("mem_low") == true ? "夜间仍会推送" : "夜间不推送") : "规则说明")
+                                Text(rule.title == "内存告急" ? (store.summary.value?.quietHours.map { q in q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送" } ?? "暂未获取") : "规则说明")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }

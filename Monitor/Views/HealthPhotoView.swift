@@ -831,6 +831,7 @@ struct HealthPhotoView: View {
                 batchItems[idx].saveError = localError
             }
         }
+        // buildDraftBody 已通过时上面已清除识别错误，手动填写结果可进入批量保存。
         currentBatchIndex = nil
         form = PhotoForm()
         preview = nil
@@ -1583,16 +1584,15 @@ struct HealthPhotoView: View {
         recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: mime)
             recognitionTask = nil
-            if cancelRequested || Task.isCancelled {
-                cancelRequested = false
-                localError = "已取消识别，可重试这张或重新选图"
-                stage = .failed
-                return
-            }
             if let draft {
+                cancelRequested = false
                 form = PhotoForm(draft: draft)
                 localError = nil
                 stage = .editing
+            } else if cancelRequested || Task.isCancelled {
+                cancelRequested = false
+                localError = "已取消识别，可重试这张或重新选图"
+                stage = .failed
             } else {
                 localError = store.error ?? "请重试"
                 stage = .failed

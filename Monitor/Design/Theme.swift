@@ -214,9 +214,9 @@ enum StatusPalette {
             return Palette.ok
         case "yellow", "degraded", "warning", "stale", "unknown", "provisional":
             return Palette.warn
-        case "idle":
+        case "idle", "disabled":
             return Palette.inactive
-        case "red", "down", "critical", "failed", "error", "disabled", "denied":
+        case "red", "down", "critical", "failed", "error", "denied":
             return Palette.danger
         case "maintenance":
             return Palette.purple
@@ -269,7 +269,8 @@ enum StatusPalette {
         case "idle": return "moon.zzz.fill"
         case "maintenance": return "wrench.and.screwdriver.fill"
         case "info", "completed": return "checkmark.seal.fill"
-        case "red", "down", "critical", "failed", "error", "disabled", "denied": return "xmark.octagon.fill"
+        case "red", "down", "critical", "failed", "error", "denied": return "xmark.octagon.fill"
+        case "disabled": return "pause.circle.fill"
         case "recent": return "clock.fill"
         default: return "questionmark.circle.fill"
         }

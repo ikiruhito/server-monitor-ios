@@ -1299,8 +1299,10 @@ struct CloudDriveModuleView: View {
                         Button(failure.message.contains("上传结果未能确认") ? "刷新核对" : "重试") {
                             Task {
                                 if failure.message.contains("上传结果未能确认") {
-                                    uploadFailures.removeAll { $0.id == failure.id }
                                     await store.loadFiles()
+                                    if store.errorText == nil {
+                                        uploadFailures.removeAll { $0.id == failure.id }
+                                    }
                                 } else {
                                     await retryUpload(failure)
                                 }
