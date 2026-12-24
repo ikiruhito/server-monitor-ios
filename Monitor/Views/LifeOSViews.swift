@@ -829,7 +829,8 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: Space.md) {
                         Text("今日学习时长").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
-                            .font(Typo.coreNumber).foregroundStyle(Palette.text)
+                            .font(Typo.coreNumber).monospacedDigit()
+                            .foregroundStyle(a.todayMinutes == nil ? Palette.dim : Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
@@ -979,7 +980,8 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日饮食", symbol: "fork.knife")
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
-                        .font(Typo.coreNumber).foregroundStyle(Palette.text)
+                        .font(Typo.coreNumber).monospacedDigit()
+                        .foregroundStyle(store.dietRecorded ? Palette.text : Palette.dim)
                     if store.dietRecorded {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(Palette.ok)
@@ -996,6 +998,7 @@ struct LifeOSHealthView: View {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 Text(value ?? "暂无").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(value == nil ? Palette.dim : Palette.text)
+                    .accessibilityLabel("\(title)，\(value ?? "暂无")")
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)

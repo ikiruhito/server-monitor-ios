@@ -137,7 +137,7 @@ struct ConnectionSection: View {
                                 focus = .token
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(Palette.accent.opacity(0.9))
+                                    .foregroundStyle(Palette.dim)
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }
@@ -170,7 +170,6 @@ struct ConnectionSection: View {
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
                     .accessibilityHint("保存服务器地址与 Token，并立即测试连接")
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTesting ? 0.45 : 1)
 
                     Button {
                         urlText = ServerConfig.defaultBaseURL
@@ -331,8 +330,8 @@ struct TokenSection: View {
                             .font(Typo.bodyText)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                            .foregroundStyle(Palette.text)
+                            .background(Palette.danger.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -648,7 +647,7 @@ struct AboutSection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "关于",
                     trailing: updateAvailable ? "有新版本" : nil,
@@ -659,7 +658,7 @@ struct AboutSection: View {
                 // 当前版本：从 Bundle 读，不硬编码
                 HStack(spacing: Space.sm) {
                     Text("AllTime \(AppVersion.full)")
-                        .font(Typo.mono(13, .semibold))
+                        .font(Typo.mono(15, .semibold))
                         .foregroundStyle(Palette.text)
                         .accessibilityLabel("当前版本，\(AppVersion.full)")
 
@@ -669,7 +668,7 @@ struct AboutSection: View {
                     } label: {
                         HStack(spacing: Space.xxs) {
                             if isChecking {
-                                ProgressView().controlSize(.mini).tint(Palette.dim)
+                                ProgressView().controlSize(.small).tint(Palette.accent)
                             } else {
                                 Image(systemName: "arrow.triangle.2.circlepath")
                                     .font(Typo.ui(12, .medium))
@@ -789,10 +788,16 @@ struct AboutSection: View {
                 if let error = store.version.error {
                     ATEmptyState(symbol: error.symbol, message: "版本检查失败：\(error.message)")
                 } else {
-                    ATEmptyState(
-                        symbol: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill",
-                        message: checkText
-                    )
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: (latest?.latestVersion != nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
+                            .foregroundStyle((latest?.latestVersion != nil && version?.updateAvailable != nil) ? Palette.ok : Palette.dim)
+                            .accessibilityHidden(true)
+                        Text(checkText)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

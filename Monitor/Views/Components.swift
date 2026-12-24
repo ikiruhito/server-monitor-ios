@@ -101,7 +101,8 @@ struct MetricRow: View, Equatable {
                 .lineLimit(2)
         }
         .padding(.vertical, Space.xxs)
-        .frame(minHeight: 28, alignment: .center)
+        .frame(minHeight: 36, alignment: .center)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -177,6 +178,7 @@ struct BigStat: View {
                     .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -469,6 +471,7 @@ struct ATLoadingRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, Space.xs)
+        .accessibilityElement(children: .combine)
     }
 }
 

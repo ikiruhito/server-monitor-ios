@@ -629,7 +629,7 @@ struct LearningHomeView: View {
                 }
                 if plan.today == nil {
                     if let err = plan.error {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: nil, action: {})
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: { Task { await plan.load() } })
                     } else {
                         ATLoadingRow(text: "学习计划加载中…")
                     }
@@ -707,6 +707,7 @@ struct LearningHomeView: View {
                             }
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
+                            .accessibilityElement(children: .combine)
                         }
                         .accessibilityHint("轻点两下查看课程详情")
                         .buttonStyle(.plain)
@@ -731,7 +732,8 @@ struct LearningHomeView: View {
                     V22WriteError(text: err.displayText)
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
-                    Link("打开 DeepTutor 继续学习", destination: url)
+                    Label("打开 DeepTutor 继续学习", systemImage: "arrow.up.right.square")
+                        .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -814,6 +816,8 @@ struct LearningHomeView: View {
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel(file.name)
+                                    .accessibilityHint("轻点两下打开文件预览")
                                 }
                                 if lib.ok == false || lib.error != nil {
                                     EmptyView()
@@ -976,6 +980,10 @@ struct LearningHomeView: View {
                                         .padding(.vertical, Space.xxs)
                                         .background(Palette.accent.opacity(0.1), in: Capsule())
                                 }
+                                Image(systemName: "chevron.right")
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.dim)
+                                    .accessibilityHidden(true)
                             }
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -1007,6 +1015,7 @@ struct LearningHomeView: View {
                     .foregroundStyle(Palette.text)
                     .tint(Palette.accent)
                     .accessibilityLabel("知识库搜索关键词")
+                    .accessibilityHint("输入关键词后回车或轻点搜索按钮")
                     .padding(.horizontal, Space.sm)
                     .padding(.vertical, Space.sm)
                     .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -1038,7 +1047,7 @@ struct LearningHomeView: View {
                     kbSearchText = ""
                     library.clearKBSearch()
                 } label: {
-                    Text("清除搜索")
+                    Label("清除搜索", systemImage: "xmark.circle.fill")
                         .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -1090,7 +1099,11 @@ struct LearningHomeView: View {
                             }
                             .padding(Space.sm)
                             .frame(minHeight: 44, alignment: .leading)
-                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                            .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                                    .stroke(Palette.stroke, lineWidth: 1)
+                            )
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -1114,12 +1127,18 @@ struct LearningHomeView: View {
                     text: learning == nil ? "状态未知" : (review?.ok == true ? "正常" : "不可用")
                 )
                 if let r = review, r.ok == true {
-                    MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
-                    MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")
-                    MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "不可用")
-                    MetricRow(label: "今日学习",
-                              value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
-                    MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
+                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")
+                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "不可用")
+                    }
+                    .padding(Space.sm)
+                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        MetricRow(label: "今日学习",
+                                  value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "不可用")
+                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "不可用")
+                    }
                 } else if let r = review {
                     Label(r.error?.displayText ?? "Anki 不可用", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText)
@@ -1144,7 +1163,8 @@ struct LearningHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
-                    Link("打开 Anki 复习", destination: url)
+                    Label("打开 Anki 复习", systemImage: "arrow.up.right.square")
+                        .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -1174,7 +1194,8 @@ struct LearningHomeView: View {
                     )
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
-                    Link("打开语言频道", destination: url)
+                    Label("打开语言频道", systemImage: "arrow.up.right.square")
+                        .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())

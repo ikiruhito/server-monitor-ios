@@ -443,7 +443,9 @@ struct HealthModuleView: View {
                         MetricRow(label: Self.dayLabel(day.date),
                                   value: day.value.map { "\($0) 步" } ?? "—")
                             .font(Typo.mono(14))
+                            .frame(minHeight: 44)
                             .padding(.vertical, Space.xxs)
+                            .accessibilityElement(children: .combine)
                     }
 
                 }
@@ -454,7 +456,13 @@ struct HealthModuleView: View {
     private var weightPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    ATSectionHeader(title: "体重 · 增肌", symbol: "scalemass.fill")
+                    Text(String(format: "目标 %.0f kg", targetKg))
+                        .font(Typo.auxText)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.dim)
+                }
                 if let latest = latestWeight {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(String(format: "%.1f", latest.kg))
@@ -784,7 +792,12 @@ struct HealthModuleView: View {
         let recentItems = glucose.recentItems
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    ATSectionHeader(title: "血糖", symbol: "drop.fill")
+                    Text("单位 mmol/L")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(String(format: "%.1f", latest.valueMmol))

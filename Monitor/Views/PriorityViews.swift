@@ -19,7 +19,7 @@ struct PriorityEntryButton: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.bg)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
             .frame(maxWidth: .infinity, minHeight: 44)

@@ -973,6 +973,7 @@ struct CloudDriveModuleView: View {
                         Task { await store.reload() }
                     } label: {
                         Image(systemName: "arrow.clockwise")
+                            .foregroundColor(Palette.accent)
                     }
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -1308,6 +1309,10 @@ struct CloudDriveModuleView: View {
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .background(Palette.panel)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .stroke(Palette.stroke, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.isDirectory ? "文件夹 \(item.name)" : "文件 \(item.name)，大小 \(item.displaySize)")
@@ -1315,7 +1320,7 @@ struct CloudDriveModuleView: View {
     }
 
     private var actionButtons: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
                 showImporter = true
             }
@@ -1369,7 +1374,7 @@ struct CloudDriveModuleView: View {
                 } else if store.shares.isEmpty {
                     ATEmptyState(symbol: "link", message: "暂无分享")
                 } else {
-                    LazyVStack(spacing: Space.xs) {
+                    LazyVStack(spacing: Space.sm) {
                         ForEach(store.shares) { share in
                             shareRow(share)
                         }
@@ -1416,6 +1421,10 @@ struct CloudDriveModuleView: View {
         .frame(minHeight: 64)
         .background(Palette.panel)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .stroke(Palette.stroke, lineWidth: 1)
+        )
     }
 
     private func shareSubtitle(_ share: CDShareItem) -> String {
@@ -1449,12 +1458,23 @@ struct CloudDriveModuleView: View {
             }
             .padding(Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.bgRaised)
+            .background(statusBannerColor.opacity(0.10))
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .stroke(statusBannerColor.opacity(0.24), lineWidth: 1)
+            )
             .accessibilityElement(children: .combine)
             .accessibilityLabel(statusAccessibilityLabel)
             .accessibilityAddTraits(.updatesFrequently)
         }
+    }
+
+    private var statusBannerColor: Color {
+        if store.busyText != nil { return Palette.accent }
+        if !(store.actionError ?? "").isEmpty { return Palette.danger }
+        if !(store.actionInfo ?? "").isEmpty { return Palette.ok }
+        return Palette.accent
     }
 
     private var statusAccessibilityLabel: String {
@@ -1734,7 +1754,7 @@ private struct FileDetailSheet: View {
                         Label("分享已下载文件", systemImage: "square.and.arrow.up")
                             .font(Typo.ui(14, .medium))
                             .foregroundColor(Palette.ok)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .padding(.horizontal, Space.sm)
                             .background(Palette.ok.opacity(0.10))
                             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))

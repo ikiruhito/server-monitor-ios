@@ -953,7 +953,7 @@ struct BackupSettingsView: View {
                         MetricRow(label: "备份设备", value: device)
                     }
                     if let revision = latest.revision?.value, !revision.isEmpty {
-                        MetricRow(label: "revision", value: revision)
+                        MetricRow(label: "备份版本号", value: revision)
                             .monospacedDigit()
                     }
                     if let entryCount = latest.entryCount {
@@ -1075,7 +1075,6 @@ struct BackupSettingsView: View {
                 )) {
                     Text("自动备份（每日最多一次）")
                         .font(Typo.bodyText)
-                        .fontWeight(.medium)
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)

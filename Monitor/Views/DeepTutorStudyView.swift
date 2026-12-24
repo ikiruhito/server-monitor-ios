@@ -1414,7 +1414,7 @@ struct DTPendingQuestionCard: View {
 
             if let correctAnswer = dtClean(response.correctAnswer) {
                 Text("正确答案：\(correctAnswer)")
-                    .font(Typo.bodyText)
+                    .font(Typo.ui(15, .semibold))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1549,11 +1549,11 @@ struct DTPendingQuestionCard: View {
             .foregroundStyle(disabled || loading ? Palette.dim : Palette.text)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .fill(Palette.fieldBackground)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .stroke(Palette.stroke, lineWidth: 1)
             )
         }

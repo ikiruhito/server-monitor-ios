@@ -130,7 +130,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Color.white : Palette.dim)
+            .foregroundStyle(selected ? Palette.text : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -138,7 +138,7 @@ private struct SuperAppTabBar: View {
             .background {
                 if selected {
                     Capsule(style: .continuous)
-                        .fill(Palette.accent)
+                        .fill(Palette.accent.opacity(0.18))
                 }
             }
             .contentShape(Capsule(style: .continuous))
@@ -317,7 +317,7 @@ struct ModuleCapsuleBar: View {
                     } label: {
                         Text(item.title)
                             .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
-                            .foregroundStyle(selected ? Color.white : Palette.text)
+                            .foregroundStyle(Palette.text)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
@@ -325,7 +325,7 @@ struct ModuleCapsuleBar: View {
                             .contentShape(Rectangle())
                             .background {
                                 if selected {
-                                    Capsule().fill(Palette.accent)
+                                    Capsule().fill(Palette.accent.opacity(0.18))
                                 } else {
                                     Capsule().fill(Palette.panel)
                                 }
@@ -353,13 +353,13 @@ struct OverviewStatusBanner: View {
         if !store.isConfigured {
             NotConfiguredView()
         } else if let err = overview.error {
-            GlassPanel {
+            ATCard {
                 ErrorStateView(error: err.apiError) {
                     Task { await overview.refresh(force: true) }
                 }
             }
         } else if overview.overview == nil {
-            GlassPanel { ATLoadingRow(text: "读取统一概览…") }
+            ATCard { ATLoadingRow(text: "读取统一概览…") }
         } else if overview.meta?.degraded == true {
             V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
@@ -455,7 +455,7 @@ struct LifeOSModuleView: View {
                         default: lifeHomePage
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Space.pageMargin)
                     .padding(.bottom, 92)
                 }
                 .scrollIndicators(.hidden)
@@ -1350,7 +1350,7 @@ struct ClusterStatusPanel: View {
         let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
-            .font(Typo.mono(10.5))
+            .font(Typo.mono(11.5))
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
             .fixedSize(horizontal: false, vertical: true)

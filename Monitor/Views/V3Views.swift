@@ -723,7 +723,7 @@ struct QuotaMetric: View {
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.warn : Palette.text)
             if !sub.isEmpty {
-                Text(sub).font(.caption2)
+                Text(sub).font(Typo.auxText)
                     .foregroundStyle(subAmber ? Palette.warn : Palette.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -983,7 +983,7 @@ struct ProviderQuotaCard: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                .font(.caption2)
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .accessibilityLabel("\(p.name ?? p.providerId ?? "—") 详情")
             }
@@ -1227,12 +1227,12 @@ struct QuotaIndicator: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
-                Text(label).font(.caption2).foregroundStyle(Palette.dim)
+                Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                     .lineLimit(1)
                 QuotaBar(fraction: spec.fraction, color: tierColor)
                     .frame(maxWidth: .infinity)
                 Text(valueText)
-                    .font(.caption2.bold())
+                    .font(Typo.ui(12, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(valueColor)
                     .lineLimit(1)
@@ -1241,7 +1241,7 @@ struct QuotaIndicator: View {
             }
             if let reason = reasonText {
                 Text(reason)
-                    .font(.caption2)
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .minimumScaleFactor(0.8)
                     .padding(.leading, 34)

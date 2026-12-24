@@ -171,7 +171,7 @@ struct TimersView: View {
                             if let activates = timer.activates, !activates.isEmpty {
                                 Text("触发 \(activates)").font(Typo.mono(11)).foregroundStyle(Palette.dim)
                             }
-                            HStack(spacing: Space.sm) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
                                 Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs.int.map { Int64($0) }) : (timer.lastAt ?? "—"))")
                             }
@@ -317,7 +317,7 @@ struct KeyManagementView: View {
                         showCreateConfirm = true
                     } label: {
                         Label(working ? "处理中…" : "新增 Key", systemImage: "faceid")
-                            .font(Typo.ui(12, .semibold))
+                            .font(Typo.ui(14, .semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(LuxuryButtonStyle())
@@ -356,13 +356,13 @@ struct KeyManagementView: View {
                                         .accessibilityLabel("停用 \(token.name ?? "未命名")")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.warn)
-                                        .frame(minHeight: 44)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                         .disabled(working || token.disabled == true || token.deleted == true)
                                     Button("软删除") { pendingDelete = token }
                                         .accessibilityLabel("软删除 \(token.name ?? "未命名")")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.danger)
-                                        .frame(minHeight: 44)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                         .disabled(working || token.deleted == true)
                                 }
                                 .font(Typo.ui(13, .semibold))

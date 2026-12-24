@@ -626,6 +626,7 @@ struct DispatchVizView: View {
                 Text("更新于 \(updated)")
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
+                    .lineLimit(1)
             }
             Spacer(minLength: Space.sm)
             Button {
@@ -732,6 +733,7 @@ struct DispatchVizView: View {
                                 .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
                         }
                     }
+                    .frame(minHeight: 44, alignment: .top)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -818,6 +820,7 @@ struct DispatchVizView: View {
                     .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
             }
         }
+        .frame(minHeight: 44, alignment: .top)
         .accessibilityElement(children: .combine)
     }
 
@@ -906,6 +909,7 @@ struct DispatchVizView: View {
             }
             Spacer(minLength: 0)
         }
+        .frame(minHeight: 44, alignment: .top)
     }
 
     private func orderMeta(_ o: DispatchPayload.Order) -> String {

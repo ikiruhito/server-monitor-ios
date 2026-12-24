@@ -117,6 +117,10 @@ struct APIManagementCard: View {
                 .frame(width: 20)
             Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
             Spacer()
+            Image(systemName: "chevron.right")
+                .font(Typo.ui(12, .semibold))
+                .foregroundStyle(Palette.dim)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, Space.xs)
         .frame(minHeight: 44)

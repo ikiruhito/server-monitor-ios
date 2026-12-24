@@ -1229,7 +1229,7 @@ struct DeepTutorEntryCard: View {
         } label: {
             GlassPanel(tint: Palette.accent) {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "DeepTutor 原生",
+                    SectionHeader(title: "DeepTutor",
                                   trailing: "进入 ›",
                                   symbol: "sparkles")
                     HStack(spacing: Space.xxs) {
@@ -1305,7 +1305,7 @@ struct DeepTutorNativeView: View {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
                     LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 5),
+                        columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3),
                         spacing: Space.md
                     ) {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
@@ -1372,7 +1372,7 @@ struct DeepTutorNativeView: View {
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
                                compact: true)
                     Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
@@ -1385,7 +1385,7 @@ struct DeepTutorNativeView: View {
                         .lineLimit(1)
                 }
             }
-            .frame(minWidth: 216, maxWidth: 216, minHeight: 118, alignment: .topLeading)
+            .frame(minWidth: 216, maxWidth: 216, minHeight: 132, alignment: .topLeading)
         }
     }
 
@@ -1596,7 +1596,7 @@ struct DTCourseDetailView: View {
                         .font(Typo.bodyText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     StatusPill(raw: detail?.status,
                                text: detail?.status ?? "状态未知", compact: true)
                     if let stage = detail?.currentStage, !stage.isEmpty {
@@ -1969,8 +1969,8 @@ struct DTChatView: View {
             Text("正在思考…")
                 .font(Typo.ui(14))
                 .foregroundStyle(Palette.dim)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.horizontal, Space.sm)
+                .padding(.vertical, Space.xs)
                 .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
@@ -2001,7 +2001,7 @@ struct DTChatView: View {
                     .padding(.horizontal, Space.sm)
                     .padding(.vertical, Space.xs)
                     .background(
-                        isUser ? Palette.accent.opacity(0.16) : Palette.panel,
+                        isUser ? Palette.accent.opacity(0.22) : Palette.panel,
                         in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     )
                     .overlay(
@@ -2019,6 +2019,7 @@ struct DTChatView: View {
         }
         .frame(maxWidth: .infinity,
                alignment: isUser ? .trailing : .leading)
+        .accessibilityLabel("\(isUser ? "我" : "DeepTutor")：\(content)")
     }
 
     /// 底部输入栏：safeAreaInset 随键盘上移避让；续聊发送带历史上下文。
@@ -2049,7 +2050,7 @@ struct DTChatView: View {
                         }
                         .font(Typo.ui(12, .medium))
                         .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                     }
                 }
             }
@@ -2960,7 +2961,9 @@ struct DTQuestionPracticeView: View {
         return Label(title, systemImage: symbol)
             .font(Typo.ui(15, .semibold))
             .foregroundStyle(color)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 
     private func resolvedCorrectAnswer(_ response: DTPracticeReviewResponse,
@@ -3484,6 +3487,7 @@ struct DTNewChatView: View {
             if !m.isUser { Spacer(minLength: 40) }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(m.isUser ? "我" : "DeepTutor")：\(m.content)")
     }
 
     private var typingRow: some View {
@@ -3543,7 +3547,7 @@ struct DTNewChatView: View {
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 32))
-                            .foregroundStyle(canSend ? Palette.accent : Palette.inactive.opacity(0.4))
+                            .foregroundStyle(canSend ? Palette.accent : Palette.inactive)
                     }
                 }
                 .buttonStyle(.plain)
@@ -3890,7 +3894,7 @@ struct DTBooksSection: View {
         } else if books.isEmpty && reading.isEmpty {
             emptyState
         } else {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 if let errorText, !errorText.isEmpty {
                     Text(errorText)
                         .font(Typo.ui(12, .regular))

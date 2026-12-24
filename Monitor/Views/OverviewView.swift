@@ -290,6 +290,7 @@ struct ProbeTile: View {
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title)，\(StatusPalette.label(for: statusRaw))")
         .background(Palette.bgRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -689,7 +690,7 @@ struct HistoryChart: View {
                             let t = v.rounded(.towardZero)
                             return Int(exactly: t).map { String($0) } ?? "—"
                         }())
-                            .font(Typo.mono(9))
+                            .font(Typo.mono(10.5))
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -701,7 +702,7 @@ struct HistoryChart: View {
                 AxisValueLabel {
                     if let d = value.as(Date.self) {
                         Text(axisLabel(d))
-                            .font(Typo.mono(9))
+                            .font(Typo.mono(10.5))
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -803,7 +804,7 @@ struct ServicesCard: View {
             SectionHeader(
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
-                trailingColor: badCount > 0 ? Palette.warn : Palette.ok,
+                trailingColor: badCount > 0 ? Palette.danger : Palette.ok,
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {
@@ -904,7 +905,7 @@ struct ServiceRowView: View {
                         Text(Fmt.uptime(item.uptimeS))
                     }
                 }
-                .font(Typo.mono(9.5, .medium))
+                .font(Typo.mono(10.5, .medium))
                 .foregroundStyle(Palette.dim)
             }
         }

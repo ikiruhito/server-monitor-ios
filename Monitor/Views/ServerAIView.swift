@@ -568,7 +568,7 @@ struct ServerAIModuleView: View {
                     statusHeader(health)
                     if store.errors["overview"] != nil {
                         Text("服务器状态刷新失败，显示的是上次数据")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                     let auxParts = [coreServiceStatusText(ov), sampleAgeText(ov)].compactMap { $0 }
                     if !auxParts.isEmpty {
@@ -771,7 +771,7 @@ struct ServerAIModuleView: View {
                               symbol: "list.bullet.rectangle")
                 if store.errors["services"] != nil && !store.services.isEmpty {
                     Text("服务列表刷新失败，显示的是上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
                     ATEmptyState(symbol: "list.bullet.rectangle", message: "没拿到服务列表", actionTitle: nil, action: nil)
@@ -974,7 +974,7 @@ struct ServerAIModuleView: View {
                    let oldTop = store.processes?.topMemory, !oldTop.isEmpty,
                    store.processes?.ok != false {
                     Text("进程列表刷新失败，以下为上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if store.processes?.ok == false {
                     ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
@@ -1018,7 +1018,7 @@ struct ServerAIModuleView: View {
                               symbol: "arrow.triangle.branch")
                 if store.errors["dispatch"] != nil, let d = store.dispatch, d.ok != false {
                     Text("调度刷新失败，以下为上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if let d = store.dispatch, d.ok != false {
                     LazyVGrid(
@@ -1092,7 +1092,7 @@ struct ServerAIModuleView: View {
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
                             if let to = item.to, !to.isEmpty {
-                                Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)
+                                Text(to).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1)
                             }
                         }
                         .frame(minHeight: 44, alignment: .center)
@@ -1114,10 +1114,10 @@ struct ServerAIModuleView: View {
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据。")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if let r = store.resources, r.ok != false {
-                    VStack(alignment: .leading, spacing: Space.sm) {
+                    VStack(alignment: .leading, spacing: Space.md) {
                         metricText("Providers", r.providers?.total.map(String.init) ?? "—")
                         metricText("NewAPI 渠道",
                                    "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—") 启用")

@@ -429,6 +429,7 @@ struct TeamConclusionStrip: View {
                     .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
+                    .accessibilityAddTraits(.isHeader)
                 Text(conclusionLine)
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -654,7 +655,7 @@ struct TeamMemberDetailView: View {
                                         else { Image(systemName: "paperplane.fill") }
                                         Text(sending ? "发送中" : "发送")
                                     }
-                                    .font(Typo.ui(13, .semibold))
+                                    .font(Typo.ui(14, .semibold))
                                     .frame(minWidth: 44, minHeight: 44)
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
@@ -806,6 +807,7 @@ struct TeamMemberDetailView: View {
                     Button("关闭") { dismiss() }
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("关闭成员详情")
                 }
             }
         }

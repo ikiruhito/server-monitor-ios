@@ -71,6 +71,7 @@ struct ServerControlCard: View {
                         Text(note)
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let errorText {
                         V22WriteError(text: errorText)
@@ -174,7 +175,7 @@ private struct RebootConfirmationSheet: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             Text("手动输入“重启”确认")
                                 .font(Typo.bodyText)
-                                .foregroundStyle(Palette.warn)
+                                .foregroundStyle(Palette.text)
                             LuxuryTextField(rebootConfirmPhrase, text: $confirmText, icon: "exclamationmark.triangle")
                                 .accessibilityLabel("确认文字，请输入重启")
                                 .textInputAutocapitalization(.never)

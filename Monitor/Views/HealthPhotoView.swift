@@ -804,9 +804,7 @@ struct HealthPhotoView: View {
                 .controlSize(.large)
 
                 if !cameraAvailable {
-                    Text("当前设备没有可用相机，请从相册选择。")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
+                    ATStatusDot(color: Palette.warn, text: "当前设备没有可用相机，请从相册选择")
                 }
                 Text("图片仅用于本次识别。")
                     .font(Typo.auxText)
@@ -899,7 +897,7 @@ struct HealthPhotoView: View {
                     .foregroundStyle(Palette.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("识别失败：\(localError ?? "没读出来，换张更清晰的图或重试。")")
-                HStack(spacing: Space.sm) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     Button {
                         startExtract()
                     } label: {
@@ -927,6 +925,9 @@ struct HealthPhotoView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "识别结果", symbol: "sparkles")
                     previewThumb
+                    if let confidenceText {
+                        ATStatusDot(color: Palette.accent, text: confidenceText)
+                    }
                 }
             }
 

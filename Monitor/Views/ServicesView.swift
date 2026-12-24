@@ -50,6 +50,7 @@ struct ServicesView: View {
                 }
                 .padding(.horizontal, Space.xs)
                 .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
             } else if response != nil {
                 V22WriteError(text: policy?.writeGatewayEnabled == false
                     ? ((policy?.note?.isEmpty ?? true) ? "后端未开启写操作，按钮暂不可用" : policy?.note ?? "")
@@ -212,7 +213,6 @@ struct ServiceActionRow: View {
                 .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
                 .accessibilityHint(supported ? "打开二次确认弹窗" : "当前服务或写操作策略不允许此操作")
                 .disabled(!supported)
-                .opacity(supported ? 1 : 0.6)
             }
         }
     }
@@ -302,7 +302,7 @@ struct ServiceDetailView: View {
                         ATStatusDot(color: statusColor, text: serviceStatusText(item))
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 44, alignment: .top)
+                    .frame(minHeight: 44, alignment: .center)
                     .accessibilityElement(children: .combine)
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
@@ -504,6 +504,7 @@ struct ServiceActionSheet: View {
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }
+                        .buttonStyle(.plain)
                         .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, minHeight: 44)
