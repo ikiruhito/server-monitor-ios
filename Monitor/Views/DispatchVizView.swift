@@ -647,7 +647,7 @@ struct DispatchVizView: View {
             routingCard(p.routing)
             pointsCard(p.points)
         }
-        .padding(.bottom, 88)
+        .padding(.bottom, 112)
     }
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
@@ -696,7 +696,7 @@ struct DispatchVizView: View {
     // MARK: 顶部状态带
 
     private func statusBand(_ p: DispatchPayload) -> some View {
-        let queueCount = p.queue?.count ?? p.queue?.items?.count
+        let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) } ?? p.queue?.items?.count
         let stats = p.stats
         let memberWorking = p.members.map { list in list.filter(\.isWorking).count }
         let memberIdle: Int? = p.members.flatMap { list in
@@ -1238,6 +1238,8 @@ struct DispatchVizView: View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
         let daily = Array((points?.daily ?? []).filter { $0.used != nil }.suffix(7))
+        let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty)
+        let dailyUnknown = points?.daily == nil || (points?.daily?.isEmpty == false && points?.daily?.allSatisfy { $0.used == nil } == true)
         return ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
@@ -1251,12 +1253,12 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
                 } else {
-                    cumulativeChart(cumulative, budget: budget, emptyMessage: points?.hourly == nil ? "今日积分曲线暂未获取" : "暂无今日积分曲线数据")
+                    cumulativeChart(cumulative, budget: budget, emptyMessage: hourlyUnknown ? "今日积分曲线暂未获取" : "暂无今日积分曲线数据")
                     Divider().overlay(Palette.stroke.opacity(0.45))
                     Text("近 7 天")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                    dailyChart(daily, emptyMessage: points?.daily == nil ? "近 7 天积分数据暂未获取" : "暂无近 7 天积分数据")
+                    dailyChart(daily, emptyMessage: dailyUnknown ? "近 7 天积分数据暂未获取" : "暂无近 7 天积分数据")
                 }
             }
         }

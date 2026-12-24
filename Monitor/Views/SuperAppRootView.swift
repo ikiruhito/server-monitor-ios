@@ -1850,6 +1850,7 @@ struct ClusterStatusPanel: View {
             if stale > 0 { return "\(stale) 位成员超时无响应" }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 { return "\(working) 位成员正在工作" }
+            if cluster.agents.isEmpty { return "暂无成员状态数据" }
             if liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
             if liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
             return "集群待命"
@@ -2790,7 +2791,6 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems.removeAll { $0.id == item.id }
             if r.data.day == today?.day { today = r.data }
             if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
-            if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             error = nil
             await load()
         } catch let e as SuperAppAPIError {
@@ -3309,7 +3309,7 @@ struct PlanOverviewModuleView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Divider()
             HStack(spacing: Space.sm) {
-                Text("这批生成的 \(plan.lastGeneratedItems.count) 条已加入\(generatedTargetDescription)")
+                Text("这批生成的 \(plan.lastGeneratedItems.count) 条已加入\(generatedTargetDescription)，可逐条移除")
                     .font(Typo.ui(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()

@@ -50,6 +50,14 @@ private func dtScalarText(_ value: DTJSONValue?) -> String? {
     }
 }
 
+private func dtCorrectAnswerText(_ value: DTJSONValue?) -> String? {
+    guard let value else { return nil }
+    if case .bool(let bool) = value {
+        return bool ? "正确" : "错误"
+    }
+    return dtClean(dtScalarText(value))
+}
+
 private func dtBool(_ value: DTJSONValue?) -> Bool? {
     guard let value else { return nil }
     switch value {
@@ -408,7 +416,7 @@ struct DTAnswerResponse: Decodable {
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
         feedback = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .feedback)))
-        correctAnswer = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
+        correctAnswer = dtCorrectAnswerText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer))
         explanation = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .explanation)))
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
@@ -497,7 +505,7 @@ struct DTPracticeReviewResponse: Decodable {
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
-        correctAnswer = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
+        correctAnswer = dtCorrectAnswerText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer))
         explanation = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .explanation)))
         practice = try? container.decode(DTPracticeState.self, forKey: .practice)
     }
@@ -1062,7 +1070,18 @@ struct DTPendingQuestionCard: View {
     @ViewBuilder
     private var readyView: some View {
         if let pending = store.pending {
-            questionView(pending, submitting: false)
+            if dtClean(pending.questionID) != nil {
+                questionView(pending, submitting: false)
+            } else {
+                ATEmptyState(
+                    symbol: "exclamationmark.triangle",
+                    message: "这道题缺少有效标识，暂时无法提交或跳过",
+                    actionTitle: "换一题",
+                    action: {
+                        Task { await store.nextQuestion(courseID: trimmedCourseID) }
+                    }
+                )
+            }
         } else {
             loadingView
         }
@@ -1604,8 +1623,8 @@ struct DTPendingQuestionCard: View {
         let label = option.label.trimmingCharacters(in: .whitespacesAndNewlines)
         let submitted = dtClean(store.submittedAnswer) ?? ""
         let correct = dtClean(response.correctAnswer) ?? ""
-        let isSelected = !submitted.isEmpty && (submitted == label || submitted == option.body)
-        let matchesCorrect = !correct.isEmpty && (correct == label || correct == option.body)
+        let isSelected = !submitted.isEmpty && (submitted.caseInsensitiveCompare(label) == .orderedSame || submitted == option.body)
+        let matchesCorrect = !correct.isEmpty && (correct.caseInsensitiveCompare(label) == .orderedSame || correct == option.body)
         let isCorrectOption = matchesCorrect || (correct.isEmpty && isSelected && response.isCorrect == true)
         let isGraded = response.graded != false && response.isCorrect != nil
         let highlight: Color? = isGraded ? (isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)) : (isSelected ? Palette.accent : nil)

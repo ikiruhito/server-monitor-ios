@@ -77,6 +77,20 @@ struct LocalBackupVersionInfo: Decodable {
         case createdAt = "created_at"
         case entryCount = "key_count"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .id)
+        revision = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .revision)
+        deviceName = try? c.decodeIfPresent(String.self, forKey: .deviceName)
+        createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
+        if let count = try? c.decodeIfPresent(Int.self, forKey: .entryCount) {
+            entryCount = count
+        } else if let raw = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .entryCount) {
+            entryCount = raw?.value.flatMap { Int($0) }
+        } else {
+            entryCount = nil
+        }
+    }
 }
 
 struct LocalBackupStatus: Decodable {
@@ -466,10 +480,8 @@ final class LocalBackupManager: ObservableObject {
                 if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
                 if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
                 await refreshStatus()
-                if lastError == nil {
-                    lastNotice = notice
-                    lastNoticeIsWarning = false
-                }
+                lastNotice = notice
+                lastNoticeIsWarning = false
                 return
             }
 
@@ -490,10 +502,8 @@ final class LocalBackupManager: ObservableObject {
             if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
             await refreshStatus()
             guard !Task.isCancelled else { return }
-            if lastError == nil {
-                lastNotice = notice
-                lastNoticeIsWarning = false
-            }
+            lastNotice = notice
+            lastNoticeIsWarning = false
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("备份失败：服务器响应异常，请稍后重试")

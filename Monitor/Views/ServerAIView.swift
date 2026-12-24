@@ -1189,9 +1189,6 @@ struct ServerAIModuleView: View {
                             Text(item.titleText)
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
-                            if let to = item.to, !to.isEmpty {
-                                Text(to).font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1)
-                            }
                         }
                         .frame(minHeight: 44, alignment: .center)
                         .accessibilityElement(children: .combine)
@@ -1265,13 +1262,11 @@ struct ServerAIModuleView: View {
                         metricText("渠道已启用", "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—")")
                         metricText("wb2api 余额（额度）", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
                     }
-                    if let channelUnknown, channelUnknown > 0 {
-                        Text("其中 \(channelUnknown) 个渠道运行状态未确认")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                     if let providerUnknown, providerUnknown > 0 {
                         unknownResourceRow(kind: "provider", title: "\(providerUnknown) 个服务商用量未知")
+                    }
+                    if let channelUnknown, channelUnknown > 0 {
+                        unknownResourceRow(kind: "channel", title: "\(channelUnknown) 个渠道运行状态未确认")
                     }
                     if (r.providers != nil && providerUnknown == nil) || (r.newApiChannels != nil && channelUnknown == nil) {
                         Text("部分用量或状态未知项数暂未获取")

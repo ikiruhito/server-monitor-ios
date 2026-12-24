@@ -1206,7 +1206,8 @@ enum DTFormat {
         case "paused": return "已暂停"
         case "pending", "not_started", "not started", "todo": return "待开始"
         case "archived": return "已归档"
-        default: return "状态未知"
+        default:
+            return value.unicodeScalars.contains { $0.value >= 0x4E00 && $0.value <= 0x9FFF } ? value : "状态未知"
         }
     }
 

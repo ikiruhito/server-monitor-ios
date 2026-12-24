@@ -179,7 +179,7 @@ struct CDFileListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let lossy = try? c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items), let lossy {
+        if let lossy = try? c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items) {
             items = lossy.compactMap(\.value)
         } else {
             items = []
@@ -200,7 +200,7 @@ struct CDSourcesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sources = (try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources))??.compactMap(\.value)
+        sources = (try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources))?.compactMap(\.value)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
     }
@@ -254,7 +254,7 @@ struct CDShareListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let lossy = try? c.decodeIfPresent([CDLossy<CDShareItem>].self, forKey: .items), let lossy {
+        if let lossy = try? c.decodeIfPresent([CDLossy<CDShareItem>].self, forKey: .items) {
             items = lossy.compactMap(\.value)
         } else {
             items = []

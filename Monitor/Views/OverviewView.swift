@@ -896,7 +896,7 @@ struct ServicesCard: View {
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {
-                Label(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细暂不可用，以下为摘要数据",
+                Label(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : (store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据"),
                       systemImage: store.summary.error != nil ? "exclamationmark.triangle.fill" : "info.circle")
                     .font(Typo.auxText)
                     .foregroundStyle(store.summary.error != nil ? Palette.warn : Palette.dim)

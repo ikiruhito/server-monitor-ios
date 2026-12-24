@@ -176,7 +176,7 @@ struct TrendingPanel: View {
                 } else if !sections.isEmpty {
                     if store.error != nil {
                         HStack(spacing: Space.xs) {
-                            ATStatusDot(color: Palette.warn, text: "更新失败，部分来源显示上次内容")
+                            ATStatusDot(color: Palette.warn, text: "更新失败，显示上次内容")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button {
                                 Task { await store.load() }

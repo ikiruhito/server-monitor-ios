@@ -245,15 +245,11 @@ private func servicePrimaryStatus(_ item: ServiceItem) -> String {
     }
 }
 
-private func serviceIsUnexpectedStop(_ item: ServiceItem) -> Bool {
-    servicePrimaryStatus(item) == "stopped" && (item.status ?? item.activeState ?? "").lowercased() != "inactive"
-}
-
 private func serviceSortRank(_ item: ServiceItem) -> Int {
     switch servicePrimaryStatus(item) {
     case "abnormal": return 0
     case "normal": return item.core == true ? 2 : 3
-    case "stopped": return serviceIsUnexpectedStop(item) ? 1 : 4
+    case "stopped": return 4
     case "disabled": return 5
     default: return 3
     }

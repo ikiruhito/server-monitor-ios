@@ -646,6 +646,19 @@ struct QuietHoursSection: View {
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if store.summary.error != nil {
+                        HStack(spacing: Space.sm) {
+                            Text("更新失败，显示上次数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                            Spacer(minLength: Space.xs)
+                            Button("重试") { Task { await store.refreshAll(force: true) } }
+                                .font(Typo.ui(14, .medium))
+                                .foregroundStyle(Palette.accent)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                    }
                 } else {
                     Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则暂时未获取")
                         .font(Typo.auxText)
@@ -1008,7 +1021,7 @@ struct AboutSection: View {
             if v.updateAvailable == false {
                 checkResult = v.latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新版本"
             } else {
-                checkResult = "后端未返回是否可更新"
+                checkResult = "服务器未返回更新状态"
             }
         }
     }
