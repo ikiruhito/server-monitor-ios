@@ -10,23 +10,22 @@ struct SectionHeader: View, Equatable {
     var symbol: String? = nil
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.sm) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.cyan)
             }
             Text(title)
-                .font(Typo.ui(15, .bold))
-                .tracking(0.2)
+                .font(Typo.ui(20, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .minimumScaleFactor(0.8)
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.sm)
             if let trailing {
                 Text(trailing)
-                    .font(Typo.mono(11))
+                    .font(Typo.mono(12))
                     .foregroundStyle(trailingColor)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -35,7 +34,6 @@ struct SectionHeader: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 2)
     }
 }
 
@@ -68,7 +66,7 @@ struct StatusPill: View, Equatable {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 5, height: 5)
             Text(text ?? StatusPalette.label(for: raw))
-                .font(Typo.mono(compact ? 10 : 11, .medium))
+                .font(Typo.mono(compact ? 11 : 12, .medium))
         }
         .foregroundStyle(color)
         .padding(.horizontal, compact ? 6 : 8)
@@ -89,13 +87,13 @@ struct MetricRow: View, Equatable {
     var mono: Bool = true
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
             Text(label)
-                .font(Typo.ui(12.5))
+                .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.sm)
             Text(value)
-                .font(mono ? Typo.mono(12.5, .medium) : Typo.ui(12.5, .medium))
+                .font(mono ? Typo.mono(13, .medium) : Typo.ui(13, .medium))
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
@@ -146,10 +144,9 @@ struct BigStat: View {
     var meterColor: Color = Palette.green
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             Text(title)
-                .font(Typo.mono(10.5))
-                .tracking(1.1)
+                .font(Typo.ui(12, .medium))
                 .foregroundStyle(Palette.dim)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
@@ -159,7 +156,7 @@ struct BigStat: View {
                     .lineLimit(1)
                 if let unit {
                     Text(unit)
-                        .font(Typo.mono(10.5))
+                        .font(Typo.mono(12))
                         .foregroundStyle(Palette.dim)
                 }
             }
@@ -169,7 +166,7 @@ struct BigStat: View {
             }
             if let caption {
                 Text(caption)
-                    .font(Typo.mono(10))
+                    .font(Typo.mono(12))
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
             }
@@ -187,7 +184,7 @@ struct EmptyStateView: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.md) {
             ZStack {
                 Circle()
                     .fill(Palette.cyan.opacity(0.12))
@@ -201,11 +198,11 @@ struct EmptyStateView: View {
                     .foregroundStyle(Palette.cyan)
             }
             Text(title)
-                .font(Typo.ui(17, .bold))
+                .font(Typo.ui(20, .semibold))
                 .foregroundStyle(Palette.text)
             if let detail {
                 Text(detail)
-                    .font(Typo.ui(12.5))
+                    .font(Typo.ui(13))
                     .foregroundStyle(Palette.dim)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
@@ -221,8 +218,8 @@ struct EmptyStateView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .padding(.horizontal, 16)
+        .padding(.vertical, Space.xxl)
+        .padding(.horizontal, Space.lg)
     }
 }
 
@@ -239,19 +236,19 @@ struct ErrorStateView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: error.symbol)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.red)
                 Text(error.message)
-                    .font(Typo.ui(14, .bold))
+                    .font(Typo.ui(16, .semibold))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !compact {
                 Text(error.hint)
-                    .font(Typo.ui(12.5))
+                    .font(Typo.ui(13))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                     .lineSpacing(2)
@@ -261,7 +258,7 @@ struct ErrorStateView: View {
                     retry()
                 } label: {
                     Label("重试", systemImage: "arrow.clockwise")
-                        .font(Typo.ui(12.5, .semibold))
+                        .font(Typo.ui(13, .semibold))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -277,10 +274,10 @@ struct LoadingRow: View {
     var text: String = "读取中…"
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.sm) {
             ProgressView().controlSize(.small).tint(Palette.dim)
             Text(text)
-                .font(Typo.mono(11.5))
+                .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -290,26 +287,26 @@ struct LoadingRow: View {
 /// 配置缺失提示（未填服务器/ token）。
 struct NotConfiguredView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right.slash")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.amber)
                 Text("尚未连接服务器")
-                    .font(Typo.ui(16, .bold))
+                    .font(Typo.ui(20, .semibold))
                     .foregroundStyle(Palette.text)
             }
             Text("到「设置」填入服务器地址与 Token。")
-                .font(Typo.ui(12.5))
+                .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ServerConfig.defaultBaseURL)
-                .font(Typo.mono(11.5, .medium))
+                .font(Typo.mono(12.5, .medium))
                 .foregroundStyle(Palette.cyan)
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .luxuryCard()
+        .padding(.vertical, Space.sm)
     }
 }
 
@@ -340,23 +337,23 @@ struct DataStateView: View {
     let text: String
     var retry: (() -> Void)? = nil
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.sm) {
             if kind == .loading {
                 ProgressView().controlSize(.small).tint(Palette.dim)
             } else {
                 Image(systemName: kind.symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(kind.color)
             }
             Text(text)
-                .font(Typo.ui(12))
+                .font(Typo.ui(13))
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.sm)
             if let retry {
                 Button(action: retry) {
                     Text("重试")
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.ui(13, .semibold))
                         .foregroundStyle(Palette.cyan)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -364,7 +361,7 @@ struct DataStateView: View {
                 .buttonStyle(LuxuryButtonStyle())
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.sm)
     }
 }
 
@@ -384,11 +381,11 @@ struct UpdatedStamp: View {
         return Self.makeText(ts: ts, stale: isStale)
     }
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.sm) {
             Image(systemName: isStale ? "clock.badge.exclamationmark" : "clock")
-                .font(.system(size: 9))
+                .font(.system(size: 11))
             Text(displayText)
-                .font(Typo.mono(9.5))
+                .font(Typo.mono(12))
         }
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.amber : Palette.dim)
         .task(id: ts) {

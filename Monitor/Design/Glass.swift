@@ -292,6 +292,27 @@ extension View {
         modifier(LuxuryCardModifier(cornerRadius: cornerRadius, tint: tint))
     }
 
+    /// 一级层级：无卡片大标题/重点数字，不加背景。
+    func cardTier1() -> some View {
+        self
+    }
+
+    /// 二级层级：现有卡片（功能模块）。
+    func cardTier2(cornerRadius: CGFloat = 20, tint: Color? = nil) -> some View {
+        luxuryCard(cornerRadius: cornerRadius, tint: tint)
+    }
+
+    /// 三级层级：无背景分组（列表/详细数据），只留间距与分隔线。
+    func groupTier3() -> some View {
+        self
+            .padding(.vertical, Space.itemGap)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Palette.stroke)
+                    .frame(height: 1)
+            }
+    }
+
     /// 入场动画：淡入 + 轻微上浮，spring 收尾。
     func appearAnimation(delay: Double = 0) -> some View {
         modifier(AppearAnimationModifier(delay: delay))

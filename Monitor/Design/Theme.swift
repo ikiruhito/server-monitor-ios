@@ -55,6 +55,13 @@ enum Palette {
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
 
+    // MARK: 语义别名
+    static let accent = cyan
+    static let ok = teal
+    static let warn = amber
+    static let danger = red
+    static let inactive = dim
+
     // MARK: 华丽层（Liquid Glass / 深邃青蓝）
     /// 主渐变工厂：cyan → blue → purple。
     static func primaryGradient(opacity: Double = 1.0, start: UnitPoint = .topLeading, end: UnitPoint = .bottomTrailing) -> LinearGradient {
@@ -103,6 +110,11 @@ enum Space {
     static let xl: CGFloat = 20
     static let xxl: CGFloat = 24
     static let xxxl: CGFloat = 32
+
+    // MARK: 语义间距
+    static let pageMargin: CGFloat = 16
+    static let groupGap: CGFloat = 16
+    static let itemGap: CGFloat = 8
 }
 
 enum Radius {
@@ -152,6 +164,13 @@ enum Typo {
     static func displayMono(_ size: CGFloat = 34, _ weight: Font.Weight = .bold) -> Font {
         .system(textStyle(for: size), design: .monospaced, weight: weight)
     }
+
+    // MARK: 语义字阶
+    static let pageTitle = ui(28, .semibold)
+    static let moduleTitle = ui(20, .semibold)
+    static let coreNumber = mono(32, .bold)
+    static let bodyText = ui(16, .regular)
+    static let auxText = ui(13, .regular)
 }
 
 // MARK: - 状态语义
@@ -160,13 +179,13 @@ enum StatusPalette {
     static func color(for raw: String?) -> Color {
         switch (raw ?? "").lowercased() {
         case "green", "ok", "active", "enabled", "working", "authorized", "success":
-            return Palette.green
+            return Palette.ok
         case "yellow", "degraded", "warning", "stale", "unknown", "provisional":
-            return Palette.amber
+            return Palette.warn
         case "idle":
-            return Palette.dim
+            return Palette.inactive
         case "red", "down", "critical", "failed", "error", "disabled", "denied":
-            return Palette.red
+            return Palette.danger
         case "maintenance":
             return Palette.purple
         case "info", "completed":
@@ -175,7 +194,7 @@ enum StatusPalette {
             // 任务刚结束的过渡态（V11-02）：用青色区分「空闲」和「已完成」
             return Palette.cyan
         default:
-            return Palette.dim
+            return Palette.inactive
         }
     }
 
@@ -226,11 +245,11 @@ enum StatusPalette {
 
     static func teamColor(for raw: String?) -> Color {
         switch (raw ?? "").lowercased() {
-        case "working": return Palette.green
-        case "resting", "idle", "completed", "recent": return Palette.dim
-        case "waiting": return Palette.amber
-        case "error": return Palette.red
-        case "unknown", "": return Palette.amber
+        case "working": return Palette.ok
+        case "resting", "idle", "completed", "recent": return Palette.inactive
+        case "waiting": return Palette.warn
+        case "error": return Palette.danger
+        case "unknown", "": return Palette.warn
         default: return color(for: raw)
         }
     }

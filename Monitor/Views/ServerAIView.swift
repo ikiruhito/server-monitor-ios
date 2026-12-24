@@ -582,42 +582,38 @@ struct ServerAIModuleView: View {
 
     private var vitalsPanel: some View {
         luxuryPanel(delay: 0.08) {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "服务器状态",
-                              trailing: store.overview?.status.map { $0.uppercased() },
-                              trailingColor: store.overview?.ok == true ? Palette.green : (store.overview?.ok == false ? Palette.amber : Palette.dim),
-                              symbol: "waveform.path.ecg")
-                if store.errors["overview"] != nil && store.overview != nil {
-                    Text("服务器状态刷新失败，显示的是上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
-                }
+            VStack(alignment: .leading, spacing: 12) {
                 if let ov = store.overview {
+                    let health = healthState(for: ov)
+                    statusHeader(health)
+                    if store.errors["overview"] != nil {
+                        Text("服务器状态刷新失败，显示的是上次数据")
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                    }
+                    let auxParts = [coreServiceStatusText(ov), sampleAgeText(ov)].compactMap { $0 }
+                    if !auxParts.isEmpty {
+                        Text(auxParts.joined(separator: " · "))
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    }
+                    HStack(spacing: 12) {
+                        summaryMetric("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
+                        summaryMetric("活跃告警", "\(ov.alerts?.active.map(String.init) ?? "—")")
+                    }
                     if let v = ov.vitals {
-                        vitalBar("CPU", v.cpuPct)
-                        vitalBar("内存", v.memPct)
-                        vitalBar("磁盘", v.diskPct)
-                        vitalBar("Swap", v.swapPct)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                            vitalMetric("CPU", v.cpuPct)
+                            vitalMetric("内存", v.memPct)
+                            vitalMetric("磁盘", v.diskPct)
+                            vitalMetric("Swap", v.swapPct)
+                        }
                     } else {
                         Text("没拿到资源数据").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
-                    }
-                    HStack(spacing: 8) {
-                        metricText("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        metricText("活跃告警", ov.alerts?.active.map(String.init) ?? "—")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        metricText("未确认", ov.alerts?.unacked.map(String.init) ?? "—")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if let age = ov.sampleAgeSeconds, age.isFinite {
-                            let seconds = age <= 0 ? 0
-                                : (age >= Double(Int.max) ? Int.max : Int(age))
-                            metricText("采样", "\(seconds)秒前")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
                     }
                     if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
                         Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
+                    statusHeader(.down)
                     Text("没拿到服务器状态").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
                 } else {
                     LoadingRow(text: "读取服务器状态…")
@@ -626,11 +622,106 @@ struct ServerAIModuleView: View {
         }
     }
 
-    private func vitalBar(_ label: String, _ pct: Double?) -> some View {
-        HStack(spacing: 10) {
+    private enum ServerHealthState {
+        case healthy, degraded, down
+        var title: String {
+            switch self {
+            case .healthy: return "HEALTHY"
+            case .degraded: return "DEGRADED"
+            case .down: return "DOWN"
+            }
+        }
+        var chinese: String {
+            switch self {
+            case .healthy: return "正常运行"
+            case .degraded: return "需要关注"
+            case .down: return "异常"
+            }
+        }
+        var color: Color {
+            switch self {
+            case .healthy: return Palette.green
+            case .degraded: return Palette.amber
+            case .down: return Palette.red
+            }
+        }
+    }
+
+    private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
+        let serviceTotal = ov.services?.total ?? 0
+        let downCount = ov.services?.downCount ?? 0
+        if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
+            return .down
+        }
+        if (ov.alerts?.active ?? 0) > 0 {
+            return .degraded
+        }
+        if let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0, coreOk < coreTotal {
+            return .degraded
+        }
+        if downCount > 0 {
+            return .degraded
+        }
+        if ov.ok == false {
+            return .degraded
+        }
+        return .healthy
+    }
+
+    private func statusHeader(_ state: ServerHealthState) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(state.title)
+                .font(Typo.mono(32, .heavy))
+                .foregroundStyle(state.color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(state.chinese)
+                .font(Typo.ui(15, .semibold))
+                .foregroundStyle(state.color)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
+        guard let coreOk = ov.coreOk, let coreTotal = ov.coreTotal, coreTotal > 0 else { return nil }
+        if coreOk >= coreTotal { return "核心服务正常" }
+        if coreOk == 0 { return "核心服务全部异常" }
+        return "核心服务异常 \(coreTotal - coreOk) 项"
+    }
+
+    private func sampleAgeText(_ ov: MonitorOverviewData) -> String? {
+        guard let age = ov.sampleAgeSeconds, age.isFinite else { return nil }
+        let seconds = age <= 0 ? 0 : (age >= Double(Int.max) ? Int.max : Int(age))
+        return "采样 \(seconds) 秒前"
+    }
+
+    private func summaryMetric(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(Typo.mono(11)).foregroundStyle(Palette.dim)
-                .frame(width: 42, alignment: .leading)
+                .font(Typo.mono(10))
+                .foregroundStyle(Palette.dim)
+                .lineLimit(1)
+            Text(value)
+                .font(Typo.mono(20, .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func vitalMetric(_ label: String, _ pct: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label)
+                .font(Typo.mono(10.5))
+                .foregroundStyle(Palette.dim)
+                .lineLimit(1)
+            Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
+                .font(Typo.mono(24, .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.stroke.opacity(0.5))
@@ -641,34 +732,20 @@ struct ServerAIModuleView: View {
                     }
                 }
             }
-            .frame(height: 8)
-            Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
-                .font(Typo.mono(11)).foregroundStyle(Palette.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 64, alignment: .trailing)
+            .frame(height: 4)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func metricText(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(label)
-                .font(Typo.mono(10))
-                .foregroundStyle(Palette.dim.opacity(0.9))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(value)
-                .font(Typo.mono(14, .semibold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-    }
+    @State private var serviceSearchText = ""
 
     private var servicesPanel: some View {
         let stats = store.servicesStats ?? store.overview?.services
         let sorted = store.sortedServices
-        let visible = showAllServices ? sorted : store.priorityServices
+        let query = serviceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let searching = !query.isEmpty
+        let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
+        let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : store.priorityServices)
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "服务",
@@ -679,7 +756,7 @@ struct ServerAIModuleView: View {
                     if let d = s.disabledCount, d > 0 { parts.append("停用 \(d)") }
                     return parts.joined(separator: " · ")
                 },
-                trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.amber : Palette.dim,
+                trailingColor: (stats?.downCount ?? 0) > 0 ? Palette.red : Palette.dim,
                               symbol: "list.bullet.rectangle")
                 if store.errors["services"] != nil && !store.services.isEmpty {
                     Text("服务列表刷新失败，显示的是上次数据")
@@ -697,33 +774,19 @@ struct ServerAIModuleView: View {
                         Text("无服务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                    ForEach(visible, id: \.rowId) { svc in
-                        HStack(spacing: 8) {
-                            Circle().fill(statusColor(svc.status)).frame(width: 9, height: 9)
-                            Text(svc.label.flatMap { $0.isEmpty ? nil : $0 } ?? svc.id.flatMap { $0.isEmpty ? nil : $0 } ?? "未知服务")
-                                .font(Typo.ui(13)).foregroundStyle(Palette.text)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            if svc.core == true {
-                                Text("核心").font(Typo.mono(9.5)).foregroundStyle(Palette.cyan)
+                    serviceSearchField
+                    if visible.isEmpty {
+                        Text(searching ? "没有匹配的服务" : "没有核心或异常服务")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            ForEach(visible, id: \.rowId) { svc in
+                                serviceRow(svc)
                             }
-                            Spacer(minLength: 8)
-                            if let mem = svc.memoryMb, mem > 0 {
-                                Text(String(format: "%.0fMB", mem))
-                                    .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                            }
-                            Text(statusLabel(svc.status))
-                                .font(Typo.ui(11.5, .semibold)).foregroundStyle(statusColor(svc.status))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
                         }
                     }
-                    }
-                    if sorted.count > visible.count || showAllServices {
-                        Button(showAllServices ? "收起" : "显示全部 \(sorted.count) 个服务") {
+                    if !searching && (sorted.count > visible.count || showAllServices) {
+                        Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
                             showAllServices.toggle()
                         }
                         .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.cyan)
@@ -737,8 +800,9 @@ struct ServerAIModuleView: View {
     private func statusColor(_ status: String?) -> Color {
         switch status {
         case "ok": return Palette.green
-        case "down": return Palette.amber
-        case "unknown": return Palette.amber
+        case "down": return Palette.red
+        case "warn", "warning", "degraded": return Palette.amber
+        case "disabled", "unknown": return Palette.dim
         default: return Palette.dim
         }
     }
@@ -751,6 +815,75 @@ struct ServerAIModuleView: View {
         case "disabled": return "停用"
         default: return status.flatMap { $0.isEmpty ? nil : $0 } ?? "—"
         }
+    }
+
+    private func serviceName(_ svc: MonitorServiceItem) -> String {
+        svc.label.flatMap { $0.isEmpty ? nil : $0 }
+            ?? svc.id.flatMap { $0.isEmpty ? nil : $0 }
+            ?? "未知服务"
+    }
+
+    private func serviceRow(_ svc: MonitorServiceItem) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(serviceName(svc))
+                        .font(Typo.ui(14))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if svc.core == true {
+                        Text("核心").font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                    }
+                }
+                if let mem = svc.memoryMb, mem > 0 {
+                    Text(String(format: "%.0f MB", mem))
+                        .font(Typo.mono(12))
+                        .foregroundStyle(Palette.dim)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(statusColor(svc.status))
+                    .frame(width: 8, height: 8)
+                Text(statusLabel(svc.status))
+                    .font(Typo.ui(13, .semibold))
+                    .foregroundStyle(statusColor(svc.status))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .frame(minHeight: 44, alignment: .center)
+    }
+
+    private var serviceSearchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(Typo.ui(13))
+                .foregroundStyle(Palette.dim)
+            TextField("搜索服务", text: $serviceSearchText)
+                .font(Typo.ui(13))
+                .foregroundStyle(Palette.text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !serviceSearchText.isEmpty {
+                Button {
+                    serviceSearchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(Typo.ui(13))
+                        .foregroundStyle(Palette.dim)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 44)
+        .background(Palette.dim.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private var alertsPanel: some View {
