@@ -835,11 +835,9 @@ struct HealthPhotoView: View {
             batchItems[idx].form = form
             if buildDraftBody() != nil {
                 batchItems[idx].error = nil
-            } else {
-                batchItems[idx].saveError = localError
             }
         }
-        // buildDraftBody 已通过时上面已清除识别错误，手动填写结果可进入批量保存。
+        // 校验通过才清除识别错误；本地校验失败不覆盖已有的服务端保存失败或写入未确认提示。
         currentBatchIndex = nil
         form = PhotoForm()
         preview = nil
@@ -2005,7 +2003,7 @@ struct HealthPhotoView: View {
             ingredientSource = ""
         }
         let inferredSource = form.foodName + " " + form.note + " " + raw
-        let milkKeys = ["牛奶", "奶粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
+        let milkKeys = ["牛奶", "牛乳", "奶粉", "乳粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
         let beefKeys = ["牛肉"]
         let muttonKeys = ["羊肉"]
         func matches(_ keys: [String], _ text: String) -> Bool {

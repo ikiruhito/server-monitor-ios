@@ -547,7 +547,7 @@ struct ServerAIModuleView: View {
                 .font(Typo.ui(12))
                 .foregroundStyle(Palette.dim)
                 .accessibilityHidden(true)
-            Text(store.fetchedAt.map { "更新于 \(Self.timeFormatter.string(from: $0)) · 每 30 秒自动刷新" } ?? "尚未更新 · 每 30 秒自动刷新")
+            Text(store.fetchedAt.map { "\(store.errors.isEmpty ? "更新于" : "上次成功更新于") \(Self.timeFormatter.string(from: $0)) · 每 30 秒自动刷新" } ?? "尚未更新 · 每 30 秒自动刷新")
                 .font(Typo.auxText)
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
@@ -556,7 +556,7 @@ struct ServerAIModuleView: View {
                     .fill(Palette.warn)
                     .frame(width: 6, height: 6)
                     .accessibilityHidden(true)
-                Text("部分模块未刷新，可在对应卡片重试")
+                Text(store.errors["all"] != nil || store.errors.count >= 6 ? "本次刷新未成功，可在对应卡片重试" : "部分模块未刷新，可在对应卡片重试")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
@@ -638,8 +638,7 @@ struct ServerAIModuleView: View {
         if store.errors["services"] == nil, !store.services.isEmpty {
             return store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
         }
-        guard store.errors["alerts"] == nil else { return 0 }
-        return (store.alerts?.items ?? []).filter { $0.state?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "degraded" }.count
+        return 0
     }
 
     private enum ServerHealthState {
@@ -1055,7 +1054,7 @@ struct ServerAIModuleView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                         if active.isEmpty {
-                            Text("有 \(reportedActive) 条活跃告警，活跃明细暂未返回")
+                            Text(store.alerts?.items == nil ? "有 \(reportedActive) 条活跃告警，活跃明细暂未返回" : "有 \(reportedActive) 条活跃告警，已返回列表中暂无匹配明细")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {

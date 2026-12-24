@@ -2557,7 +2557,7 @@ final class PlanStore: ObservableObject {
         guard !isSavingDiary else { return }
         isSavingDiary = true
         defer { isSavingDiary = false }
-        let day = today?.day ?? dayKey
+        let day = dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
@@ -3633,7 +3633,7 @@ struct PlanOverviewModuleView: View {
                     }
                     .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())
-                    .disabled(plan.isSavingDiary || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? ""))
+                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? ""))
                 }
             }
         }
