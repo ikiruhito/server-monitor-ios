@@ -205,6 +205,7 @@ struct DashboardModuleView: View {
 
                     OverviewStatusBanner()
                     summaryCard
+                    aiSummaryPanel
                     entryGrid
                 }
                 .padding(.horizontal, 16)
@@ -243,6 +244,32 @@ struct DashboardModuleView: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var aiSummaryPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "AI 今日总结", symbol: "sparkles")
+            aiSummaryText
+                .font(Typo.ui(14))
+                .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.panel))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
+    }
+
+    private var aiSummaryText: Text {
+        if let due = overview.overview?.lifeos?.anki?.dueReview,
+           let news = overview.overview?.lifeos?.news?.todayCount {
+            return Text("今天要复习 ")
+                + Text("\(due)").font(Typo.mono(14))
+                + Text(" 张卡片，有 ")
+                + Text("\(news)").font(Typo.mono(14))
+                + Text(" 条新资讯。")
+        }
+        return Text("数据还没到，刷新后再看")
     }
 
     private var entryGrid: some View {
@@ -2134,6 +2161,7 @@ struct PlanOverviewModuleView: View {
                     OverviewStatusBanner()
                     headerPanel
                     planPanel
+                    timelinePanel
                     diaryPanel
                     goalsPanel
                     kbPanel
@@ -2224,6 +2252,37 @@ struct PlanOverviewModuleView: View {
         }
         diaryDraft = plan.today?.diary ?? ""
         diaryDraftDay = day
+    }
+
+    private var timelinePanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "今日时间线", symbol: "timeline.selection")
+                if items.isEmpty {
+                    Text("今天还没有安排")
+                        .font(Typo.ui(12.5))
+                        .foregroundStyle(Palette.dim)
+                } else {
+                    ForEach(items.indices, id: \.self) { idx in
+                        let item = items[idx]
+                        HStack(spacing: 10) {
+                            Circle()
+                                .fill(item.done ? Palette.green : Palette.dim)
+                                .frame(width: 6, height: 6)
+                            Text(item.title)
+                                .font(Typo.ui(13.5))
+                                .lineLimit(1)
+                                .strikethrough(item.done, color: Palette.dim)
+                                .opacity(item.done ? 0.6 : 1)
+                            Spacer()
+                            Text(["study": "学习", "life": "生活", "health": "健康"][item.category] ?? "其他")
+                                .font(Typo.ui(11.5))
+                                .foregroundStyle(Palette.dim)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private var headerPanel: some View {

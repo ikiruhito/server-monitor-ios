@@ -466,7 +466,7 @@ struct ServerAIModuleView: View {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
                     topErrorAndRefresh
-                    segmentTitle("服务器监控", symbol: "server.rack")
+                    segmentTitle("服务器", symbol: "server.rack")
                     vitalsPanel
                     servicesPanel
                     alertsPanel
@@ -482,7 +482,7 @@ struct ServerAIModuleView: View {
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("服务器和AI资源")
+            .navigationTitle("基础设施")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

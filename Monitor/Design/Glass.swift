@@ -9,7 +9,7 @@ import UIKit
 /// 用 `#if compiler(>=6.2)` 而不是只看 `#available`，是为了让工程在
 /// 没有 iOS 26 SDK 的 Xcode（例如 GitHub macos-latest 上的 Xcode 16）也能编译。
 struct GlassSurface: ViewModifier {
-    var cornerRadius: CGFloat = 18
+    var cornerRadius: CGFloat = 14
     var tint: Color? = nil
 
     func body(content: Content) -> some View {
@@ -28,13 +28,13 @@ struct GlassSurface: ViewModifier {
 
 /// 带内边距的玻璃面板，页面里所有区块的外壳。
 struct GlassPanel<Content: View>: View {
-    var cornerRadius: CGFloat = 18
+    var cornerRadius: CGFloat = 14
     var tint: Color? = nil
     var padding: CGFloat = 14
     var content: Content
 
     init(
-        cornerRadius: CGFloat = 18,
+        cornerRadius: CGFloat = 14,
         tint: Color? = nil,
         padding: CGFloat = 14,
         @ViewBuilder content: () -> Content

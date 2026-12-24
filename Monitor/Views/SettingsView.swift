@@ -662,6 +662,10 @@ struct AboutSection: View {
                     .disabled(isChecking)
                 }
 
+                Text("个人操作系统 · 总览/计划/学习/健康/基础设施/设置")
+                    .font(Typo.ui(12))
+                    .foregroundStyle(Palette.dim)
+
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
                 updateBlock

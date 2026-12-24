@@ -962,7 +962,7 @@ struct CloudDriveModuleView: View {
                 .padding(.vertical, 12)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("云盘")
+            .navigationTitle("基础设施 · 云盘")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

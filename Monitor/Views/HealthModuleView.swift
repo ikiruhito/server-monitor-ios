@@ -298,6 +298,7 @@ struct HealthModuleView: View {
                             await glucose.load()
                         }
                     }
+                    healthSummaryPanel
                     todayPanel
                     trendPanel
                     weightPanel
@@ -352,6 +353,34 @@ struct HealthModuleView: View {
 
     private var targetKg: Double {
         weight.list?.targetKg ?? Self.defaultTargetKg
+    }
+
+    private var healthSummaryPanel: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "健康总览", symbol: "heart.text.square")
+                HStack(spacing: 0) {
+                    healthSummaryColumn("步数", life.steps.map { "\($0)" } ?? "—")
+                    healthSummaryColumn("活动 kcal", life.activeKcal.map { "\($0)" } ?? "—")
+                    healthSummaryColumn("睡眠 h", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—")
+                }
+                Text("只记录趋势，不做医学诊断。")
+                    .font(Typo.ui(11.5))
+                    .foregroundStyle(Palette.dim)
+            }
+        }
+    }
+
+    private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value)
+                .font(Typo.mono(20))
+                .monospacedDigit()
+            Text(label)
+                .font(Typo.ui(11.5))
+                .foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var todayPanel: some View {

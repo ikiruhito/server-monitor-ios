@@ -570,6 +570,7 @@ struct LearningHomeView: View {
                     if let first = library.courses?.items?.first {
                         DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
                     }
+                    languageOverviewPanel
                     studyPlanPanel
                     coursesPanel
                     kbPanel
@@ -612,6 +613,30 @@ struct LearningHomeView: View {
         }
     }
 
+    // 多语言总览：四门语言与当前目标
+    private var languageOverviewPanel: some View {
+        LearningFlatPanel {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "多语言", symbol: "globe")
+                languageRow("英语", "雅思备考")
+                languageRow("日语", "JLPT N2")
+                languageRow("韩语", "TOPIK 3 · 目标 2027-04")
+                languageRow("俄语", "入门")
+            }
+        }
+    }
+
+    private func languageRow(_ name: String, _ status: String) -> some View {
+        HStack(spacing: 10) {
+            Text(name)
+                .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+            Spacer(minLength: 0)
+            Text(status)
+                .font(Typo.ui(12)).monospacedDigit()
+                .foregroundStyle(Palette.dim)
+        }
+    }
+
     // 学习计划：今日 study 条目（plan 域，勾选存服务器）
     private var studyPlanPanel: some View {
         let items = studyItems
@@ -628,7 +653,7 @@ struct LearningHomeView: View {
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     }
                 } else if items.isEmpty {
-                    Text("今天还没有学习计划，去计划总览添加或让 AI 生成。")
+                    Text("今天还没有学习计划，去计划添加或让 AI 生成。")
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(items) { item in
