@@ -382,6 +382,7 @@ struct HealthModuleView: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var todayPanel: some View {
@@ -478,6 +479,7 @@ struct HealthModuleView: View {
                         }
                     }
                     .buttonStyle(LuxuryButtonStyle())
+                    .frame(minHeight: 44)
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
@@ -790,6 +792,7 @@ struct HealthModuleView: View {
                             }
                         }
                         .buttonStyle(LuxuryButtonStyle())
+                        .frame(minHeight: 44)
                         .disabled(glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
                     }
                 }
@@ -814,13 +817,14 @@ struct HealthModuleView: View {
                             Button(role: .destructive) {
                                 Task { await glucose.delete(id: item.id) }
                             } label: {
-                                Image(systemName: "trash").font(.caption)
+                                Image(systemName: "trash").font(Typo.ui(14))
                             }
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
                             .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                         }
+                        .frame(minHeight: 44)
                     }
                 }
             }

@@ -593,7 +593,7 @@ struct DispatchVizView: View {
                 queueCard(items)
                 if let count = p.queue?.count, count > items.count {
                     Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -612,7 +612,7 @@ struct DispatchVizView: View {
     }
 
     private func header(_ p: DispatchPayload) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.sm) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.accent)
@@ -639,7 +639,7 @@ struct DispatchVizView: View {
             .disabled(store.loading)
             .accessibilityLabel("刷新调度数据")
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, Space.xxs)
     }
 
     // MARK: 顶部状态带
@@ -648,8 +648,8 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count ?? p.queue?.items?.count
         let stats = p.stats
         return ATCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
+                HStack(alignment: .top, spacing: Space.sm) {
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
                              color: (queueCount ?? 0) > 0 ? Palette.warn : Palette.text)
                     statCell(label: "运行中", value: stats?.running.map(Double.init),
@@ -669,7 +669,7 @@ struct DispatchVizView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
-                            .font(Typo.ui(18, .semibold))
+                            .font(Typo.coreNumber)
                             .monospacedDigit()
                             .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
@@ -688,7 +688,7 @@ struct DispatchVizView: View {
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             RollingNumber(value: value, decimals: decimals, suffix: suffix,
-                          font: Typo.ui(20, .semibold), color: color)
+                          font: Typo.coreNumber, color: color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -697,7 +697,7 @@ struct DispatchVizView: View {
 
     private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
         GlassPanel(tint: Palette.warn) {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
                               trailingColor: Palette.warn, symbol: "hourglass")
@@ -783,7 +783,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {
                     Text(m.name ?? "未命名成员")
-                        .font(Typo.ui(13, .semibold))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
@@ -887,7 +887,7 @@ struct DispatchVizView: View {
                 if let summary = o.summary, !summary.isEmpty {
                     DisclosureGroup {
                         Text(summary)
-                            .font(Typo.ui(11))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     } label: {
@@ -993,7 +993,7 @@ struct DispatchVizView: View {
                         ForEach(Array(providers.enumerated()), id: \.element.rowId) { pair in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pair.element.name ?? "未命名 provider")
-                                    .font(Typo.ui(12, .semibold))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text(pair.element.models.isEmpty
                                      ? "还没有模型列表"

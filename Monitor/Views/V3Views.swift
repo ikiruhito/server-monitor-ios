@@ -210,11 +210,9 @@ struct TasksView: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     if v3.loading && !v3.loadedOnce {
-                        V3Card { DataStateView(kind: .loading, text: "读取任务…") }
+                        ATLoadingRow(text: "读取任务…")
                     } else if let e = v3.error {
-                        V3Card { DataStateView(kind: .offline,
-                            text: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务",
-                            retry: { Task { await v3.load(store) } }) }
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: 12) {
@@ -298,7 +296,7 @@ struct TasksView: View {
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
                     if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
-                        V3Card { DataStateView(kind: .empty, text: "还没有任务，新建一个就会出现在这里") }
+                        ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 92)
             }
@@ -572,7 +570,7 @@ struct EventsView: View {
                         }
                     }
                     if v3.loading && !v3.loadedOnce {
-                        V3Card { DataStateView(kind: .loading, text: "读取事件…") }
+                        ATLoadingRow(text: "读取事件…")
                     } else if let e = v3.error {
                         V3Card { DataStateView(kind: .offline,
                             text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
@@ -1342,7 +1340,7 @@ struct ResourceView: View {
                         }
                     }
                     if loading && res == nil {
-                        V3Card { DataStateView(kind: .loading, text: "读取资源…") }
+                        ATLoadingRow(text: "读取资源…")
                     } else if let e = resError {
                         V3Card { DataStateView(kind: .offline,
                             text: res == nil ? "资源读取失败：\(e)" : "部分数据刷新失败：\(e)",
@@ -1558,7 +1556,7 @@ struct PendingOverviewCard: View {
                     .foregroundStyle(Palette.danger)
                 }
                 if loading && cockpit == nil {
-                    DataStateView(kind: .loading, text: "读取需处理事项…")
+                    ATLoadingRow(text: "读取需处理事项…")
                 } else if let loadError, cockpit == nil, topItems.isEmpty {
                     DataStateView(kind: .offline, text: "需处理事项读取失败：\(loadError)",
                                   retry: { Task { await load() } })
@@ -2048,8 +2046,7 @@ struct BackupRestoreView: View {
             if loading && backups.isEmpty {
                 ATLoadingRow(text: "正在读取备份…")
             } else if backups.isEmpty && loadedOnce && error == nil {
-                Text("还没有备份。")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "archivebox", message: "还没有备份。", actionTitle: "现在备份一份", action: { Task { await create() } })
             }
             ForEach(backups) { backup in
                 V3Card {

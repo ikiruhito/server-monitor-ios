@@ -125,9 +125,9 @@ struct TrendingPanel: View {
                     }
                 } else {
                     if let err = store.error {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.xs) {
                             Text("刷新失败，以下为旧数据：\(err)")
-                                .font(Typo.mono(10))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button {
@@ -142,7 +142,7 @@ struct TrendingPanel: View {
                         }
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.xs) {
                             ForEach(sections) { s in
                                 Button(s.ok ? s.label : "\(s.label) · 不可用") { selected = s.platform }
                                     .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
@@ -170,13 +170,13 @@ struct TrendingPanel: View {
                                 Button {
                                     if let u = item.url, let url = URL(string: u), ["http","https"].contains(url.scheme?.lowercased() ?? "") { openURL(url) }
                                 } label: {
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                                         Text("\(item.rank)")
                                             .font(Typo.mono(11, .semibold))
                                             .monospacedDigit()
                                             .foregroundStyle(item.rank <= 3 ? Palette.accent : Palette.dim)
                                             .frame(width: 20, alignment: .trailing)
-                                        VStack(alignment: .leading, spacing: 2) {
+                                        VStack(alignment: .leading, spacing: Space.xxs) {
                                             Text(item.title)
                                                 .font(Typo.bodyText)
                                                 .foregroundStyle(Palette.text)
@@ -194,7 +194,7 @@ struct TrendingPanel: View {
                                         }
                                         Spacer()
                                         if let hot = item.hot {
-                                            Text(hot).font(Typo.ui(11)).monospacedDigit()
+                                            Text(hot).font(Typo.mono(11)).monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
                                         }
                                     }
@@ -215,7 +215,7 @@ struct TrendingPanel: View {
                 }
             }
         }
-        .padding(.bottom, 80)
+        .padding(.bottom, Space.xxl)
         .task { await store.load() }
     }
 }

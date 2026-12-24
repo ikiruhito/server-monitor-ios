@@ -231,7 +231,7 @@ struct CollaborationGraphView: View {
     private var legend: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
-                Rectangle().fill(Palette.cyan).frame(width: 18, height: 2)
+                Rectangle().fill(Palette.accent).frame(width: 18, height: 2)
                 Text("真实合作（实线 · 次数）")
             }
             HStack(spacing: Space.xs) {
@@ -399,7 +399,7 @@ struct CollaborationGraphView: View {
         -> (text: String, start: CGPoint, end: CGPoint, ux: CGFloat, uy: CGFloat)? {
         let (start, end, ux, uy) = endpoints(from: edge.fromName, to: edge.toName, size: size)
         let bothWorking = isWorking(edge.fromName) && isWorking(edge.toName)
-        let color = bothWorking && prominent ? Palette.green : Palette.cyan
+        let color = bothWorking && prominent ? Palette.ok : Palette.accent
         let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
         let bend: CGFloat = 13
         let control = CGPoint(x: mid.x - uy * bend, y: mid.y + ux * bend)
@@ -462,7 +462,7 @@ struct CollaborationGraphView: View {
             context.fill(Path(roundedRect: rect, cornerRadius: Radius.xs),
                          with: .color(Palette.panel.opacity(0.94)))
             context.stroke(Path(roundedRect: rect, cornerRadius: Radius.xs),
-                           with: .color(Palette.cyan.opacity(0.45)), lineWidth: 0.7)
+                           with: .color(Palette.accent.opacity(0.45)), lineWidth: 0.7)
             let text = Text(label.text)
                 .font(.system(size: 9, weight: .semibold, design: .monospaced))
                 .foregroundColor(Palette.text)

@@ -1232,10 +1232,12 @@ struct DeepTutorEntryCard: View {
                         DTStatCell(value: store.overview?.mistakeCount,
                                    label: "错题", color: Palette.danger)
                     }
-                    if store.overview == nil || store.error != nil {
-                        Text(store.error ?? "概览加载中…")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    if let error = store.error {
+                        Text(error)
+                            .font(Typo.auxText).foregroundStyle(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
+                    } else if store.overview == nil {
+                        ATLoadingRow(text: "概览加载中…")
                     }
                 }
             }
@@ -1641,10 +1643,10 @@ struct DTCourseDetailView: View {
 
     private func masteryColor(_ fraction: Double?) -> Color {
         guard let fraction else { return Palette.dim }
-        if fraction >= 0.8 { return Palette.green }
-        if fraction >= 0.5 { return Palette.cyan }
-        if fraction >= 0.25 { return Palette.amber }
-        return Palette.red
+        if fraction >= 0.8 { return Palette.ok }
+        if fraction >= 0.5 { return Palette.accent }
+        if fraction >= 0.25 { return Palette.warn }
+        return Palette.danger
     }
 }
 
@@ -1728,10 +1730,10 @@ private struct DTKnowledgePointRow: View {
 
     private func masteryColor(_ fraction: Double?) -> Color {
         guard let fraction else { return Palette.dim }
-        if fraction >= 0.8 { return Palette.green }
-        if fraction >= 0.5 { return Palette.cyan }
-        if fraction >= 0.25 { return Palette.amber }
-        return Palette.red
+        if fraction >= 0.8 { return Palette.ok }
+        if fraction >= 0.5 { return Palette.accent }
+        if fraction >= 0.25 { return Palette.warn }
+        return Palette.danger
     }
 }
 
@@ -2318,9 +2320,7 @@ struct DTQuestionPracticeView: View {
                         }
                     }
                     if store.isLoading {
-                        Text("正在加载题卡…")
-                            .font(Typo.ui(12))
-                            .foregroundStyle(Palette.dim)
+                        ATLoadingRow(text: "正在加载题卡…")
                     } else if let filtered = store.questionsKPFiltered {
                         if filtered {
                             Text("已按知识点过滤")
@@ -2832,14 +2832,7 @@ struct DTQuestionPracticeView: View {
     }
 
     private func submittingPanel() -> some View {
-        GlassPanel {
-            HStack(spacing: 10) {
-                ProgressView().tint(Palette.cyan)
-                Text("提交中…")
-                    .font(Typo.ui(13))
-                    .foregroundStyle(Palette.dim)
-            }
-        }
+        ATLoadingRow(text: "提交中…")
     }
 
     @ViewBuilder
@@ -3401,9 +3394,7 @@ struct DTNewChatView: View {
                 }
             }
             if isLoadingCourses {
-                Text("课程列表加载中…")
-                    .font(Typo.ui(11.5))
-                    .foregroundStyle(Palette.dim)
+                ATLoadingRow(text: "课程列表加载中…")
             } else if let courseLoadError, !courseLoadError.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
                     Text("无法加载课程列表：" + courseLoadError)
@@ -4094,14 +4085,7 @@ struct DTBookReaderView: View {
     @ViewBuilder
     private var footer: some View {
         if isLoadingMore {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text("正在加载下一段…")
-                    .font(Typo.ui(12, .regular))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.vertical, 8)
+            ATLoadingRow(text: "正在加载下一段…")
         } else if let errorText, !content.isEmpty {
             VStack(spacing: 8) {
                 Text(errorText)

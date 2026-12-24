@@ -663,7 +663,7 @@ struct LearningHomeView: View {
                         Button {
                             Task { await plan.toggle(item) }
                         } label: {
-                            HStack(spacing: 10) {
+                            HStack(spacing: Space.sm) {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(item.done ? Palette.ok : Palette.dim)
                                 Text(item.title)
@@ -803,7 +803,7 @@ struct LearningHomeView: View {
                                             Image(systemName: "doc.text")
                                                 .font(.system(size: 12)).foregroundStyle(Palette.dim)
                                             Text(file.name)
-                                                .font(Typo.ui(12)).foregroundStyle(Palette.text)
+                                                .font(Typo.bodyText).foregroundStyle(Palette.text)
                                                 .fixedSize(horizontal: false, vertical: true)
                                             Spacer(minLength: 0)
                                             if let ext = file.ext {
@@ -919,7 +919,7 @@ struct LearningHomeView: View {
                 }
             } else {
                 Text("请选择知识库")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if library.selectedKBFilesLoading {
                 ATLoadingRow(text: "文件加载中…")
@@ -985,8 +985,8 @@ struct LearningHomeView: View {
     }
 
     private var kbSearchSection: some View {
-        LazyVStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: Space.sm) {
+            HStack(spacing: Space.sm) {
                 TextField("搜索知识库内容", text: $kbSearchText)
                     .textFieldStyle(.plain)
                     .font(Typo.bodyText)
@@ -1080,7 +1080,7 @@ struct LearningHomeView: View {
                 }
             } else {
                 Text("输入关键词搜索")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
         }
     }
@@ -1088,7 +1088,7 @@ struct LearningHomeView: View {
     // 入口三：Anki
     private var ankiPanel: some View {
         LearningFlatPanel {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 let review = learning?.anki?.review
                 SectionHeader(title: "Anki 复习",
                               trailing: learning == nil ? "状态未知"
@@ -1136,7 +1136,7 @@ struct LearningHomeView: View {
 
     private var languagePanel: some View {
         LearningFlatPanel {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
                     Text("语言频道还没加载")
@@ -1228,7 +1228,7 @@ struct LearningKBFileViewer: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text("这个文件是空的")
-                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
         }
     }

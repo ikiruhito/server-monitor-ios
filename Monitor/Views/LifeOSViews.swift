@@ -776,6 +776,7 @@ struct LifeOSHomeView: View {
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(width: 96)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -848,7 +849,7 @@ struct LifeOSStudyView: View {
                 }
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: Space.md) {
-                        Text("Anki 牌组状态").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                        ATSectionHeader(title: "Anki 牌组状态", symbol: "rectangle.stack")
                         row("待复习", a.dueReview.map { "\($0) 张" } ?? "—")
                         row("学习中", a.learning.map { "\($0) 张" } ?? "—")
                         row("新卡", a.newCards.map { "\($0) 张" } ?? "—")
@@ -916,7 +917,7 @@ struct LifeOSStudyView: View {
     private var deepTutorCard: some View {
         LifeOSCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text("DeepTutor").font(.headline).foregroundStyle(Palette.text)
+                ATSectionHeader(title: "DeepTutor", symbol: "sparkles")
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
                         row("状态", dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "状态未知")
@@ -1121,7 +1122,7 @@ struct LifeOSLifeView: View {
             HStack(spacing: 12) {
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3)
+                        Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3).accessibilityHidden(true)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1135,7 +1136,7 @@ struct LifeOSLifeView: View {
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3)
+                        Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3).accessibilityHidden(true)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
                         Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1149,7 +1150,7 @@ struct LifeOSLifeView: View {
                 }
                 LifeOSCard {
                     VStack(spacing: 6) {
-                        Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3)
+                        Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(.caption).foregroundStyle(Palette.dim)
                         Text(sleepText).font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
@@ -1167,7 +1168,7 @@ struct LifeOSLifeView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("本周学习").font(.headline).foregroundStyle(Palette.text)
+                    ATSectionHeader(title: "本周学习", symbol: "calendar")
                     if let a = store.summary?.anki, a.ok == true, let week = a.week, !week.isEmpty {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
@@ -1217,7 +1218,7 @@ struct LifeOSMeView: View {
         LifeOSScreen(title: "我的", icon: "person.crop.circle.fill") {
             LifeOSCard {
                 HStack(spacing: 12) {
-                    Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text)
+                    Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("妈妈").font(.headline).foregroundStyle(Palette.text)
 
@@ -1247,8 +1248,7 @@ struct LifeOSMeView: View {
         if let p = store.summary?.points, p.ok == true {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("积分预算").font(.headline).foregroundStyle(Palette.text)
-                    HStack {
+                    ATSectionHeader(title: "积分预算", symbol: "wallet.pass") {
                         Text("今日已用").foregroundStyle(Palette.dim)
                         Spacer()
                         Text(p.todayUsed.map { used in
@@ -1294,7 +1294,7 @@ struct LifeOSMeView: View {
         } else {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("积分预算").font(.headline).foregroundStyle(Palette.text)
+                    ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
                     Text("今日已用：还没有").foregroundStyle(Palette.text)
                     Text(store.summary == nil && store.loadError == nil ? "宝宝额度：加载中…" : "宝宝额度：暂无").foregroundStyle(Palette.text)
                     if store.summary == nil, store.loadError == nil {

@@ -134,10 +134,10 @@ struct LuxuryTextField: View {
         .padding(.horizontal, Space.md)
         .frame(minHeight: 52)
         .background(
-            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.accent : nil)
+            LuxuryGlassBackground(cornerRadius: Radius.lg, tint: isFocused ? Palette.accent : nil)
         )
         .overlay(
-            LuxuryGradientStroke(cornerRadius: 16, active: isFocused)
+            LuxuryGradientStroke(cornerRadius: Radius.lg, active: isFocused)
                 .allowsHitTesting(false)
         )
     }
@@ -179,10 +179,10 @@ struct LuxuryTextEditor: View {
         }
         .padding(Space.sm)
         .background(
-            LuxuryGlassBackground(cornerRadius: 16, tint: isFocused ? Palette.accent : nil)
+            LuxuryGlassBackground(cornerRadius: Radius.lg, tint: isFocused ? Palette.accent : nil)
         )
         .overlay(
-            LuxuryGradientStroke(cornerRadius: 16, active: isFocused)
+            LuxuryGradientStroke(cornerRadius: Radius.lg, active: isFocused)
                 .allowsHitTesting(false)
         )
     }
@@ -194,14 +194,14 @@ struct LuxuryButtonStyle: ButtonStyle {
         configuration.label
             .font(Typo.ui(16, .semibold))
             .foregroundStyle(Palette.panel)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 13)
+            .padding(.horizontal, Space.md)
+            .padding(.vertical, Space.sm)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .fill(Palette.accent)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .strokeBorder(Palette.panel.opacity(0.35), lineWidth: 1)
             )
             .opacity(configuration.isPressed ? 0.86 : 1)

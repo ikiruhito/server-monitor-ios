@@ -392,7 +392,7 @@ struct TeamMemberCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(alignment: .top, spacing: 5) {
+                HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "checklist")
                         .font(.system(size: 8.5))
                         .foregroundStyle(Palette.dim)
@@ -579,10 +579,10 @@ struct TeamMemberDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     ATCard {
-                        VStack(alignment: .leading, spacing: 9) {
-                            HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            HStack(alignment: .top, spacing: Space.sm) {
                                 TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.color(for: status))
-                                VStack(alignment: .leading, spacing: 3) {
+                                VStack(alignment: .leading, spacing: Space.xxs) {
                                     Text(employee.name ?? "—")
                                         .font(Typo.moduleTitle)
                                         .foregroundStyle(Palette.text)
@@ -609,7 +609,7 @@ struct TeamMemberDetailView: View {
                     AgentCardSummaryView(employeeName: employee.name)
 
                     ATCard {
-                        VStack(alignment: .leading, spacing: 7) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             ATSectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
                             Text(detailIdeaText)
                                 .font(Typo.bodyText)
@@ -619,7 +619,7 @@ struct TeamMemberDetailView: View {
                     }
 
                     ATCard {
-                        VStack(alignment: .leading, spacing: 7) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
                                 .font(Typo.bodyText)
@@ -629,7 +629,7 @@ struct TeamMemberDetailView: View {
                     }
 
                     ATCard {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
                             HStack(spacing: 8) {
@@ -715,7 +715,7 @@ struct TeamMemberDetailView: View {
 
                     if !outputs.isEmpty {
                         GlassPanel {
-                            VStack(alignment: .leading, spacing: 9) {
+                            VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
                                 ForEach(Array(outputs.prefix(3).enumerated()), id: \.offset) { _, output in
                                     TeamOutputRow(output: output)
@@ -742,7 +742,7 @@ struct TeamMemberDetailView: View {
 
                     if !events.isEmpty {
                         GlassPanel {
-                            VStack(alignment: .leading, spacing: 9) {
+                            VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
                                     ATEmptyState(

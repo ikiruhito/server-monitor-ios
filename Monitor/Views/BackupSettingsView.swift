@@ -1013,6 +1013,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             if manager.isBusy {
                                 ProgressView().controlSize(.small).tint(Palette.bg)
+                                    .accessibilityLabel("正在处理备份")
                             } else {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
@@ -1028,6 +1029,7 @@ struct BackupSettingsView: View {
                         .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")
                     .disabled(manager.isBusy)
 
                     Button {
@@ -1047,6 +1049,8 @@ struct BackupSettingsView: View {
                         .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("恢复最新备份")
+                    .accessibilityHint("先预览服务器备份内容，确认后才会写入")
                     .disabled(manager.isBusy)
                 }
 
@@ -1080,7 +1084,6 @@ struct BackupSettingsView: View {
                             .font(Typo.bodyText)
                             .fontWeight(.medium)
                             .foregroundStyle(Palette.text)
-
                     }
                 }
                 .tint(Palette.accent)

@@ -29,8 +29,8 @@ struct InterfacesView: View {
             if let items = data?.interfaces, !items.isEmpty {
                 ForEach(items) { item in
                     ATCard {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            HStack(spacing: Space.xs) {
                                 Text(item.service ?? item.serviceId ?? "服务")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
@@ -86,7 +86,7 @@ struct InterfacesView: View {
 
                 if !bark.callers.isEmpty {
                     GlassPanel {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "调用方", trailing: "\(bark.callers.count) 个", symbol: "person.2.wave.2")
                             ForEach(bark.callers) { c in
                                 VStack(alignment: .leading, spacing: 2) {
@@ -188,7 +188,7 @@ struct TimersView: View {
             if let cron = data?.cron, !cron.isEmpty {
                 ForEach(cron) { c in
                     GlassPanel {
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text(c.source ?? "cron").font(Typo.mono(9.5, .medium)).foregroundStyle(Palette.text)
                                 Spacer()
@@ -270,7 +270,7 @@ struct KeyManagementView: View {
 
             if let key = newKeyOnce {
                 GlassPanel(tint: Palette.ok) {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)
                             .font(Typo.mono(11.5))
@@ -289,7 +289,7 @@ struct KeyManagementView: View {
             if let errorText { V22WriteError(text: errorText) }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
                     LuxuryTextField("名称，例如 nekomoni-ios", text: $newName)
                         .textInputAutocapitalization(.never)
@@ -320,8 +320,8 @@ struct KeyManagementView: View {
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
                     ATCard {
-                        VStack(alignment: .leading, spacing: 7) {
-                            HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            HStack(spacing: Space.xs) {
                                 Text(token.name ?? "未命名")
                                     .font(Typo.ui(12.5, .semibold))
                                     .foregroundStyle(Palette.text)

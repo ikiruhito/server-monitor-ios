@@ -18,7 +18,7 @@ struct ServicesView: View {
                 if items.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "服务列表读取失败：\(err)", actionTitle: "重试", action: { Task { await store.loadServices() } })
                 } else {
-                    GlassPanel {
+                    ATCard {
                         HStack(spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Palette.warn)
@@ -90,7 +90,7 @@ struct ServicesView: View {
             }
 
             if let problems = response?.registry?.problems, !problems.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 5) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
@@ -208,6 +208,7 @@ struct ServiceActionRow: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(action.id == "stop" ? Palette.danger : Palette.accent)
+                .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
                 .disabled(!supported)
                 .opacity(supported ? 1 : 0.45)
             }
@@ -335,7 +336,7 @@ struct ServiceDetailView: View {
                 }
             }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 9) {
                     SectionHeader(title: "操作", trailing: writeEnabled ? nil : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"), symbol: "slider.horizontal.3")
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
@@ -362,6 +363,7 @@ struct ServiceDetailView: View {
             Text(value).font(Typo.mono(12)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

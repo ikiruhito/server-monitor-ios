@@ -1667,7 +1667,9 @@ private struct FileDetailSheet: View {
                         .foregroundColor(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 case .failed(let message):
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: message)
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: message, actionTitle: "重试", action: {
+                        Task { await loadPreview() }
+                    })
                 }
             }
         }

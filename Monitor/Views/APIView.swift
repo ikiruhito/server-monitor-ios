@@ -96,7 +96,7 @@ struct APIManagementCard: View {
                 NavigationLink { KeyManagementView() } label: { row("Key 管理", "key.fill") }
               }
             } label: {
-                Text("管理入口").font(Typo.ui(14, .semibold)).foregroundStyle(Palette.text)
+                Text("管理入口").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }

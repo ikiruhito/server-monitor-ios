@@ -20,7 +20,7 @@ struct ServerControlCard: View {
                 Button {
                     expanded.toggle()
                 } label: {
-                    HStack(spacing: 7) {
+                    HStack(spacing: Space.xs) {
                         Image(systemName: "server.rack")
                             .foregroundStyle(isRebooting ? Palette.warn : Palette.dim)
                         Text("服务器操作")
@@ -56,7 +56,7 @@ struct ServerControlCard: View {
                             Label(isSubmitting ? "提交中…" : "重启服务器", systemImage: "power")
                                 .font(Typo.ui(12, .semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
+                                .padding(.vertical, Space.xs)
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.bordered)
@@ -154,15 +154,15 @@ private struct RebootConfirmationSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Space.lg) {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         Text("重启整台服务器？")
-                            .font(Typo.pageTitle)
+                            .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
                         Text("所有服务会短暂中断，5 秒后执行。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             Text("手动输入“重启”确认")
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.warn)
@@ -183,7 +183,7 @@ private struct RebootConfirmationSheet: View {
                             .font(Typo.ui(14, .semibold))
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, Space.md)
                 }
                 .buttonStyle(LuxuryButtonStyle())
                 .tint(Palette.danger)

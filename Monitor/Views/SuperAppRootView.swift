@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Palette.panel)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))
@@ -857,6 +857,8 @@ struct LearningModuleView: View {
                 NavigationLink("打开内置 DeepTutor（课程/题卡）") { DeepTutorNativeView() }
                     .font(Typo.ui(12, .semibold))
                     .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
         }
     }
@@ -1283,7 +1285,7 @@ struct ClusterStatusPanel: View {
                     ATLoadingRow(text: "读取集群状态…")
                 } else {
                     if cluster.agents.isEmpty {
-                        Text("还没有 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "person.3", message: "还没有 Agent 数据")
                     }
                     if let err = cluster.error {
                         Text("刷新失败：\(err) · 显示上次数据")
@@ -2282,9 +2284,7 @@ struct PlanOverviewModuleView: View {
                     ForEach(items.indices, id: \.self) { idx in
                         let item = items[idx]
                         HStack(spacing: 10) {
-                            Circle()
-                                .fill(item.done ? Palette.ok : Palette.dim)
-                                .frame(width: 6, height: 6)
+                            ATStatusDot(color: item.done ? Palette.ok : Palette.dim, text: item.done ? "已完成" : "未完成")
                             Text(item.title)
                                 .font(Typo.ui(13.5))
                                 .lineLimit(1)

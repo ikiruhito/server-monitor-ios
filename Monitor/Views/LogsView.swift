@@ -190,7 +190,7 @@ struct TimelineEntry: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.humanTitle)
+                .accessibilityLabel("\(item.humanTitle)，\(item.isRecovered ? "已恢复" : item.isAnomaly ? "异常" : item.isCleanup ? "清理" : categoryLabel)")
                 .accessibilityHint(expanded ? "收起日志详情" : "展开日志详情")
                 .accessibilityValue(expanded ? "已展开" : "已折叠")
 

@@ -586,7 +586,6 @@ struct AlertPolicySection: View {
                 MetricRow(label: "推送失败", value: "只记日志，不重试轰炸")
                 MetricRow(label: "非核心服务", value: policy?.nonCorePush == true ? "黄灯并推送" : "只黄灯，默认不推送")
                 MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").monospacedDigit()
-                MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim)
                 if policy == nil {
                     Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
                         .font(Typo.auxText)
