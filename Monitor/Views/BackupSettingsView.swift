@@ -440,7 +440,6 @@ final class LocalBackupManager: ObservableObject {
         }
         isBusy = true
         defer { isBusy = false }
-        conflictWarning = nil
 
         let (entries, skipped) = collectEntries()
         if !hasBusinessData(entries) {
@@ -497,7 +496,6 @@ final class LocalBackupManager: ObservableObject {
             }
 
             guard result.stored == true else {
-                conflictWarning = nil
                 lastNotice = nil
                 lastNoticeIsWarning = false
                 recordFailure("服务器未确认保存，本次备份未完成，请稍后重试")
@@ -679,7 +677,6 @@ final class LocalBackupManager: ObservableObject {
             removed += 1
         }
         let (restored, skipped) = applyEntries(entries)
-        conflictWarning = nil
         clearFailure()
         var notice = "已回退到恢复前快照：清理 \(removed) 项当前备份范围内的数据，写回 \(restored) 项"
         if skipped > 0 { notice += "，跳过 \(skipped) 项（快照中该项损坏或类型不支持，已不保留恢复后的值）" }

@@ -1288,8 +1288,8 @@ struct LearningHomeView: View {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review != nil ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review != nil ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
+                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review?.ok == false ? Palette.warn : Palette.dim),
+                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
                     )
                 }
 
@@ -1357,7 +1357,7 @@ struct LearningHomeView: View {
                         }
                     }
                 } else if review != nil {
-                    Label(ankiDataStamp != nil ? "Anki 暂时连接异常，上次数据暂未刷新" : "Anki 暂时连接异常，暂未获取到可用数据", systemImage: "exclamationmark.triangle")
+                    Label(review?.ok == false ? (ankiDataStamp != nil ? "Anki 暂时连接异常，上次数据暂未刷新" : "Anki 暂时连接异常，暂未获取到可用数据") : "Anki 状态暂未获取", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(ankiRetrying ? "刷新中" : "重试") {

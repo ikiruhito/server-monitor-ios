@@ -1375,37 +1375,44 @@ struct HealthModuleView: View {
                 }
                 glucoseChart
                 if !recentItems.isEmpty {
-                    Divider()
-                    ForEach(recentItems) { item in
-                        HStack(spacing: Space.sm) {
-                            VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text(String(format: "%.1f mmol/L", item.valueMmol))
-                                    .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
-                                Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
-                                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                                if let note = item.note, !note.isEmpty {
-                                    Text(note)
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                                        .fixedSize(horizontal: false, vertical: true)
+                    DisclosureGroup("查看记录（最近 \(recentItems.count) 条）", isExpanded: $showGlucoseRecords) {
+                        VStack(spacing: 0) {
+                            ForEach(recentItems) { item in
+                                HStack(spacing: Space.sm) {
+                                    VStack(alignment: .leading, spacing: Space.xxs) {
+                                        Text(String(format: "%.1f mmol/L", item.valueMmol))
+                                            .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
+                                        Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
+                                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                                        if let note = item.note, !note.isEmpty {
+                                            Text(note)
+                                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                    Spacer(minLength: Space.xs)
+                                    Button(role: .destructive) {
+                                        pendingGlucoseDelete = item
+                                    } label: {
+                                        Image(systemName: "trash").font(Typo.ui(14))
+                                    }
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                                    .foregroundStyle(Palette.danger)
+                                    .background(Palette.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                                    .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
+                                    .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                                 }
+                                .frame(minHeight: 44)
+                                .padding(.vertical, Space.xxs)
                             }
-                            .accessibilityElement(children: .combine)
-                            Spacer(minLength: Space.xs)
-                            Button(role: .destructive) {
-                                pendingGlucoseDelete = item
-                            } label: {
-                                Image(systemName: "trash").font(Typo.ui(14))
-                            }
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                            .foregroundStyle(Palette.danger)
-                            .background(Palette.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                            .accessibilityLabel("删除 \(Self.glucoseTimeLabel(item.measuredAt)) 的血糖记录")
-                            .disabled(glucose.isDeleting || glucose.isSaving || glucose.isLoading)
                         }
-                        .frame(minHeight: 44)
-                        .padding(.vertical, Space.xxs)
+                        .padding(.top, Space.xs)
                     }
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .frame(minHeight: 44, alignment: .leading)
                 }
             }
         }

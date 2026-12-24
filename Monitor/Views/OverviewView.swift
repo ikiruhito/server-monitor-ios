@@ -545,8 +545,8 @@ struct ChartCard: View {
     @EnvironmentObject private var store: AppStore
 
     private var validPointCount: Int {
-        guard let points = store.history.value?.points else { return 0 }
-        return points.filter { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }.count
+        guard let series = store.history.value, series.range == store.historyRange.rawValue else { return 0 }
+        return series.points.filter { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }.count
     }
 
     var body: some View {
@@ -644,6 +644,14 @@ struct ChartCard: View {
         } else if store.history.isLoading || !store.history.hasLoadedOnce {
             ATLoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
+        } else if store.history.value?.range != store.historyRange.rawValue {
+            ATEmptyState(
+                symbol: "chart.xyaxis.line",
+                message: "当前时间范围的曲线尚未更新",
+                actionTitle: "重新读取",
+                action: { Task { await store.loadHistory() } }
+            )
+            .frame(height: 168, alignment: .center)
         } else {
             ATEmptyState(symbol: "chart.line.downtrend.xyaxis", message: "暂无曲线数据，这段时间还没有采到数据，稍后再看。")
                 .frame(height: 168)

@@ -2331,7 +2331,7 @@ struct PlanGoal: Decodable, Identifiable {
     let source: String?
     let confirmed: Bool?
     var horizonKey: String {
-        guard let h = horizon else { return "mid" }
+        guard let h = horizon else { return "unset" }
         return ["long", "mid", "short"].contains(h) ? h : "other"
     }
     var horizonLabel: String {
@@ -2339,6 +2339,7 @@ struct PlanGoal: Decodable, Identifiable {
         case "long": return "远期"
         case "mid": return "中期"
         case "short": return "短期"
+        case "unset": return "期限未设置"
         default: return "其他"
         }
     }
@@ -2943,8 +2944,11 @@ struct PlanOverviewModuleView: View {
     }
 
     private var diaryEntryStatusText: String {
-        let saved = plan.today?.diary ?? ""
-        let day = plan.today?.day ?? todayKey()
+        guard let today = plan.today else {
+            return plan.isLoading ? "读取中" : "状态未读取"
+        }
+        let saved = today.diary ?? ""
+        let day = today.day
         if diaryDraftDay == day, diaryDraft != saved { return "有未保存草稿" }
         return saved.isEmpty ? "写几句" : "已写"
     }
@@ -3438,14 +3442,25 @@ struct PlanOverviewModuleView: View {
     }
 
     private var tomorrowSettingsRow: some View {
-        let enabled = planConfig?.autoEnabled ?? false
-        let timeText = Self.timeFormatter.string(from: Self.timeFormatter.date(from: planConfig?.autoTime ?? "23:30") ?? (Self.timeFormatter.date(from: "23:30") ?? Date()))
+        let timeText = planConfig?.autoTime.flatMap { value in Self.timeFormatter.date(from: value) }.map { value in Self.timeFormatter.string(from: value) }
+        let statusText: String
+        if planConfig?.autoEnabled == true {
+            if let timeText {
+                statusText = "每天 \(timeText) 自动生成"
+            } else {
+                statusText = "每天自动生成，时间未读取"
+            }
+        } else if planConfig?.autoEnabled == false {
+            statusText = "不会自动生成"
+        } else {
+            statusText = "设置暂未读取"
+        }
         return HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("明日计划")
                     .font(Typo.ui(14, .medium))
                     .foregroundStyle(Palette.text)
-                Text(enabled ? "每天 \(timeText) 自动生成" : (planConfig?.autoEnabled == nil ? "设置暂未读取" : "不会自动生成"))
+                Text(statusText)
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }

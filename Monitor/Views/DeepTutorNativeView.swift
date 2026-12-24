@@ -1505,7 +1505,7 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "暂时无法确认对话列表" : "还没有对话", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await store.loadHome() } } : nil)
+                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "暂时无法确认对话列表" : "还没有对话", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { if !store.isLoading { await store.loadHome() } } } : nil)
                 }
             } else {
                 ForEach(store.sessions, id: \.stableID) { session in

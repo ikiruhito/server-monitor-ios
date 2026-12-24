@@ -1098,7 +1098,7 @@ struct LifeOSHealthView: View {
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
                         ATEmptyState(symbol: "tray", message: trendNote, actionTitle: nil, action: nil)
                     }
-                    if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
+                    if (store.trendNote ?? "").isEmpty, !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
                         if store.healthLoading {
