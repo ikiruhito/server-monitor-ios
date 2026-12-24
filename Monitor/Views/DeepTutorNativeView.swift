@@ -1229,7 +1229,7 @@ struct DeepTutorEntryCard: View {
                     SectionHeader(title: "DeepTutor 原生",
                                   trailing: "进入 ›",
                                   symbol: "sparkles")
-                    HStack(spacing: 4) {
+                    HStack(spacing: Space.xxs) {
                         DTStatCell(value: store.overview?.courseCount, label: "课程")
                         DTStatCell(value: store.overview?.sessionCount, label: "对话")
                         DTStatCell(value: store.overview?.dueCount,
@@ -1393,13 +1393,13 @@ struct DeepTutorNativeView: View {
             DTQuestionPracticeView(store: store)
         } label: {
             ATCard {
-                HStack(spacing: 12) {
+                HStack(spacing: Space.md) {
                     Image(systemName: "rectangle.stack.fill")
                         .font(.system(size: 22))
                         .foregroundStyle(Palette.purple)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("题卡练习")
-                            .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                            .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
                              + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
                             .font(Typo.mono(12)).foregroundStyle(Palette.dim)
@@ -1610,22 +1610,22 @@ struct DTCourseDetailView: View {
         let isCurrent = detail?.currentModuleID?.value != nil
             && detail?.currentModuleID?.value == module.id?.value
         return ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: module.displayName,
                     trailing: isCurrent ? "当前模块"
                         : DTFormat.percent(module.averageMastery),
-                    trailingColor: isCurrent ? Palette.cyan : Palette.dim,
+                    trailingColor: isCurrent ? Palette.accent : Palette.dim,
                     symbol: isCurrent ? "location.fill" : "square.stack.3d.up.fill"
                 )
                 if let objective = module.displayObjective, !objective.isEmpty {
                     Text(objective)
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if module.points.isEmpty {
                     Text("还没有知识点")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else {
                     ForEach(module.points, id: \.stableID) { point in
                         knowledgeRow(point, moduleName: module.displayName)
@@ -1806,11 +1806,11 @@ private struct DTKnowledgePointDetailSheet: View {
 
                     if pointIDValue == nil {
                         Text("未拿到知识点编号，将按名称筛选本课题目。")
-                            .font(Typo.ui(12))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
-                            .padding(10)
+                            .padding(Space.sm)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                            .background(Palette.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm))
                     }
 
                     NavigationLink {
@@ -1994,14 +1994,14 @@ struct DTChatView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .textSelection(.enabled)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
+                    .padding(.horizontal, Space.sm)
+                    .padding(.vertical, Space.xs)
                     .background(
                         isUser ? Palette.accent.opacity(0.16) : Palette.panel,
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                             .strokeBorder(
                                 isUser ? Palette.accent.opacity(0.35) : Palette.stroke,
                                 lineWidth: 0.8
@@ -2585,7 +2585,7 @@ struct DTQuestionPracticeView: View {
                 }
                 actionButton(title: "重新开始",
                              systemImage: "arrow.counterclockwise",
-                             color: Palette.green) {
+                             color: Palette.ok) {
                     Task { await reload() }
                 }
             }
@@ -2621,18 +2621,18 @@ struct DTQuestionPracticeView: View {
                     metaPill(type, Palette.purple)
                 }
                 if let difficulty = question.difficulty, !difficulty.isEmpty {
-                    metaPill("难度 \(difficulty)", Palette.amber)
+                    metaPill("难度 \(difficulty)", Palette.warn)
                 }
                 if let kp = question.knowledgePointName?
                     .trimmingCharacters(in: .whitespacesAndNewlines),
                    !kp.isEmpty {
-                    metaPill(kp, Palette.cyan)
+                    metaPill(kp, Palette.accent)
                 }
                 if let attempt = question.attemptCount {
                     metaPill("作答 \(attempt) 次", Palette.dim)
                 }
                 if let streak = question.practice?.streak {
-                    metaPill("连对 \(streak)", Palette.green)
+                    metaPill("连对 \(streak)", Palette.ok)
                 }
                 if let result = question.result, !result.isEmpty {
                     metaPill("上次：\(result)", Palette.dim)
@@ -2792,7 +2792,7 @@ struct DTQuestionPracticeView: View {
                     .foregroundStyle(Palette.dim)
             }
         }
-        .padding(12)
+        .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.panel.opacity(0.6),
                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -2999,12 +2999,12 @@ struct DTQuestionPracticeView: View {
         if let streak = practice.streak {
             items.append(SchedulePill(id: "streak",
                                       text: "连对 \(streak)",
-                                      color: Palette.green))
+                                      color: Palette.ok))
         }
         if practice.isMistake == true {
             items.append(SchedulePill(id: "mistake",
                                       text: "已加入错题",
-                                      color: Palette.red))
+                                      color: Palette.danger))
         }
         return Group {
             if !items.isEmpty {
@@ -4211,7 +4211,7 @@ struct DTChatEntryCard: View {
                         .frame(width: 36, height: 36)
                         .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                     Text("AI 对话")
-                        .font(Typo.ui(15, .semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")

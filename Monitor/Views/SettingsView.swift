@@ -149,7 +149,7 @@ struct ConnectionSection: View {
                     Button {
                         Task { await saveAndTest() }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             if isTesting {
                                 ProgressView().controlSize(.small).tint(Palette.bg)
                             } else {
@@ -159,7 +159,7 @@ struct ConnectionSection: View {
                                 .font(Typo.ui(13, .semibold))
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
@@ -172,8 +172,8 @@ struct ConnectionSection: View {
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                             .font(Typo.ui(13, .medium))
-                            .padding(.vertical, 9)
-                            .padding(.horizontal, 12)
+                            .padding(.vertical, Space.xs)
+                            .padding(.horizontal, Space.sm)
                             .frame(minWidth: 44, minHeight: 44)
                             .background(Palette.stroke.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
@@ -467,7 +467,7 @@ struct QuietHoursSection: View {
                 if !silencedKinds.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("静默但仍会记录")
-                            .font(Typo.ui(12, .semibold))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         ForEach(silencedKinds, id: \.self) { item in
                             Text("· \(item)")
@@ -661,12 +661,12 @@ struct AboutSection: View {
                     Button {
                         Task { await checkUpdate(force: true) }
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: Space.xxs) {
                             if isChecking {
                                 ProgressView().controlSize(.mini).tint(Palette.dim)
                             } else {
                                 Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.system(size: 12, weight: .medium))
+                                    .font(Typo.ui(12, .medium))
                             }
                             Text(isChecking ? "检查中" : "检查更新")
                                 .font(Typo.ui(13, .medium))
@@ -735,7 +735,7 @@ struct AboutSection: View {
 
                 if let url = currentDownloadURL {
                     Link(destination: url) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("下载 IPA（自签覆盖安装）")
                                 .font(Typo.ui(12, .semibold))
@@ -891,7 +891,7 @@ struct DataAndAskSection: View {
         NavigationLink { destination() } label: {
             HStack(spacing: Space.sm) {
                 Image(systemName: symbol)
-                    .font(.system(size: 17))
+                    .font(Typo.ui(17, .regular))
                     .foregroundStyle(Palette.accent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: Space.xxs) {

@@ -898,7 +898,7 @@ struct HealthPhotoView: View {
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
                     .accessibilityLabel("识别失败：\(localError ?? "没读出来，换张更清晰的图或重试。")")
-                HStack(spacing: 10) {
+                HStack(spacing: Space.sm) {
                     Button {
                         startExtract()
                     } label: {
@@ -983,7 +983,7 @@ struct HealthPhotoView: View {
             .controlSize(.large)
             .disabled(store.isConfirming || store.isExtracting)
 
-            HStack(spacing: 10) {
+            HStack(spacing: Space.sm) {
                 Button {
                     resetToPick()
                 } label: {
@@ -1161,6 +1161,7 @@ struct HealthPhotoView: View {
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             TextField(placeholder, text: text)
+                .font(Typo.bodyText)
                 .textFieldStyle(.roundedBorder)
                 .frame(minHeight: 44)
                 .accessibilityLabel(title)

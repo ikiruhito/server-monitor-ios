@@ -1197,7 +1197,7 @@ struct CloudDriveModuleView: View {
                 actionButtons
                 if let reason = uploadDisabledReason {
                     Text(reason)
-                        .font(Typo.ui(12))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1533,7 +1533,7 @@ private struct FileDetailSheet: View {
                     actionPanel
                     if let e = localError, !e.isEmpty {
                         Label(e, systemImage: "exclamationmark.triangle.fill")
-                            .font(Typo.ui(12))
+                            .font(Typo.auxText)
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, Space.md)
@@ -1667,7 +1667,7 @@ private struct FileDetailSheet: View {
                         .accessibilityLabel("\(item.name) 预览图")
                 case .note(let note):
                     Text(note)
-                        .font(Typo.ui(13))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 case .failed(let message):
@@ -1760,7 +1760,7 @@ private struct FileDetailSheet: View {
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
                     Text("分享已创建，但链接和提取码都没拿到，稍后再试一次。")
-                        .font(Typo.ui(12))
+                        .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                 }
             }

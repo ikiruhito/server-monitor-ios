@@ -149,6 +149,7 @@ struct TimelineEntry: View {
                 }
             }
             .frame(width: 20)
+            .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 Button {
@@ -185,12 +186,13 @@ struct TimelineEntry: View {
                         }
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                        .monospacedDigit()
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(item.humanTitle)，\(item.isRecovered ? "已恢复" : item.isAnomaly ? "异常" : item.isCleanup ? "清理" : categoryLabel)")
+                .accessibilityLabel("\(item.humanTitle)，\(Fmt.dayTime(item.ts))，\(item.whoLabel)，\(item.isRecovered ? "已恢复" : item.isAnomaly ? "异常" : item.isCleanup ? "清理" : categoryLabel)")
                 .accessibilityHint(expanded ? "收起日志详情" : "展开日志详情")
                 .accessibilityValue(expanded ? "已展开" : "已折叠")
 

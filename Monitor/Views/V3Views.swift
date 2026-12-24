@@ -215,7 +215,7 @@ struct TasksView: View {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     V3Card {
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: Space.md) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
                             Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
                                 .font(Typo.moduleTitle)
@@ -271,7 +271,7 @@ struct TasksView: View {
                     // 真失败清单直接展示（不折叠隐藏）；只含后端默认回的真需处理失败。
                     if !failed.isEmpty {
                         HStack {
-                            Text("失败待处理 \(failed.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.danger)
+                            Text("失败待处理 \(failed.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.danger)
                             Spacer()
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.caption).foregroundStyle(Palette.danger)
@@ -285,7 +285,7 @@ struct TasksView: View {
                     archivedSection
                     if !done.isEmpty {
                         HStack {
-                            Text("已完成/已取消 \(done.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.dim)
+                            Text("已完成/已取消 \(done.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
                             Spacer()
                             if done.count > 5 {
                                 Button { showAllDone.toggle() } label: {
@@ -330,7 +330,7 @@ struct TasksView: View {
         if archivedCount > 0 || !v3.archivedFailures.isEmpty {
             V3Card {
                 DisclosureGroup(isExpanded: $showArchived) {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         // 分类计数（重试成功/后续交付取代/状态误报/早期尝试取代）
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(archiveCategoryRows) { row in
@@ -557,8 +557,8 @@ struct EventsView: View {
                     }.pickerStyle(.segmented)
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("等待审批").font(.headline).foregroundStyle(Palette.warn)
+                            VStack(alignment: .leading, spacing: Space.sm) {
+                                Text("等待审批").font(Typo.moduleTitle).foregroundStyle(Palette.warn)
                                 ForEach(v3.pendingApprovals) { a in
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
@@ -589,7 +589,7 @@ struct EventsView: View {
                                         Image(systemName: e.severity == "critical" || e.severity == "error" ? "exclamationmark.octagon.fill" : e.severity == "warning" ? "exclamationmark.triangle.fill" : "info.circle.fill")
                                             .font(.caption)
                                             .foregroundStyle(sevColor(e.severity))
-                                        Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(.subheadline)
+                                        Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
                                         Spacer()
@@ -934,7 +934,7 @@ struct ProviderQuotaCard: View {
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: 5) {
-                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
+                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 HStack(spacing: Space.xs) {
                     QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
@@ -1106,7 +1106,7 @@ struct ChannelQuotaCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityHidden(true)
-                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
+                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.bodyText).lineLimit(1)
                     Spacer()
                     Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
                 }
@@ -1336,7 +1336,7 @@ struct ResourceView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(Typo.moduleTitle)
                             Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
-                                .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
+                                .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
 
                         }
                     }
@@ -1715,7 +1715,7 @@ struct TaskDetailView: View {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(alignment: .top) {
-                            Text(task.title).font(.headline)
+                            Text(task.title).font(Typo.moduleTitle)
                             Spacer()
                             Text(task.stateLabel).font(.caption.bold())
                                 .foregroundStyle(task.state == "failed" ? Palette.danger

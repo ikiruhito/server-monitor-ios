@@ -686,6 +686,7 @@ struct ServerAIModuleView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func summaryMetric(_ label: String, _ value: String) -> some View {
@@ -852,6 +853,7 @@ struct ServerAIModuleView: View {
             ATStatusDot(color: statusColor(svc.status), text: statusLabel(svc.status))
         }
         .frame(minHeight: 44, alignment: .center)
+        .accessibilityElement(children: .combine)
     }
 
     private var serviceSearchField: some View {
@@ -939,6 +941,7 @@ struct ServerAIModuleView: View {
                             }
                             Spacer(minLength: 0)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                     }
                 }
@@ -1017,6 +1020,7 @@ struct ServerAIModuleView: View {
                             }
                             .monospacedDigit()
                         }
+                        .accessibilityElement(children: .combine)
                     }
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {
                         VStack(alignment: .leading, spacing: 4) {
@@ -1035,6 +1039,9 @@ struct ServerAIModuleView: View {
                             }
                             .frame(height: 8)
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("今日积分")
+                        .accessibilityValue(String(format: "%.2f / %.0f", used, budget))
                     } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget == 0 {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
                     } else if let used = d.points?.todayUsed {

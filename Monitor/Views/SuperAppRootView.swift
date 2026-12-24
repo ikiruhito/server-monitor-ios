@@ -496,9 +496,9 @@ struct LifeOSModuleView: View {
     private var lifeHomePage: some View {
         Group {
             let rings = section?.rings
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader(title: "今日圆环", symbol: "circle.dashed")
+                    ATSectionHeader(title: "今日圆环", symbol: "circle.dashed")
                     MetricRow(label: "学习时长（Anki）",
                               value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
                     MetricRow(label: "步数（HealthKit · 设备端）",
@@ -513,9 +513,9 @@ struct LifeOSModuleView: View {
                     }
                 }
             }
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionHeader(title: "今日待办", symbol: "checklist")
+                    ATSectionHeader(title: "今日待办", symbol: "checklist")
                     Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
                     Button("去待办") { sub = "todo" }.font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
@@ -528,9 +528,9 @@ struct LifeOSModuleView: View {
 
     private var lifeHealthPage: some View {
         Group {
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
+                    ATSectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
                     MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
                     MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
                     MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
@@ -547,9 +547,9 @@ struct LifeOSModuleView: View {
 
     private var lifeLifePage: some View {
         Group {
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "今日新闻", symbol: "newspaper")
+                    ATSectionHeader(title: "今日新闻", symbol: "newspaper")
                     if let news = section?.news, news.ok == true {
                         if let items = news.items, !items.isEmpty {
                             ForEach(items.prefix(5)) { item in
@@ -738,12 +738,7 @@ struct TeamModuleView: View {
                     }
                 }
             }
-            GlassPanel {
-                VStack(alignment: .leading, spacing: 6) {
-                    SectionHeader(title: "资源", symbol: "server.rack")
 
-                }
-            }
         }
     }
 }
@@ -866,9 +861,9 @@ struct LearningModuleView: View {
     }
 
     private var languagePage: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "语言频道", symbol: "waveform")
+                ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning?.languageChannel?.available == true {
                     Text("语言频道数据可用").font(Typo.ui(12)).foregroundStyle(Palette.text)
                 } else {
@@ -1041,12 +1036,7 @@ struct SettingsModuleView: View {
             NotificationsSection(notifications: store.notifications)
             QuietHoursSection()
             AlertPolicySection()
-            GlassPanel {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionHeader(title: "智能提醒", symbol: "bell.badge")
 
-                }
-            }
         }
     }
 }

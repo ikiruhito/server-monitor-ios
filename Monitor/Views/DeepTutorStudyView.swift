@@ -975,30 +975,22 @@ struct DTPendingQuestionCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.md) {
-            SectionHeader(
-                title: "当前题目",
-                trailing: dtClean(courseTitle),
-                trailingColor: Palette.dim,
-                symbol: "questionmark.bubble"
-            )
+        ATCard {
+            VStack(alignment: .leading, spacing: Space.md) {
+                SectionHeader(
+                    title: "当前题目",
+                    trailing: dtClean(courseTitle),
+                    trailingColor: Palette.dim,
+                    symbol: "questionmark.bubble"
+                )
 
-            if trimmedCourseID.isEmpty {
-                emptyCourseView
-            } else {
-                content
+                if trimmedCourseID.isEmpty {
+                    emptyCourseView
+                } else {
+                    content
+                }
             }
         }
-        .padding(Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .fill(Palette.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 0.8)
-        )
         .task(id: courseID) {
             showSkipConfirmation = false
             guard !trimmedCourseID.isEmpty else { return }
@@ -1092,6 +1084,7 @@ struct DTPendingQuestionCard: View {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .stroke(color.opacity(0.30), lineWidth: 1)
         )
+        .accessibilityElement(children: .combine)
     }
 
     private var loadingView: some View {
@@ -1185,6 +1178,8 @@ struct DTPendingQuestionCard: View {
             }
             .buttonStyle(.plain)
             .disabled(!canSubmit || submitting)
+            .accessibilityLabel(submitting ? "正在提交答案" : "提交答案")
+            .accessibilityHint(submitting ? "请稍候" : "提交当前题目的作答")
 
             HStack(spacing: 10) {
                 secondaryActionButton(
@@ -1244,6 +1239,7 @@ struct DTPendingQuestionCard: View {
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(Palette.warn)
                                     .padding(.top, 2)
+                                    .accessibilityHidden(true)
                                 Text("提示 \(index + 1)：\(store.displayedHints[index])")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
@@ -1558,6 +1554,7 @@ struct DTPendingQuestionCard: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled || loading)
+        .accessibilityLabel(loading ? "\(title)处理中" : title)
     }
 }
 

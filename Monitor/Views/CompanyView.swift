@@ -665,6 +665,13 @@ struct TeamMemberDetailView: View {
                                     actionTitle: nil,
                                     action: nil
                                 )
+                            } else if conv.isEmpty {
+                                ATEmptyState(
+                                    symbol: "bubble.left.and.bubble.right",
+                                    message: "还没有对话记录",
+                                    actionTitle: nil,
+                                    action: nil
+                                )
                             }
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
@@ -814,8 +821,6 @@ struct TeamMemberDetailView: View {
         .alert("发送给 \(employee.name ?? "成员")？", isPresented: $showSendConfirm) {
             Button("取消", role: .cancel) {}
             Button("Face ID 确认") { Task { await send() } }
-        } message: {
-            Text("消息会异步执行并写入审计；额度与超时由后端控制。")
         }
     }
 

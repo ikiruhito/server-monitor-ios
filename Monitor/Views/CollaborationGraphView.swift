@@ -153,6 +153,7 @@ struct CollaborationGraphView: View {
                             .frame(minWidth: 44)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
+                            .accessibilityValue(showAllEdges ? "已显示全部边" : "只显示强边")
                     }
                 }
                 .padding(.horizontal, 4)
@@ -183,6 +184,7 @@ struct CollaborationGraphView: View {
                                     .accessibilityLabel(name)
                                     .accessibilityValue(employee.isWorking ? "工作中" : StatusPalette.teamLabel(for: employee.effectiveStatus))
                                     .accessibilityHint("首次点按聚焦，再次点按查看名片")
+                                    .accessibilityAddTraits(focusedName == name ? .isSelected : [])
                                     .position(position(for: name, in: geo.size))
                                 }
                             }
@@ -252,6 +254,7 @@ struct CollaborationGraphView: View {
         }
         .font(Typo.auxText)
         .foregroundStyle(Palette.dim)
+        .accessibilityElement(children: .combine)
     }
 
     private var watchList: some View {
@@ -277,6 +280,7 @@ struct CollaborationGraphView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(Palette.purple)
+                        .accessibilityHidden(true)
                     Text(edge.toName).font(Typo.ui(12, .semibold))
                         .foregroundStyle(Palette.text)
                     if isWorking(edge.toName) {

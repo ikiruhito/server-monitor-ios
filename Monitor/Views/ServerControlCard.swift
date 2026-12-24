@@ -69,11 +69,9 @@ struct ServerControlCard: View {
                         Text(note)
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                            .accessibilityLiveRegion(.polite)
                     }
                     if let errorText {
                         V22WriteError(text: errorText)
-                            .accessibilityLiveRegion(.assertive)
                     }
                 }
             }

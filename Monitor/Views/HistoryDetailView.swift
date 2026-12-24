@@ -28,6 +28,7 @@ struct HistoryDetailView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isStaticText)
                         Button("重试") {
                             Task { await store.loadHistoryBatch24h() }
                         }
@@ -141,6 +142,7 @@ struct MetricChartCard: View {
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                         .layoutPriority(1)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
                     if let latest = latestPoint, let v = latest.value {
                         Text("\(String(format: "%.1f", v))\(unit) · \(latest.date.formatted(.dateTime.month().day().hour().minute()))")

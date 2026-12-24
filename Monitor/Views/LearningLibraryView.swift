@@ -803,11 +803,9 @@ struct LearningHomeView: View {
                                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                                     }
                                 } else if lib.fileCount == 0 {
-                                    Text("这个库还没有文件")
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                                 } else {
-                                    Text("文件列表没拿到")
-                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                    ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
                                 }
                                 if let updated = lib.lastUpdated {
                                     Text("更新于 \(updated)")
@@ -951,8 +949,7 @@ struct LearningHomeView: View {
                     }
                 }
             } else {
-                Text("文件列表没拿到")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
             }
         }
     }
@@ -1048,9 +1045,6 @@ struct LearningHomeView: View {
                         .disabled(result.name == nil || libName == nil)
                     }
                 }
-            } else {
-                Text("输入关键词搜索")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
         }
     }
@@ -1075,9 +1069,10 @@ struct LearningHomeView: View {
                     Text(r.error?.displayText ?? "Anki 不可用")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
+                } else if learning == nil {
+                    ATLoadingRow(text: "Anki 状态加载中…")
                 } else {
-                    Text(learning == nil ? "Anki 状态还没加载" : "Anki 未接入")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "book", message: "Anki 未接入", actionTitle: nil, action: {})
                 }
                 let stats = learning?.anki?.stats
                 if stats?.ok == true {
@@ -1109,11 +1104,14 @@ struct LearningHomeView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
-                    Text("语言频道还没加载")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    ATLoadingRow(text: "语言频道加载中…")
                 } else if learning?.languageChannel?.available != true {
-                    Text("语言频道还没数据：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    ATEmptyState(
+                        symbol: "waveform",
+                        message: "语言频道还没数据：\(learning?.languageChannel?.error?.displayText ?? "未配置")",
+                        actionTitle: nil,
+                        action: {}
+                    )
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url)

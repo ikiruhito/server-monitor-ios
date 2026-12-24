@@ -12,7 +12,7 @@ struct PriorityEntryButton: View {
                     .font(.system(size: 15, weight: .bold))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("最高优先级")
-                        .font(Typo.ui(15, .semibold))
+                        .font(Typo.bodyText)
 
                 }
                 Spacer()
@@ -157,7 +157,7 @@ struct HighestPrioritySheet: View {
                                                 Button {
                                                     selectedTaskID = task.id
                                                 } label: {
-                                                    HStack(spacing: 7) {
+                                                    HStack(spacing: Space.xs) {
                                                         Image(systemName: selectedTaskID == task.id ? "checkmark.circle.fill" : "circle")
                                                             .foregroundStyle(selectedTaskID == task.id ? Palette.accent : Palette.dim)
                                                         VStack(alignment: .leading, spacing: 2) {
@@ -171,7 +171,7 @@ struct HighestPrioritySheet: View {
                                                         }
                                                         Spacer()
                                                     }
-                                                    .padding(.vertical, 6)
+                                                    .padding(.vertical, Space.xs)
                                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                                     .contentShape(Rectangle())
                                                 }
@@ -331,7 +331,7 @@ struct PriorityProgressView: View {
                     ATSectionHeader(title: "分配表 · 额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
                         Text(current.quotaBefore.keys.sorted().map { "\($0) \(current.quotaBefore[$0]?.display ?? "—")" }.joined(separator: " · "))
-                            .font(Typo.ui(11).monospacedDigit())
+                            .font(Typo.mono(11))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -341,14 +341,14 @@ struct PriorityProgressView: View {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
-                                    Text(a.member ?? "—").font(Typo.ui(11.5, .semibold)).foregroundStyle(Palette.text)
+                                    Text(a.member ?? "—").font(Typo.auxText).foregroundStyle(Palette.text)
                                     TagChip(text: a.model ?? "模型未知", color: Palette.accent)
                                     TagChip(text: a.provider ?? "平台未知", color: Palette.blue)
                                     Spacer()
-                                    Text(progressText(a)).font(Typo.ui(11, .medium).monospacedDigit()).foregroundStyle(Palette.dim)
+                                    Text(progressText(a)).font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                                 }
                                 Text(a.subtask ?? "子任务未下发")
-                                    .font(Typo.ui(12))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text("为什么：\(a.reason ?? "未下发")")
                                     .font(Typo.ui(11))
@@ -382,7 +382,7 @@ struct PriorityProgressView: View {
                             }
                             if let reply = state?.reply, !reply.isEmpty {
                                 Text(reply)
-                                    .font(Typo.ui(10.5))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.text.opacity(0.88))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -403,7 +403,7 @@ struct PriorityProgressView: View {
 
             if !current.paused.isEmpty || !current.resumed.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "暂停 / 恢复清单", symbol: "pause.circle")
                         ForEach(current.paused) { p in
                             Text("暂停 · \(p.display)").font(Typo.mono(11)).foregroundStyle(Palette.warn)
@@ -449,7 +449,7 @@ struct PriorityProgressView: View {
                     showCancelConfirm = true
                 } label: {
                     Label(working ? "取消中…" : "取消最高优先级", systemImage: "xmark.octagon.fill")
-                        .font(Typo.ui(12.5, .semibold))
+                        .font(Typo.bodyText)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
