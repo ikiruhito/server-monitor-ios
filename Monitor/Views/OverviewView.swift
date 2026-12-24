@@ -520,11 +520,16 @@ struct MiniFact: View {
 struct ChartCard: View {
     @EnvironmentObject private var store: AppStore
 
+    private var validPointCount: Int {
+        guard let points = store.history.value?.points else { return 0 }
+        return points.filter { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }.count
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "曲线",
-                trailing: store.history.value.map { "\($0.points.count) 点" },
+                trailing: validPointCount > 0 ? "\(validPointCount) 点" : nil,
                 symbol: "chart.xyaxis.line"
             )
 
@@ -892,7 +897,9 @@ struct ServicesCard: View {
             SectionHeader(
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
-                trailingColor: attentionBadCount > 0 ? Palette.danger : (badCount > 0 ? Palette.warn : Palette.ok),
+                trailingColor: attentionBadCount > 0
+                    ? (items.contains { !$0.isOK && $0.core == true && !["inactive", "disabled"].contains(($0.activeState ?? "").lowercased()) } ? Palette.danger : Palette.warn)
+                    : (badCount > 0 ? Palette.warn : Palette.ok),
                 symbol: "square.stack.3d.up.fill"
             )
             if usesSummaryFallback && store.services.error == nil {

@@ -899,7 +899,7 @@ struct HealthModuleView: View {
                 }
                 if weight.error != nil {
                     HStack {
-                        Label(weight.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
+                        Label(weight.list == nil ? "操作失败，请重试" : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1350,7 +1350,7 @@ struct HealthModuleView: View {
                 }
                 if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(glucose.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
+                        Label(glucose.list == nil ? "操作失败，请重试" : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

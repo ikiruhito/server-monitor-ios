@@ -487,6 +487,7 @@ final class LearningLibraryStore: ObservableObject {
             clearKBSearch()
             return
         }
+        if isSearchingKB, kbSearchQuery == q { return }
         kbSearchToken += 1
         let token = kbSearchToken
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
@@ -602,7 +603,7 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if refreshedOverview,
+                if refreshedOverview || ankiDataStamp == nil,
                    overview.overview?.learning?.anki?.review?.ok == true {
                     ankiDataStamp = Date()
                 }

@@ -1262,6 +1262,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
+                                .disabled(store.manualSleepMinutes == nil && store.sleepMinutes == nil)
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }

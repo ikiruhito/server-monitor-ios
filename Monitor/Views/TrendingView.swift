@@ -27,6 +27,19 @@ struct TrendingItem: Decodable, Identifiable {
         case whyMatters = "why_matters"
         case sourceCount = "source_count"
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rank = (try? c.decode(Int.self, forKey: .rank)) ?? 0
+        title = (try? c.decode(String.self, forKey: .title)) ?? ""
+        url = try? c.decode(String.self, forKey: .url)
+        urlFallback = try? c.decode(Bool.self, forKey: .urlFallback)
+        hot = try? c.decode(String.self, forKey: .hot)
+        whyMatters = try? c.decode(String.self, forKey: .whyMatters)
+        country = try? c.decode(String.self, forKey: .country)
+        severity = try? c.decode(Int.self, forKey: .severity)
+        sourceCount = try? c.decode(Int.self, forKey: .sourceCount)
+    }
 }
 
 struct TrendingSection: Decodable, Identifiable {

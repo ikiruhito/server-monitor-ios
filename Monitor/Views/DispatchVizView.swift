@@ -778,7 +778,7 @@ struct DispatchVizView: View {
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: Space.sm) {
-                        PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
+                        PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.accent : Palette.inactive), size: 8)
                             .padding(.top, Space.xs)
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(item.titleText)
@@ -789,15 +789,15 @@ struct DispatchVizView: View {
                                 .font(Typo.mono(12))
                                 .monospacedDigit()
                                 .foregroundStyle(overdue ? Palette.danger : Palette.dim)
-                            Text(overdue ? "已超时" : (overdueKnown ? "排队中" : "超时状态未知"))
+                            Text(overdue ? "已超时" : (overdueKnown ? "正常排队" : "超时状态未知"))
                                 .font(Typo.ui(11, .semibold))
-                                .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
+                                .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.accent : Palette.dim))
                         }
                         Spacer(minLength: Space.sm)
                         if let age = DispatchFmt.duration(item.ageSeconds) {
                             Text("已等 \(age)")
                                 .font(Typo.mono(11, .medium))
-                                .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
+                                .foregroundStyle(overdue ? Palette.danger : Palette.dim)
                         }
                     }
                     .frame(minHeight: 44, alignment: .top)

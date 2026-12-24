@@ -168,10 +168,6 @@ struct ServicesView: View {
                     ATCard {
                         DisclosureGroup {
                             VStack(alignment: .leading, spacing: Space.xs) {
-                                Text(extra.unit ?? extra.id ?? "未知单元")
-                                    .font(Typo.mono(13, .medium))
-                                    .foregroundStyle(Palette.text)
-                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(extra.note ?? "未登记，不可操作。")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
@@ -180,10 +176,11 @@ struct ServicesView: View {
                             .padding(.top, Space.xs)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         } label: {
-                            HStack {
-                                Text("未登记单元详情")
+                            HStack(spacing: Space.sm) {
+                                Text(extra.unit ?? extra.id ?? "未命名单元")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
+                                    .lineLimit(1)
                                 Spacer()
                                 V22ReadonlyBadge(text: "只读")
                             }
@@ -359,6 +356,7 @@ struct ServiceActionRow: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, Space.sm)
                     .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .opacity(supported ? 1 : 0.45)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -1370,7 +1370,7 @@ struct DeepTutorNativeView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                             Button("重试") {
-                                Task { await store.loadOverview() }
+                                Task { await store.loadHome() }
                             }
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.accent)

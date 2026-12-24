@@ -466,8 +466,8 @@ final class LocalBackupManager: ObservableObject {
                 conflictWarning = "服务器上已有更新的备份，这次上传的不是最新版"
                     + (result.revision?.value.map { "（版本 \($0)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
-                await refreshStatus()
                 clearFailure()
+                await refreshStatus()
                 lastNotice = nil
                 return
             }

@@ -2086,8 +2086,6 @@ struct ClusterStatusPanel: View {
                         Text(item.title ?? "未命名")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
                         Spacer()
-                        Text(item.to ?? "未指定")
-                            .font(Typo.mono(11.5)).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1)
                         Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
@@ -3374,6 +3372,7 @@ struct PlanOverviewModuleView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
+                            .accessibilityLabel("移除：\(item.title)")
                     }
                     if let reason = item.reason, !reason.isEmpty {
                         Text(reason)
