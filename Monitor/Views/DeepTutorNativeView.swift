@@ -1563,11 +1563,11 @@ struct DTCourseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await store.loadCourse(id: courseID)
-            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
+            if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID }
         }
         .refreshable {
             await store.loadCourse(id: courseID)
-            if !Task.isCancelled, store.error == nil { loadedCourseID = courseID }
+            if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID }
         }
     }
 
