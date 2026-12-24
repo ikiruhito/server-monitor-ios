@@ -707,7 +707,7 @@ struct LifeOSHomeView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if let err = store.loadError, !err.isEmpty {
-                        LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: nil, action: nil) }
+                        LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据加载失败，请稍后重试", actionTitle: nil, action: nil) }
                     }
                     LifeOSCard {
                         HStack(alignment: .top) {

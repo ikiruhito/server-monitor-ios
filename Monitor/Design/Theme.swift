@@ -142,14 +142,14 @@ enum Typo {
     private static func textStyle(for size: CGFloat) -> UIFont.TextStyle {
         switch size {
         case ..<11.5: return .caption2
-        case ..<12.5: return .caption
+        case ..<12.5: return .caption1
         case ..<14: return .footnote
         case ..<15.5: return .subheadline
         case ..<16.5: return .callout
         case ..<18.5: return .body
         case ..<21: return .title3
         case ..<25: return .title2
-        case ..<31: return .title
+        case ..<31: return .title1
         default: return .largeTitle
         }
     }

@@ -899,7 +899,7 @@ struct HealthModuleView: View {
                 }
                 if weight.error != nil {
                     HStack {
-                        Label(weight.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
+                        Label(weight.error ?? (weight.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1265,7 +1265,7 @@ struct HealthModuleView: View {
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "血糖", symbol: "drop.fill")
-                if let latest = glucose.list?.latest ?? recentItems.first {
+                if let latest = recentItems.first ?? glucose.list?.latest {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
                             Text(String(format: "%.1f", latest.valueMmol))
@@ -1345,7 +1345,7 @@ struct HealthModuleView: View {
                 }
                 if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(glucose.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据", systemImage: "exclamationmark.circle")
+                        Label(glucose.error ?? (glucose.list == nil ? "读取失败，请重试" : "本次未更新，当前为上次数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

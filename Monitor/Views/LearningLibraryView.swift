@@ -1059,7 +1059,8 @@ struct LearningHomeView: View {
                     .submitLabel(.search)
                     .disabled(kbSearchDisabled)
                     .onChange(of: kbSearchText) { newValue in
-                        if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if trimmed.isEmpty || trimmed != library.kbSearchQuery {
                             library.clearKBSearch()
                         }
                     }
@@ -1180,7 +1181,7 @@ struct LearningHomeView: View {
                     )
                 }
 
-                if let r = review, r.ok == true || ankiDataStamp != nil {
+                if let r = review, r.ok == true {
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
                             ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
@@ -1252,7 +1253,7 @@ struct LearningHomeView: View {
                         }
                     }
                 } else if review != nil {
-                    Label("Anki 暂时连接异常，暂未获取到可用数据", systemImage: "exclamationmark.triangle")
+                    Label(ankiDataStamp != nil ? "Anki 暂时连接异常，上次数据暂未刷新" : "Anki 暂时连接异常，暂未获取到可用数据", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("重试") {

@@ -188,7 +188,7 @@ struct PhotoConfirmResponse: Decodable {
 
 struct PhotoConfirmResult {
     let record: PhotoRecord?
-    let kbWritten: Bool
+    let kbWritten: Bool?
 }
 
 // MARK: - 格式化 / 解析工具
@@ -493,7 +493,7 @@ final class HealthPhotoStore: ObservableObject {
                 return nil
             }
             error = nil
-            return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten ?? false)
+            return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten)
         } catch let e as SuperAppAPIError {
             error = e.message
             return nil
@@ -886,6 +886,12 @@ struct HealthPhotoView: View {
                             .tint(Palette.accent)
                             .frame(minHeight: 44)
                         }
+                    }
+                    if let batchSaveMessage {
+                        Text(batchSaveMessage)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let queueNotice {
                         Text(queueNotice)
@@ -1545,6 +1551,7 @@ struct HealthPhotoView: View {
     }
 
     private func startExtract() {
+        guard !store.isExtracting, !store.isConfirming else { return }
         guard let base64 = pendingBase64 else {
             localError = "请先选择图片"
             stage = .pick
@@ -1580,6 +1587,7 @@ struct HealthPhotoView: View {
         batchProgress = 0
         batchTotal = 0
         currentBatchIndex = nil
+        batchSaveMessage = nil
     }
 
     // MARK: - 表单校验 → confirm
@@ -2026,7 +2034,7 @@ struct HealthPhotoView: View {
                 if let confirmResult = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
                     sessionSaved.append(summary)
-                    if !confirmResult.kbWritten { kbFailedCount += 1 }
+                    if confirmResult.kbWritten == false { kbFailedCount += 1 }
                 } else {
                     batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"
                     failedCount += 1

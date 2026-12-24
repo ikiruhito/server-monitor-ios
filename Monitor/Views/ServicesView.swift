@@ -105,7 +105,9 @@ struct ServicesView: View {
                                     } label: {
                                         HStack(spacing: Space.xxs) {
                                             Text(option.title)
-                                            Text("\(count)").monospacedDigit()
+                                            Text("\(count)")
+                                                .monospacedDigit()
+                                                .foregroundStyle(option.key == "abnormal" && count > 0 ? Palette.danger : (selected ? Palette.accent : Palette.dim))
                                         }
                                         .font(Typo.ui(12, .medium))
                                         .foregroundStyle(selected ? Palette.accent : Palette.text)
@@ -250,8 +252,8 @@ private func serviceSortRank(_ item: ServiceItem) -> Int {
     case "abnormal": return 0
     case "normal": return item.core == true ? 2 : 3
     case "stopped": return 4
-    case "disabled": return 5
-    default: return 3
+    case "disabled": return 6
+    default: return 5
     }
 }
 

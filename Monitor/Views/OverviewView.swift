@@ -914,7 +914,7 @@ struct ServicesCard: View {
                 if store.services.isLoading || !store.services.hasLoadedOnce {
                     ATLoadingRow(text: "正在读取服务…")
                 } else {
-                    ATEmptyState(symbol: "tray", message: "还没读到服务状态，稍后再刷新试试")
+                    ATEmptyState(symbol: "tray", message: "当前没有服务记录")
                 }
             } else {
                 if store.services.error != nil {

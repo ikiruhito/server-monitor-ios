@@ -1674,7 +1674,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && store.isLoading {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil && store.error != nil ? "课程详情加载失败，请重试" : "还没有模块数据", actionTitle: detail == nil && store.error != nil ? "重试" : nil, action: detail == nil && store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
+                    ATEmptyState(symbol: detail == nil && store.error != nil ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (store.error != nil ? "课程详情加载失败，请重试" : "课程信息暂未获取") : "还没有模块数据", actionTitle: detail == nil && store.error != nil ? "重试" : nil, action: detail == nil && store.error != nil ? { Task { await store.loadCourse(id: courseID); if !Task.isCancelled, !store.isLoading, store.error == nil { loadedCourseID = courseID } } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)

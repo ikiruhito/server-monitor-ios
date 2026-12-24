@@ -576,6 +576,7 @@ struct ServerAIModuleView: View {
                     let nonCoreDown = nonCoreFailureCount(ov)
                     let auxParts = [
                         nonCoreDown > 0 ? "非核心服务失败 \(nonCoreDown) 项" : nil,
+                        degradedReminderCount > 0 ? "服务健康提醒 \(degradedReminderCount) 项" : nil,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
                     ].compactMap { $0 }

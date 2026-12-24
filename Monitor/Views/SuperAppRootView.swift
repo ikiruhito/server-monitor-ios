@@ -1885,8 +1885,8 @@ struct ClusterStatusPanel: View {
             .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).stroke(selected ? color : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(count == 0)
-        .accessibilityLabel(count == 0 ? "\(label) 0，暂无成员" : "\(label) \(count)，\(selected ? "取消筛选" : "筛选成员")")
+        .disabled(count == 0 && !selected)
+        .accessibilityLabel(count == 0 ? (selected ? "\(label) 0，取消筛选" : "\(label) 0，暂无成员") : "\(label) \(count)，\(selected ? "取消筛选" : "筛选成员")")
     }
 
     private var workingCount: Int {

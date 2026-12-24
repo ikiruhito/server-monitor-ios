@@ -467,7 +467,7 @@ final class LocalBackupManager: ObservableObject {
                     + (result.revision?.value.map { "（版本 \($0)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
                 await refreshStatus()
-                recordFailure("服务器上已有更新的备份，这次不是最新版")
+                lastNotice = nil
                 return
             }
 
@@ -1045,7 +1045,7 @@ struct BackupSettingsView: View {
                     let isEmptyBackup = error == "服务器上还没有备份"
                     ResultBanner(symbol: isEmptyBackup ? "tray" : "exclamationmark.triangle.fill",
                                  color: isEmptyBackup ? Palette.warn : Palette.danger,
-                                 title: isEmptyBackup ? "服务器还没有备份" : "操作未完成", detail: error)
+                                 title: isEmptyBackup ? "服务器还没有备份" : "操作未完成", detail: isEmptyBackup ? "可以先点「手动备份」，把本机数据保存到服务器。" : error)
                 }
             }
         }
