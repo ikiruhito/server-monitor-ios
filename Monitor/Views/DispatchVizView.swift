@@ -625,16 +625,26 @@ struct DispatchVizView: View {
         LazyVStack(alignment: .leading, spacing: Space.md) {
             header(p)
             if p.ok == false {
-                Label("调度数据不完整，以下是已返回的部分。", systemImage: "exclamationmark.triangle.fill")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Palette.warn)
+                    Text("调度数据不完整，以下是已返回的部分。")
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(Typo.auxText)
+                .accessibilityElement(children: .combine)
             }
-            if let error = store.error {
-                Label("刷新失败，当前显示上次读取的数据。", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-                    .fixedSize(horizontal: false, vertical: true)
+            if store.error != nil {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
+                        .foregroundStyle(Palette.warn)
+                    Text("刷新失败，当前显示上次读取的数据。")
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(Typo.auxText)
+                .accessibilityElement(children: .combine)
             }
             statusBand(p)
             if let items = p.queue?.items, !items.isEmpty {
@@ -642,7 +652,7 @@ struct DispatchVizView: View {
                 if let count = p.queue?.count, count > items.count {
                     Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
+                        .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -914,7 +924,7 @@ struct DispatchVizView: View {
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
         let count = members.filter { matchesMemberFilter($0, filter) }.count
-        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : (filter == .standby ? Palette.text : Palette.warn)))
+        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))
         let selected = selectedMemberFilter == filter
         return Button {
             selectedMemberFilter = selected ? nil : filter
@@ -1346,7 +1356,7 @@ struct DispatchVizView: View {
                         .annotation(position: .top, alignment: .leading) {
                             Text("预算 \(DispatchFmt.points(budget))")
                                 .font(Typo.mono(11, .medium))
-                                .foregroundStyle(Palette.warn)
+                                .foregroundStyle(Palette.text)
                         }
                 }
             }

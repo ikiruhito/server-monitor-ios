@@ -1313,7 +1313,7 @@ struct DeepTutorNativeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.groupGap) {
+            LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                 overviewPanel
                 if store.error != nil {
                     HStack(spacing: Space.sm) {
@@ -1491,12 +1491,13 @@ struct DeepTutorNativeView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("题卡练习，含到期题卡和错题练习")
+        .accessibilityLabel("题卡练习")
+        .accessibilityValue("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—")，错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
         .accessibilityHint("打开题卡练习页面")
     }
 
     private var sessionsSection: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
+        LazyVStack(alignment: .leading, spacing: Space.sm) {
             SectionHeader(title: "最近对话",
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
@@ -1695,20 +1696,20 @@ struct DTCourseDetailView: View {
                         .font(Typo.bodyText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     if let detail {
                         StatusPill(raw: detail.status,
                                    text: DTFormat.statusText(detail.status), compact: true)
                         if let stage = detail.currentStage, !stage.isEmpty {
                             Text(stage).font(Typo.auxText).foregroundStyle(Palette.accent)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         Text(store.isLoading ? "课程信息加载中…" : (store.error != nil ? "课程信息加载失败" : "课程信息暂未获取"))
                             .font(Typo.auxText)
                             .foregroundStyle(store.error != nil && !store.isLoading ? Palette.warn : Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 0)
                     if let count = detail?.interactions?.value {
                         Text(count == 0 ? "尚未互动" : "已互动 \(count) 次")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1717,6 +1718,7 @@ struct DTCourseDetailView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

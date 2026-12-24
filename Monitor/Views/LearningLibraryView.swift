@@ -566,6 +566,7 @@ struct LearningHomeView: View {
     @State private var ankiDataStamp: Date?
     @State private var togglingPlanIDs: Set<String> = []
     @State private var planRetrying = false
+    @State private var ankiRetrying = false
     @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
     @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""
 
@@ -728,6 +729,18 @@ struct LearningHomeView: View {
         Task {
             await plan.load()
             planRetrying = false
+        }
+    }
+
+    private func retryAnki() {
+        guard !ankiRetrying else { return }
+        ankiRetrying = true
+        Task {
+            await overview.refresh(force: true)
+            if overview.overview?.learning?.anki?.review?.ok == true {
+                ankiDataStamp = Date()
+            }
+            ankiRetrying = false
         }
     }
 
@@ -1243,14 +1256,10 @@ struct LearningHomeView: View {
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
-                                Button("重试") {
-                                    Task {
-                                        await overview.refresh(force: true)
-                                        if overview.overview?.learning?.anki?.review?.ok == true {
-                                            ankiDataStamp = Date()
-                                        }
-                                    }
+                                Button(ankiRetrying ? "刷新中" : "重试") {
+                                    retryAnki()
                                 }
+                                .disabled(ankiRetrying)
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .buttonStyle(.plain)
@@ -1284,14 +1293,10 @@ struct LearningHomeView: View {
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
-                                Button("重试") {
-                                    Task {
-                                        await overview.refresh(force: true)
-                                        if overview.overview?.learning?.anki?.review?.ok == true {
-                                            ankiDataStamp = Date()
-                                        }
-                                    }
+                                Button(ankiRetrying ? "刷新中" : "重试") {
+                                    retryAnki()
                                 }
+                                .disabled(ankiRetrying)
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .buttonStyle(.plain)
@@ -1302,14 +1307,10 @@ struct LearningHomeView: View {
                     Label(ankiDataStamp != nil ? "Anki 暂时连接异常，上次数据暂未刷新" : "Anki 暂时连接异常，暂未获取到可用数据", systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("重试") {
-                        Task {
-                            await overview.refresh(force: true)
-                            if overview.overview?.learning?.anki?.review?.ok == true {
-                                ankiDataStamp = Date()
-                            }
-                        }
+                    Button(ankiRetrying ? "刷新中" : "重试") {
+                        retryAnki()
                     }
+                    .disabled(ankiRetrying)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .buttonStyle(.plain)
@@ -1340,8 +1341,8 @@ struct LearningHomeView: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                     }
                     .font(Typo.ui(16, .semibold))
-                    .foregroundStyle(Color.white)
-                    .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .foregroundStyle(Palette.accent)
+                    .background(Palette.bgRaised, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     .buttonStyle(.plain)
                 } else {
                     Text("暂时无法打开 Anki")

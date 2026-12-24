@@ -179,6 +179,7 @@ struct ConnectionSection: View {
                             Text(urlText == ServerConfig.defaultBaseURL ? "默认服务器" : "自定义地址")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Button(editingAddress ? "完成" : "修改") {
                             editingAddress.toggle()
@@ -186,7 +187,9 @@ struct ConnectionSection: View {
                         }
                         .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.accent)
+                        .fixedSize()
                         .frame(minWidth: 44, minHeight: 44)
+                        .layoutPriority(1)
                         .disabled(isTesting)
                     }
                     if editingAddress {
@@ -282,7 +285,7 @@ struct ConnectionSection: View {
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
@@ -964,7 +967,7 @@ struct AboutSection: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.bg)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown, let bytes = size.double {
                         Text("安装包大小 \(Fmt.bytes(Int64(bytes)))")
@@ -1067,12 +1070,12 @@ struct DataAndAskSection: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "iphone.and.arrow.forward", title: "本地备份",
                       subtitle: "不包含访问令牌") { BackupSettingsView() }
-                    .task {
-                        try? await Task.sleep(for: .milliseconds(350))
-                        guard !Task.isCancelled else { return }
-                        await LocalBackupManager.shared.autoBackupIfNeeded()
-                    }
             }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            await LocalBackupManager.shared.autoBackupIfNeeded()
         }
     }
 

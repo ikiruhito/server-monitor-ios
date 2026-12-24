@@ -1274,9 +1274,9 @@ struct LearningModuleView: View {
                 NavigationLink { DeepTutorNativeView() } label: {
                     Text("打开 DeepTutor")
                         .font(Typo.ui(15, .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 }
                 .accessibilityHint("打开课程与题卡")
             }
@@ -1888,7 +1888,7 @@ struct ClusterStatusPanel: View {
                 Text("\(count)").font(Typo.ui(16, .semibold)).monospacedDigit()
                 Text(label).font(Typo.ui(10, .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(count == 0 ? Palette.dim : color)
+            .foregroundStyle(count == 0 ? Palette.dim : Palette.text)
             .frame(maxWidth: .infinity, minHeight: 46)
             .background((count == 0 ? Palette.dim : color).opacity(count == 0 ? 0.04 : 0.10))
             .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
@@ -3055,7 +3055,11 @@ struct PlanOverviewModuleView: View {
                 if !plan.isSavingDiary { diarySaveAttempted = false }
                 persistCurrentDiaryDraft()
             }
-            .onDisappear { persistCurrentDiaryDraft() }
+            .onDisappear {
+                sceneRefreshTask?.cancel()
+                sceneRefreshTask = nil
+                persistCurrentDiaryDraft()
+            }
         }
     }
 
@@ -3252,7 +3256,6 @@ struct PlanOverviewModuleView: View {
                                     Text(item.title)
                                         .font(Typo.ui(16, .medium))
                                         .lineSpacing(3)
-                                        .lineLimit(4)
                                         .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                         .strikethrough(item.done, color: Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)

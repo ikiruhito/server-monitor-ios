@@ -296,7 +296,7 @@ struct TrendingPanel: View {
                                                 .font(Typo.mono(13, .regular))
                                                 .monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
-                                                .frame(width: 24, height: 20, alignment: .trailing)
+                                                .frame(minWidth: 24, alignment: .trailing)
                                             VStack(alignment: .leading, spacing: Space.xxs) {
                                                 Text(item.title)
                                                     .font(Typo.ui(15, .medium))

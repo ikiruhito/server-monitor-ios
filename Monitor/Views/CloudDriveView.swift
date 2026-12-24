@@ -2,6 +2,7 @@ import SwiftUI
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
+import ImageIO
 
 // MARK: - 容错解码工具
 
@@ -1759,6 +1760,18 @@ private struct CDImagePayload: @unchecked Sendable {
     let image: UIImage?
 }
 
+private func cdPreviewImage(data: Data, maxPixelSize: Int) -> UIImage? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceShouldCacheImmediately: true,
+        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    return UIImage(cgImage: image)
+}
+
 @MainActor
 private struct CDActionButton: View {
     let title: String
@@ -1772,8 +1785,9 @@ private struct CDActionButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(Typo.ui(compact ? 13 : 15, .semibold))
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(color.opacity(0.12))
                 .foregroundColor(color)
@@ -2084,7 +2098,7 @@ private struct FileDetailSheet: View {
                 previewState = .text(text)
             } else if item.isImageLike {
                 let payload = await Task.detached(priority: .userInitiated) {
-                    CDImagePayload(image: UIImage(data: data))
+                    CDImagePayload(image: cdPreviewImage(data: data, maxPixelSize: 780))
                 }.value
                 if let image = payload.image {
                     previewState = .image(image)

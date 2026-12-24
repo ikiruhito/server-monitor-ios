@@ -437,8 +437,11 @@ struct HealthModuleView: View {
         isRefreshingAll = true
         defer { isRefreshingAll = false }
         await life.refreshHealth()
+        guard !Task.isCancelled else { return }
         await weight.load()
+        guard !Task.isCancelled else { return }
         await glucose.load()
+        guard !Task.isCancelled else { return }
         await loadHealthRecords()
     }
 
@@ -1027,11 +1030,15 @@ struct HealthModuleView: View {
         return "日期未知"
     }
 
-    private static func groupedInt(_ value: Int) -> String {
+    private static let groupedNumberFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.locale = Locale(identifier: "zh_CN")
-        return f.string(from: NSNumber(value: value)) ?? "\(value)"
+        return f
+    }()
+
+    private static func groupedInt(_ value: Int) -> String {
+        groupedNumberFormatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     // MARK: - 日期解析 / 展示
@@ -1362,7 +1369,6 @@ struct HealthModuleView: View {
                             .foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel(glucose.list == nil ? "血糖数据读取失败" : "血糖数据未更新，当前为上次数据")
                 }
                 glucoseChart
                 if !recentItems.isEmpty {

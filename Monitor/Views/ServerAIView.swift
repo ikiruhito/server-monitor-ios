@@ -748,8 +748,8 @@ struct ServerAIModuleView: View {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(Typo.mono(18, .semibold))
                 .monospacedDigit()
@@ -797,7 +797,10 @@ struct ServerAIModuleView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 if let levelColor {
-                    Circle().fill(levelColor).frame(width: 6, height: 6)
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(Typo.ui(11, .semibold))
+                        .foregroundStyle(levelColor)
+                        .accessibilityHidden(true)
                 }
             }
             GeometryReader { geo in
@@ -863,7 +866,7 @@ struct ServerAIModuleView: View {
                     }
                     .font(Typo.auxText)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 }
                 if store.errors["services"] != nil {
@@ -1113,7 +1116,8 @@ struct ServerAIModuleView: View {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: Space.xs) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
-                                .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
+                                .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)
                             if let cpu = proc.cpuPct {
                                 Text(String(format: "CPU %.1f%%", cpu))

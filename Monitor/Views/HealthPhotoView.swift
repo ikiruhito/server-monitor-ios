@@ -407,6 +407,10 @@ enum HealthPhotoImage {
         return PhotoProcessingResult(image: UncheckedSendable(value: image), payload: compressed)
     }
 
+    static func previewImage(from image: UIImage) -> UIImage {
+        resizedImage(image, maxLongEdge: 512)
+    }
+
     private static func resizedImage(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
         // UIImage.size 已反映 orientation，直接使用显示尺寸即可
         let w = image.size.width
@@ -781,6 +785,9 @@ struct HealthPhotoView: View {
                 if current.isEmpty || current == oldDefault {
                     form.unitText = HealthPhotoFormat.defaultUnit(for: newType)
                 }
+            }
+            .onDisappear {
+                recognitionTask?.cancel()
             }
         }
     }
@@ -1349,7 +1356,7 @@ struct HealthPhotoView: View {
                     Text("餐后").tag("postprandial")
                     Text("随机").tag("random")
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .frame(minHeight: 44)
                 .accessibilityLabel("测量情境")
                 if form.context.isEmpty {
@@ -1862,7 +1869,7 @@ struct HealthPhotoView: View {
                     failedCount += 1
                     continue
                 }
-                queue.append(QueuePhoto(image: image, base64: payload.base64, mime: payload.mime))
+                queue.append(QueuePhoto(image: HealthPhotoImage.previewImage(from: image), base64: payload.base64, mime: payload.mime))
             } catch {
                 failedCount += 1
             }
@@ -1893,7 +1900,7 @@ struct HealthPhotoView: View {
                 queueNotice = "最多 9 张，这张照片未加入"
                 return
             }
-            queue.append(QueuePhoto(image: image, base64: payload.base64, mime: payload.mime))
+            queue.append(QueuePhoto(image: HealthPhotoImage.previewImage(from: image), base64: payload.base64, mime: payload.mime))
             queueNotice = nil
             localError = nil
         }

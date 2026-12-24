@@ -302,7 +302,8 @@ struct ServiceCard: View {
                         Text(item.label ?? item.serviceId ?? "服务")
                             .font(Typo.ui(16, .medium))
                             .foregroundStyle(Palette.text)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         if item.core == true {
                             Text("核心")
                                 .font(Typo.ui(10, .medium))
