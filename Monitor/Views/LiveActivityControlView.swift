@@ -6,7 +6,7 @@ struct LiveActivitySection: View {
     @ObservedObject private var manager = LiveActivityManager.shared
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "灵动岛", symbol: "capsule.portrait")
 

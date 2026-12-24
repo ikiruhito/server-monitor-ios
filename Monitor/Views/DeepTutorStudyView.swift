@@ -1114,34 +1114,25 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(store.emptyHint)
-                .font(Typo.ui(size: 15, weight: .regular))
-                .foregroundStyle(Palette.dim)
-                .fixedSize(horizontal: false, vertical: true)
-
-            primaryButton(title: "让 DeepTutor 出一道题", symbol: "sparkles") {
+        ATEmptyState(
+            symbol: "questionmark.bubble",
+            message: store.emptyHint,
+            actionTitle: "让 DeepTutor 出一道题",
+            action: {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
-        }
+        )
     }
 
     private func failedView(message: String, action: DTPendingStore.RetryAction) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Palette.amber)
-                Text(message)
-                    .font(Typo.ui(size: 15, weight: .regular))
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            primaryButton(title: retryTitle(for: action), symbol: "arrow.clockwise") {
+        ATEmptyState(
+            symbol: "exclamationmark.triangle.fill",
+            message: message,
+            actionTitle: retryTitle(for: action),
+            action: {
                 Task { await store.retry(courseID: trimmedCourseID) }
             }
-        }
+        )
     }
 
     private func questionView(_ pending: DTPendingQuestion, submitting: Bool) -> some View {
@@ -1284,15 +1275,7 @@ struct DTPendingQuestionCard: View {
                 }
 
                 if store.isHintLoading {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(Palette.cyan)
-                        Text("提示加载中…")
-                            .font(Typo.ui(size: 13, weight: .regular))
-                            .foregroundStyle(Palette.dim)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
+                    ATLoadingRow(text: "提示加载中…")
                 }
 
                 if let error = hintError {

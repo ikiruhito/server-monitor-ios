@@ -72,17 +72,19 @@ struct LogsView: View {
                         if store.logs.isLoading || !store.logs.hasLoadedOnce {
                             ATLoadingRow(text: "读取时间线…")
                         } else {
-                            EmptyStateView(
+                            ATEmptyState(
                                 symbol: "text.line.last.and.arrowtriangle.forward",
-                                title: "没有日志",
-                                detail: "异常和操作记录会出现在这里。"
+                                message: "没有日志，异常和操作记录会出现在这里。",
+                                actionTitle: nil,
+                                action: nil
                             )
                         }
                     } else if visible.isEmpty {
-                        EmptyStateView(
+                        ATEmptyState(
                             symbol: "line.3.horizontal.decrease",
-                            title: "这个筛选下还没有记录",
-                            detail: "换个筛选看看，或者等下一条记录出现。"
+                            message: "这个筛选下还没有记录，换个筛选看看，或者等下一条记录出现。",
+                            actionTitle: nil,
+                            action: nil
                         )
                     } else {
                         TimelineList(items: visible)

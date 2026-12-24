@@ -38,6 +38,7 @@ struct ServerControlCard: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .frame(minHeight: 44)
 
                 if expanded {
                     Divider().overlay(Palette.stroke)
@@ -52,6 +53,7 @@ struct ServerControlCard: View {
                                 .font(Typo.ui(12, .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
+                                .frame(minHeight: 44)
                         }
                         .buttonStyle(.bordered)
                         .tint(Palette.danger)
@@ -182,6 +184,7 @@ private struct RebootConfirmationSheet: View {
                     .font(Typo.ui(12, .medium))
                     .foregroundStyle(Palette.dim)
                     .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
             }
             .padding(16)
             .background(Palette.bg.ignoresSafeArea())

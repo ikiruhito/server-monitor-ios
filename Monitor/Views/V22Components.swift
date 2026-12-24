@@ -14,17 +14,17 @@ struct V22Page<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: Space.itemGap) {
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(Typo.mono(10))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 content
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.xs)
             .padding(.bottom, 92)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -55,18 +55,18 @@ struct V22WriteError: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 7) {
+        HStack(alignment: .top, spacing: Space.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.warn)
             Text(text)
-                .font(Typo.ui(11.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.text.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(9)
-        .background(Palette.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .padding(Space.sm)
+        .background(Palette.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
     }
 }
 

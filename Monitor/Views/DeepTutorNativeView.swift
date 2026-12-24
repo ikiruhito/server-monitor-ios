@@ -1892,6 +1892,8 @@ struct DTChatView: View {
                                 .foregroundStyle(store.isLoadingEarlierMessages ? Palette.dim : Palette.cyan)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .padding(.vertical, 6)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .disabled(store.isLoadingEarlierMessages)
                     }
@@ -1908,6 +1910,7 @@ struct DTChatView: View {
                                 }
                                 .font(Typo.ui(12, .medium))
                                 .foregroundStyle(Palette.cyan)
+                                .frame(minHeight: 44)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -2709,10 +2712,10 @@ struct DTQuestionPracticeView: View {
                 Spacer(minLength: 0)
                 if isCorrectOption {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Palette.green)
+                        .foregroundStyle(Palette.ok)
                 } else if isWrongSelected {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Palette.red)
+                        .foregroundStyle(Palette.danger)
                 }
             }
             .padding(12)
@@ -2726,6 +2729,7 @@ struct DTQuestionPracticeView: View {
         }
         .buttonStyle(.plain)
         .disabled(!interactive)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func shortAnswerInput(_ question: DTQuestion) -> some View {
@@ -3215,6 +3219,7 @@ struct DTQuestionPracticeView: View {
                 .font(Typo.ui(14, .semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
+                .frame(minHeight: 44)
                 .background(
                     color.opacity(disabled ? 0.08 : 0.16),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -3516,10 +3521,10 @@ struct DTNewChatView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 12))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Palette.danger)
                     Text(errorText)
                         .font(Typo.ui(12, .regular))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                     Spacer(minLength: 4)
@@ -3528,6 +3533,7 @@ struct DTNewChatView: View {
                             sendTask = Task { await send() }
                         }
                         .font(Typo.ui(12, .medium))
+                        .frame(minHeight: 44)
                         .disabled(isSending)
                     }
                 }
@@ -3549,6 +3555,8 @@ struct DTNewChatView: View {
                             .foregroundStyle(canSend ? Palette.accent : Palette.inactive.opacity(0.4))
                     }
                 }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .disabled(!canSend || isSending)
                 .accessibilityLabel(isSending ? "发送中" : "发送")
             }
@@ -3878,12 +3886,13 @@ struct DTBooksSection: View {
             VStack(spacing: 8) {
                 Text(errorText)
                     .font(Typo.ui(13, .regular))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Palette.danger)
                     .multilineTextAlignment(.center)
                 Button("重试") {
                     Task { await load() }
                 }
                 .font(Typo.ui(13, .medium))
+                .frame(minHeight: 44)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)

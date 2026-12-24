@@ -972,6 +972,7 @@ struct CloudDriveModuleView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                     .disabled(store.loading)
+                    .accessibilityLabel("刷新云盘")
                 }
             }
             .refreshable { await store.reload() }
@@ -1176,7 +1177,7 @@ struct CloudDriveModuleView: View {
                         .disabled(store.loading)
                     }
                 } else if store.items.isEmpty {
-                    Text("这个文件夹还是空的，上传文件后会显示在这里。").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    ATEmptyState(symbol: "folder", message: "这个文件夹还是空的，上传文件后会显示在这里。")
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(store.items) { item in
@@ -1276,7 +1277,7 @@ struct CloudDriveModuleView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
-                    .foregroundColor(item.isDirectory ? Palette.amber : Palette.cyan)
+                    .foregroundColor(item.isDirectory ? Palette.warn : Palette.accent)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
@@ -1295,7 +1296,7 @@ struct CloudDriveModuleView: View {
             }
             .padding(.vertical, Space.xs)
             .padding(.horizontal, Space.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(Palette.panel.opacity(0.6))
             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
@@ -1348,7 +1349,7 @@ struct CloudDriveModuleView: View {
                 if let busy = store.busyText {
                     Text(busy)
                         .font(Typo.mono(11))
-                        .foregroundColor(Palette.amber)
+                        .foregroundColor(Palette.warn)
                         .lineLimit(1)
                 }
             }
@@ -1402,7 +1403,7 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                     }
                 } else if store.shares.isEmpty {
-                    Text("还没有分享过文件，创建分享后会出现在这里。").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                    ATEmptyState(symbol: "link", message: "还没有分享过文件，创建分享后会出现在这里。")
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(store.shares) { share in
@@ -1419,7 +1420,7 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(share.fileName ?? share.itemId ?? "未命名文件")
                     .font(Typo.bodyText)
-                    .foregroundColor(.primary)
+                    .foregroundColor(Palette.text)
                     .lineLimit(1)
                 Text(shareSubtitle(share))
                     .font(Typo.mono(11))
@@ -1657,15 +1658,12 @@ private struct FileDetailSheet: View {
                         .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                 case .loading:
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("加载中…").font(Typo.ui(13)).foregroundColor(Palette.dim)
-                    }
+                    ATLoadingRow(text: "加载中…")
                 case .text(let content):
                     ScrollView {
                         Text(content)
                             .font(Typo.mono(12))
-                            .foregroundColor(.primary)
+                            .foregroundColor(Palette.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 240)

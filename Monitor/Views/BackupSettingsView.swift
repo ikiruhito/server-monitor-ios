@@ -935,8 +935,8 @@ struct BackupSettingsView: View {
 
     private var statusPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
+            VStack(alignment: .leading, spacing: Space.md) {
+                ATSectionHeader(title: "备份状态", symbol: "clock.arrow.circlepath")
                 MetricRow(label: "上次成功备份",
                           value: LocalBackupManager.displayDate(manager.lastBackupDate))
                 if let failure = manager.lastFailure {
@@ -945,8 +945,8 @@ struct BackupSettingsView: View {
                               valueColor: Palette.danger)
                         .monospacedDigit()
                     Text(failure.reason)
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.danger.opacity(0.9))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let latest = manager.status?.latest {
@@ -999,13 +999,13 @@ struct BackupSettingsView: View {
 
     private var actionPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.md) {
+                ATSectionHeader(title: "操作", symbol: "arrow.triangle.2.circlepath")
+                HStack(spacing: Space.sm) {
                     Button {
                         Task { await manager.backupNow() }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             if manager.isBusy {
                                 ProgressView().controlSize(.small).tint(Palette.bg)
                             } else {
@@ -1015,10 +1015,10 @@ struct BackupSettingsView: View {
                                 .font(Typo.ui(12.5, .semibold))
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, Space.sm)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(manager.isBusy ? 0.4 : 1),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
@@ -1027,16 +1027,16 @@ struct BackupSettingsView: View {
                     Button {
                         Task { await manager.prepareRestore() }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("恢复最新")
                                 .font(Typo.ui(12.5, .semibold))
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, Space.sm)
                         .frame(minHeight: 44)
                         .background(Palette.warn.opacity(manager.isBusy ? 0.08 : 0.16),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.warn)
                     }
                     .buttonStyle(.plain)
@@ -1081,11 +1081,11 @@ struct BackupSettingsView: View {
 
     private var contentPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
+            VStack(alignment: .leading, spacing: Space.sm) {
+                ATSectionHeader(title: "备份内容", symbol: "list.bullet.clipboard")
 
                 Text("Token 与服务器地址不会备份。")
-                    .font(Typo.ui(11.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
 

@@ -290,7 +290,7 @@ struct HealthModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     HealthPhotoEntryButton {
                         Task {
@@ -304,7 +304,7 @@ struct HealthModuleView: View {
                     weightPanel
                     glucosePanel
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
             }
             .scrollIndicators(.hidden)
@@ -357,8 +357,8 @@ struct HealthModuleView: View {
 
     private var healthSummaryPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "健康总览", symbol: "heart.text.square")
+            VStack(alignment: .leading, spacing: Space.md) {
+                ATSectionHeader(title: "健康总览", symbol: "heart.text.square")
                 HStack(spacing: 0) {
                     healthSummaryColumn("步数", life.steps.map { "\($0)" } ?? "—")
                     healthSummaryColumn("活动 kcal", life.activeKcal.map { "\($0)" } ?? "—")
@@ -372,12 +372,12 @@ struct HealthModuleView: View {
     }
 
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text(value)
-                .font(Typo.mono(20))
+                .font(Typo.coreNumber)
                 .monospacedDigit()
             Text(label)
-                .font(Typo.ui(11.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -397,7 +397,7 @@ struct HealthModuleView: View {
                           value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? (life.healthLoading ? "读取中…" : "暂无"))
                     .font(Typo.mono(13))
                 if let note = life.healthNote {
-                    Text(note).font(Typo.ui(11.5)).foregroundStyle(Palette.dim)
+                    Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
                     HStack(spacing: 8) {
@@ -415,16 +415,14 @@ struct HealthModuleView: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                Text("步数/活动消耗/睡眠仅设备端读取，不上传服务器。")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
             }
         }
     }
 
     private var trendPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
+            VStack(alignment: .leading, spacing: Space.sm) {
+                ATSectionHeader(title: "近 7 日步数", symbol: "chart.line.uptrend.xyaxis")
                 if life.weekSteps.isEmpty {
                     if life.healthLoading {
                         ATLoadingRow(text: "读取中…")
@@ -461,8 +459,7 @@ struct HealthModuleView: View {
                 } else if weight.list == nil && weight.error == nil {
                     ATLoadingRow(text: "体重数据读取中…")
                 } else if weight.list != nil && weight.error == nil {
-                    Text("还没有体重记录，录入第一条开始追踪。")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "scalemass.fill", message: "还没有体重记录，录入第一条开始追踪。", actionTitle: nil, action: nil)
                 }
                 HStack(spacing: 10) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
@@ -756,6 +753,7 @@ struct HealthModuleView: View {
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
                               value: String(format: "%.1f mmol/L", latest.valueMmol))
+                        .font(Typo.mono(13))
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {

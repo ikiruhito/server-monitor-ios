@@ -63,7 +63,7 @@ struct StatusPill: View, Equatable {
 
     var body: some View {
         let color = StatusPalette.color(for: raw)
-        HStack(spacing: 4) {
+        HStack(spacing: Space.xxs) {
             Circle().fill(color).frame(width: 5, height: 5)
             Text(text ?? StatusPalette.label(for: raw))
                 .font(Typo.mono(compact ? 11 : 12, .medium))
@@ -89,11 +89,11 @@ struct MetricRow: View, Equatable {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
             Text(label)
-                .font(Typo.ui(13))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             Spacer(minLength: Space.sm)
             Text(value)
-                .font(mono ? Typo.mono(13, .medium) : Typo.ui(13, .medium))
+                .font(mono ? Typo.mono(13, .medium) : Typo.bodyText)
                 .foregroundStyle(valueColor)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
@@ -148,9 +148,9 @@ struct BigStat: View {
             Text(title)
                 .font(Typo.ui(12, .medium))
                 .foregroundStyle(Palette.dim)
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
                 Text(value)
-                    .font(Typo.mono(22, .bold))
+                    .font(Typo.coreNumber)
                     .foregroundStyle(color)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
@@ -198,11 +198,11 @@ struct EmptyStateView: View {
                     .foregroundStyle(Palette.accent)
             }
             Text(title)
-                .font(Typo.ui(20, .semibold))
+                .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
             if let detail {
                 Text(detail)
-                    .font(Typo.ui(13))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
@@ -242,7 +242,7 @@ struct ErrorStateView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.danger)
                 Text(error.message)
-                    .font(Typo.ui(16, .semibold))
+                    .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -277,7 +277,7 @@ struct LoadingRow: View {
         HStack(spacing: Space.sm) {
             ProgressView().controlSize(.small).tint(Palette.dim)
             Text(text)
-                .font(Typo.ui(13))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -293,11 +293,11 @@ struct NotConfiguredView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.warn)
                 Text("尚未连接服务器")
-                    .font(Typo.ui(20, .semibold))
+                    .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
             }
             Text("到「设置」填入服务器地址与 Token。")
-                .font(Typo.ui(13))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ServerConfig.defaultBaseURL)
@@ -387,7 +387,7 @@ struct UpdatedStamp: View {
             Text(displayText)
                 .font(Typo.mono(12))
         }
-        .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.amber : Palette.dim)
+        .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.warn : Palette.dim)
         .task(id: ts) {
             guard ts != nil else { return }
             refresh()

@@ -593,7 +593,7 @@ struct ServerAIModuleView: View {
                     statusHeader(.down)
                     Text("暂时读不到服务器状态，稍后再试").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
-                    LoadingRow(text: "读取服务器状态…")
+                    ATLoadingRow(text: "读取服务器状态…")
                 }
             }
         }
@@ -759,13 +759,13 @@ struct ServerAIModuleView: View {
                 if store.errors["services"] != nil && store.services.isEmpty {
                     Text("没拿到服务列表").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.services.isEmpty && store.fetchedAt == nil {
-                    LoadingRow(text: "读取服务列表…")
+                    ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
                         Text("有 \(total) 个服务，但没拿到列表")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                     } else {
-                        Text("还没有服务数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     }
                 } else {
                     serviceSearchField
@@ -890,7 +890,7 @@ struct ServerAIModuleView: View {
                 }
                 if store.alerts == nil {
                     if store.errors["alerts"] == nil {
-                        LoadingRow(text: "读取告警…")
+                        ATLoadingRow(text: "读取告警…")
                     }
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     Text("有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表")
@@ -898,7 +898,7 @@ struct ServerAIModuleView: View {
                 } else if active.isEmpty && store.alerts?.active == nil {
                     Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty {
-                    Text("现在没有活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.ok)
+                    ATEmptyState(symbol: "bell.badge", message: "现在没有活跃告警", actionTitle: nil, action: nil)
                     if let total = store.alerts?.items?.count, total > 0 {
                         Text("共 \(total) 条历史告警").font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                     }
@@ -965,9 +965,9 @@ struct ServerAIModuleView: View {
                 } else if store.errors["processes"] != nil {
                     Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.processes == nil {
-                    LoadingRow(text: "读取进程列表…")
+                    ATLoadingRow(text: "读取进程列表…")
                 } else {
-                    Text("还没有进程数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "memorychip", message: "还没有进程数据", actionTitle: nil, action: nil)
                 }
             }
         }
@@ -1036,7 +1036,7 @@ struct ServerAIModuleView: View {
                             .font(Typo.ui(11)).foregroundStyle(Palette.dim).monospacedDigit()
                     }
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
-                        Text("现在没有任务在排队。").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
@@ -1054,7 +1054,7 @@ struct ServerAIModuleView: View {
                 } else if store.errors["dispatch"] != nil {
                     Text("调度状态暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
-                    LoadingRow(text: "读取调度状态…")
+                    ATLoadingRow(text: "读取调度状态…")
                 }
             }
         }
@@ -1111,7 +1111,7 @@ struct ServerAIModuleView: View {
                 } else if store.errors["resources"] != nil {
                     Text("基础设施数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
-                    LoadingRow(text: "读取基础设施状态…")
+                    ATLoadingRow(text: "读取基础设施状态…")
                 }
             }
         }

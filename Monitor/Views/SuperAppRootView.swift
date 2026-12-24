@@ -228,7 +228,6 @@ struct DashboardModuleView: View {
                 }
             }
         }
-        }
     }
 
     private func summaryValue(title: String, value: String) -> some View {
@@ -561,8 +560,7 @@ struct LifeOSModuleView: View {
                         Text(err.message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else {
-                        Text("新闻数据加载中…")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        ATLoadingRow(text: "新闻数据加载中…")
                     }
                 }
             }
@@ -642,7 +640,7 @@ struct TeamModuleView: View {
             } else if overview.error != nil {
                 GlassPanel { Text("监控总览没加载出来").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
             } else {
-                GlassPanel { LoadingRow(text: "读取监控总览…") }
+                GlassPanel { ATLoadingRow(text: "读取监控总览…") }
             }
             if let err = team?.error { V22WriteError(text: err.displayText) }
         }
@@ -1262,9 +1260,9 @@ struct ClusterStatusPanel: View {
                     .disabled(cluster.inFlight)
                 }
                 if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
-                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.red)
+                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
-                    LoadingRow(text: "读取集群状态…")
+                    ATLoadingRow(text: "读取集群状态…")
                 } else {
                     if cluster.agents.isEmpty {
                         Text("还没有 Agent 数据").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -2378,7 +2376,7 @@ struct PlanOverviewModuleView: View {
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
                 }
                 if plan.isLoading && items.isEmpty {
-                    LoadingRow(text: "读取今日计划…")
+                    ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
                     Text("今天还没有计划。点「AI 今日」，或在下面手动加一条。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
@@ -2623,8 +2621,7 @@ struct PlanOverviewModuleView: View {
                     Text("知识库加载失败：\(err)")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.red)
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
-                    Text("读取知识库…")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
                     Text("知识库还是空的，往里加第一条。")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)

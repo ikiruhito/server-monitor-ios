@@ -572,13 +572,13 @@ struct DispatchVizView: View {
             if p.ok == false {
                 Text("调度数据不完整，以下是已返回的部分。")
                     .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error = store.error {
                 Text("刷新失败，显示上次数据：\(error.message)")
                     .font(Typo.mono(9.5))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
             statusBand(p)
@@ -587,7 +587,7 @@ struct DispatchVizView: View {
                 if let count = p.queue?.count, count > items.count {
                     Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let count = p.queue?.count, count > 0 {
@@ -608,7 +608,7 @@ struct DispatchVizView: View {
         HStack(spacing: 8) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.cyan)
+                .foregroundStyle(Palette.accent)
             Text("调度跟踪")
                 .font(Typo.ui(14, .semibold))
                 .foregroundStyle(Palette.text)
@@ -644,18 +644,18 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
-                             color: (queueCount ?? 0) > 0 ? Palette.amber : Palette.text)
+                             color: (queueCount ?? 0) > 0 ? Palette.warn : Palette.text)
                     statCell(label: "运行中", value: stats?.running.map(Double.init),
-                             color: (stats?.running ?? 0) > 0 ? Palette.blue : Palette.text)
+                             color: (stats?.running ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
-                             color: Palette.green)
+                             color: Palette.ok)
                     statCell(label: "今日失败", value: stats?.todayFailed.map(Double.init),
                              color: (stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
                 }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: 10) {
                     statCell(label: "成功率", value: stats?.successPercent,
-                             decimals: 1, suffix: "%", color: Palette.cyan)
+                             decimals: 1, suffix: "%", color: Palette.accent)
                     statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("平均时长")
@@ -690,17 +690,17 @@ struct DispatchVizView: View {
     // MARK: 队列积压明细
 
     private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
-        GlassPanel(tint: Palette.amber) {
+        GlassPanel(tint: Palette.warn) {
             LazyVStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "排队中",
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
-                              trailingColor: Palette.amber, symbol: "hourglass")
+                              trailingColor: Palette.warn, symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(shown, id: \.rowId) { item in
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: 8) {
-                        PulseDot(color: overdue ? Palette.red : (overdueKnown ? Palette.amber : Palette.dim), size: 8)
+                        PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title ?? item.id ?? "未命名任务")
@@ -709,13 +709,18 @@ struct DispatchVizView: View {
                                 .lineLimit(2)
                             Text(queueMeta(item))
                                 .font(Typo.mono(9.5))
-                                .foregroundStyle(overdue ? Palette.red : Palette.dim)
+                                .foregroundStyle(overdue ? Palette.danger : Palette.dim)
+                            if overdue {
+                                Text("已超时")
+                                    .font(Typo.mono(9.5, .medium))
+                                    .foregroundStyle(Palette.danger)
+                            }
                         }
                         Spacer(minLength: 8)
                         if let age = DispatchFmt.duration(item.ageSeconds) {
                             Text("已等 \(age)")
                                 .font(Typo.mono(10.5))
-                                .foregroundStyle(overdue ? Palette.red : (overdueKnown ? Palette.amber : Palette.dim))
+                                .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
                         }
                     }
                 }
@@ -1034,7 +1039,7 @@ struct DispatchVizView: View {
                 SectionHeader(
                     title: "积分",
                     trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? ""),
-                    trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.red : Palette.dim,
+                    trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.danger : Palette.dim,
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 cumulativeChart(cumulative, budget: budget)
@@ -1091,7 +1096,7 @@ struct DispatchVizView: View {
                     .interpolationMethod(.monotone)
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [Palette.cyan.opacity(0.32), Palette.cyan.opacity(0.02)],
+                            colors: [Palette.accent.opacity(0.32), Palette.accent.opacity(0.02)],
                             startPoint: .top,
                             endPoint: .bottom
                         )

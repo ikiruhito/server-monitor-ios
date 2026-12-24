@@ -65,13 +65,13 @@ struct HistoryTrendEntryCard: View {
         NavigationLink {
             HistoryDetailView()
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(Palette.accent)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("24h 趋势")
-                        .font(Typo.ui(16, .bold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
 
                 }
@@ -107,7 +107,7 @@ struct ServicesSummaryCard: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
                     Text("基础设施")
-                        .font(Typo.ui(16, .bold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Text(summaryText)
@@ -169,8 +169,8 @@ struct StatusHeroCard: View {
     private var tint: Color { StatusPalette.color(for: status) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.md) {
+            HStack(alignment: .center, spacing: Space.md) {
                 ZStack {
                     Circle()
                         .fill(tint.opacity(0.14))
@@ -184,7 +184,7 @@ struct StatusHeroCard: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headline)
-                        .font(Typo.ui(22, .bold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                     Text("整体判断")
                         .font(Typo.mono(10, .medium))
@@ -206,7 +206,7 @@ struct StatusHeroCard: View {
                             .frame(width: 2, height: 14)
                             .padding(.top, 3)
                         Text(first)
-                            .font(Typo.ui(13))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.text.opacity(0.94))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -283,11 +283,11 @@ struct ProbeTile: View {
                 .font(Typo.mono(10.5, .medium))
                 .foregroundStyle(StatusPalette.color(for: statusRaw))
         }
-        .padding(10)
+        .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.bgRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Palette.bgRaised.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(Palette.stroke.opacity(0.8), lineWidth: 0.8)
         )
     }
@@ -317,7 +317,7 @@ struct VitalsCard: View {
                     GridItem(.flexible(), spacing: 14, alignment: .top),
                     GridItem(.flexible(), spacing: 14, alignment: .top)
                 ],
-                spacing: 14
+                spacing: Space.md
             ) {
                 BigStat(
                     title: "CPU",
@@ -697,10 +697,10 @@ struct HistoryChart: View {
         }
         .chartPlotStyle { plot in
             plot
-                .background(Palette.bgRaised.opacity(0.32), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Palette.bgRaised.opacity(0.32), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                         .strokeBorder(Palette.stroke.opacity(0.45), lineWidth: 0.6)
                 )
         }
@@ -931,7 +931,7 @@ struct QuotaSummaryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("还没拿到额度统计")
-                    .font(Typo.ui(12.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }

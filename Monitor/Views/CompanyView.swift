@@ -274,7 +274,7 @@ struct TeamAvatarView: View {
                     .foregroundStyle(.white)
                     .padding(max(2, size * 0.07))
                     .background(Palette.blue, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.black.opacity(0.25), lineWidth: 0.5))
+                    .overlay(Circle().strokeBorder(Palette.stroke.opacity(0.5), lineWidth: 0.5))
                     .offset(x: size * 0.06, y: size * 0.06)
             }
         }
@@ -294,10 +294,10 @@ struct TeamMemberCard: View {
     private var accent: Color {
         switch employee.name {
         case "Seraphine Veyr": return Palette.purple
-        case "Isolde Thorne": return Palette.cyan
+        case "Isolde Thorne": return Palette.accent
         case "Nyx Valerius": return Palette.blue
-        case "Aurelia Noctis": return Palette.green
-        case "Vesper Kade": return Palette.amber
+        case "Aurelia Noctis": return Palette.ok
+        case "Vesper Kade": return Palette.warn
         case "Odette Lumière": return Palette.purple
         default: return Palette.blue
         }
@@ -491,7 +491,7 @@ struct AgentCardSummaryView: View {
         HStack(alignment: .top, spacing: 8) {
             Text(label)
                 .font(Typo.mono(9.5, .semibold))
-                .foregroundStyle(Palette.cyan)
+                .foregroundStyle(Palette.accent)
                 .frame(width: 44, alignment: .leading)
             Text(value)
                 .font(Typo.ui(12))
@@ -517,7 +517,7 @@ struct WorkDurationText: View {
                     Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
                         .font(Typo.mono(8.5))
                 }
-                .foregroundStyle(Palette.green.opacity(0.9))
+                .foregroundStyle(Palette.ok.opacity(0.9))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -539,7 +539,7 @@ struct TeamStaleBanner: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Palette.amber)
+        .foregroundStyle(Palette.warn)
         .padding(.horizontal, 4)
     }
 }
@@ -628,7 +628,7 @@ struct TeamMemberDetailView: View {
                         }
                     }
 
-                    GlassPanel(tint: Palette.cyan) {
+                    GlassPanel(tint: Palette.accent) {
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
                             LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
@@ -653,7 +653,7 @@ struct TeamMemberDetailView: View {
                             } else if conv.isEmpty, store.teamMessages.error != nil {
                                 Text("对话加载失败，请稍后重试")
                                     .font(Typo.ui(11))
-                                    .foregroundStyle(Palette.amber)
+                                    .foregroundStyle(Palette.warn)
                             }
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
@@ -662,10 +662,10 @@ struct TeamMemberDetailView: View {
                                         HStack(spacing: 5) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(9, .semibold))
-                                                .foregroundStyle(msg.from == "Liliana" ? Palette.cyan : Palette.purple)
+                                                .foregroundStyle(msg.from == "Liliana" ? Palette.accent : Palette.purple)
                                             Text(TeamTextClean.messageStatus(msg.status))
                                                 .font(Typo.mono(8))
-                                                .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.amber : Palette.dim)
+                                                .foregroundStyle(TeamTextClean.messageStatus(msg.status) == "未完成" ? Palette.warn : Palette.dim)
                                             Spacer()
                                             Text(Fmt.dayTime(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
                                         }
@@ -777,7 +777,7 @@ struct TeamMemberDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                 }
             }
         }

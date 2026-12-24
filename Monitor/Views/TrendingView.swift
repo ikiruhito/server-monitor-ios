@@ -144,7 +144,7 @@ struct TrendingPanel: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(sections) { s in
-                                Button(s.label) { selected = s.platform }
+                                Button(s.ok ? s.label : "\(s.label) · 不可用") { selected = s.platform }
                                     .font(Typo.ui(12, s.platform == current?.platform ? .semibold : .regular))
                                     .padding(.horizontal, 12).padding(.vertical, 7)
                                     .background(s.platform == current?.platform
@@ -212,8 +212,7 @@ struct TrendingPanel: View {
                         }
                     }
                     if sections.isEmpty {
-                        Text("热榜还没内容，稍后再来看看。")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "flame", message: "热榜还没内容，稍后再来看看。")
                     }
                 }
             }

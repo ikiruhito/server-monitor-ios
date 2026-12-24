@@ -156,7 +156,7 @@ struct CollaborationGraphView: View {
                 .padding(.horizontal, 4)
 
                 if ordered.isEmpty {
-                    DataStateView(kind: .unknown, text: "成员数据还没拿到")
+                    ATEmptyState(symbol: "person.2", message: "成员数据还没拿到", actionTitle: nil, action: nil)
                 } else {
                     GeometryReader { geo in
                         ZStack(alignment: .topLeading) {
@@ -195,18 +195,19 @@ struct CollaborationGraphView: View {
                     ATLoadingRow(text: "读取协作记录…")
                         .padding(.horizontal, 4)
                 } else if let loadError, showReal {
-                    DataStateView(kind: .offline,
-                                  text: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
-                                  retry: { Task { await load() } })
+                    ATEmptyState(symbol: "wifi.exclamationmark",
+                                 message: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
+                                 actionTitle: "重试",
+                                 action: { Task { await load() } })
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
-                    DataStateView(kind: .empty, text: "暂无真实协作记录")
+                    ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无真实协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
-                    DataStateView(kind: .empty, text: "暂无协作记录")
+                    ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, 4)
                 } else if !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
-                    DataStateView(kind: .empty, text: "暂无触发链记录（后端未下发 Watch 触发边）")
+                    ATEmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath", message: "暂无触发链记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, 4)
                 }
 

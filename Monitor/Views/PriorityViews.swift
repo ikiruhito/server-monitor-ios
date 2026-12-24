@@ -36,7 +36,7 @@ struct PriorityStatusCard: View {
 
     var body: some View {
         Button(action: onOpen) {
-            GlassPanel(tint: task.isRunning ? Palette.warn : Palette.dim) {
+            ATCard {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.fill")
@@ -135,15 +135,15 @@ struct HighestPrioritySheet: View {
                             .pickerStyle(.segmented)
 
                             if mode == .newTask {
-                                GlassPanel {
+                                ATCard {
                                     VStack(alignment: .leading, spacing: 8) {
-                                        SectionHeader(title: "直接发任务", symbol: "square.and.pencil")
+                                        ATSectionHeader(title: "直接发任务", symbol: "square.and.pencil")
                                         LuxuryTextField("标题（可选）", text: $title)
                                         LuxuryTextEditor("输入任务内容…", text: $text, minHeight: 110)
                                     }
                                 }
                             } else {
-                                GlassPanel {
+                                ATCard {
                                     VStack(alignment: .leading, spacing: 8) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
@@ -178,13 +178,14 @@ struct HighestPrioritySheet: View {
                                                     .contentShape(Rectangle())
                                                 }
                                                 .buttonStyle(.plain)
+                                                .accessibilityAddTraits(selectedTaskID == task.id ? .isSelected : [])
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            GlassPanel {
+                            ATCard {
                                 VStack(alignment: .leading, spacing: 5) {
 
                                     Text("提交会暂停非必要任务、调动全员与可用额度；DeepTutor 保底不中断。完成后自动恢复并显示消耗报告。")
@@ -306,7 +307,7 @@ struct PriorityProgressView: View {
 
     var body: some View {
         V22Page(title: "最高优先级", subtitle: current.title ?? current.text) {
-            GlassPanel(tint: current.isRunning ? Palette.warn : Palette.dim) {
+            ATCard {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
                         Text(statusText)
@@ -327,7 +328,7 @@ struct PriorityProgressView: View {
 
             if let errorText { V22WriteError(text: errorText) }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "分配表", trailing: "额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
@@ -369,9 +370,9 @@ struct PriorityProgressView: View {
                 }
             }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 7) {
-                    SectionHeader(title: "每人进度", symbol: "chart.bar.fill")
+                    ATSectionHeader(title: "每人进度", symbol: "chart.bar.fill")
                     ForEach(current.allocation) { a in
                         let state = current.members[a.member ?? ""]
                         VStack(alignment: .leading, spacing: 3) {
@@ -401,9 +402,9 @@ struct PriorityProgressView: View {
             }
 
             if !current.paused.isEmpty || !current.resumed.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 6) {
-                        SectionHeader(title: "暂停 / 恢复清单", symbol: "pause.circle")
+                        ATSectionHeader(title: "暂停 / 恢复清单", symbol: "pause.circle")
                         ForEach(current.paused) { p in
                             Text("暂停 · \(p.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
                         }
@@ -415,9 +416,9 @@ struct PriorityProgressView: View {
             }
 
             if !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 6) {
-                        SectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
+                        ATSectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
                         if current.quotaReport.isEmpty {
                             ForEach(current.quotaBefore.keys.sorted(), id: \.self) { k in
                                 HStack {

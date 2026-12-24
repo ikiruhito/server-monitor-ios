@@ -22,9 +22,7 @@ struct V3TaskBuckets {
 struct V3Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        content.padding(Space.md).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg).stroke(Palette.stroke, lineWidth: 1))
+        ATCard { content }
     }
 }
 
@@ -439,20 +437,20 @@ struct TasksView: View {
                             HStack(spacing: 10) {
                                 if t.state == "assigned" || t.state == "queued" {
                                     Button { transition(t, "running") } label: {
-                                        Text("开始").frame(minHeight: 44).contentShape(Rectangle())
+                                        Text("开始").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                     }
                                 }
                                 if t.state == "awaiting_acceptance" {
                                     Button { transition(t, "completed") } label: {
-                                        Text("通过").frame(minHeight: 44).contentShape(Rectangle())
+                                        Text("通过").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                     }.foregroundStyle(Palette.ok)
                                     Button { transition(t, "running") } label: {
-                                        Text("打回").frame(minHeight: 44).contentShape(Rectangle())
+                                        Text("打回").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                     }.foregroundStyle(Palette.danger)
                                 }
                                 if t.state == "failed" {
                                     Button { transition(t, "queued") } label: {
-                                        Text("重试").frame(minHeight: 44).contentShape(Rectangle())
+                                        Text("重试").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                     }
                                 }
                             }.font(.caption.bold())
@@ -1623,9 +1621,10 @@ struct PendingOverviewCard: View {
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.vertical, Space.xs)
             .background(Palette.bgRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: Radius.md))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -1742,10 +1741,12 @@ struct TaskDetailView: View {
                                         .foregroundStyle(Palette.text).lineLimit(1)
                                     Spacer()
                                     Text(dep.stateLabel).font(.caption2.bold())
-                                        .foregroundStyle(dep.state == "completed" ? Palette.green : dep.state == "failed" ? Palette.red : Palette.amber)
+                                        .foregroundStyle(dep.state == "completed" ? Palette.ok : dep.state == "failed" ? Palette.danger : Palette.warn)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim)
                                 }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }.buttonStyle(.plain)
                         }
                         if unresolvedDepCount > 0 {
@@ -1828,12 +1829,18 @@ struct TaskDetailView: View {
             HStack(spacing: 12) {
                 if task.state == "assigned" || task.state == "queued" {
                     Button("开始") { onTransition("running") }
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 if task.state == "awaiting_acceptance" {
                     Button("通过") { onTransition("completed") }.foregroundStyle(Palette.ok)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     Button("打回") { onTransition("running") }.foregroundStyle(Palette.danger)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
-                if task.state == "failed" { Button("重试") { onTransition("queued") } }
+                if task.state == "failed" {
+                    Button("重试") { onTransition("queued") }
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
             }
             .font(.caption.bold())
         }
@@ -1941,7 +1948,7 @@ struct EventDetailView: View {
 
     private func relatedRow(icon: String, label: String, value: String, showChevron: Bool = true) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.caption).foregroundStyle(Palette.cyan)
+            Image(systemName: icon).font(.caption).foregroundStyle(Palette.accent)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).font(.caption2).foregroundStyle(Palette.dim)
@@ -1953,6 +1960,8 @@ struct EventDetailView: View {
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.dim)
             }
         }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 
@@ -2008,8 +2017,7 @@ struct BackupRestoreView: View {
             .disabled(creating || restoring)
 
             if loading && backups.isEmpty {
-                HStack(spacing: 8) { ProgressView().controlSize(.small)
-                    Text("正在读取备份…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                ATLoadingRow(text: "正在读取备份…")
             } else if backups.isEmpty && loadedOnce && error == nil {
                 Text("还没有备份。")
                     .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -2031,8 +2039,11 @@ struct BackupRestoreView: View {
                         Spacer()
                         Button("恢复") { pendingRestore = backup }
                             .font(Typo.ui(12, .semibold))
-                            .foregroundStyle(backup.canRestore ? Palette.amber : Palette.dim)
+                            .foregroundStyle(backup.canRestore ? Palette.warn : Palette.dim)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                             .disabled(!backup.canRestore || restoring || creating)
+                            .accessibilityLabel("恢复备份 \(Fmt.dayTime(backup.mtime))")
                     }
                 }
             }
@@ -2161,9 +2172,11 @@ struct AIAskView: View {
                             ForEach(examples, id: \.self) { ex in
                                 Button(ex) { question = ex; Task { await ask() } }
                                     .font(Typo.ui(11)).foregroundStyle(Palette.dim)
-                                    .padding(.horizontal, 9).padding(.vertical, 5)
+                                    .padding(.horizontal, 9)
+                                    .frame(minHeight: 44)
                                     .background(Palette.bgRaised, in: Capsule())
                                     .disabled(asking)
+                                    .accessibilityLabel("示例问题：\(ex)")
                             }
                         }
                     }
@@ -2171,8 +2184,7 @@ struct AIAskView: View {
             }
 
             if asking {
-                HStack(spacing: 8) { ProgressView().controlSize(.small)
-                    Text("正在看证据并回答…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                ATLoadingRow(text: "正在看证据并回答…")
             }
             if let error {
                 V3Card {

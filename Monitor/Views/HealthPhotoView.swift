@@ -687,8 +687,8 @@ struct HealthPhotoView: View {
                                     form = PhotoForm()
                                     preview = nil
                                 }
-                                .contentShape(Rectangle())
                                 .frame(minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                                 editingPanel
                             }
                         } else if batchItems.isEmpty {
@@ -770,9 +770,9 @@ struct HealthPhotoView: View {
     }
 
     private var pickPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "拍照识别", trailing: "", symbol: "camera.viewfinder")
+                ATSectionHeader(title: "拍照识别", symbol: "camera.viewfinder")
 
                 Button {
                     localError = nil
@@ -865,22 +865,22 @@ struct HealthPhotoView: View {
     }
 
     private var extractingPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "识别中", symbol: "sparkles")
+                ATSectionHeader(title: "识别中", symbol: "sparkles")
                 previewThumb
                 ATLoadingRow(text: batchTotal > 1 ? "正在读取第 \(min(batchProgress + 1, batchTotal)) / \(batchTotal) 张…" : "正在读取图中数据…")
                 Text("请不要关闭页面。")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
         }
     }
 
     private var failedPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
+                ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 Text(localError ?? "没读出来，换张更清晰的图或重试。")
                     .font(Typo.ui(12.5))
@@ -909,7 +909,7 @@ struct HealthPhotoView: View {
 
     private var editingPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 10) {
                     SectionHeader(title: "识别结果",
                                   trailing: confidenceText ?? "",
@@ -923,9 +923,9 @@ struct HealthPhotoView: View {
                 }
             }
 
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader(title: "类型与数值", symbol: "slider.horizontal.3")
+                    ATSectionHeader(title: "类型与数值", symbol: "slider.horizontal.3")
                     HStack {
                         Text("类型")
                             .font(Typo.ui(12.5))
@@ -983,9 +983,9 @@ struct HealthPhotoView: View {
     }
 
     private var confirmingPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "写入中", symbol: "arrow.down.doc.fill")
+                ATSectionHeader(title: "写入中", symbol: "arrow.down.doc.fill")
                 ATLoadingRow(text: "正在写入健康记录与个人知识库…")
             }
         }
@@ -1065,9 +1065,11 @@ struct HealthPhotoView: View {
                 TextField("数值", text: $form.valueText)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("数值")
                 TextField("单位", text: $form.unitText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 96)
+                    .accessibilityLabel("单位")
             }
             if form.type == "glucose" {
                 Picker("测量场景", selection: $form.context) {
@@ -1123,6 +1125,7 @@ struct HealthPhotoView: View {
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 150)
+                .accessibilityLabel(title)
         }
     }
 
@@ -1428,9 +1431,11 @@ struct HealthPhotoEntryButton: View {
                         .font(.caption)
                         .foregroundStyle(Palette.dim)
                 }
+                .frame(minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("拍照识别")
         }
         .sheet(isPresented: $show) {
             HealthPhotoView(onConfirmed: onConfirmed)

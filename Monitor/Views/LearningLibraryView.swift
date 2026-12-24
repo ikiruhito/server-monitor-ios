@@ -661,7 +661,7 @@ struct LearningHomeView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(item.done ? Palette.green : Palette.dim)
+                                    .foregroundStyle(item.done ? Palette.ok : Palette.dim)
                                 Text(item.title)
                                     .font(Typo.ui(13))
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
@@ -675,7 +675,7 @@ struct LearningHomeView: View {
                     }
                 }
                 if let err = plan.error {
-                    Text(err).font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    Text(err).font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -718,7 +718,7 @@ struct LearningHomeView: View {
                     }
                     if let err = library.coursesError {
                         Text("刷新失败，以上为旧数据：\(err)")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                     }
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")
@@ -732,7 +732,7 @@ struct LearningHomeView: View {
                         } label: {
                             Text("重试")
                                 .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
@@ -743,11 +743,11 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link("打开 DeepTutor 继续学习", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 } else {
                     Text(learning == nil ? "概览还没加载，看不到 DeepTutor 入口"
                          : (learning?.links?.deeptutor == nil ? "还没配置 DeepTutor 入口" : "DeepTutor 入口链接无效"))
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -760,7 +760,7 @@ struct LearningHomeView: View {
                 SectionHeader(title: "知识库文件", symbol: "folder.fill")
                 if let notice = library.kbListNotice {
                     Text(notice)
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
                 if !library.kbLibraries.isEmpty && library.kbListNotice == nil {
                     kbLibraryChips
@@ -789,7 +789,7 @@ struct LearningHomeView: View {
                             .buttonStyle(.plain)
                             if lib.ok == false || lib.error != nil {
                                 Text(lib.error?.displayText ?? "知识库不可用")
-                                    .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                             }
                             if expandedLibrary == lib.name {
                                 ForEach((lib.ok == false || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
@@ -817,7 +817,7 @@ struct LearningHomeView: View {
                                 } else if let files = lib.files {
                                     if let total = lib.fileCount, files.count < total {
                                         Text("只显示了 \(files.count)/\(total) 个文件")
-                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                                     } else if files.isEmpty {
                                         Text("这个库还没有文件")
                                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -838,7 +838,7 @@ struct LearningHomeView: View {
                     }
                     if let err = library.kbError {
                         Text("刷新失败，以上为旧数据：\(err)")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                     }
                 } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     ATLoadingRow(text: "知识库加载中…")
@@ -853,7 +853,7 @@ struct LearningHomeView: View {
                         } label: {
                             Text("重试")
                                 .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
@@ -875,7 +875,7 @@ struct LearningHomeView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(summary.name)
                                 .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(selected ? Palette.cyan : Palette.text)
+                                .foregroundStyle(selected ? Palette.accent : Palette.text)
                             if let count = summary.fileCount {
                                 Text("\(count) 个文件")
                                     .font(Typo.mono(9)).foregroundStyle(Palette.dim)
@@ -885,14 +885,15 @@ struct LearningHomeView: View {
                         .padding(.vertical, 6)
                         .frame(minHeight: 44)
                         .background(
-                            (selected ? Palette.cyan.opacity(0.18) : Palette.bg.opacity(0.6)),
+                            (selected ? Palette.accent.opacity(0.18) : Palette.bg.opacity(0.6)),
                             in: Capsule()
                         )
                         .overlay(
-                            Capsule().stroke(selected ? Palette.cyan : Palette.dim.opacity(0.25), lineWidth: 1)
+                            Capsule().stroke(selected ? Palette.accent : Palette.dim.opacity(0.25), lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             .padding(.vertical, 2)
@@ -927,7 +928,7 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError {
                 Text(err)
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 Button {
                     if let selected = selectedName {
                         Task { await library.selectKB(selected) }
@@ -935,7 +936,7 @@ struct LearningHomeView: View {
                 } label: {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -944,7 +945,7 @@ struct LearningHomeView: View {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
                         Text("文件列表不全，只显示 0/\(total) 个文件")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                     } else {
                         Text("这个库还没有文件")
                             .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
@@ -976,7 +977,7 @@ struct LearningHomeView: View {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
                         Text("只显示了 \(files.count)/\(total) 个文件")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                     }
                 }
             } else {
@@ -1005,7 +1006,7 @@ struct LearningHomeView: View {
                 } label: {
                     Text("搜索")
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -1018,7 +1019,7 @@ struct LearningHomeView: View {
                 } label: {
                     Text("清除搜索")
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -1027,13 +1028,13 @@ struct LearningHomeView: View {
                 ATLoadingRow(text: "搜索中…")
             } else if let err = library.kbSearchError {
                 Text(err)
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 Button {
                     Task { await library.searchKB(query: kbSearchText) }
                 } label: {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -1091,7 +1092,7 @@ struct LearningHomeView: View {
                 let review = learning?.anki?.review
                 SectionHeader(title: "Anki 复习",
                               trailing: learning == nil ? "状态未知"
-                                  : (review?.ok == true ? "ok" : "不可用"),
+                                  : (review?.ok == true ? "正常" : "不可用"),
                               symbol: "book.fill")
                 if let r = review, r.ok == true {
                     MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
@@ -1116,15 +1117,15 @@ struct LearningHomeView: View {
                 } else if learning != nil {
                     Text(stats == nil ? "还没拿到统计数据"
                          : "统计不可用：\(stats?.error?.displayText ?? "加载失败")")
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 } else {
                     Text(learning == nil ? "Anki 入口还没加载"
                          : (learning?.links?.anki == nil ? "Anki 入口未配置" : "Anki 入口链接无效"))
-                        .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                        .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1143,7 +1144,7 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 }
             }
         }
@@ -1166,13 +1167,13 @@ struct LearningKBFileViewer: View {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
                         Text(message)
-                            .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.warn)
                         Button {
                             Task { await load() }
                         } label: {
                             Text("重试")
                                 .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
@@ -1201,14 +1202,14 @@ struct LearningKBFileViewer: View {
             Text(content.error?.code == "UNSUPPORTED_TYPE"
                  ? "这种文件不能预览"
                  : (content.error?.message ?? "读取文件失败"))
-                .font(Typo.ui(12)).foregroundStyle(Palette.amber)
+                .font(Typo.ui(12)).foregroundStyle(Palette.warn)
             if content.error?.retryable == true {
                 Button {
                     Task { await load() }
                 } label: {
                     Text("重试")
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -1216,7 +1217,7 @@ struct LearningKBFileViewer: View {
         } else {
             if content.truncated == true {
                 Text("文件太大，只显示一部分")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.amber)
+                    .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
             }
             if let text = content.content, !text.isEmpty {
                 Text(text)

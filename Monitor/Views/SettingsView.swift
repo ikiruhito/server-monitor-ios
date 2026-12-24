@@ -36,9 +36,9 @@ struct AppearanceSection: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "外观", symbol: "circle.lefthalf.filled").equatable()
+                ATSectionHeader(title: "外观", symbol: "circle.lefthalf.filled")
                 Picker("外观", selection: $appearanceRaw) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.label).tag(mode.rawValue)
@@ -66,7 +66,7 @@ struct ConnectionSection: View {
     enum Field: Hashable { case url, token }
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "基础设施", trailing: store.isConfigured ? "已配置" : "未配置",
                               trailingColor: store.isConfigured ? Palette.ok : Palette.warn,
@@ -279,7 +279,7 @@ struct TokenSection: View {
     @State private var confirmReset = false
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill").equatable()
 
@@ -349,7 +349,7 @@ struct NotificationsSection: View {
     }
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "本地通知",
@@ -408,7 +408,7 @@ struct QuietHoursSection: View {
     private var quiet: QuietHours? { store.summary.value?.quietHours }
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(
                     title: "夜间静默",
@@ -464,7 +464,7 @@ struct QuietHoursSection: View {
                 if let note = quiet?.memLowNote, !note.isEmpty {
                     Text(note)
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .foregroundStyle(Palette.warn.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -542,9 +542,9 @@ struct AlertPolicySection: View {
     private var policy: AlertPolicy? { store.summary.value?.policy }
 
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill").equatable()
+                ATSectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
                     VStack(alignment: .leading, spacing: 2) {
@@ -662,10 +662,6 @@ struct AboutSection: View {
                     .buttonStyle(.plain)
                     .disabled(isChecking)
                 }
-
-                Text("个人操作系统 · 总览/计划/学习/健康/基础设施/设置")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
@@ -847,9 +843,9 @@ struct AboutSection: View {
 
 struct DataAndAskSection: View {
     var body: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "数据与问答", symbol: "externaldrive").equatable()
+                ATSectionHeader(title: "数据与问答", symbol: "externaldrive")
                 entry(symbol: "clock.arrow.circlepath", title: "备份恢复",
                       subtitle: "") { BackupRestoreView() }
                 Divider().overlay(Palette.stroke)

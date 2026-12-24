@@ -569,12 +569,12 @@ struct LifeOSCard<Content: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .padding(Space.md)
             .background(LifeOSStyle.card)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                 .stroke(LifeOSStyle.stroke, lineWidth: 1))
-            .modifier(LifeOSCardPressModifier(cornerRadius: 22, enabled: interactive))
+            .modifier(LifeOSCardPressModifier(cornerRadius: Radius.lg, enabled: interactive))
     }
 }
 
@@ -641,14 +641,14 @@ private struct LifeOSScreen<Content: View>: View {
     var body: some View {
         // 单层滚动：外层模块 ScrollView 负责滚动，此处不再嵌套同向 ScrollView
         // （嵌套曾导致健康/生活屏滑不动、内容横向溢出，2026-12-21 真机反馈）。
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                Image(systemName: icon).font(.title3.bold())
-                Text(title).font(.title.bold())
+        VStack(alignment: .leading, spacing: Space.lg) {
+            HStack(spacing: Space.sm) {
+                Image(systemName: icon).font(Typo.moduleTitle)
+                Text(title).font(Typo.pageTitle)
                 Spacer()
             }
             .foregroundStyle(Palette.text)
-            .padding(.top, 8)
+            .padding(.top, Space.sm)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -686,8 +686,8 @@ struct LifeOSHomeView: View {
     var body: some View {
         // 单层滚动：外层负责滚动，不再嵌套（见 LifeOSScreen 说明）。
         VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("LifeOS").font(.largeTitle.bold()).foregroundStyle(Palette.text)
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text("LifeOS").font(Typo.pageTitle).foregroundStyle(Palette.text)
 
                     }
                     LifeOSCard {
@@ -731,7 +731,7 @@ struct LifeOSHomeView: View {
                     }
                     LifeOSCard(interactive: false) {
                         LazyVStack(alignment: .leading, spacing: 14) {
-                            Text("今日待办 · \(store.todos.count)").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Palette.text)
+                            Text("今日待办 · \(store.todos.count)").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
@@ -836,7 +836,7 @@ struct LifeOSStudyView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
                         Text(a.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
-                            .font(.system(size: 40, weight: .bold)).monospacedDigit().foregroundStyle(Palette.text)
+                            .font(Typo.coreNumber).foregroundStyle(Palette.text)
                         Text(a.todayReviews.map { "今日复习 \($0) 张" } ?? "今天还没有复习")
                             .font(.footnote).foregroundStyle(Palette.dim)
                         if let week = a.week, !week.isEmpty {
@@ -879,7 +879,7 @@ struct LifeOSStudyView: View {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("今日学习时长").font(.subheadline).foregroundStyle(Palette.dim)
-                        Text("暂无").font(.system(size: 40, weight: .bold)).foregroundStyle(Palette.text)
+                        Text("暂无").font(Typo.coreNumber).foregroundStyle(Palette.text)
                         LifeOSEmpty(text: (store.summary?.anki?.error).flatMap { $0.isEmpty ? nil : $0 } ?? (store.loadError).flatMap { $0.isEmpty ? nil : $0 } ?? (store.summary == nil ? "正在加载学习数据…" : "还没有学习数据，稍后再来看看"))
                     }
                 }
@@ -956,7 +956,7 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("近 7 日步数趋势").font(.headline).foregroundStyle(Palette.text)
+                    Text("近 7 日步数趋势").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
                         LifeOSEmpty(text: trendNote)
                     }
@@ -969,9 +969,9 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("今日饮食").font(.headline).foregroundStyle(Palette.text)
+                    Text("今日饮食").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
-                        .font(.title.bold()).monospacedDigit().foregroundStyle(Palette.text)
+                        .font(Typo.coreNumber).foregroundStyle(Palette.text)
                     if store.dietRecorded {
                         ProgressView(value: min(Double(store.dietKcal) / Double(max(dietGoalKcal, 1)), 1))
                             .tint(Palette.ok)
@@ -1300,6 +1300,7 @@ struct LifeOSMeView: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.dim)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

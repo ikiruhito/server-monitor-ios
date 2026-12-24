@@ -71,7 +71,7 @@ private struct LuxuryGradientStroke: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .strokeBorder(active ? Palette.cyan : Palette.stroke, lineWidth: 1)
+            .strokeBorder(active ? Palette.accent : Palette.stroke, lineWidth: 1)
     }
 }
 
@@ -109,6 +109,7 @@ struct LuxuryTextField: View {
                 }
 
                 TextField("", text: $text)
+                    .accessibilityLabel(placeholder)
                     .font(Typo.ui(16, .medium))
                     .foregroundStyle(Palette.text)
                     .keyboardType(keyboard)
@@ -167,6 +168,7 @@ struct LuxuryTextEditor: View {
             }
 
             TextEditor(text: $text)
+                .accessibilityLabel(placeholder)
                 .font(Typo.ui(16, .medium))
                 .foregroundStyle(Palette.text)
                 .scrollContentBackground(.hidden)

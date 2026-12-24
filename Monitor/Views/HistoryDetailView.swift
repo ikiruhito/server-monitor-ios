@@ -79,7 +79,12 @@ struct HistoryDetailView: View {
 
             if let data {
                 if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
-                    V22Empty(symbol: "chart.line.downtrend.xyaxis", title: "24h 内没有样本", detail: metrics.allSatisfy { data.series[$0.0] != nil } ? "后端明确返回空桶；不补 0。" : "后端未返回全部指标序列；不补 0。")
+                    ATEmptyState(
+                        symbol: "chart.line.downtrend.xyaxis",
+                        message: metrics.allSatisfy { data.series[$0.0] != nil } ? "24h 内没有样本。" : "24h 内指标样本不完整，暂无可用趋势。",
+                        actionTitle: nil,
+                        action: nil
+                    )
                 } else {
                     ForEach(metrics, id: \.0) { key, title, unit, color in
                         MetricChartCard(
@@ -146,11 +151,13 @@ struct MetricChartCard: View {
                 }
 
                 if segs.isEmpty {
-                    Text("还没有数据")
-                        .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.dim)
-                        .frame(height: 100)
-                        .frame(maxWidth: .infinity)
+                    ATEmptyState(
+                        symbol: "chart.line.downtrend.xyaxis",
+                        message: "该指标暂无样本",
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .frame(minHeight: 100)
                 } else {
                     Chart {
                         ForEach(Array(segs.enumerated()), id: \.offset) { idx, segment in

@@ -140,7 +140,7 @@ struct ServiceCard: View {
 
     var body: some View {
         GlassPanel(tint: item.isDangerous ? Palette.danger : nil, padding: 13) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 NavigationLink {
                     ServiceDetailView(item: item)
                 } label: {
@@ -157,7 +157,7 @@ struct ServiceCard: View {
                         }
                         if let purpose = item.purpose, !purpose.isEmpty {
                             Text(purpose)
-                                .font(Typo.ui(11))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                                 .lineLimit(2)
                         }
@@ -266,7 +266,7 @@ struct ServiceDetailView: View {
                         Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.danger)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("危险服务")
-                                .font(Typo.ui(12.5, .semibold))
+                                .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                             Text("重启或停止可能影响监控、入口或依赖链。")
                                 .font(Typo.mono(9.5))
@@ -353,8 +353,8 @@ struct ServiceDetailView: View {
     }
 
     private func detailLine(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(key).font(Typo.mono(9.5)).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
+        HStack(alignment: .top, spacing: Space.sm) {
+            Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
             Text(value).font(Typo.mono(9.5)).foregroundStyle(Palette.text.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
@@ -414,11 +414,11 @@ struct ServiceActionSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: Space.lg) {
                     GlassPanel(tint: extraDanger ? Palette.danger : Palette.accent) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
-                                .font(Typo.ui(22, .bold))
+                                .font(Typo.pageTitle)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.85)
@@ -432,8 +432,8 @@ struct ServiceActionSheet: View {
                                     .foregroundStyle(Palette.danger)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(10)
-                                    .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
+                                    .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
                                     .font(Typo.ui(12.5, .medium))
                                     .tint(Palette.danger)
@@ -468,9 +468,9 @@ struct ServiceActionSheet: View {
                                 .font(Typo.ui(14, .semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
-                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
@@ -481,7 +481,7 @@ struct ServiceActionSheet: View {
                         .contentShape(Rectangle())
                         .disabled(working)
                 }
-                .padding(16)
+                .padding(Space.pageMargin)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("二次确认")
