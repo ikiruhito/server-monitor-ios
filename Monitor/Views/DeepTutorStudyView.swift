@@ -203,8 +203,8 @@ struct DTPendingQuestion: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        questionID = try dtClean((container.decodeIfPresent(DTJSONValue.self, forKey: .questionID))?.stringValue)
-            ?? dtClean((container.decodeIfPresent(DTJSONValue.self, forKey: .id))?.stringValue)
+        questionID = try dtClean(dtScalarText(container.decodeIfPresent(DTJSONValue.self, forKey: .questionID)))
+            ?? dtClean(dtScalarText(container.decodeIfPresent(DTJSONValue.self, forKey: .id)))
 
         courseID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .courseID))?.stringValue)
 
@@ -405,7 +405,7 @@ struct DTAnswerResponse: Decodable {
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
         feedback = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .feedback)))
-        correctAnswer = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
+        correctAnswer = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer)))
         explanation = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .explanation)))
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue

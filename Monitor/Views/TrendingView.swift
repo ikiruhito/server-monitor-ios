@@ -176,7 +176,7 @@ struct TrendingPanel: View {
                 } else if !sections.isEmpty {
                     if store.error != nil {
                         HStack(spacing: Space.xs) {
-                            ATStatusDot(color: Palette.warn, text: "更新失败，显示上次内容")
+                            ATStatusDot(color: Palette.warn, text: "更新失败，部分来源显示上次内容")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button {
                                 Task { await store.load() }
@@ -256,7 +256,7 @@ struct TrendingPanel: View {
                             }
                             let visibleItems = Array(s.items.prefix(expanded ? s.items.count : 3))
                             VStack(spacing: 0) {
-                                ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+                                ForEach(Array(visibleItems.enumerated()), id: \.offset) { index, item in
                                     let itemURL = link(for: item)
                                     Button {
                                         if let url = itemURL { openURL(url) }
@@ -318,7 +318,7 @@ struct TrendingPanel: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        if s.stale == true, !s.items.isEmpty {
+                        if s.stale == true, s.ok, !s.items.isEmpty {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }

@@ -323,6 +323,7 @@ struct HealthModuleView: View {
     @State private var healthRecords: [HealthRecordItem] = []
     @State private var healthRecordsFailed = false
     @State private var isLoadingHealthRecords = false
+    @State private var isRefreshingAll = false
 
     private var weightDeleteConfirmation: Binding<Bool> {
         Binding(get: { pendingWeightDelete != nil }, set: { if !$0 { pendingWeightDelete = nil } })
@@ -432,6 +433,9 @@ struct HealthModuleView: View {
     }
 
     private func refreshAll() async {
+        guard !isRefreshingAll else { return }
+        isRefreshingAll = true
+        defer { isRefreshingAll = false }
         await life.refreshHealth()
         await weight.load()
         await glucose.load()
@@ -1015,8 +1019,10 @@ struct HealthModuleView: View {
     }
 
     private static func humanDayLabel(_ raw: String) -> String {
-        guard let date = parseDay(raw) else { return raw }
-        return humanDayFormatter.string(from: date)
+        if let date = parseDay(raw) ?? parseISO8601(raw) {
+            return humanDayFormatter.string(from: date)
+        }
+        return "日期未知"
     }
 
     private static func groupedInt(_ value: Int) -> String {

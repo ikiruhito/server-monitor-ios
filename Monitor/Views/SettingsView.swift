@@ -945,7 +945,7 @@ struct AboutSection: View {
             }
             .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
-        } else if store.isConfigured && version == nil && checkResult == nil {
+        } else if store.isConfigured && version == nil && checkResult == nil && store.version.error == nil {
             ATLoadingRow(text: "版本检查中…")
         }
     }

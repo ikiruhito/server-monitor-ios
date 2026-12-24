@@ -715,16 +715,12 @@ struct ServiceActionSheet: View {
                 confirmText: expectedConfirmText == nil ? nil : confirmText.trimmingCharacters(in: .whitespacesAndNewlines)
             )
             if response.simulated == true || response.simulate == true {
-                let detail = [response.note, response.result, response.detail]
-                    .compactMap { $0 }
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " / ")
-                errorText = detail.isEmpty ? "操作未真正执行，当前是模拟模式" : "操作未真正执行：\(detail)"
+                errorText = "操作未真正执行，当前是模拟模式"
                 return
             }
             await store.loadServices()
-            if let err = store.services.error {
-                errorText = "操作已提交，但刷新状态失败：\(err)"
+            if store.services.error != nil {
+                errorText = "操作已提交，但状态刷新失败，请稍后手动刷新"
                 return
             }
             dismiss()

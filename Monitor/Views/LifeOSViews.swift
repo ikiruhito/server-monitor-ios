@@ -1267,6 +1267,8 @@ struct LifeOSLifeView: View {
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
                                 .font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
                         }
+                    } else if store.summary?.anki?.ok == true {
+                        ATEmptyState(symbol: "tray", message: "本周还没有学习数据", actionTitle: nil, action: nil)
                     } else {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")

@@ -416,6 +416,7 @@ final class LocalBackupManager: ObservableObject {
         }
         isBusy = true
         defer { isBusy = false }
+        conflictWarning = nil
 
         let (entries, skipped) = collectEntries()
         if !hasBusinessData(entries) {
@@ -476,9 +477,7 @@ final class LocalBackupManager: ObservableObject {
                 conflictWarning = nil
                 lastNotice = nil
                 lastNoticeIsWarning = false
-                let serverMessage = result.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let detail = serverMessage.isEmpty ? "" : "：\(serverMessage)"
-                recordFailure("服务器未确认保存，本次备份未完成\(detail)")
+                recordFailure("服务器未确认保存，本次备份未完成，请稍后重试")
                 return
             }
 
@@ -497,10 +496,10 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
-            recordFailure("备份失败：\(e.message)")
+            recordFailure("备份失败：服务器响应异常，请稍后重试")
         } catch {
             if Self.isCancellation(error) { return }
-            recordFailure("备份失败：\((error as NSError).localizedDescription)")
+            recordFailure("备份失败：网络连接异常，请检查网络后重试")
         }
     }
 
@@ -526,6 +525,9 @@ final class LocalBackupManager: ObservableObject {
                 lastNoticeIsWarning = true
                 objectWillChange.send()
             }
+            return
+        }
+        if let last = lastBackupDate, Date().timeIntervalSince(last) < Self.autoInterval {
             return
         }
         await backupNow()
@@ -561,11 +563,11 @@ final class LocalBackupManager: ObservableObject {
             if Self.isNotFound(e) {
                 recordFailure("服务器上还没有备份")
             } else {
-                recordFailure("读取最新备份失败：\(e.message)")
+                recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
             }
         } catch {
             if Self.isCancellation(error) { return }
-            recordFailure("读取最新备份失败：\((error as NSError).localizedDescription)")
+            recordFailure("读取最新备份失败：网络连接异常，请检查网络后重试")
         }
     }
 

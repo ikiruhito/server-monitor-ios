@@ -570,7 +570,7 @@ struct LearningHomeView: View {
                     studyPlanPanel
                     DeepTutorEntryCard()
                     if let first = library.courses?.items?.first {
-                        DTPendingQuestionCard(courseID: first.id, courseTitle: first.title)
+                        DTPendingQuestionCard(courseID: first.id, courseTitle: courseTitleText(first.title))
                     }
                     coursesPanel
                     ankiPanel
@@ -587,8 +587,10 @@ struct LearningHomeView: View {
             .toolbarBackground(Palette.bg, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .task {
+                var refreshedOverview = false
                 if overview.overview == nil {
                     await overview.refresh(force: true)
+                    refreshedOverview = true
                 }
                 await library.load()
                 if !selectedKBName.isEmpty,
@@ -599,7 +601,7 @@ struct LearningHomeView: View {
                     selectedKBName = selected
                 }
                 await plan.load()
-                if overview.overview?.learning?.anki?.review?.ok == true {
+                if refreshedOverview, overview.overview?.learning?.anki?.review?.ok == true {
                     ankiDataStamp = Date()
                 }
             }
@@ -704,7 +706,7 @@ struct LearningHomeView: View {
                         } label: {
                             HStack(spacing: Space.sm) {
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(course.title)
+                                    Text(courseTitleText(course.title))
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Text((course.status == "active" ? "进行中" : "—") + " · " + (course.interactions.map { $0 == 0 ? "尚未互动" : "已互动 \($0) 次" } ?? "互动数暂未获取"))
@@ -760,6 +762,11 @@ struct LearningHomeView: View {
                 }
             }
         }
+    }
+
+    private func courseTitleText(_ raw: String) -> String {
+        raw.replacingOccurrences(of: "topik", with: "TOPIK", options: .caseInsensitive)
+            .replacingOccurrences(of: "TOPIK3", with: "TOPIK 3")
     }
 
     // 入口二：学习类知识库文件（个人库不在此展示）

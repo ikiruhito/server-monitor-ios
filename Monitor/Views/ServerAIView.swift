@@ -1091,10 +1091,10 @@ struct ServerAIModuleView: View {
                         .frame(minHeight: 44, alignment: .center)
                         .accessibilityElement(children: .combine)
                     }
-                } else if store.errors["processes"] != nil {
-                    ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
                 } else if store.processes == nil {
                     ATLoadingRow(text: "读取进程列表…")
+                } else if store.processes?.topMemory == nil {
+                    ATEmptyState(symbol: "memorychip", message: "进程列表暂未获取", actionTitle: nil, action: nil)
                 } else {
                     ATEmptyState(symbol: "memorychip", message: "还没有进程数据", actionTitle: nil, action: nil)
                 }
@@ -1239,8 +1239,7 @@ struct ServerAIModuleView: View {
         return formatter.string(from: date)
     }
 
-    @State private var expandedUnknownResource: String?
-
+  
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: Space.sm) {
@@ -1309,31 +1308,13 @@ struct ServerAIModuleView: View {
     }
 
     private func unknownResourceRow(kind: String, title: String) -> some View {
-        let expanded = expandedUnknownResource == kind
-        return VStack(alignment: .leading, spacing: Space.xxs) {
-            Button {
-                expandedUnknownResource = expanded ? nil : kind
-            } label: {
-                HStack(spacing: Space.xs) {
-                    Circle().fill(Palette.warn).frame(width: 6, height: 6)
-                    Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
-                    Spacer(minLength: 0)
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if expanded {
-                Text("暂未提供具体名单")
-                    .font(Typo.auxText).foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Space.sm)
-                .padding(.vertical, Space.xs)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-            }
+        HStack(spacing: Space.xs) {
+            Circle().fill(Palette.warn).frame(width: 6, height: 6)
+            Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
+            Spacer(minLength: 0)
+            Text("名单暂未提供").font(Typo.auxText).foregroundStyle(Palette.dim)
         }
+        .frame(minHeight: 36)
+        .accessibilityElement(children: .combine)
     }
 }
