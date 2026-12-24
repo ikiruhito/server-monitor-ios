@@ -68,7 +68,12 @@ jobs:
             DEVELOPMENT_TEAM="" \
             PROVISIONING_PROFILE_SPECIFIER="" \
             ONLY_ACTIVE_ARCH=NO \
-            clean build | tee build/xcodebuild.log
+            clean build | tee build/xcodebuild.log || {
+            grep -E "error:" build/xcodebuild.log | head -n 50 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          }
 
       - name: Verify app bundle
         run: |
