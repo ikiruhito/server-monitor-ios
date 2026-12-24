@@ -226,6 +226,14 @@ struct DTPendingQuestion: Decodable {
         } else {
             knowledgePointID = nil
         }
+        if resolvedKnowledgePointName == nil,
+           let knowledgePointValue,
+           case .string(let string) = knowledgePointValue,
+           let text = dtClean(string),
+           !text.hasPrefix("topic_"),
+           text.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) == nil {
+            resolvedKnowledgePointName = text
+        }
         knowledgePointName = resolvedKnowledgePointName
 
         moduleID = dtClean((try container.decodeIfPresent(DTJSONValue.self, forKey: .moduleID))?.stringValue)
@@ -300,7 +308,7 @@ struct DTPendingResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
+        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }
@@ -417,7 +425,7 @@ struct DTNextQuestionResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
+        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }

@@ -967,7 +967,9 @@ struct BackupSettingsView: View {
                         MetricRow(label: "备份条目数", value: "\(entryCount)")
                             .monospacedDigit()
                     }
-                } else if manager.status != nil {
+                } else if manager.status != nil,
+                          manager.lastError?.hasPrefix("读取备份状态失败") != true,
+                          manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if let error = manager.lastError,
                           error.hasPrefix("读取备份状态失败") || error.hasPrefix("还没配置服务器，读不了备份状态") {
@@ -985,6 +987,18 @@ struct BackupSettingsView: View {
                 if let count = manager.status?.versionCount {
                     MetricRow(label: "服务器版本数", value: "\(count)")
                         .monospacedDigit()
+                }
+                if manager.status?.latest != nil, let error = manager.lastError,
+                   error.hasPrefix("读取备份状态失败")
+                    || error.hasPrefix("还没配置服务器，读不了备份状态") {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
+                                 title: "服务器备份状态更新失败", detail: "上面显示的是上次获取的数据，尚未确认服务器最新状态。")
+                    Button("重新读取备份状态") {
+                        Task { await manager.refreshStatus() }
+                    }
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minHeight: 44)
                 }
                 if let warning = manager.conflictWarning {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,

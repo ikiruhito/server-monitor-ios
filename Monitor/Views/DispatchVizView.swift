@@ -368,7 +368,7 @@ struct DispatchPayload: Decodable {
             var label: String {
                 guard let date, !date.isEmpty else { return "—" }
                 guard date.count >= 10 else { return date }
-                return date.count == 10 ? String(date.suffix(5)) : date
+                return String(date.prefix(10).suffix(5))
             }
 
             var rowId: String {
@@ -851,7 +851,15 @@ struct DispatchVizView: View {
                             Divider().overlay(Palette.stroke.opacity(0.45))
                         }
                     }
-                    if !notWorking.isEmpty {
+                    if !notWorking.isEmpty, selectedMemberFilter != nil {
+                        ForEach(Array(notWorking.enumerated()), id: \.offset) { pair in
+                            memberRow(pair.element)
+                            if pair.offset < notWorking.count - 1 {
+                                Divider().overlay(Palette.stroke.opacity(0.45))
+                            }
+                        }
+                    }
+                    if !notWorking.isEmpty, selectedMemberFilter == nil {
                         DisclosureGroup {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
                                 ForEach(Array(notWorking.enumerated()), id: \.offset) { pair in
@@ -888,7 +896,7 @@ struct DispatchVizView: View {
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
         let count = members.filter { matchesMemberFilter($0, filter) }.count
-        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.warn))
+        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : (filter == .standby ? Palette.text : Palette.warn)))
         let selected = selectedMemberFilter == filter
         return Button {
             selectedMemberFilter = selected ? nil : filter

@@ -1087,6 +1087,21 @@ struct CloudDriveModuleView: View {
             } message: {
                 Text(store.path.isEmpty ? "将在根目录下创建" : "将在「\(store.path)」下创建")
             }
+            .alert(
+                "撤销分享",
+                isPresented: Binding(
+                    get: { shareToRevoke != nil },
+                    set: { if !$0 { shareToRevoke = nil } }
+                ),
+                presenting: shareToRevoke
+            ) { share in
+                Button("撤销", role: .destructive) {
+                    Task { await store.revokeShare(share) }
+                }
+                Button("取消", role: .cancel) {}
+            } message: { share in
+                Text("撤销后对方将无法再通过该链接下载「\(share.fileName ?? "未命名文件")」，确定撤销吗？")
+            }
         }
     }
 
@@ -1376,7 +1391,7 @@ struct CloudDriveModuleView: View {
                     Image(systemName: "chevron.left")
                         .font(Typo.ui(13, .semibold))
                         .foregroundColor(Palette.accent)
-                        .frame(width: 32, height: 44)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1592,10 +1607,11 @@ struct CloudDriveModuleView: View {
         } else {
             parts.append("长期有效")
         }
+        let downloads = share.downloadCount.map { String($0) } ?? "—"
         if let m = share.maxDownloads {
-            parts.append("下载 \(share.downloadCount ?? 0)/\(m)")
+            parts.append("下载 \(downloads)/\(m)")
         } else {
-            parts.append("已下载 \(share.downloadCount ?? 0)")
+            parts.append("已下载 \(downloads)")
         }
         return parts.joined(separator: " · ")
     }

@@ -26,7 +26,7 @@ struct ServicesView: View {
     private var filteredItems: [ServiceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
-            let matchesFilter = !query.isEmpty || filter == "all" || servicePrimaryStatus(item) == filter
+            let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
             let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
             let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
             return matchesFilter && matchesSearch
@@ -454,7 +454,7 @@ struct ServiceDetailView: View {
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
                     detailLine("重启次数", item.restarts.display)
                     if let note = item.note, !note.isEmpty { detailLine("说明", note) }
-                    if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("说明", opsNote) }
+                    if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("操作说明", opsNote) }
                     if item.unit != nil || item.serviceId != nil {
                         DisclosureGroup {
                             VStack(alignment: .leading, spacing: Space.xs) {

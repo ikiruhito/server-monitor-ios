@@ -327,8 +327,10 @@ struct ConnectionSection: View {
             if newValue.isEmpty {
                 tokenText = ""
                 revealToken = false
+                result = nil
+            } else if tokenText != newValue {
+                result = nil
             }
-            if result != nil { result = nil }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }
@@ -351,7 +353,8 @@ struct ConnectionSection: View {
         }
         if !store.isConfigured { return "尚未配置连接" }
         let urlChanged = !urlText.isEmpty && urlText != store.config.baseURLString
-        if urlChanged || !tokenText.isEmpty { return "有未保存更改，尚未验证" }
+        let tokenChanged = !tokenText.isEmpty && tokenText != store.config.token
+        if urlChanged || tokenChanged { return "有未保存更改，尚未验证" }
         return "已保存配置，尚未验证连接"
     }
 
@@ -364,7 +367,9 @@ struct ConnectionSection: View {
             }
         }
         if !store.isConfigured { return Palette.dim }
-        if (!urlText.isEmpty && urlText != store.config.baseURLString) || !tokenText.isEmpty { return Palette.warn }
+        let urlChanged = !urlText.isEmpty && urlText != store.config.baseURLString
+        let tokenChanged = !tokenText.isEmpty && tokenText != store.config.token
+        if urlChanged || tokenChanged { return Palette.warn }
         return Palette.accent
     }
 
@@ -599,16 +604,23 @@ struct QuietHoursSection: View {
                     Text("夜间仍会通知")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
-                    ForEach(neverSilenced, id: \.self) { item in
-                        Text("· \(item)")
+                    if q.neverSilenced.isEmpty {
+                        Text("当前没有标记为夜间仍会推送的告警类型")
                             .font(Typo.auxText)
-                            .foregroundStyle(Palette.text)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ForEach(Array(neverSilenced.enumerated()), id: \.offset) { _, item in
+                            Text("· \(item)")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text("以上严重情况在夜间仍会推送。内存告警夜间不推送，但仍会保留记录并持续更新状态。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("以上严重情况在夜间仍会推送。内存告警夜间不推送，但仍会保留记录并持续更新状态。")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则暂时未获取")
                         .font(Typo.auxText)
@@ -866,7 +878,7 @@ struct AboutSection: View {
 
                 if let notes = latest?.notes, !notes.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        ForEach(notes.prefix(5), id: \.self) { n in
+                        ForEach(Array(notes.prefix(5).enumerated()), id: \.offset) { _, n in
                             Text("· \(n)")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)

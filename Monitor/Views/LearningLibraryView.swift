@@ -692,8 +692,8 @@ struct LearningHomeView: View {
                         : (learning?.deeptutor?.ok == false ? Palette.danger : Palette.dim),
                     text: learning == nil ? "状态未知"
                         : (learning?.deeptutor == nil ? "状态未知"
-                            : (learning?.deeptutor?.ok == true ? "在线"
-                                : (learning?.deeptutor?.ok == false ? "不可用" : "状态未知")))
+                            : (learning?.deeptutor?.ok == true ? "服务可用"
+                                : (learning?.deeptutor?.ok == false ? "连接异常" : "状态未知")))
                 )
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
@@ -743,7 +743,7 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link(destination: url) {
-                        Label("打开 DeepTutor 继续学习", systemImage: "arrow.up.right.square")
+                        Label("打开 DeepTutor", systemImage: "arrow.up.right.square")
                     }
                         .labelStyle(.titleAndIcon)
                         .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
@@ -1210,6 +1210,8 @@ struct LearningHomeView: View {
                             Text("·")
                             if stats?.ok == true, let retention = stats?.retentionPct {
                                 Text("保持率 \(String(format: "%.0f", retention))%")
+                            } else if stats?.ok == false {
+                                Text("保持率暂未更新")
                             } else {
                                 Text("保持率暂无数据")
                             }

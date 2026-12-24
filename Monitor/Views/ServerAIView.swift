@@ -604,7 +604,8 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        if store.errors["alerts"] == nil, let alerts = store.alerts {
+        if store.errors["alerts"] != nil { return nil }
+        if let alerts = store.alerts {
             if let active = alerts.active { return max(active, store.activeAlerts.count) }
             return store.activeAlerts.isEmpty ? nil : store.activeAlerts.count
         }
@@ -612,7 +613,8 @@ struct ServerAIModuleView: View {
     }
 
     private var degradedReminderCount: Int {
-        (store.alerts?.items ?? []).filter { $0.state?.lowercased() == "degraded" }.count
+        guard store.errors["alerts"] == nil else { return 0 }
+        return (store.alerts?.items ?? []).filter { $0.state?.lowercased() == "degraded" }.count
     }
 
     private enum ServerHealthState {
@@ -800,7 +802,7 @@ struct ServerAIModuleView: View {
                         .foregroundStyle(Palette.text)
                     Spacer(minLength: 0)
                 }
-                if !sorted.isEmpty {
+                if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
                         Text("共 \(sorted.count)").foregroundStyle(Palette.dim)
                         Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
@@ -1048,7 +1050,7 @@ struct ServerAIModuleView: View {
         luxuryPanel(delay: 0.20) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "进程 Top", trailing: "按内存", symbol: "memorychip")
-                if store.processes?.ok == false {
+                if store.errors["processes"] != nil || store.processes?.ok == false {
                     ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
@@ -1179,8 +1181,8 @@ struct ServerAIModuleView: View {
                             .buttonStyle(.plain)
                             .disabled(store.inFlight)
                     }
-                    .accessibilityElement(children: .combine)
-                } else {
+                }
+                else {
                     ATLoadingRow(text: "读取调度状态…")
                 }
             }
@@ -1302,7 +1304,7 @@ struct ServerAIModuleView: View {
             }
             .buttonStyle(.plain)
             if expanded {
-                Text("接口只提供数量，具体名单未提供")
+                Text("暂未提供具体名单")
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Space.sm)

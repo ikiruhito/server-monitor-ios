@@ -46,7 +46,7 @@ enum Palette {
     static let dim = dyn(light: 0x858C86, dark: 0x9BA59E)
 
     static let green = dyn(light: 0x4B9973, dark: 0x69B58E)
-    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B766)
+    static let amber = dyn(light: 0xA8741F, dark: 0xE3B766)
     static let red = dyn(light: 0xD36B68, dark: 0xE58380)
     static let cyan = dyn(light: 0x648A78, dark: 0x82AC97)
     /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。

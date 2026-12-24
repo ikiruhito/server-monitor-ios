@@ -1414,7 +1414,7 @@ struct SettingsModuleView: View {
                         }
                     }
                     .padding(.horizontal, Space.pageMargin)
-                    .padding(.bottom, 92)
+                    .padding(.bottom, 168)
                 }
                 .scrollIndicators(.hidden)
             }
@@ -1821,6 +1821,8 @@ struct ClusterStatusPanel: View {
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
         let headline: String = {
             if waiting > 0 { return "\(waiting) 位成员等你处理" }
+            if error > 0 { return "\(error) 位成员出错" }
+            if stale > 0 { return "\(stale) 位成员超时无响应" }
             if working > 0 { return "\(working) 位成员正在工作" }
             if liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
             if liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
@@ -1889,10 +1891,16 @@ struct ClusterStatusPanel: View {
         let failed = c?.ok == false
         let missing = failed ? "读取失败" : "未上报"
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
-        let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0) 秒前" } ?? missing)
         let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
-        let callsPart = failed ? "近 5 分钟调用 \(missing)" : "近 5 分钟调用 \(calls5) 次"
+        let callsPart: String
+        if failed {
+            callsPart = "近 5 分钟调用读取失败"
+        } else if let calls = c?.calls5m {
+            callsPart = "近 5 分钟调用 \(calls) 次"
+        } else {
+            callsPart = "近 5 分钟调用未上报"
+        }
         return Text("当前执行任务 \(workingCount) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -2119,7 +2127,7 @@ struct ClusterStatusPanel: View {
     }
 
     private func displayStatus(_ agent: ClusterAgent, _ stage: String) -> String {
-        if stage == "stale" { return "⚠ 已过期/无响应" }
+        if stage == "stale" { return "⚠ 超时无响应" }
         if stage == "idle" { return "待命 · 没干活" }
         if let label = agent.stageLabel, !label.isEmpty { return label }
         if !["working", "waiting_human", "error", "stale", "idle"].contains(stage) {
@@ -2147,9 +2155,9 @@ struct ClusterStatusPanel: View {
         case "working": return "干活中"
         case "waiting_human": return "等人工"
         case "error": return "出错"
-        case "stale": return "过期无响应"
+        case "stale": return "超时无响应"
         case "idle": return "待命 · 没干活"
-        default: return "未知阶段（\(key)）"
+        default: return "状态未知"
         }
     }
 
@@ -2356,6 +2364,10 @@ final class PlanStore: ObservableObject {
 
     private var dayKey: String {
         Self.dayFormatter.string(from: Date())
+    }
+
+    private var tomorrowKey: String {
+        Self.dayFormatter.string(from: Date().addingTimeInterval(86_400))
     }
 
     private var toggleChainTask: Task<Bool, Never>?
@@ -2699,7 +2711,7 @@ final class PlanStore: ObservableObject {
             let generatedDay = r.data.day
             await load()
             lastGeneratedItems = generated
-            lastGeneratedDay = generated.isEmpty ? nil : generatedDay
+            lastGeneratedDay = generated.isEmpty ? nil : (generatedDay ?? tomorrowKey)
             if error == nil {
                 notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
             }
@@ -2961,6 +2973,7 @@ struct PlanOverviewModuleView: View {
     @State private var pendingDeleteItem: PlanItem?
     @State private var pendingDeleteGoal: PlanGoal?
     @State private var pendingDeleteKB: KBEntry?
+    @State private var pendingGeneratedRemoval: PlanItem?
     @State private var selectedGoal: PlanGoal?
     @State private var selectedKB: KBEntry?
 
@@ -3265,12 +3278,23 @@ struct PlanOverviewModuleView: View {
                                 .foregroundStyle(Palette.dim)
                         }
                         Spacer(minLength: Space.xs)
-                        Button("移除") { Task { await plan.removeGenerated(item) } }
+                        Button("移除") { pendingGeneratedRemoval = item }
                             .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.danger)
                             .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
+                            .confirmationDialog("移除这条计划？", isPresented: Binding(
+                                get: { pendingGeneratedRemoval?.id == item.id },
+                                set: { shown in if !shown { pendingGeneratedRemoval = nil } }),
+                                titleVisibility: .visible) {
+                                Button("移除", role: .destructive) {
+                                    guard let target = pendingGeneratedRemoval else { return }
+                                    pendingGeneratedRemoval = nil
+                                    Task { await plan.removeGenerated(target) }
+                                }
+                                Button("取消", role: .cancel) { pendingGeneratedRemoval = nil }
+                            }
                     }
                     if let reason = item.reason, !reason.isEmpty {
                         Text(reason)
@@ -3442,6 +3466,8 @@ struct PlanOverviewModuleView: View {
                             Button("重试") { Task { await plan.loadGoalsAndKB() } }
                                 .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                                 .buttonStyle(.plain)
                         }
                     }
@@ -3658,7 +3684,8 @@ struct PlanOverviewModuleView: View {
                             }
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                         } else {
                             Button("收起表单") {
@@ -3666,7 +3693,8 @@ struct PlanOverviewModuleView: View {
                             }
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.dim)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                         }
                     }
@@ -3695,7 +3723,7 @@ struct PlanOverviewModuleView: View {
                                                 .font(Typo.ui(11))
                                                 .foregroundStyle(Palette.dim)
                                         }
-                                        if let content = entry.content, !content.isEmpty {
+                                        if let content = entry.content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                             Text(content)
                                                 .font(Typo.auxText)
                                                 .foregroundStyle(Palette.dim)
@@ -3750,6 +3778,7 @@ struct PlanOverviewModuleView: View {
                             Spacer()
                         }
                         .foregroundStyle(Palette.accent)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

@@ -1209,6 +1209,23 @@ enum DTFormat {
         default: return "状态未知"
         }
     }
+
+    static func knowledgeTypeText(_ raw: String?) -> String? {
+        guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        switch value.lowercased() {
+        case "grammar", "grammar_point", "grammarpoint": return "语法"
+        case "vocabulary", "vocab", "word", "lexis": return "词汇"
+        case "concept", "knowledge", "theory": return "概念"
+        case "skill", "technique": return "技能"
+        case "pronunciation", "phonetic": return "发音"
+        case "listening": return "听力"
+        case "reading": return "阅读"
+        case "writing": return "写作"
+        case "speaking": return "口语"
+        default:
+            return value.unicodeScalars.contains { $0.value >= 0x4E00 && $0.value <= 0x9FFF } ? value : nil
+        }
+    }
 }
 
 /// 概览数字格：大数字 + 小标签，单手扫读。
@@ -1335,7 +1352,7 @@ struct DeepTutorNativeView: View {
                                        label: "错题",
                                        color: (overview.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                         }
-                    } else {
+                    } else if store.error == nil {
                         Text("指标暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1345,12 +1362,15 @@ struct DeepTutorNativeView: View {
                             Text(store.overview == nil ? "指标加载失败" : "指标刷新失败，显示的是上次数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                             Button("重试") {
                                 Task { await store.loadOverview() }
                             }
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                             .disabled(store.isLoading)
                         }
                     }
@@ -1736,7 +1756,7 @@ private struct DTKnowledgePointRow: View {
                     Text(point.displayName)
                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let type = point.type, !type.isEmpty {
+                    if let type = DTFormat.knowledgeTypeText(point.type) {
                         Text(type)
                             .font(Typo.auxText).foregroundStyle(Palette.accent)
                             .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
@@ -1826,8 +1846,8 @@ private struct DTKnowledgePointDetailSheet: View {
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if let type = point.type, !type.isEmpty {
-                        Text("类型：\(type)")
+                    if let typeText = DTFormat.knowledgeTypeText(point.type) {
+                        Text("类型：\(typeText)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -1969,14 +1989,14 @@ struct DTChatView: View {
                         .disabled(store.isLoadingEarlierMessages)
                     }
                     if messages.isEmpty {
-                        if store.isLoading {
+                        if store.isLoading || (store.error == nil && loadedSessionID != sessionID) {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
                             ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，请重试" : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
-                                    if store.error == nil { loadedSessionID = sessionID }
+                                    if store.error == nil, !store.isLoading, store.activeSessionID == sessionID { loadedSessionID = sessionID }
                                 }
                             } : nil)
                             .padding(.top, Space.lg)

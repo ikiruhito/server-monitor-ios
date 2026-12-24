@@ -869,6 +869,7 @@ private struct LifeOSTodoRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, Space.xs)
+            .frame(minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -909,7 +910,7 @@ struct LifeOSStudyView: View {
                             ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
                         }
                         if let age = a.ageS {
-                            Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
+                            Text("Anki 数据 \(age) 秒前更新")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if a.stale == true {
@@ -987,9 +988,9 @@ struct LifeOSStudyView: View {
                 ATSectionHeader(title: "DeepTutor", symbol: "sparkles")
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
-                        row("状态", dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "状态未知")
+                        row("可用性", "可用")
                     } else {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"), actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
                     }
                 } else {
                     if store.summary == nil, store.loadError == nil {

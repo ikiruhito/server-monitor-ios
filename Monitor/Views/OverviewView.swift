@@ -88,7 +88,7 @@ struct HistoryTrendEntryCard: View {
             } else {
                 count = history.points.filter { point in point.value != nil }.count
             }
-            return count > 0 ? "\(count) 个有效采样点" : "暂无有效采样"
+            return count > 0 ? "\(count) 个有效采样点" : (store.history.isLoading ? "读取中" : "暂无有效采样")
         }
         if store.history.error != nil { return "暂未获取" }
         return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"
@@ -181,7 +181,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(attentionDown.contains(where: { $0.core == true }) ? Palette.danger : Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !down.isEmpty {
-                    Text("另有 \(down.count) 项非核心服务未运行，不影响核心服务判定")
+                    Text("另有 \(down.count) 项处于已停或未启用状态")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -211,7 +211,7 @@ struct ServicesSummaryCard: View {
 struct StatusHeroCard: View {
     @EnvironmentObject private var store: AppStore
 
-    private var status: String { store.summary.value == nil && store.summary.error != nil ? "unknown" : store.overallStatus }
+    private var status: String { store.summary.value == nil ? "unknown" : store.overallStatus }
 
     private var headline: String {
         switch status {
@@ -537,8 +537,10 @@ struct ChartCard: View {
             HStack(spacing: Space.xs) {
                 ForEach(HistoryRange.allCases) { r in
                     Button {
-                        store.historyRange = r
-                        Task { await store.loadHistory() }
+                        if store.historyRange != r {
+                            store.historyRange = r
+                            Task { await store.loadHistory() }
+                        }
                     } label: {
                         Text(r.title)
                             .font(Typo.ui(12, .semibold))

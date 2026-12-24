@@ -714,10 +714,12 @@ struct HealthPhotoView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { requestClose() }
+                        .disabled(store.isConfirming || isBatchSaving)
                 }
                 if !queue.isEmpty || !batchItems.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("清空") { showClearConfirm = true }
+                            .disabled(store.isConfirming || isBatchSaving)
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -728,7 +730,7 @@ struct HealthPhotoView: View {
                     }
                 }
             }
-            .interactiveDismissDisabled(hasUnsavedResults)
+            .interactiveDismissDisabled(hasUnsavedResults || isBatchSaving || store.isConfirming)
             .confirmationDialog("结果尚未保存", isPresented: $showDiscardConfirm, titleVisibility: .visible) {
                 Button("放弃结果") { discardAndClose() }
                 Button("继续核对", role: .cancel) {}
@@ -814,6 +816,10 @@ struct HealthPhotoView: View {
     private func returnToBatchList() {
         if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
             batchItems[idx].form = form
+            if buildDraftBody() != nil {
+                batchItems[idx].error = nil
+                batchItems[idx].saveError = nil
+            }
         }
         currentBatchIndex = nil
         form = PhotoForm()
@@ -1178,6 +1184,7 @@ struct HealthPhotoView: View {
                     }
                     .frame(minHeight: 44)
                     valueFields
+                    allergyNotice(allergyReviewMessage(for: form))
                     Divider()
                     dateFields
                     Divider()
@@ -1890,7 +1897,12 @@ struct HealthPhotoView: View {
     private func allergyReviewMessage(for form: PhotoForm) -> String? {
         guard form.type == "food" else { return nil }
         let raw = form.rawText ?? ""
-        let ingredientSource = (raw.contains("配料") || raw.contains("成分")) ? raw : ""
+        let ingredientSource: String
+        if let mark = raw.range(of: "配料") ?? raw.range(of: "成分") {
+            ingredientSource = String(raw[mark.upperBound...])
+        } else {
+            ingredientSource = ""
+        }
         let inferredSource = form.foodName + " " + form.note + " " + raw
         let milkKeys = ["牛奶", "奶粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
         let beefKeys = ["牛肉"]
