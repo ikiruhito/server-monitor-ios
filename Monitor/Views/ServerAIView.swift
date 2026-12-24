@@ -324,7 +324,7 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorOverviewData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorOverview)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 let reason = (r.data.reasons ?? [])
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
@@ -369,7 +369,7 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: TeamDispatchData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 newErrors["dispatch"] = "调度数据不可用"
             } else {
                 next.dispatch = r.data
@@ -382,7 +382,7 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorResourcesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorResources)
-            if r.data.ok == false {
+            if r.data.ok != true {
                 newErrors["resources"] = "AI 资源探测未通过"
             } else {
                 next.resources = r.data
@@ -395,7 +395,7 @@ final class ServerAIStore: ObservableObject {
         do {
             let r: (data: MonitorProcessesData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.base + "/monitor/processes")
-            if r.data.ok == false {
+            if r.data.ok != true {
                 newErrors["processes"] = "进程列表探测未通过"
             } else {
                 next.processes = r.data

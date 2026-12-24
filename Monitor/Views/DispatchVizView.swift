@@ -433,12 +433,12 @@ final class DispatchStore: ObservableObject {
             let r: (data: DispatchPayload, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.teamDispatch)
             guard generation == loadGeneration else { return }
-            if r.data.ok == false {
+            if r.data.ok != true {
                 if payload == nil {
                     payload = r.data
                     error = nil
                 } else {
-                    error = .transport("下发数据源不完整（ok=false），已保留上次结果")
+                    error = .transport("下发数据源未确认完整，已保留上次结果")
                 }
                 return
             }
@@ -624,11 +624,11 @@ struct DispatchVizView: View {
     private func content(_ p: DispatchPayload) -> some View {
         LazyVStack(alignment: .leading, spacing: Space.md) {
             header(p)
-            if p.ok == false {
+            if p.ok != true {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(Palette.warn)
-                    Text("调度数据不完整，以下是已返回的部分。")
+                    Text("调度数据未确认完整，以下是已返回的部分。")
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1163,7 +1163,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "路由健康",
-                    trailing: healthLabel(routing?.ok),
+                    trailing: routingHealthLabel(routing),
                     symbol: "arrow.triangle.branch"
                 )
                 if let routing {
@@ -1238,6 +1238,14 @@ struct DispatchVizView: View {
     private func healthItem(name: String, ok: Bool?) -> some View {
         ATStatusDot(color: healthColor(ok), text: "\(name) · \(healthLabel(ok))")
             .accessibilityLabel("\(name) 状态：\(healthLabel(ok))")
+    }
+
+    private func routingHealthLabel(_ routing: DispatchPayload.Routing?) -> String {
+        guard let routing else { return "未知" }
+        let flags = [routing.ok, routing.wb2apiOk, routing.dispatchOk]
+        if flags.contains(where: { $0 == false }) { return "异常" }
+        if flags.allSatisfy({ $0 == true }) { return "正常" }
+        return "未知"
     }
 
     private func healthLabel(_ ok: Bool?) -> String {

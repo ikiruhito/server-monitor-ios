@@ -426,10 +426,9 @@ final class LearningLibraryStore: ObservableObject {
         }
         if selectedKB != name {
             clearKBSearch()
+            selectedKBFiles = nil
         }
         selectedKB = name
-        selectedKBFiles = nil
-        selectedKBFilesError = nil
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             selectedKBFilesError = "还没配置服务器"
             return
@@ -488,8 +487,8 @@ final class LearningLibraryStore: ObservableObject {
             } else if let directFiles = r.data.files {
                 files = directFiles
             } else if let single = r.data.singleLibrary {
-                if single.ok == false || single.error != nil {
-                    libraryError = single.error?.displayText ?? "读取知识库文件失败"
+                if single.ok != true || single.error != nil {
+                    libraryError = single.error?.displayText ?? "读取知识库文件状态未知"
                     files = nil
                 } else if let singleFiles = single.files {
                     files = singleFiles
@@ -907,13 +906,13 @@ struct LearningHomeView: View {
                             .accessibilityLabel(lib.name)
                             .accessibilityValue(expandedLibrary == lib.name ? "已展开" : "已折叠")
                             .accessibilityHint("轻点两下展开或收起文件列表")
-                            if lib.ok == false || lib.error != nil {
-                                Label(lib.error?.displayText ?? "知识库不可用", systemImage: "exclamationmark.triangle")
+                            if lib.ok != true || lib.error != nil {
+                                Label(lib.error?.displayText ?? (lib.ok == nil ? "知识库状态未知" : "知识库不可用"), systemImage: "exclamationmark.triangle")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if expandedLibrary == lib.name {
-                                ForEach((lib.ok == false || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
+                                ForEach((lib.ok != true || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
                                     } label: {
@@ -936,7 +935,7 @@ struct LearningHomeView: View {
                                     .accessibilityLabel(kbFileTitle(file.name))
                                     .accessibilityHint("轻点两下打开文件预览")
                                 }
-                                if lib.ok == false || lib.error != nil {
+                                if lib.ok != true || lib.error != nil {
                                     EmptyView()
                                 } else if let files = lib.files {
                                     if let total = lib.fileCount, files.count < total {
@@ -1593,6 +1592,10 @@ struct LearningKBFileViewer: View {
                     URLQueryItem(name: "name", value: name)
                 ]
             )
+            if r.data.ok != true || r.data.error != nil {
+                errorMessage = r.data.error?.message ?? (r.data.ok == nil ? "文件读取状态未确认" : "读取文件失败")
+                return
+            }
             content = r.data
         } catch let e as SuperAppAPIError {
             errorMessage = e.message

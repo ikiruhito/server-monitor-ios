@@ -1095,15 +1095,6 @@ struct QuotaSummaryCard: View {
         return nil
     }
 
-    private var hasCachedQuotaData: Bool {
-        let llm = store.summary.value?.llm
-        let alerts = store.summary.value?.alerts
-        return summaryText != nil || llm?.statsDate != nil || llm?.stale.bool == true
-            || alerts?.pushed24h.isUnknown == false
-            || alerts?.silenced24h.isUnknown == false
-            || alerts?.maintenance24h.isUnknown == false
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
@@ -1111,12 +1102,7 @@ struct QuotaSummaryCard: View {
                 trailing: store.summary.value?.llm?.statsDate,
                 symbol: "gauge.with.dots.needle.33percent"
             )
-            if store.summary.error != nil,
-               summaryText != nil || store.summary.value?.llm?.statsDate != nil
-               || store.summary.value?.llm?.stale.bool == true
-               || store.summary.value?.alerts?.pushed24h.isUnknown == false
-               || store.summary.value?.alerts?.silenced24h.isUnknown == false
-               || store.summary.value?.alerts?.maintenance24h.isUnknown == false {
+            if store.summary.error != nil, summaryText != nil {
                 Label("额度数据刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
@@ -1126,16 +1112,16 @@ struct QuotaSummaryCard: View {
                     .font(Typo.mono(12.5, .medium))
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if store.summary.error != nil && !hasCachedQuotaData {
+            } else if store.summary.error != nil {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
                     message: "额度统计暂未获取",
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
-            } else if !hasCachedQuotaData, store.summary.isLoading || !store.summary.hasLoadedOnce {
+            } else if store.summary.isLoading || !store.summary.hasLoadedOnce {
                 ATLoadingRow(text: "正在读取额度统计…")
-            } else if !hasCachedQuotaData {
+            } else {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
             if store.summary.value?.llm?.stale.bool == true {

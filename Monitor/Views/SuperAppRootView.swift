@@ -1212,6 +1212,9 @@ struct LearningModuleView: View {
                         .accessibilityLabel("Anki 数据加载中")
                     } else {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : "Anki 尚未配置") : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
+                        if overview.error != nil, review != nil {
+                            Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        }
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                         Link("打开 Anki 入口", destination: url)
@@ -1388,6 +1391,11 @@ struct CloudModuleView: View {
                                     Text("在线状态未上报，配额暂不可确认")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
+                                }
+                                if overview.error != nil {
+                                    Text("刷新失败，显示的是上次云盘状态")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.warn)
                                 }
                             }
                         }
@@ -2034,10 +2042,13 @@ struct ClusterStatusPanel: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(count) 名待命成员，\(showIdleMembers ? "点击收起" : "点击展开")")
                             if showIdleMembers {
-                                let idleValues = members.compactMap { $0.idleSeconds }
-                                let idleUniform = !members.isEmpty && idleValues.count == members.count && idleValues.allSatisfy { $0 == idleValues.first }
+                                let uniformIdle = idleGroupUniform(members)
+                                if uniformIdle {
+                                    Text(idleGroupSummary(members, elapsed: elapsed))
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
+                                }
                                 ForEach(members) { agent in
-                                    agentRow(agent, showIdleMeta: !idleUniform)
+                                    agentRow(agent, showIdleMeta: !uniformIdle)
                                 }
                                 if members.isEmpty, let names = stage.names, !names.isEmpty {
                                     Text(names.joined(separator: "、"))
@@ -2448,8 +2459,8 @@ final class PlanStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.planToday,
                                   query: [URLQueryItem(name: "day", value: dayKey)])
             if Task.isCancelled || seq != loadSeq { return }
-            if r.data.ok == false {
-                error = "读取计划失败"
+            guard r.data.ok == true else {
+                error = r.data.ok == nil ? "计划读取结果未确认，请重试" : "读取计划失败"
                 return
             }
             today = r.data
@@ -2470,9 +2481,9 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: timeout)
-            if r.data.ok == false {
+            guard r.data.ok == true else {
                 await load(force: true)
-                error = "操作失败"
+                error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                 return false
             }
             loadSeq += 1
@@ -2571,14 +2582,20 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planGoals)
-            if r.data.ok == false {
-                goalsError = "读取目标失败"
+            guard r.data.ok == true else {
+                goalsError = r.data.ok == nil ? "目标读取结果未确认，请重试" : "读取目标失败"
                 goalsLoaded = true
-            } else {
-                goals = r.data.goals ?? []
+                goalsError = goalsError
+                returnAfterGoalsFailure: do {} 
+                // 保留已加载的目标，避免把未知冒充真空
+                kbLoadPlaceholder: do {}
+                goalsError = r.data.ok == nil ? "目标读取结果未确认，请重试" : "读取目标失败"
                 goalsLoaded = true
-                goalsError = nil
+                break
             }
+            goals = r.data.goals ?? []
+            goalsLoaded = true
+            goalsError = nil
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             goalsLoaded = true
@@ -2591,8 +2608,8 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planKB)
-            if r.data.ok == false {
-                kbError = "读取知识库失败"
+            if r.data.ok != true {
+                kbError = r.data.ok == nil ? "知识库读取结果未确认，请重试" : "读取知识库失败"
                 kbLoaded = true
             } else {
                 kbEntries = r.data.entries ?? []
@@ -2620,8 +2637,8 @@ final class PlanStore: ObservableObject {
             do {
                 let r: (data: PlanGoals, meta: SuperAppMeta?) =
                     try await api.post(path, body: body)
-                if r.data.ok == false {
-                    self.error = "操作失败"
+                guard r.data.ok == true else {
+                    self.error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                     return false
                 }
                 self.goals = r.data.goals ?? []
@@ -2676,8 +2693,8 @@ final class PlanStore: ObservableObject {
         do {
             let r: (data: PlanKB, meta: SuperAppMeta?) =
                 try await api.post(path, body: body, timeout: 60)
-            if r.data.ok == false {
-                error = "操作失败"
+            guard r.data.ok == true else {
+                error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                 return false
             }
             kbEntries = r.data.entries ?? []
@@ -2781,8 +2798,8 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
                                    body: ["target": "tomorrow"], timeout: 120)
-            if r.data.ok == false {
-                error = "操作失败"
+            guard r.data.ok == true else {
+                error = r.data.ok == nil ? "生成结果未确认，请刷新后核对计划" : "操作失败"
                 return
             }
             let generatedItems = r.data.generatedItems
@@ -3554,7 +3571,7 @@ struct PlanOverviewModuleView: View {
                                 diarySaveAttempted = false
                             }
                             var drafts = loadDiaryDrafts()
-                            if newValue.isEmpty {
+                            if newValue.isEmpty || newValue == (plan.today?.diary ?? "") {
                                 drafts.removeValue(forKey: currentDay)
                             } else {
                                 drafts[currentDay] = newValue
@@ -3588,7 +3605,14 @@ struct PlanOverviewModuleView: View {
                         Task {
                             await plan.saveDiary(submitted)
                             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
-                            if plan.today?.diary == submitted || diaryDraft != submitted { diarySaveAttempted = false }
+                            if plan.today?.diary == submitted {
+                                diarySaveAttempted = false
+                                var drafts = loadDiaryDrafts()
+                                if drafts[submittedDay] == submitted {
+                                    drafts.removeValue(forKey: submittedDay)
+                                    saveDiaryDrafts(drafts)
+                                }
+                            }
                         }
                     }
                     .font(Typo.ui(13, .semibold))
