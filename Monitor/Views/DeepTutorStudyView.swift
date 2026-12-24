@@ -1625,8 +1625,21 @@ struct DTPendingQuestionCard: View {
         let correct = dtClean(response.correctAnswer) ?? ""
         let isSelected = !submitted.isEmpty && (submitted.caseInsensitiveCompare(label) == .orderedSame || submitted == option.body)
         let matchesCorrect = !correct.isEmpty && (correct.caseInsensitiveCompare(label) == .orderedSame || correct == option.body)
-        let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true)
+        let hasMatchedCorrect = !correct.isEmpty && (store.pending?.options.contains { candidate in
+            correct.caseInsensitiveCompare(candidate.label) == .orderedSame || correct == candidate.body
+        } ?? false)
+        let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true && !hasMatchedCorrect)
         let isGraded = response.graded != false && response.isCorrect != nil
+        let stateDescription: String
+        if !isGraded {
+            stateDescription = isSelected ? "已选择" : ""
+        } else if isCorrectOption {
+            stateDescription = isSelected ? "你的选择，回答正确" : "正确选项"
+        } else if isSelected {
+            stateDescription = "你的选择，回答错误"
+        } else {
+            stateDescription = ""
+        }
         let highlight: Color? = isGraded ? (isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)) : (isSelected ? Palette.accent : nil)
 
         return HStack(alignment: .top, spacing: Space.sm) {
@@ -1656,6 +1669,9 @@ struct DTPendingQuestionCard: View {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .stroke(highlight ?? Palette.stroke, lineWidth: 1)
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("选项 \(option.label)：\(option.body)")
+        .accessibilityValue(stateDescription)
     }
 
     private func gradeState(_ response: DTAnswerResponse) -> (title: String, symbol: String, color: Color, detail: String?) {

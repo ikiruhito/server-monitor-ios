@@ -627,6 +627,9 @@ struct ServerAIModuleView: View {
     }
 
     private var degradedReminderCount: Int {
+        if store.errors["services"] == nil, !store.services.isEmpty {
+            return store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
+        }
         guard store.errors["alerts"] == nil else { return 0 }
         return (store.alerts?.items ?? []).filter { $0.state?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "degraded" }.count
     }

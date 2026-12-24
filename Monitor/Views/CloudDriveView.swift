@@ -567,9 +567,9 @@ final class CloudDriveStore: ObservableObject {
             let res: (data: CDShareListResponse, meta: SuperAppMeta?) =
                 try await api.get("cloud/shares", query: [URLQueryItem(name: "limit", value: "50")])
             guard gen == sharesGeneration else { return }
-            if res.data.ok == false {
-                // ok=false 时保留已有分享列表，避免无 items 时先清空再报错
-                sharesError = res.data.error ?? "分享列表加载失败"
+            if res.data.ok != true {
+                // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
+                sharesError = res.data.error ?? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
                 return
             }
             shares = res.data.items

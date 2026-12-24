@@ -2077,6 +2077,7 @@ struct ClusterStatusPanel: View {
     private var queueView: some View {
         let items = cluster.workflow?.queueItems ?? []
         let q = cluster.workflow?.queueCount ?? items.count
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         if q > 0 {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("排队待派 \(q) 单")
@@ -2086,7 +2087,7 @@ struct ClusterStatusPanel: View {
                         Text(item.title ?? "未命名")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
                         Spacer()
-                        Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
+                        Text(item.ageSeconds.map { "等待 \(ageText(max(0, $0 + elapsed)))" } ?? "等待时长未上报")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 }

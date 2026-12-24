@@ -485,13 +485,14 @@ private enum DispatchFmt {
     }
 
     static func timeRange(start: String?, finish: String?) -> String? {
-        guard let startText = dayClock(start),
-              let startDate = SuperAppTime.date(start) else { return nil }
+        guard let startDate = SuperAppTime.date(start) else { return nil }
+        let fullStart = dayClockFormatter.string(from: startDate)
+        let startText = Calendar.current.isDateInToday(startDate) ? clockFormatter.string(from: startDate) : fullStart
         guard let finishDate = SuperAppTime.date(finish) else { return "始于 \(startText)" }
         if Calendar.current.isDate(startDate, inSameDayAs: finishDate) {
             return "\(startText) → \(clockFormatter.string(from: finishDate))"
         }
-        return "\(startText) → \(dayClockFormatter.string(from: finishDate))"
+        return "\(fullStart) → \(dayClockFormatter.string(from: finishDate))"
     }
 
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
@@ -1284,8 +1285,15 @@ struct DispatchVizView: View {
                 return (hour: hour, used: h.used, cumulative: h.cumulative)
             }
             .sorted { $0.hour < $1.hour }
-        var seenHours = Set<Double>()
-        let uniqueRaw = raw.filter { seenHours.insert($0.hour).inserted }
+        var mergedByHour: [Double: (hour: Double, used: Double?, cumulative: Double?)] = [:]
+        for r in raw {
+            if let old = mergedByHour[r.hour] {
+                mergedByHour[r.hour] = (hour: r.hour, used: r.used ?? old.used, cumulative: r.cumulative ?? old.cumulative)
+            } else {
+                mergedByHour[r.hour] = r
+            }
+        }
+        let uniqueRaw = mergedByHour.values.sorted { $0.hour < $1.hour }
         if uniqueRaw.contains(where: { $0.cumulative != nil }) {
             return uniqueRaw.compactMap { r -> CumulativePoint? in
                 guard let cumulative = r.cumulative else { return nil }
