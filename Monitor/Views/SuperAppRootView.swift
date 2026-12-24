@@ -3492,6 +3492,8 @@ struct PlanOverviewModuleView: View {
                     Group {
                         if plan.isSavingDiary {
                             Text("保存中…")
+                        } else if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
+                            Text("保存失败，内容已保留")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diaryUpdatedAt != nil {

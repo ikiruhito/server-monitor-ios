@@ -435,6 +435,15 @@ final class LearningLibraryStore: ObservableObject {
         await loadKBFiles(for: name, api: api)
     }
 
+    func retrySelectedKBFiles() async {
+        guard let name = selectedKB else { return }
+        guard let api = SuperAppAPI(config: AppStore.shared.config) else {
+            selectedKBFilesError = "还没配置服务器"
+            return
+        }
+        await loadKBFiles(for: name, api: api)
+    }
+
     private func loadKBFiles(for kb: String, api: SuperAppAPI) async {
         kbFilesToken += 1
         let token = kbFilesToken
@@ -855,7 +864,7 @@ struct LearningHomeView: View {
                     if !showingKBSearchResults {
                         kbSelectedLibraryFiles
                     }
-                } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
+                } else if library.kbListNotice != nil, let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
                         LazyVStack(alignment: .leading, spacing: Space.xxs) {
                             Button {
@@ -1036,7 +1045,7 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Button("重试") { Task { await library.load() } }
+                        Button("重试") { Task { await library.retrySelectedKBFiles() } }
                             .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
                     }
