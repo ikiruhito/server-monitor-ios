@@ -1048,7 +1048,7 @@ struct HealthPhotoView: View {
                 Text("已完成的单张结果会在完成后进入待核对列表。")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
-                Button("取消") {
+                Button(role: .cancel) {
                     cancelRequested = true
                     recognitionTask?.cancel()
                 } label: {
