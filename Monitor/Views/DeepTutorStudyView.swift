@@ -105,14 +105,15 @@ private func dtOption(from value: DTJSONValue, index: Int) -> DTPendingOption {
     let fallbackLabel = dtLetter(index)
     switch value {
     case .object(let object):
-        let rawLabel = object["label"]?.stringValue
-            ?? object["key"]?.stringValue
+        let rawLabel = object["key"]?.stringValue
+            ?? object["label"]?.stringValue
             ?? object["id"]?.stringValue
             ?? ""
         let rawBody = object["body"]?.stringValue
             ?? object["text"]?.stringValue
             ?? object["value"]?.stringValue
             ?? object["content"]?.stringValue
+            ?? object["label"]?.stringValue
             ?? ""
         let label = dtClean(rawLabel) ?? fallbackLabel
         let body = dtClean(rawBody) ?? label
