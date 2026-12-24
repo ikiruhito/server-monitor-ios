@@ -779,8 +779,7 @@ struct ServerAIModuleView: View {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = stats?.total, total > 0 {
-                        Text("有 \(total) 个服务，但没拿到列表")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
                     } else {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     }
@@ -922,8 +921,7 @@ struct ServerAIModuleView: View {
                     Text("告警刷新失败，数据可能过期")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
-                    Text("有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "bell.badge", message: "有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表", actionTitle: nil, action: nil)
                 } else if active.isEmpty && store.alerts?.active == nil {
                     Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty {

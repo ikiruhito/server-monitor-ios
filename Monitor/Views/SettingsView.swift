@@ -106,6 +106,7 @@ struct ConnectionSection: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
                         .accessibilityLabel(revealToken ? "隐藏 Token" : "显示 Token")
+                        .accessibilityHint("切换 Token 输入内容的可见性")
                     }
                     HStack(spacing: Space.xs) {
                         if revealToken {

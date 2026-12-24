@@ -838,6 +838,7 @@ struct HealthPhotoView: View {
                             Image(systemName: "photo")
                                 .frame(width: 44, height: 44)
                                 .foregroundStyle(Palette.dim)
+                                .accessibilityHidden(true)
                         }
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("第 \(index + 1) 张")
@@ -1093,6 +1094,7 @@ struct HealthPhotoView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
+                .accessibilityLabel("测量场景")
             }
 
         }

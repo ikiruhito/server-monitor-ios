@@ -1227,7 +1227,7 @@ struct DeepTutorEntryCard: View {
         NavigationLink {
             DeepTutorNativeView()
         } label: {
-            GlassPanel(tint: Palette.accent) {
+            ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "DeepTutor",
                                   trailing: "进入 ›",
@@ -2557,6 +2557,7 @@ struct DTQuestionPracticeView: View {
             )
         }
         .accessibilityElement(children: .combine)
+        .accessibilityValue("\(index + 1) / \(questions.count)")
     }
 
     @ViewBuilder
@@ -2893,7 +2894,7 @@ struct DTQuestionPracticeView: View {
     }
 
     private func failurePanel(_ message: String, question: DTQuestion) -> some View {
-        GlassPanel(tint: Palette.warn) {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 Label("提交失败", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.ui(14, .semibold))
@@ -3369,6 +3370,7 @@ struct DTNewChatView: View {
     }
 
     private var courseContextBar: some View {
+        ATCard {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
                 Image(systemName: "book.closed.fill")
@@ -3424,12 +3426,7 @@ struct DTNewChatView: View {
                 ATEmptyState(symbol: "book.closed", message: "还没有可选课程", actionTitle: nil, action: nil)
             }
         }
-        .padding(Space.md)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .strokeBorder(Palette.stroke, lineWidth: 0.8)
-        )
+        }
     }
 
     private func selectCourse(_ course: DTCourseSummary?) {
@@ -3528,7 +3525,7 @@ struct DTNewChatView: View {
                             sendTask = Task { await send() }
                         }
                         .font(Typo.ui(12, .medium))
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .disabled(isSending)
                     }
                 }
@@ -3930,6 +3927,7 @@ struct DTBooksSection: View {
         Button {
             openBook(book)
         } label: {
+            ATCard {
             HStack(spacing: Space.md) {
                 Image(systemName: book.iconName)
                     .font(.system(size: 18))
@@ -3958,15 +3956,8 @@ struct DTBooksSection: View {
             }
             .padding(Space.sm)
             .frame(minHeight: 44)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .fill(Palette.panel)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(Palette.stroke, lineWidth: 0.8)
-            )
             .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("打开 \(book.displayTitle)")

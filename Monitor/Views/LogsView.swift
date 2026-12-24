@@ -67,9 +67,12 @@ struct LogsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let err = store.logs.error, allItems.isEmpty {
-                        ErrorStateView(error: err) {
-                            Task { await store.loadLogs() }
-                        }
+                        ATEmptyState(
+                            symbol: "exclamationmark.triangle",
+                            message: err.message,
+                            actionTitle: "重试",
+                            action: { Task { await store.loadLogs() } }
+                        )
                     } else if allItems.isEmpty {
                         if store.logs.isLoading || !store.logs.hasLoadedOnce {
                             ATLoadingRow(text: "读取时间线…")

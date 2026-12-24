@@ -44,7 +44,7 @@ struct ServerControlCard: View {
                 .contentShape(Rectangle())
                 .accessibilityLabel("服务器操作")
                 .accessibilityHint(expanded ? "收起服务器操作" : "展开服务器操作")
-                .accessibilityValue(expanded ? "已展开" : "已收起")
+                .accessibilityValue(isRebooting ? "重启中，\(expanded ? "已展开" : "已收起")" : (expanded ? "已展开" : "已收起"))
 
                 if expanded {
                     Divider().overlay(Palette.stroke)

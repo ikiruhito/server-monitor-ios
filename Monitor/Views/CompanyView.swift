@@ -280,7 +280,7 @@ struct TeamAvatarView: View {
             if resting {
                 Image(systemName: "moon.fill")
                     .font(.system(size: max(8, size * 0.28), weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.bgRaised)
                     .padding(max(2, size * 0.07))
                     .background(Palette.blue, in: Circle())
                     .overlay(Circle().strokeBorder(Palette.stroke.opacity(0.5), lineWidth: 0.5))

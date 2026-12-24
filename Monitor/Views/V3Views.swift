@@ -259,6 +259,8 @@ struct TasksView: View {
                                         }
                                     }
                                     .buttonStyle(LuxuryButtonStyle())
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                                     .disabled(isCreating || newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 }
                             }.font(.subheadline)
@@ -291,7 +293,7 @@ struct TasksView: View {
                             Spacer()
                             if done.count > 5 {
                                 Button { showAllDone.toggle() } label: {
-                                    Text(showAllDone ? "收起" : "全部").frame(minHeight: 44).contentShape(Rectangle())
+                                    Text(showAllDone ? "收起" : "全部").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                 }
                                 .font(.caption.bold()).foregroundStyle(Palette.accent)
                             }
@@ -421,6 +423,8 @@ struct TasksView: View {
                             }.buttonStyle(.plain)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
+                            .accessibilityLabel("\(t.title)，\(t.stateLabel)")
+                            .accessibilityHint("查看任务详情")
                             Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
@@ -595,6 +599,7 @@ struct EventsView: View {
                                         Image(systemName: e.severity == "critical" || e.severity == "error" ? "exclamationmark.octagon.fill" : e.severity == "warning" ? "exclamationmark.triangle.fill" : "info.circle.fill")
                                             .font(.caption)
                                             .foregroundStyle(sevColor(e.severity))
+                                            .accessibilityHidden(true)
                                         Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
@@ -604,6 +609,7 @@ struct EventsView: View {
                                         }
                                         Image(systemName: "chevron.right").font(.caption2)
                                             .foregroundStyle(Palette.dim)
+                                            .accessibilityHidden(true)
                                     }
                                     Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1994,6 +2000,7 @@ struct EventDetailView: View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.caption).foregroundStyle(Palette.accent)
                 .frame(width: 26)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).font(.caption2).foregroundStyle(Palette.dim)
                 Text(value).font(.caption.bold()).foregroundStyle(Palette.text).lineLimit(2)
@@ -2123,6 +2130,7 @@ struct BackupRestoreView: View {
                     .foregroundStyle(ok ? Palette.ok : Palette.danger)
                 Text(text).font(Typo.ui(12)).foregroundStyle(Palette.text)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 

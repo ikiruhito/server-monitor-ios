@@ -410,7 +410,7 @@ struct HealthModuleView: View {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }
                         }
-                        .font(Typo.ui(13))
+                        .font(Typo.ui(14))
                         .buttonStyle(.borderedProminent)
                         .tint(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -419,7 +419,7 @@ struct HealthModuleView: View {
                                 UIApplication.shared.open(url)
                             }
                         }
-                        .font(Typo.ui(13))
+                        .font(Typo.ui(14))
                         .buttonStyle(.bordered)
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -480,7 +480,7 @@ struct HealthModuleView: View {
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
                     MetricRow(label: String(format: "距 %.0fkg 目标", target),
                               value: delta <= 0 ? "已达标" : String(format: "还差 %.1f kg", delta))
-                        .font(Typo.mono(13))
+                        .font(Typo.mono(14))
                 } else if weight.list == nil && weight.error == nil {
                     ATLoadingRow(text: "体重数据读取中…")
                 } else if weight.list != nil && weight.error == nil {

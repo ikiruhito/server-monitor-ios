@@ -176,6 +176,7 @@ struct HighestPrioritySheet: View {
                                                     .contentShape(Rectangle())
                                                 }
                                                 .buttonStyle(.plain)
+                                                .accessibilityLabel("\(task.title.isEmpty ? (task.text.isEmpty ? "未命名任务" : task.text) : task.title)，编号 \(task.id)")
                                                 .accessibilityAddTraits(selectedTaskID == task.id ? .isSelected : [])
                                                 .accessibilityHint("点按选择此任务")
                                             }
@@ -211,6 +212,7 @@ struct HighestPrioritySheet: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(working || !canSubmitNow)
+                            .accessibilityHint(working ? "任务正在启动" : "点按后继续确认启动最高优先级")
                             .opacity(canSubmitNow ? 1 : 0.5)
                         }
                         .padding(Space.lg)
@@ -457,6 +459,7 @@ struct PriorityProgressView: View {
                 .buttonStyle(.bordered)
                 .tint(Palette.danger)
                 .disabled(working)
+                .accessibilityHint("会停止集中加速并恢复被暂停任务")
             } else {
                 Button("完成") { onDone() }
                     .font(Typo.ui(15, .semibold))

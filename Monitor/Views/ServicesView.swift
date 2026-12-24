@@ -19,7 +19,7 @@ struct ServicesView: View {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "服务列表读取失败：\(err)", actionTitle: "重试", action: { Task { await store.loadServices() } })
                 } else {
                     ATCard {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.sm) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Palette.warn)
                             Text("刷新失败，以下为上次成功读取的数据。")
@@ -453,7 +453,7 @@ struct ServiceActionSheet: View {
                             Text(currentItem.unit ?? "未知单元")
                                 .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
-                                .padding(.bottom, 2)
+                                .padding(.bottom, Space.xxs)
                             if extraDanger {
                                 Text("危险服务：可能影响监控自身、公网入口或依赖服务。")
                                     .font(Typo.bodyText)
@@ -466,11 +466,11 @@ struct ServiceActionSheet: View {
                                     .font(Typo.bodyText)
                                     .tint(Palette.danger)
                                     .disabled(working)
-                                    .padding(.top, 2)
+                                    .padding(.top, Space.xxs)
                                     .frame(minHeight: 44)
                             }
                             if let expected = expectedConfirmText, !expected.isEmpty {
-                                VStack(alignment: .leading, spacing: 8) {
+                                VStack(alignment: .leading, spacing: Space.sm) {
                                     Text("输入服务名确认：\(expected)")
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
@@ -490,7 +490,7 @@ struct ServiceActionSheet: View {
                     Button {
                         Task { await execute() }
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.sm) {
                             if working { ProgressView().controlSize(.small) }
                             else { Image(systemName: "faceid") }
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")

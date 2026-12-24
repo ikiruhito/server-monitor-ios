@@ -219,11 +219,11 @@ struct StatusHeroCard: View {
             }
 
             if store.summary.error == nil, let q = store.summary.value?.quietHours, q.inQuiet == true || q.inMaintenance == true {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: q.inMaintenance == true ? "wrench.and.screwdriver.fill" : "moon.zzz.fill")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(Typo.auxText)
                     Text(q.inMaintenance == true ? "维护窗口内：推送抑制，仍落库" : "夜间静默中：要命类告警照推")
-                        .font(Typo.mono(10.5, .medium))
+                        .font(Typo.auxText.weight(.medium))
                 }
                 .foregroundStyle(Palette.accent)
                 .padding(.horizontal, Space.xs)
@@ -282,7 +282,7 @@ struct ProbeTile: View {
             Text(title)
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
-            Spacer(minLength: 2)
+            Spacer(minLength: Space.xxs)
             Text(StatusPalette.label(for: statusRaw))
                 .font(Typo.auxText)
                 .foregroundStyle(StatusPalette.color(for: statusRaw))
@@ -474,8 +474,8 @@ struct ChartCard: View {
                         Text(r.title)
                             .font(Typo.ui(12, .semibold))
                             .monospacedDigit()
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, Space.sm)
+                            .padding(.vertical, Space.xs)
                             .background(
                                 store.historyRange == r
                                     ? Palette.accent.opacity(0.18)
@@ -517,7 +517,7 @@ struct ChartCard: View {
     private var chartBody: some View {
         if let series = store.history.value,
            series.points.contains(where: { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }) {
-            VStack(spacing: 6) {
+            VStack(spacing: Space.xs) {
                 if store.history.error != nil {
                     Label("曲线刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
@@ -850,8 +850,8 @@ struct ServicesCard: View {
                             .font(Typo.ui(13, .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Palette.accent)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, Space.sm)
+                            .padding(.vertical, Space.xs)
                             .background(Palette.accent.opacity(0.10), in: Capsule())
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -870,10 +870,10 @@ struct ServiceRowView: View {
     private var status: String { item.isOK ? "active" : (item.activeState ?? "failed") }
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: Space.sm) {
             StatusDot(status: status, size: 7)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                HStack(spacing: Space.xs) {
                     Text(item.label ?? item.unit ?? "—")
                         .font(Typo.bodyText.weight(.medium))
                         .foregroundStyle(Palette.text)
@@ -895,7 +895,7 @@ struct ServiceRowView: View {
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
                 Text(StatusPalette.label(for: status))
-                    .font(Typo.ui(12, .medium))
+                    .font(Typo.auxText.weight(.medium))
                     .foregroundStyle(StatusPalette.color(for: status))
                 HStack(spacing: 6) {
                     if !item.memoryMb.isUnknown {

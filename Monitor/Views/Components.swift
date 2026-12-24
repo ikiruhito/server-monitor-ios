@@ -220,7 +220,7 @@ struct ErrorStateView: View {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.sm) {
                 Image(systemName: error.symbol)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Typo.ui(14, .semibold))
                     .foregroundStyle(Palette.danger)
                 Text(error.message)
                     .font(Typo.moduleTitle)
@@ -267,7 +267,7 @@ struct NotConfiguredView: View {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right.slash")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Typo.ui(15, .semibold))
                     .foregroundStyle(Palette.warn)
                 Text("尚未连接服务器")
                     .font(Typo.moduleTitle)
@@ -359,7 +359,7 @@ struct UpdatedStamp: View {
     var body: some View {
         HStack(spacing: Space.sm) {
             Image(systemName: isStale ? "clock.badge.exclamationmark" : "clock")
-                .font(.system(size: 11))
+                .font(Typo.ui(11))
             Text(displayText)
                 .font(Typo.mono(12))
         }

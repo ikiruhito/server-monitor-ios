@@ -603,7 +603,7 @@ private struct GrowingBar: View {
     var delay: Double
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
+        RoundedRectangle(cornerRadius: Radius.xs)
             .fill(color)
             .frame(width: 22, height: max(target, 0))
     }
@@ -768,7 +768,7 @@ struct LifeOSHomeView: View {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
             if number != nil {
                 LifeOSRollingNumber(target: number, suffix: suffix)
-                    .font(Typo.ui(20, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                    .font(Typo.mono(20, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
                 Text(fallback).font(Typo.bodyText).foregroundStyle(Palette.dim)
@@ -893,7 +893,7 @@ struct LifeOSStudyView: View {
                 let mins = d.minutes
                 VStack(spacing: Space.xs) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(Typo.ui(11, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if let m = mins {
                         GrowingBar(target: CGFloat(max(6, min(90, m / maxMin * 90))),
@@ -905,7 +905,7 @@ struct LifeOSStudyView: View {
                             .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
-                    Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.ui(11)).monospacedDigit().foregroundStyle(Palette.dim)
+                    Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 .accessibilityElement(children: .combine)
@@ -999,7 +999,7 @@ struct LifeOSHealthView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(value == nil ? Palette.dim : Palette.text)
+                Text(value ?? "暂无").font(Typo.mono(16, .semibold)).foregroundStyle(value == nil ? Palette.dim : Palette.text)
                     .accessibilityLabel("\(title)，\(value ?? "暂无")")
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -1089,10 +1089,10 @@ private struct LifeOSStepTrend: View {
                 ForEach(points) { p in
                     VStack(spacing: Space.xxs) {
                         Text(p.value.map { "\($0)" } ?? "—")
-                            .font(Typo.ui(11, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.75)
                         Text(Self.dayFormatter.string(from: p.date))
-                            .font(Typo.ui(11)).monospacedDigit().foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -1187,7 +1187,7 @@ struct LifeOSLifeView: View {
                             let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
-                                .font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                                .font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     } else {
                         if store.summary == nil, store.loadError == nil {

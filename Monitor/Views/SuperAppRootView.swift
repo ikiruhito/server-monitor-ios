@@ -541,11 +541,9 @@ struct LifeOSModuleView: View {
                             ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                         }
                     } else if let err = section?.news?.error {
-                        Text(err.displayText)
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        V22WriteError(text: err.displayText)
                     } else if let err = overview.error {
-                        Text(err.message)
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        V22WriteError(text: err.message)
                     } else if section?.news?.ok == false {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂时不可用")
                     } else if overview.overview != nil {
@@ -861,7 +859,7 @@ struct LearningModuleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning?.languageChannel?.available == true {
-                    Text("语言频道数据可用").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                    ATStatusDot(color: Palette.ok, text: "语言频道可用")
                 } else if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "语言频道加载中…")
                 } else {
@@ -919,11 +917,15 @@ struct CloudModuleView: View {
                                 }
                             }
                         }
+                    } else if overview.overview == nil && overview.error == nil {
+                        ATCard { ATLoadingRow(text: "读取云盘源…") }
+                    } else {
+                        ATCard { ATEmptyState(symbol: "externaldrive", message: overview.error != nil ? "云盘源读取失败" : "暂无可用云盘源") }
                     }
-                    GlassPanel {
-                        VStack(alignment: .leading, spacing: 6) {
-                            SectionHeader(title: "文件浏览", symbol: "folder")
-
+                    ATCard {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            ATSectionHeader(title: "文件浏览", symbol: "folder")
+                            ATEmptyState(symbol: "folder", message: "暂无文件浏览数据")
                         }
                     }
                 }
@@ -1008,7 +1010,13 @@ struct SettingsModuleView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: 8) {
                         ATSectionHeader(title: "预算", symbol: "creditcard.fill")
-                        ATEmptyState(symbol: "creditcard.fill", message: !store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
+                        if !store.isConfigured {
+                            ATEmptyState(symbol: "creditcard.fill", message: "未配置服务器与 Token，无法读取预算。")
+                        } else if overview.overview == nil && overview.error == nil {
+                            ATLoadingRow(text: "读取预算…")
+                        } else {
+                            ATEmptyState(symbol: "creditcard.fill", message: overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。")
+                        }
                         Button {
                             Task { await overview.refresh(force: true) }
                         } label: {
@@ -1045,10 +1053,7 @@ struct HealthPlaceholderModuleView: View {
                     OverviewStatusBanner()
                     ATCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            ATSectionHeader(title: "健康", symbol: "heart.fill")
-
-                            Text("For All Time. Always.")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "heart.fill", message: "健康模块正在准备中")
                         }
                     }
                 }
