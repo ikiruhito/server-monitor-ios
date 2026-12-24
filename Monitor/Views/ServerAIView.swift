@@ -607,7 +607,7 @@ struct ServerAIModuleView: View {
         if store.errors["alerts"] != nil { return nil }
         if let alerts = store.alerts {
             if let active = alerts.active { return max(active, store.activeAlerts.count) }
-            return store.activeAlerts.isEmpty ? nil : store.activeAlerts.count
+            if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
         }
         return ov.alerts?.active
     }
@@ -810,7 +810,12 @@ struct ServerAIModuleView: View {
                         if downCount > 0 {
                             Text("已停 \(downCount)").foregroundStyle(Palette.danger)
                         }
-                        let unknownCount = sorted.filter { $0.status != "ok" && $0.status != "down" && $0.status != "disabled" }.count
+                        let knownStatuses = ["ok", "down", "disabled", "warn", "warning", "degraded"]
+                        let attentionCount = sorted.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
+                        if attentionCount > 0 {
+                            Text("需关注 \(attentionCount)").foregroundStyle(Palette.text)
+                        }
+                        let unknownCount = sorted.filter { !knownStatuses.contains($0.status ?? "") }.count
                         if unknownCount > 0 {
                             Text("未知 \(unknownCount)").foregroundStyle(Palette.text)
                         }

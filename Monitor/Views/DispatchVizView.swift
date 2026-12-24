@@ -966,7 +966,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.dim)
                         .lineLimit(2)
                 }
-                if showMeta, let meta = memberMeta(m) {
+                if let meta = memberMeta(m, showHeartbeat: showMeta) {
                     Text(meta)
                         .font(Typo.mono(11))
                         .foregroundStyle(Palette.dim)
@@ -994,15 +994,17 @@ struct DispatchVizView: View {
         return m.isWorking ? "状态上报为工作中，任务内容暂未获取" : "当前无任务上报"
     }
 
-    private func memberMeta(_ m: DispatchPayload.Member) -> String? {
+    private func memberMeta(_ m: DispatchPayload.Member, showHeartbeat: Bool = true) -> String? {
         var parts: [String] = []
         if let since = DispatchFmt.dayClock(m.since) { parts.append("始于 \(since)") }
-        if let age = DispatchFmt.heartbeatAge(ageSeconds: m.heartbeatAgeSeconds, at: m.heartbeatAt) {
-            parts.append("心跳 \(age)")
-        } else {
-            parts.append("心跳暂无")
+        if showHeartbeat {
+            if let age = DispatchFmt.heartbeatAge(ageSeconds: m.heartbeatAgeSeconds, at: m.heartbeatAt) {
+                parts.append("心跳 \(age)")
+            } else {
+                parts.append("心跳暂无")
+            }
         }
-        return parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     // MARK: 任务时间线
@@ -1168,7 +1170,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label("路由表还没拿到", systemImage: "arrow.triangle.branch")
+                        Label(routing.routes == nil ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1191,7 +1193,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label("服务商信息还没拿到", systemImage: "cube")
+                        Label(routing.providers == nil ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)

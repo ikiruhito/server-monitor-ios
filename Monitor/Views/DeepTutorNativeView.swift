@@ -1495,6 +1495,21 @@ struct DeepTutorNativeView: View {
             SectionHeader(title: "最近对话",
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
+            if !store.sessions.isEmpty, store.error != nil {
+                HStack(spacing: Space.sm) {
+                    Text("对话刷新失败，显示的是上次数据")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                    Spacer(minLength: 0)
+                    Button("重试") {
+                        Task { await store.loadHome() }
+                    }
+                    .font(Typo.ui(13, .medium))
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .disabled(store.isLoading)
+                }
+            }
             if store.sessions.isEmpty {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
@@ -1566,6 +1581,26 @@ struct DTCourseDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.md) {
                 headerPanel
+                if detail != nil, store.error != nil {
+                    HStack(spacing: Space.sm) {
+                        Text("更新失败，显示的是上次数据")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                        Spacer(minLength: 0)
+                        Button("重试") {
+                            Task {
+                                await store.loadCourse(id: courseID)
+                                if !Task.isCancelled, !store.isLoading, store.error == nil {
+                                    loadedCourseID = courseID
+                                }
+                            }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .disabled(store.isLoading)
+                    }
+                }
                 DTPendingQuestionCard(courseID: courseID, courseTitle: detail?.displayTitle ?? fallbackTitle)
                 NavigationLink {
                     DTQuestionPracticeView(

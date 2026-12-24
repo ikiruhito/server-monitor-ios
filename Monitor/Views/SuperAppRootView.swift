@@ -1396,6 +1396,7 @@ struct SettingsModuleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var overview = SuperAppStore.shared
     @SceneStorage("perf3.settings.sub") private var sub = "account"
+    @State private var isBudgetReloading = false
 
     private var settings: SuperAppSettingsSection? { overview.overview?.settings }
 
@@ -1414,7 +1415,7 @@ struct SettingsModuleView: View {
                         }
                     }
                     .padding(.horizontal, Space.pageMargin)
-                    .padding(.bottom, 168)
+                    .padding(.bottom, 120)
                 }
                 .scrollIndicators(.hidden)
             }
@@ -1520,15 +1521,21 @@ struct SettingsModuleView: View {
                             ATEmptyState(symbol: "creditcard.fill", message: overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。")
                         }
                         Button {
-                            Task { await overview.refresh(force: true) }
+                            guard !isBudgetReloading else { return }
+                            isBudgetReloading = true
+                            Task {
+                                await overview.refresh(force: true)
+                                isBudgetReloading = false
+                            }
                         } label: {
-                            Label("重新加载", systemImage: "arrow.clockwise")
+                            Label(isBudgetReloading ? "加载中" : "重新加载", systemImage: "arrow.clockwise")
                                 .font(Typo.ui(12, .medium))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                                .foregroundStyle(Palette.accent)
+                                .foregroundStyle(isBudgetReloading ? Palette.dim : Palette.accent)
                         }
                         .buttonStyle(.plain)
+                        .disabled(isBudgetReloading)
                     }
                 }
             }
@@ -2708,10 +2715,10 @@ final class PlanStore: ObservableObject {
             }
             let n = r.data.generatedCount ?? 0
             let generated = r.data.generatedItems ?? []
-            let generatedDay = r.data.day
+            let generatedDay = r.data.day ?? tomorrowKey
             await load()
             lastGeneratedItems = generated
-            lastGeneratedDay = generated.isEmpty ? nil : (generatedDay ?? tomorrowKey)
+            lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
                 notice = n > 0 ? "AI 生成了 \(n) 条明日计划" : "AI 没有生成新条目（可能与已有重复）"
             }
@@ -3255,7 +3262,7 @@ struct PlanOverviewModuleView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Divider()
             HStack(spacing: Space.sm) {
-                Text("AI 刚生成 \(plan.lastGeneratedItems.count) 条，已加入计划")
+                Text(plan.lastGeneratedDay == plan.today?.day ? "AI 刚生成 \(plan.lastGeneratedItems.count) 条，已加入今日计划" : "AI 刚生成 \(plan.lastGeneratedItems.count) 条明日计划，已加入明日")
                     .font(Typo.ui(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
@@ -3284,17 +3291,6 @@ struct PlanOverviewModuleView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(.plain)
                             .disabled(plan.pendingItemIDs.contains(item.id))
-                            .confirmationDialog("移除这条计划？", isPresented: Binding(
-                                get: { pendingGeneratedRemoval?.id == item.id },
-                                set: { shown in if !shown { pendingGeneratedRemoval = nil } }),
-                                titleVisibility: .visible) {
-                                Button("移除", role: .destructive) {
-                                    guard let target = pendingGeneratedRemoval else { return }
-                                    pendingGeneratedRemoval = nil
-                                    Task { await plan.removeGenerated(target) }
-                                }
-                                Button("取消", role: .cancel) { pendingGeneratedRemoval = nil }
-                            }
                     }
                     if let reason = item.reason, !reason.isEmpty {
                         Text(reason)
@@ -3304,6 +3300,17 @@ struct PlanOverviewModuleView: View {
                     }
                 }
             }
+        }
+        .confirmationDialog("移除这条计划？", isPresented: Binding(
+            get: { pendingGeneratedRemoval != nil },
+            set: { shown in if !shown { pendingGeneratedRemoval = nil } }),
+            titleVisibility: .visible) {
+            Button("移除", role: .destructive) {
+                guard let target = pendingGeneratedRemoval else { return }
+                pendingGeneratedRemoval = nil
+                Task { await plan.removeGenerated(target) }
+            }
+            Button("取消", role: .cancel) { pendingGeneratedRemoval = nil }
         }
     }
 

@@ -150,6 +150,7 @@ struct ConnectionSection: View {
     @State private var result: Result<String, APIError>? = nil
     @State private var didLoad = false
     @State private var editingAddress = false
+    @State private var confirmResetAddress = false
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case url, token }
@@ -288,7 +289,7 @@ struct ConnectionSection: View {
                     .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
 
                     Button {
-                        urlText = ServerConfig.defaultBaseURL
+                        confirmResetAddress = true
                     } label: {
                         HStack(spacing: Space.xxs) {
                             Image(systemName: "arrow.counterclockwise")
@@ -340,6 +341,12 @@ struct ConnectionSection: View {
         }
         .onChange(of: tokenText) { _, newValue in
             if newValue != store.config.token, result != nil { result = nil }
+        }
+        .confirmationDialog("恢复默认服务器地址？", isPresented: $confirmResetAddress, titleVisibility: .visible) {
+            Button("恢复默认地址") { urlText = ServerConfig.defaultBaseURL }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("仅替换当前地址输入，不影响访问令牌；仍需保存并校验后生效。")
         }
     }
 
@@ -849,7 +856,7 @@ struct AboutSection: View {
     private var inlineStatus: String {
         if isChecking { return "正在检查" }
         if updateAvailable { return "有新版本 \(latest?.latestVersion ?? "—")" }
-        if store.version.error != nil { return "检查失败" }
+        if let error = store.version.error { return "检查失败：\(error.message)" }
         if let checkResult {
             if checkResult.contains("已是最新") { return "已是最新" }
             return checkResult

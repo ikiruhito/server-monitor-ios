@@ -452,7 +452,8 @@ struct HealthModuleView: View {
             if r.data.ok == false {
                 healthRecordsFailed = true
             } else {
-                healthRecords = Array((r.data.items ?? []).sorted { lhs, rhs in
+                let otherRecords = (r.data.items ?? []).filter { $0.type != "weight" && $0.type != "glucose" }
+                healthRecords = Array(otherRecords.sorted { lhs, rhs in
                     let left = "\(lhs.date ?? "")T\(lhs.time ?? "")"
                     let right = "\(rhs.date ?? "")T\(rhs.time ?? "")"
                     return left == right ? lhs.id > rhs.id : left > right
@@ -469,10 +470,10 @@ struct HealthModuleView: View {
             if !healthRecords.isEmpty || healthRecordsFailed {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
-                        ATSectionHeader(title: "识别历史", symbol: "clock.arrow.circlepath")
+                        ATSectionHeader(title: "其他健康记录", symbol: "clock.arrow.circlepath")
                         if healthRecordsFailed {
                             HStack(spacing: Space.sm) {
-                                Label("识别历史读取失败", systemImage: "exclamationmark.circle")
+                                Label("其他健康记录读取失败", systemImage: "exclamationmark.circle")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
                                 Spacer(minLength: Space.xs)
@@ -527,7 +528,18 @@ struct HealthModuleView: View {
     }
 
     private static func healthRecordValueText(_ item: HealthRecordItem) -> String {
-        let suffix = item.unit.map { " \($0)" } ?? ""
+        let fallbackUnit: String?
+        switch item.type {
+        case "weight": fallbackUnit = "kg"
+        case "glucose": fallbackUnit = "mmol/L"
+        case "blood_pressure": fallbackUnit = "mmHg"
+        case "heart_rate": fallbackUnit = "次/分"
+        case "temperature": fallbackUnit = "°C"
+        default: fallbackUnit = nil
+        }
+        let rawUnit = item.unit?.trimmingCharacters(in: .whitespaces)
+        let unit = (rawUnit?.isEmpty == false) ? rawUnit : fallbackUnit
+        let suffix = unit.map { " \($0)" } ?? ""
         if item.type == "blood_pressure" {
             let high = item.systolic.map(recordNumberText) ?? "—"
             let low = item.diastolic.map(recordNumberText) ?? "—"
@@ -544,7 +556,13 @@ struct HealthModuleView: View {
         } else {
             datePart = ""
         }
-        let timePart = item.time.map { String($0.prefix(5)) } ?? ""
+        let timePart: String
+        if let rawTime = item.time, rawTime.count >= 5 {
+            let chars = Array(rawTime.prefix(5))
+            timePart = chars[0].isNumber && chars[1].isNumber && chars[2] == ":" && chars[3].isNumber && chars[4].isNumber ? String(rawTime.prefix(5)) : ""
+        } else {
+            timePart = ""
+        }
         let scene: String?
         switch item.context {
         case "fasting": scene = "空腹"

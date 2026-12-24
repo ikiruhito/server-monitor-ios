@@ -1064,7 +1064,7 @@ struct HealthPhotoView: View {
                 Button("继续识别剩余 \(queue.count) 张") { startQueuedRecognition() }
                     .buttonStyle(LuxuryButtonStyle())
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .disabled(store.isExtracting)
+                    .disabled(store.isExtracting || isBatchSaving)
             }
             if !sessionSaved.isEmpty { savedSessionCard }
             Button("关闭（未保存结果需先处理）") { requestClose() }
@@ -1835,7 +1835,7 @@ struct HealthPhotoView: View {
     }
 
     private func startQueuedRecognition() {
-        guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting else { return }
+        guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting, !isBatchSaving else { return }
         let pending = queue
         batchTotal = pending.count
         batchProgress = 0
@@ -1851,6 +1851,7 @@ struct HealthPhotoView: View {
                 guard queue.contains(where: { $0.id == item.id }) else { continue }
 
                 let draft = await store.extract(imageBase64: item.base64, mime: item.mime)
+                if cancelRequested || Task.isCancelled { break }
                 if let draft {
                     batchItems.append(BatchPhotoItem(
                         preview: item.image,

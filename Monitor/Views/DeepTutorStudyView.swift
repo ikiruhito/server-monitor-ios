@@ -270,7 +270,12 @@ struct DTPendingQuestion: Decodable {
     }
 
     var displayKnowledgePoint: String? {
-        dtClean(knowledgePointName)
+        guard let name = dtClean(knowledgePointName),
+              !name.hasPrefix("topic_"),
+              name.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) == nil else {
+            return nil
+        }
+        return name
     }
 
     var displayDifficulty: String? {
@@ -1491,6 +1496,11 @@ struct DTPendingQuestionCard: View {
         Task { await store.submit(courseID: trimmedCourseID, answer: answer) }
     }
 
+    private var isGeneratingNext: Bool {
+        if case .generating = store.phase { return true }
+        return false
+    }
+
     private func gradedView(_ response: DTAnswerResponse) -> some View {
         let state = gradeState(response)
         let masteryAfter = response.masteryFraction
@@ -1575,7 +1585,7 @@ struct DTPendingQuestionCard: View {
                 MeterBar(fraction: fraction, color: Palette.accent, height: 8, showTicks: false)
             }
 
-            primaryButton(title: "下一题", symbol: "arrow.right") {
+            primaryButton(title: "下一题", symbol: "arrow.right", disabled: isGeneratingNext) {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         }

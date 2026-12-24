@@ -1207,7 +1207,7 @@ struct CloudDriveModuleView: View {
                         }
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 36)
+                        .frame(minWidth: 44, minHeight: 44)
                     }
                 }
             }
@@ -1560,7 +1560,7 @@ struct CloudDriveModuleView: View {
     private func shareRow(_ share: CDShareItem) -> some View {
         HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(share.fileName ?? share.itemId ?? "未命名文件")
+                Text(share.fileName ?? "未命名文件")
                     .font(Typo.bodyText)
                     .foregroundColor(Palette.text)
                     .lineLimit(1)
@@ -1629,9 +1629,9 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if (!(store.actionError ?? "").isEmpty && uploadFailures.isEmpty) || !(store.actionInfo ?? "").isEmpty {
+        if !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let e = store.actionError, !e.isEmpty, uploadFailures.isEmpty {
+                if let e = store.actionError, !e.isEmpty {
                     Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)

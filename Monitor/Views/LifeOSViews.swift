@@ -808,7 +808,7 @@ struct LifeOSHomeView: View {
                             LifeOSCard {
                                 VStack(alignment: .leading, spacing: Space.sm) {
                                     ATSectionHeader(title: "今日大事", symbol: "newspaper")
-                                    ForEach(pushes) { p in
+                                    ForEach(Array(pushes.enumerated()), id: \.offset) { _, p in
                                         Text("• \(p.title)").font(Typo.bodyText).foregroundStyle(Palette.text)
                                     }
                                 }

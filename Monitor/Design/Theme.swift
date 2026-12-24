@@ -49,8 +49,8 @@ enum Palette {
     static let amber = dyn(light: 0xA8741F, dark: 0xE3B766)
     static let red = dyn(light: 0xD36B68, dark: 0xE58380)
     static let cyan = dyn(light: 0x648A78, dark: 0x82AC97)
-    /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。
-    static let onCyan = dyn(light: 0xFFFFFF, dark: 0x111513)
+    /// 主色底上的前景色：深浅模式均用深墨字，确保在品牌浅绿底上对比达标。
+    static let onCyan = dyn(light: 0x111513, dark: 0x111513)
     static let teal = dyn(light: 0x4B9973, dark: 0x69B58E)
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)

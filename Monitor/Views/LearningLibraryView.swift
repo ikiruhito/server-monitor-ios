@@ -1104,19 +1104,9 @@ struct LearningHomeView: View {
                     .buttonStyle(.plain)
                 }
                 if library.kbSearchResults.isEmpty {
-                    HStack(spacing: Space.sm) {
-                        Text("没有找到相关内容")
-                            .font(Typo.bodyText).foregroundStyle(Palette.dim)
-                        Spacer(minLength: 0)
-                        Button("清除搜索") {
-                            kbSearchText = ""
-                            library.clearKBSearch()
-                        }
-                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .buttonStyle(.plain)
-                    }
-                    .frame(minHeight: 44)
+                    Text("没有找到相关内容")
+                        .font(Typo.bodyText).foregroundStyle(Palette.dim)
+                        .frame(minHeight: 44, alignment: .leading)
                 } else {
                     ForEach(library.kbSearchResults) { result in
                         let libName = result.library
@@ -1401,7 +1391,7 @@ struct LearningKBFileViewer: View {
                 .padding(.vertical, Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("资料预览")
+            .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
