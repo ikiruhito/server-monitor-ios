@@ -1348,7 +1348,7 @@ struct CloudModuleView: View {
     @SceneStorage("perf3.cloud.source") private var source = "server"
 
     private var sources: [SuperAppCloudSource] { overview.overview?.cloud?.sources ?? [] }
-    private var current: SuperAppCloudSource? { sources.first { $0.id == source } }
+    private var current: SuperAppCloudSource? { sources.first { $0.id == source } ?? sources.first }
 
     var body: some View {
         NavigationStack {

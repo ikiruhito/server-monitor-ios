@@ -786,9 +786,18 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "知识库", symbol: "folder.fill")
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
-                    Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText).foregroundStyle(Palette.warn)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: Space.sm) {
+                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button("重试") {
+                            Task { await library.load() }
+                        }
+                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(.plain)
+                    }
                 }
                 if !library.kbLibraries.isEmpty {
                     if library.kbLibraries.count > 1 {
@@ -879,7 +888,7 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
+                } else if library.isLoading && library.kbError == nil {
                     ATLoadingRow(text: "知识库加载中…")
                 } else {
                     ATEmptyState(

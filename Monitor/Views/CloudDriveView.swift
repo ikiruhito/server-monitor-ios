@@ -971,6 +971,9 @@ final class CloudDriveStore: ObservableObject {
         if !failures.isEmpty {
             messages.append("部分照片上传失败：" + failures.joined(separator: "；"))
         }
+        if successCount > 0 && !messages.isEmpty {
+            messages.append("另有 \(successCount) 张已成功")
+        }
         actionError = messages.isEmpty ? nil : messages.joined(separator: "。")
         actionInfo = successCount > 0 && messages.isEmpty ? "已上传 \(successCount) 张照片" : nil
     }
@@ -1555,7 +1558,7 @@ struct CloudDriveModuleView: View {
                 )
                 if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
-                        Label("分享列表刷新失败：\(err)", systemImage: "exclamationmark.triangle.fill")
+                        Label(err, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.auxText)
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1574,7 +1577,7 @@ struct CloudDriveModuleView: View {
                 if store.loading && store.shares.isEmpty {
                     ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: "分享列表加载失败：\(err)", actionTitle: "重试", action: {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
                         Task { await store.loadShares() }
                     })
                 } else if store.shares.isEmpty {
@@ -1996,7 +1999,7 @@ private struct FileDetailSheet: View {
     private func shareResultPanel(_ result: CDShareResult) -> some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "分享信息", symbol: "checkmark.seal")
+                ATSectionHeader(title: "分享信息", symbol: (result.link ?? "").isEmpty ? "link" : "checkmark.seal")
                 if let link = result.link, !link.isEmpty {
                     Text(link)
                         .font(Typo.mono(13))

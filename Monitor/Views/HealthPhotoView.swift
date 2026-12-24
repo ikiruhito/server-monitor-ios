@@ -1154,6 +1154,13 @@ struct HealthPhotoView: View {
                         startExtract()
                     }
                 }
+                Button("手动填写") {
+                    form = PhotoForm()
+                    localError = nil
+                    stage = .editing
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 if pendingBase64 != nil {
                     Button("重新选图") { resetToPick() }
                         .buttonStyle(.bordered)
