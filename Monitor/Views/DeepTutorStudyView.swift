@@ -1072,7 +1072,7 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyCourseView: some View {
-        ATEemptyState(symbol: "book.closed", message: "请先选择课程", actionTitle: nil, action: nil)
+        ATEmptyState(symbol: "book.closed", message: "请先选择课程", actionTitle: nil, action: nil)
     }
 
     private func skipNoticeView(_ notice: String) -> some View {
@@ -1234,7 +1234,7 @@ struct DTPendingQuestionCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let used = store.hintsUsed {
                     Text("已用提示 \(used) 次")
-                        .font(Typo.ui(size: 12, weight: .medium))
+                        .font(Typo.mono(size: 12, weight: .medium))
                         .foregroundStyle(Palette.accent)
                 } else if !store.displayedHints.isEmpty {
                     Text("已展示 \(store.displayedHints.count) 条提示")
@@ -1576,7 +1576,8 @@ private struct DTStudyPill: View {
         Text(text)
             .font(Typo.ui(size: 12, weight: .medium))
             .foregroundStyle(color)
-            .lineLimit(1)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
             .background(

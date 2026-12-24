@@ -844,7 +844,11 @@ struct LearningModuleView: View {
                     V22WriteError(text: err.displayText)
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                    Link("打开 DeepTutor", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                    Link("打开 DeepTutor", destination: url)
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
@@ -868,7 +872,11 @@ struct LearningModuleView: View {
                         .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
-                    Link("打开语言频道", destination: url).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                    Link("打开语言频道", destination: url)
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 } else if overview.overview == nil && overview.error == nil {
                     Text("入口加载中…").font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
                 } else {
@@ -1279,7 +1287,7 @@ struct ClusterStatusPanel: View {
                     }
                     if let err = cluster.error {
                         Text("刷新失败：\(err) · 显示上次数据")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.red)
+                            .font(Typo.ui(12)).foregroundStyle(Palette.danger)
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         verdictHeader
@@ -1352,7 +1360,7 @@ struct ClusterStatusPanel: View {
         Text("真实并发：wb2api连接 \(established) · 近5分钟调用 \(calls5) · 最近调用 \(last)")
             .font(Typo.mono(10.5))
             .monospacedDigit()
-            .foregroundStyle(c?.ok == false ? Palette.amber : Palette.dim)
+            .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -1457,19 +1465,19 @@ struct ClusterStatusPanel: View {
         let stage = normalizedStage(agent)
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
-                Circle().fill(stage == "stale" ? Palette.red : agent.statusColor).frame(width: 9, height: 9)
+                Circle().fill(stage == "stale" ? Palette.danger : agent.statusColor).frame(width: 9, height: 9)
                 Text(agent.name)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Spacer()
                 Text(displayStatus(agent, stage))
                     .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(stage == "stale" ? Palette.red : agent.statusColor)
+                    .foregroundStyle(stage == "stale" ? Palette.danger : agent.statusColor)
             }
             HStack(spacing: 8) {
                 Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
                     .font(Typo.mono(10.5))
-                    .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.red : Palette.dim)
+                    .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.danger : Palette.dim)
                 if stage == "working" {
                     Text(taskText(agent))
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
@@ -2265,7 +2273,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var timelinePanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "今日时间线", symbol: "timeline.selection")
                 if items.isEmpty {
@@ -2294,7 +2302,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var headerPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "今日计划",
                               trailing: items.isEmpty ? nil : "\(doneCount)/\(items.count) 已做",
@@ -2326,7 +2334,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var planPanel: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     SectionHeader(title: "计划条目", symbol: "list.bullet")
@@ -2385,6 +2393,7 @@ struct PlanOverviewModuleView: View {
                         .labelsHidden()
                         .font(Typo.ui(12.5, .regular))
                         .environment(\.timeZone, TimeZone(identifier: "Asia/Shanghai") ?? .current)
+                        .accessibilityLabel("自动生成时间")
                         .disabled(planConfig == nil || plan.isUpdatingConfig)
                     Text(planConfig == nil ? "未加载" : ((planConfig?.autoTime ?? "").isEmpty ? "未设置" : (planConfig?.autoTime ?? "")))
                         .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
@@ -2553,12 +2562,12 @@ struct PlanOverviewModuleView: View {
                                         } label: {
                                             Text("确认")
                                                 .font(Typo.mono(10, .semibold))
-                                                .foregroundStyle(Palette.amber)
-                                                .frame(minHeight: 44)
-                                                .contentShape(Rectangle())
+                                                .foregroundStyle(Palette.warn)
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 4)
-                                                .background(Capsule().stroke(Palette.amber.opacity(0.7), lineWidth: 1))
+                                                .frame(minHeight: 44)
+                                                .background(Capsule().stroke(Palette.warn.opacity(0.7), lineWidth: 1))
+                                                .contentShape(Rectangle())
                                         }
                                         .buttonStyle(.plain)
                                         .disabled(plan.pendingGoalIDs.contains(goal.id))

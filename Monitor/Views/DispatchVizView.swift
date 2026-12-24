@@ -769,7 +769,7 @@ struct DispatchVizView: View {
                         }
                     }
                 } else {
-                    emptyText("暂无成员数据")
+                    ATEmptyState(symbol: "person.3", message: "暂无成员数据")
                 }
             }
         }
@@ -862,7 +862,7 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    emptyText("还没有任务记录")
+                    ATEmptyState(symbol: "timeline.selection", message: "还没有任务记录")
                 }
             }
         }
@@ -985,7 +985,7 @@ struct DispatchVizView: View {
                             }
                         }
                     } else {
-                        emptyText("还没有路由表")
+                        ATEmptyState(symbol: "arrow.triangle.branch", message: "还没有路由表")
                     }
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
@@ -1004,10 +1004,10 @@ struct DispatchVizView: View {
                             }
                         }
                     } else {
-                        emptyText("还没有 provider 数据")
+                        ATEmptyState(symbol: "cube", message: "还没有 provider 数据")
                     }
                 } else {
-                    emptyText("暂无路由数据")
+                    ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无路由数据")
                 }
             }
         }
@@ -1091,7 +1091,7 @@ struct DispatchVizView: View {
     private func cumulativeChart(_ series: [CumulativePoint], budget: Double?) -> some View {
         let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
         if series.isEmpty {
-            emptyText("暂无今日积分曲线数据")
+            ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: "暂无今日积分曲线数据")
         } else {
             Chart {
                 ForEach(series) { point in
@@ -1164,7 +1164,7 @@ struct DispatchVizView: View {
     @ViewBuilder
     private func dailyChart(_ series: [DispatchPayload.Points.Daily]) -> some View {
         if series.isEmpty {
-            emptyText("暂无近 7 天积分数据")
+            ATEmptyState(symbol: "chart.bar", message: "暂无近 7 天积分数据")
         } else {
             Chart {
                 ForEach(series, id: \.rowId) { item in
@@ -1208,7 +1208,4 @@ struct DispatchVizView: View {
         }
     }
 
-    private func emptyText(_ text: String) -> some View {
-        ATEmptyState(symbol: "tray", message: text)
-    }
 }

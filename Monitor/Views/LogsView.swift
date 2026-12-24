@@ -54,6 +54,8 @@ struct LogsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .frame(minHeight: 44)
+                .accessibilityLabel("日志筛选")
 
                 ATCard {
                     let visible = items
@@ -185,6 +187,7 @@ struct TimelineEntry: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.humanTitle)
                 .accessibilityHint(expanded ? "收起日志详情" : "展开日志详情")
+                .accessibilityValue(expanded ? "已展开" : "已折叠")
 
                 if expanded {
                     detailBlock

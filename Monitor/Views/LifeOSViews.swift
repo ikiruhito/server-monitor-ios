@@ -715,7 +715,7 @@ struct LifeOSHomeView: View {
                     }
                     LifeOSCard(interactive: false) {
                         LazyVStack(alignment: .leading, spacing: 14) {
-                            Text("今日待办 · \(store.todos.count)").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                            ATSectionHeader(title: "今日待办 · \(store.todos.count)", symbol: "checklist")
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
@@ -738,7 +738,7 @@ struct LifeOSHomeView: View {
                         if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
                             LifeOSCard {
                                 VStack(alignment: .leading, spacing: 12) {
-                                    Text("今日大事").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                                    ATSectionHeader(title: "今日大事", symbol: "newspaper")
                                     ForEach(pushes) { p in
                                         Text("• \(p.title)").font(Typo.bodyText).foregroundStyle(Palette.text)
                                     }
@@ -833,6 +833,9 @@ struct LifeOSStudyView: View {
                         if let age = a.ageS {
                             Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
                                 .font(.caption2).foregroundStyle(Palette.dim)
+                        }
+                        if a.stale == true {
+                            ATStatusDot(color: Palette.warn, text: "数据可能已过期")
                         }
                     }
                 }
@@ -950,7 +953,7 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("近 7 日步数趋势").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                    ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
                         LifeOSEmpty(text: trendNote)
                     }
@@ -963,7 +966,7 @@ struct LifeOSHealthView: View {
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("今日饮食").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                    ATSectionHeader(title: "今日饮食", symbol: "fork.knife")
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
                         .font(Typo.coreNumber).foregroundStyle(Palette.text)
                     if store.dietRecorded {

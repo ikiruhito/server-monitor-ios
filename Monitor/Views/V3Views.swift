@@ -221,7 +221,7 @@ struct TasksView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
-                                .font(.caption)
+                                .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.dim : Palette.danger)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -311,7 +311,7 @@ struct TasksView: View {
     @ViewBuilder func taskSection(_ title: String, _ tasks: [V3Task], _ color: Color) -> some View {
         if !tasks.isEmpty {
             HStack {
-                Text("\(title) \(tasks.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(color)
+                Text("\(title) \(tasks.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(color)
                 Spacer()
             }
             ForEach(tasks) { t in taskRow(t) }
@@ -421,7 +421,7 @@ struct TasksView: View {
                                     return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
                                 } ?? "未知"
                                 Text("开始 \(startedLabel) · 已进行 \(elapsedLabel)")
-                                    .font(.caption2).monospacedDigit().foregroundStyle(Palette.ok)
+                                    .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.ok)
                                 if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
                                     Text("当前步骤 \(step)").font(.caption2)
                                         .foregroundStyle(Palette.dim)
@@ -1258,7 +1258,7 @@ private struct QuotaBar: View {
             }
         }
         .frame(height: 8)
-        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.stroke, lineWidth: 0.5))
+        .overlay(RoundedRectangle(cornerRadius: Radius.xs).stroke(Palette.stroke, lineWidth: 0.5))
         .accessibilityHidden(true)
     }
 }
@@ -1316,7 +1316,7 @@ struct ResourceView: View {
                     let runningServiceCount = services.filter { $0.isOK }.count
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("正在消耗什么").font(.headline)
+                            Text("正在消耗什么").font(Typo.moduleTitle)
                             Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
                                 .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
 
@@ -1544,7 +1544,7 @@ struct PendingOverviewCard: View {
                                   retry: { Task { await load() } })
                 } else {
                     Text(conclusion)
-                        .font(Typo.ui(16, .semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(total == 0 && !emergencyStop
                                          ? Palette.ok : Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2156,7 +2156,7 @@ struct AIAskView: View {
             V3Card {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("只看不做")
-                        .font(.title3.weight(.semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                     HStack(spacing: 10) {
                         LuxuryTextField("问点什么…", text: $question, icon: "questionmark.circle")
@@ -2201,7 +2201,7 @@ struct AIAskView: View {
                             Text(error).font(Typo.ui(12)).foregroundStyle(Palette.text)
                         }
                         Button("重试") { Task { await ask() } }
-                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.cyan)
+                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .disabled(!canAsk)

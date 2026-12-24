@@ -725,20 +725,13 @@ struct LearningHomeView: View {
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    Text(library.courses?.error?.displayText ?? library.coursesError
-                         ?? (library.courses?.items == nil ? "课程列表未知" : "还没有课程"))
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    if !library.isLoading, library.coursesError != nil || library.courses?.error != nil {
-                        Button {
-                            Task { await library.load() }
-                        } label: {
-                            Text("重试")
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    ATEmptyState(
+                        symbol: "graduationcap",
+                        message: library.courses?.error?.displayText ?? library.coursesError
+                            ?? (library.courses?.items == nil ? "课程列表未知" : "还没有课程"),
+                        actionTitle: (!library.isLoading && (library.coursesError != nil || library.courses?.error != nil)) ? "重试" : nil,
+                        action: { Task { await library.load() } }
+                    )
                 }
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -850,21 +843,14 @@ struct LearningHomeView: View {
                 } else if library.isLoading && library.kbFiles == nil && library.kbError == nil {
                     ATLoadingRow(text: "知识库加载中…")
                 } else {
-                    Text(library.kbFiles?.error?.displayText ?? library.kbError
-                         ?? (library.kbFiles == nil ? "知识库状态未知"
-                             : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "还没有知识库文件")))
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
-                    if library.kbError != nil || library.kbFiles?.error != nil {
-                        Button {
-                            Task { await library.load() }
-                        } label: {
-                            Text("重试")
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    ATEmptyState(
+                        symbol: "folder",
+                        message: library.kbFiles?.error?.displayText ?? library.kbError
+                            ?? (library.kbFiles == nil ? "知识库状态未知"
+                                : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "还没有知识库文件")),
+                        actionTitle: (library.kbError != nil || library.kbFiles?.error != nil) ? "重试" : nil,
+                        action: { Task { await library.load() } }
+                    )
                 }
             }
         }
@@ -1178,17 +1164,12 @@ struct LearningKBFileViewer: View {
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
-                        Text(message)
-                            .font(Typo.ui(12)).foregroundStyle(Palette.warn)
-                        Button {
-                            Task { await load() }
-                        } label: {
-                            Text("重试")
-                                .font(Typo.ui(12, .semibold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
+                        ATEmptyState(
+                            symbol: "exclamationmark.triangle",
+                            message: message,
+                            actionTitle: "重试",
+                            action: { Task { await load() } }
+                        )
                     } else if let loaded = content {
                         contentBody(loaded)
                     }

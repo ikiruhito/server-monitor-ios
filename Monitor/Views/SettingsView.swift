@@ -86,7 +86,7 @@ struct ConnectionSection: View {
                         .foregroundStyle(Palette.dim)
                 }
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     HStack {
                         Text("Token")
                             .font(Typo.auxText)
@@ -246,11 +246,11 @@ struct ResultBanner: View {
     let detail: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: Space.sm) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
+                .font(Typo.ui(12, .semibold))
                 .foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title)
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
@@ -280,7 +280,7 @@ struct TokenSection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "Token 管理", trailing: maskedToken, symbol: "key.fill").equatable()
 
                 MetricRow(label: "存储位置", value: "Keychain · GenericPassword").equatable()
@@ -350,7 +350,7 @@ struct NotificationsSection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "本地通知",
                     trailing: notifications.permission.label,
@@ -409,7 +409,7 @@ struct QuietHoursSection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "夜间静默",
                     trailing: statusText,
@@ -431,7 +431,7 @@ struct QuietHoursSection: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("静默期间仍会推送")
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.bodyText)
                         .foregroundStyle(Palette.warn)
                     ForEach(neverSilenced, id: \.self) { item in
                         HStack(alignment: .top, spacing: 5) {
@@ -543,7 +543,7 @@ struct AlertPolicySection: View {
 
     var body: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "告警说明", symbol: "exclamationmark.triangle.fill")
 
                 ForEach(AlertPolicySection.rules, id: \.title) { rule in
@@ -635,10 +635,10 @@ struct AboutSection: View {
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Text("v\(AppVersion.display)")
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, Space.xs)
+                        .padding(.vertical, Space.xxs)
                         .background(Palette.accent.opacity(0.12), in: Capsule())
                     Spacer()
                     Button {
@@ -744,8 +744,8 @@ struct AboutSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("这次没有可下载的安装包，稍后再检查一次。")
-                        .font(Typo.mono(9.5, .regular))
-                        .foregroundStyle(Palette.warn.opacity(0.9))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
                 }
             }
             .padding(Space.sm)

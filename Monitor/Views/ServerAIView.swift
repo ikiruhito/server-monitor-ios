@@ -704,6 +704,7 @@ struct ServerAIModuleView: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func vitalMetric(_ label: String, _ pct: Double?) -> some View {
@@ -731,6 +732,7 @@ struct ServerAIModuleView: View {
             .frame(height: 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     @State private var serviceSearchText = ""
@@ -785,10 +787,11 @@ struct ServerAIModuleView: View {
                         Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
                             showAllServices.toggle()
                         }
-                        .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
+                                        .font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
+                        .accessibilityLabel(showAllServices ? "收起服务列表" : "展开全部 \(sorted.count) 个服务")
                     }
                 }
             }
@@ -853,6 +856,7 @@ struct ServerAIModuleView: View {
                 .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
             TextField("搜索服务", text: $serviceSearchText)
+                .accessibilityLabel("搜索服务")
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
                 .textInputAutocapitalization(.never)

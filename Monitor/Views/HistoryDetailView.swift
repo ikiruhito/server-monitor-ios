@@ -22,7 +22,7 @@ struct HistoryDetailView: View {
             }
 
             if let err = store.historyBatch.error, data != nil {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("刷新失败，以下为上次读取的数据：\(err.message)")
                             .font(Typo.mono(10))
@@ -40,7 +40,7 @@ struct HistoryDetailView: View {
             }
 
             if let coverage = data?.coverage {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         SectionHeader(title: "数据覆盖", trailing: coverage.stale == true ? "样本偏旧" : nil,
                                       trailingColor: coverage.stale == true ? Palette.warn : Palette.dim,
@@ -197,6 +197,7 @@ struct MetricChartCard: View {
                     }
                     .frame(height: 132)
                     .accessibilityLabel("\(title) 24 小时趋势图")
+                    .accessibilityValue(latestPoint?.value.map { "最新值 \(String(format: "%.1f", $0))\(unit)" } ?? "无样本")
                 }
 
                 if let meta {

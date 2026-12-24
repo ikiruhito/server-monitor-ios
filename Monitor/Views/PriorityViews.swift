@@ -37,8 +37,8 @@ struct PriorityStatusCard: View {
     var body: some View {
         Button(action: onOpen) {
             ATCard {
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    HStack(spacing: Space.xs) {
                         Image(systemName: "bolt.fill")
                             .foregroundStyle(task.isRunning ? Palette.warn : Palette.dim)
                         Text(task.title?.isEmpty == false ? (task.title ?? "") : "最高优先级任务")
@@ -51,8 +51,8 @@ struct PriorityStatusCard: View {
 
                     if !task.allocation.isEmpty {
                         Text(task.allocation.map { "\($0.member ?? "?")/\($0.model ?? "模型未知")" }.joined(separator: " · "))
-                            .font(Typo.ui(11, .regular)).monospacedDigit()
-                            .foregroundStyle(Palette.dim.opacity(0.9))
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                             .lineLimit(2)
                     }
                 }
@@ -136,7 +136,7 @@ struct HighestPrioritySheet: View {
 
                             if mode == .newTask {
                                 ATCard {
-                                    VStack(alignment: .leading, spacing: 8) {
+                                    VStack(alignment: .leading, spacing: Space.sm) {
                                         ATSectionHeader(title: "直接发任务", symbol: "square.and.pencil")
                                         LuxuryTextField("标题（可选）", text: $title)
                                         LuxuryTextEditor("输入任务内容…", text: $text, minHeight: 110)
@@ -144,7 +144,7 @@ struct HighestPrioritySheet: View {
                                 }
                             } else {
                                 ATCard {
-                                    VStack(alignment: .leading, spacing: 8) {
+                                    VStack(alignment: .leading, spacing: Space.sm) {
                                         SectionHeader(title: "提升已有任务", trailing: "\(options.count) 个进行中", symbol: "arrow.up.forward.circle")
                                         if options.isEmpty && store.company.value == nil {
                                             ATLoadingRow(text: "任务还在加载，稍后再看或先发个新任务。")
@@ -182,8 +182,7 @@ struct HighestPrioritySheet: View {
                             }
 
                             ATCard {
-                                VStack(alignment: .leading, spacing: 5) {
-
+                                VStack(alignment: .leading, spacing: Space.xs) {
                                     Text("提交会暂停非必要任务、调动全员与可用额度；DeepTutor 保底不中断。完成后自动恢复并显示消耗报告。")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
@@ -196,7 +195,7 @@ struct HighestPrioritySheet: View {
                             Button {
                                 showConfirm = true
                             } label: {
-                                HStack(spacing: 7) {
+                                HStack(spacing: Space.xs) {
                                     if working { ProgressView().controlSize(.small).tint(Palette.bg) }
                                     else { Image(systemName: "bolt.fill") }
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
@@ -304,7 +303,7 @@ struct PriorityProgressView: View {
     var body: some View {
         V22Page(title: "最高优先级", subtitle: current.title ?? current.text) {
             ATCard {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     HStack {
                         Text(statusText)
                             .font(Typo.moduleTitle)
@@ -312,12 +311,12 @@ struct PriorityProgressView: View {
                         Spacer()
                         TagChip(text: current.taskId ?? "无 id", color: Palette.dim)
                     }
-                    if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.mono(9)).foregroundStyle(Palette.dim) }
+                    if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
-                        Text("整体进度 \(current.progress.display)").font(Typo.mono(9.5)).foregroundStyle(Palette.accent)
+                        Text("整体进度 \(current.progress.display)").font(Typo.mono(12, .medium)).foregroundStyle(Palette.accent)
                     }
                     if let result = current.result, !result.isEmpty {
-                        Text(result).font(Typo.ui(12)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                        Text(result).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -325,7 +324,7 @@ struct PriorityProgressView: View {
             if let errorText { V22WriteError(text: errorText) }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "分配表", trailing: "额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
                         Text(current.quotaBefore.keys.sorted().map { "\($0) \(current.quotaBefore[$0]?.display ?? "—")" }.joined(separator: " · "))
@@ -367,7 +366,7 @@ struct PriorityProgressView: View {
             }
 
             ATCard {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "每人进度", symbol: "chart.bar.fill")
                     ForEach(current.allocation) { a in
                         let state = current.members[a.member ?? ""]

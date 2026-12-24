@@ -159,8 +159,7 @@ struct TrendingPanel: View {
                     }
                     if let s = current {
                         if !s.ok {
-                            Text(s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
-                                .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            ATStatusDot(color: Palette.warn, text: s.error.flatMap { $0.isEmpty ? nil : "该平台暂不可用：\($0)" } ?? "该平台暂不可用")
                         }
                         if s.items.isEmpty {
                             if s.ok {
@@ -208,8 +207,7 @@ struct TrendingPanel: View {
                             }
                         }
                         if (s.stale == true || !s.ok), !s.items.isEmpty {
-                            Text(s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
-                                .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            ATStatusDot(color: Palette.warn, text: s.ok ? "数据较旧，显示缓存数据" : "数据源不可用，显示缓存数据")
                         }
                     }
                     if sections.isEmpty {

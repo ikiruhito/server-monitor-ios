@@ -164,7 +164,7 @@ struct CompanyView: View {
                 if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil {
                     ATEmptyState(
                         symbol: "person.3",
-                        message: "没有成员数据：后端已返回，但团队名册为空。",
+                        message: "团队名册暂时为空",
                         actionTitle: nil,
                         action: nil
                     )
@@ -607,7 +607,7 @@ struct TeamMemberDetailView: View {
 
                     ATCard {
                         VStack(alignment: .leading, spacing: 7) {
-                            SectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
+                            ATSectionHeader(title: "一句话想法", symbol: "quote.bubble.fill")
                             Text(detailIdeaText)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(detailIdeaIsPlaceholder ? Palette.dim : Palette.text)
@@ -617,7 +617,7 @@ struct TeamMemberDetailView: View {
 
                     ATCard {
                         VStack(alignment: .leading, spacing: 7) {
-                            SectionHeader(title: "当前任务", symbol: "checklist")
+                            ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
                                 .font(Typo.bodyText)
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
@@ -649,9 +649,12 @@ struct TeamMemberDetailView: View {
                             if conv.isEmpty, store.teamMessages.isLoading {
                                 ATLoadingRow(text: "读取对话…")
                             } else if conv.isEmpty, store.teamMessages.error != nil {
-                                Text("对话加载失败，请稍后重试")
-                                    .font(Typo.ui(11))
-                                    .foregroundStyle(Palette.warn)
+                                ATEmptyState(
+                                    symbol: "bubble.left.and.bubble.right",
+                                    message: "对话加载失败，请稍后重试",
+                                    actionTitle: nil,
+                                    action: nil
+                                )
                             }
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
@@ -709,7 +712,7 @@ struct TeamMemberDetailView: View {
                     if !outputs.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
-                                SectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
+                                ATSectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
                                 ForEach(Array(outputs.prefix(3).enumerated()), id: \.offset) { _, output in
                                     TeamOutputRow(output: output)
                                 }
@@ -735,7 +738,7 @@ struct TeamMemberDetailView: View {
                     if !events.isEmpty {
                         GlassPanel {
                             VStack(alignment: .leading, spacing: 9) {
-                                SectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
+                                ATSectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
                                     ATEmptyState(
                                         symbol: "clock",

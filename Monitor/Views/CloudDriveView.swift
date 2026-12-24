@@ -1071,7 +1071,7 @@ struct CloudDriveModuleView: View {
                 Text(store.source == "muse"
                      ? "Muse 云盘当前离线，请确认云电脑文件服务已上线后重试。"
                      : "个人电脑当前离线，请确认电脑端已上线后重试。")
-                    .font(Typo.ui(13))
+                    .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 MetricRow(label: "最近在线", value: store.currentLastSeenText)
@@ -1147,7 +1147,7 @@ struct CloudDriveModuleView: View {
 
     private var browserPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "文件浏览",
                     trailing: store.path.isEmpty ? "/" : store.path,
@@ -1164,7 +1164,7 @@ struct CloudDriveModuleView: View {
                 } else if store.items.isEmpty {
                     ATEmptyState(symbol: "folder", message: "这个文件夹还是空的，上传文件后会显示在这里。")
                 } else {
-                    LazyVStack(spacing: 8) {
+                    LazyVStack(spacing: Space.xs) {
                         ForEach(store.items) { item in
                             itemRow(item)
                         }
@@ -1260,11 +1260,11 @@ struct CloudDriveModuleView: View {
                 detailItem = item
             }
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.sm) {
                 Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
                     .foregroundColor(item.isDirectory ? Palette.accent : Palette.dim)
                     .frame(width: 20)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(item.name)
                         .font(Typo.bodyText)
                         .foregroundColor(Palette.text)
@@ -1292,8 +1292,8 @@ struct CloudDriveModuleView: View {
     }
 
     private var actionButtons: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.md) {
                 Button {
                     newFolderName = ""
                     showNewFolderAlert = true
@@ -1352,7 +1352,7 @@ struct CloudDriveModuleView: View {
 
     private var sharesPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "我的分享",
                     trailing: "\(store.activeShareCount) 个有效",
@@ -1395,7 +1395,7 @@ struct CloudDriveModuleView: View {
     }
 
     private func shareRow(_ share: CDShareItem) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(share.fileName ?? share.itemId ?? "未命名文件")
                     .font(Typo.bodyText)
@@ -1609,7 +1609,7 @@ private struct FileDetailSheet: View {
 
     private var metaPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 SectionHeader(title: "文件信息", symbol: "info.circle")
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
@@ -1629,7 +1629,7 @@ private struct FileDetailSheet: View {
 
     private var previewPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
@@ -1667,7 +1667,7 @@ private struct FileDetailSheet: View {
 
     private var actionPanel: some View {
         GlassPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "操作", symbol: "slider.horizontal.3")
                 if let busy = busyText {
                     ATLoadingRow(text: busy)

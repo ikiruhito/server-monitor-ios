@@ -53,7 +53,7 @@ struct InterfacesView: View {
             }
 
             if let bark = data?.bark {
-                SectionHeader(title: "Bark", symbol: "bell.badge.fill")
+                ATSectionHeader(title: "Bark", symbol: "bell.badge.fill")
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 7) {
                         if let entry = bark.sendEntry {
@@ -205,10 +205,14 @@ struct TimersView: View {
                         }
                     }
                 }
+            } else if store.timers.isLoading {
+                GlassPanel { ATLoadingRow(text: "读取 Cron 任务…") }
+            } else if data != nil {
+                ATEmptyState(symbol: "calendar.badge.clock", message: "暂无 Cron 任务", actionTitle: nil, action: nil)
             }
 
             if let external = data?.external, !external.isEmpty {
-                SectionHeader(title: "外部任务", symbol: "arrow.up.forward.app")
+                ATSectionHeader(title: "外部任务", symbol: "arrow.up.forward.app")
                 ForEach(external) { e in
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 3) {

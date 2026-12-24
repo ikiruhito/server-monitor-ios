@@ -771,7 +771,7 @@ struct HealthPhotoView: View {
 
     private var pickPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "拍照识别", symbol: "camera.viewfinder")
 
                 Button {
@@ -882,7 +882,7 @@ struct HealthPhotoView: View {
                 ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 Text(localError ?? "没读出来，换张更清晰的图或重试。")
-                    .font(Typo.ui(12.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.danger)
                 HStack(spacing: 10) {
                     Button {
@@ -907,7 +907,7 @@ struct HealthPhotoView: View {
     }
 
     private var editingPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.md) {
             ATCard {
                 VStack(alignment: .leading, spacing: 10) {
                     SectionHeader(title: "识别结果",
@@ -927,7 +927,7 @@ struct HealthPhotoView: View {
                     ATSectionHeader(title: "类型与数值", symbol: "slider.horizontal.3")
                     HStack {
                         Text("类型")
-                            .font(Typo.ui(12.5))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Spacer()
                         Picker("类型", selection: $form.type) {
@@ -996,7 +996,7 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "已入库", symbol: "checkmark.seal.fill")
                 Text(form.summaryText)
-                    .font(Typo.ui(13))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                 if let id = result?.record?.id, !id.isEmpty {
                     Text("记录 ID：\(id)")
@@ -1083,7 +1083,7 @@ struct HealthPhotoView: View {
     private var dateFields: some View {
         HStack {
             Text("日期")
-                .font(Typo.ui(12.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             Spacer()
             DatePicker("日期", selection: $form.date, displayedComponents: .date)
@@ -1094,14 +1094,14 @@ struct HealthPhotoView: View {
         }
         Toggle(isOn: $form.includeTime) {
             Text("包含时间")
-                .font(Typo.ui(12.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
         }
         .frame(minHeight: 44)
         if form.includeTime {
             HStack {
                 Text("时间")
-                    .font(Typo.ui(12.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 Spacer()
                 DatePicker("时间", selection: $form.time, displayedComponents: .hourAndMinute)
@@ -1420,11 +1420,11 @@ struct HealthPhotoEntryButton: View {
             Button {
                 show = true
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: Space.sm) {
                     Image(systemName: "camera.viewfinder")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.accent)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("拍照识别")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.text)

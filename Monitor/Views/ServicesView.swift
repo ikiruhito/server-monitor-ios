@@ -471,7 +471,7 @@ struct ServiceActionSheet: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.bg)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     }
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)

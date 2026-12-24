@@ -45,14 +45,7 @@ struct StatusDot: View {
     var pulse: Bool = false
 
     var body: some View {
-        let color = StatusPalette.color(for: status)
-        Circle()
-            .fill(color)
-            .frame(width: size, height: size)
-            .overlay(
-                Circle()
-                    .stroke(color.opacity(0.45), lineWidth: 1)
-            )
+        ATStatusDot(color: StatusPalette.color(for: status), text: StatusPalette.label(for: status))
     }
 }
 

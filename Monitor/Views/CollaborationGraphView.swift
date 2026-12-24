@@ -108,7 +108,7 @@ struct CollaborationGraphView: View {
     }
 
     var body: some View {
-        GlassPanel(padding: Space.sm) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "协作关系",
@@ -161,6 +161,7 @@ struct CollaborationGraphView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .topLeading) {
                             Canvas { context, size in drawEdges(context: &context, size: size) }
+                                .accessibilityHidden(true)
                             ForEach(ordered) { employee in
                                 if let name = employee.name {
                                     Button {
@@ -186,6 +187,9 @@ struct CollaborationGraphView: View {
                         }
                     }
                     .frame(height: 424)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("协作关系图")
+                    .accessibilityHint("选择成员可聚焦其合作边，再次选择可查看名片")
                 }
 
                 legend
@@ -251,7 +255,7 @@ struct CollaborationGraphView: View {
                 if dedupedWatch.count > 6 {
                     Button(showAllWatch ? "收起" : "全部 \(dedupedWatch.count) 条") { showAllWatch.toggle() }
                         .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.purple)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
             }

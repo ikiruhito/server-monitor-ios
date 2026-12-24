@@ -596,7 +596,7 @@ struct HistoryChart: View {
                                 y: .value("接收", rx),
                                 series: .value("方向", "rx-\(seg.id)")
                             )
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.blue)
                             .interpolationMethod(.monotone)
                             .lineStyle(StrokeStyle(lineWidth: 1.6))
                         }
@@ -650,7 +650,7 @@ struct HistoryChart: View {
                 ForEach(data.rxSegments) { seg in
                     if seg.points.count == 1, let p = seg.points.first, let rx = p.rx {
                         PointMark(x: .value("时间", p.date), y: .value("接收", rx))
-                            .foregroundStyle(Palette.cyan)
+                            .foregroundStyle(Palette.blue)
                     }
                 }
                 ForEach(data.txSegments) { seg in
@@ -716,11 +716,11 @@ struct HistoryChart: View {
 
     private var lineColor: Color {
         switch metric {
-        case .cpu: return Palette.cyan
+        case .cpu: return Palette.accent
         case .mem: return Palette.blue
         case .swap: return Palette.purple
-        case .disk: return Palette.amber
-        case .net: return Palette.cyan
+        case .disk: return Palette.warn
+        case .net: return Palette.accent
         }
     }
 

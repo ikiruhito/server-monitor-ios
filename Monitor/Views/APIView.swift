@@ -32,11 +32,11 @@ struct APIView: View {
                 if res == nil && (loading || resError == nil) {
                     ATCard { ATLoadingRow(text: "正在读取平台额度…") }
                 } else if let e = resError, res == nil {
-                    GlassPanel {
+                    ATCard {
                         ATEmptyState(symbol: "server.rack", message: "额度读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                     }
                 } else if providers.isEmpty {
-                    GlassPanel {
+                    ATCard {
                         ATEmptyState(symbol: "server.rack", message: "没有平台数据", actionTitle: nil, action: nil)
                     }
                 } else {
@@ -47,14 +47,14 @@ struct APIView: View {
                     .padding(.top, Space.xs)
                 if res == nil {
                     if loading || resError == nil {
-                        GlassPanel { ATLoadingRow(text: "正在读取渠道数据…") }
+                        ATCard { ATLoadingRow(text: "正在读取渠道数据…") }
                     } else if let e = resError {
-                        GlassPanel {
+                        ATCard {
                             ATEmptyState(symbol: "server.rack", message: "渠道读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                         }
                     }
                 } else if channels.isEmpty {
-                    GlassPanel {
+                    ATCard {
                         ATEmptyState(symbol: "link.badge.plus", message: "还没有渠道数据", actionTitle: nil, action: nil)
                     }
                 } else {

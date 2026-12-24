@@ -1220,7 +1220,7 @@ struct DeepTutorEntryCard: View {
             DeepTutorNativeView()
         } label: {
             GlassPanel(tint: Palette.cyan) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "DeepTutor 原生",
                                   trailing: "进入 ›",
                                   symbol: "sparkles")
@@ -1313,7 +1313,7 @@ struct DeepTutorNativeView: View {
 
     /// 顶部横滑课程卡：横向滚动与纵向页面滚动轴向分离，不抢手势。
     private var coursesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             SectionHeader(title: "我的课程",
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
@@ -1347,7 +1347,7 @@ struct DeepTutorNativeView: View {
     }
 
     private func courseCard(_ course: DTCourseSummary) -> some View {
-        GlassPanel(cornerRadius: 16, padding: 12) {
+        GlassPanel(cornerRadius: Radius.lg, padding: Space.md) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(course.displayTitle)
                     .font(Typo.moduleTitle).foregroundStyle(Palette.text)
@@ -1450,7 +1450,7 @@ struct DeepTutorNativeView: View {
                 }
                 if let preview = session.displayPreview, !preview.isEmpty {
                     Text(preview)
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -1478,7 +1478,7 @@ struct DTCourseDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 headerPanel
                 DTPendingQuestionCard(courseID: courseID, courseTitle: detail?.displayTitle ?? fallbackTitle)
                 NavigationLink {
@@ -1752,7 +1752,7 @@ private struct DTKnowledgePointDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(point.displayName)
-                        .font(Typo.ui(20, .semibold))
+                        .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -2693,7 +2693,7 @@ struct DTQuestionPracticeView: View {
                     .frame(width: 22, height: 22)
                     .background(keyColor.opacity(0.14), in: Circle())
                 Text(option.label)
-                    .font(Typo.ui(14))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -2917,7 +2917,7 @@ struct DTQuestionPracticeView: View {
 
     private func resultPanel(_ response: DTPracticeReviewResponse,
                              question: DTQuestion) -> some View {
-        GlassPanel(cornerRadius: 20, tint: resultTint(response), padding: 16) {
+        GlassPanel(cornerRadius: Radius.xl, tint: resultTint(response), padding: Space.md) {
             VStack(alignment: .leading, spacing: 12) {
                 resultBanner(response)
                 if let correct = resolvedCorrectAnswer(response, question: question) {
@@ -3207,11 +3207,11 @@ struct DTQuestionPracticeView: View {
             Label(title, systemImage: systemImage)
                 .font(Typo.ui(14, .semibold))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
+                .padding(.vertical, Space.sm)
                 .frame(minHeight: 44)
                 .background(
                     color.opacity(disabled ? 0.08 : 0.16),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 )
                 .foregroundStyle(disabled ? Palette.dim : color)
         }
