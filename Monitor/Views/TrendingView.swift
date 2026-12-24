@@ -213,7 +213,7 @@ struct TrendingPanel: View {
                                 .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
-                                .accessibilityLabel("第 \(item.rank) 名，\(item.title)")
+                                .accessibilityLabel("第 \(item.rank) 名，\(item.title)\(item.hot.map { "，热度 \($0)" } ?? "")")
                                 .accessibilityHint((item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false) ? "轻点打开链接" : "无可用链接")
                             }
                         }

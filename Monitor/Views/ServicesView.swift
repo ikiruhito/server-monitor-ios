@@ -57,7 +57,13 @@ struct ServicesView: View {
                     : "没拿到写操作状态，按钮暂不可用")
             }
 
-            SectionHeader(title: "已登记服务", trailing: (items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项", symbol: "server.rack")
+            HStack(spacing: Space.sm) {
+                ATSectionHeader(title: "已登记服务", symbol: "server.rack")
+                Spacer()
+                Text((items.isEmpty && store.services.error != nil) ? "未知" : "\(items.count) 项")
+                    .font(Typo.mono(12, .medium))
+                    .foregroundStyle(Palette.dim)
+            }
 
             if items.isEmpty && store.services.isLoading {
                 ATLoadingRow(text: "读取服务列表…")
@@ -70,7 +76,13 @@ struct ServicesView: View {
             }
 
             if let extras = response?.unregistered, !extras.isEmpty {
-                SectionHeader(title: "未登记单元", trailing: "\(extras.count) 项只读", symbol: "questionmark.folder")
+                HStack(spacing: Space.sm) {
+                    ATSectionHeader(title: "未登记单元", symbol: "questionmark.folder")
+                    Spacer()
+                    Text("\(extras.count) 项只读")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
                 ForEach(extras) { extra in
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xs) {

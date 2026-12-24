@@ -316,28 +316,12 @@ struct DataStateView: View {
         if kind == .loading {
             ATLoadingRow(text: text)
         } else {
-            HStack(spacing: Space.sm) {
-                Image(systemName: kind.symbol)
-                    .font(Typo.ui(13, .semibold))
-                    .foregroundStyle(kind.color)
-                Text(text)
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: Space.sm)
-                if let retry {
-                    Button(action: retry) {
-                        Text("重试")
-                            .font(Typo.ui(13, .semibold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(LuxuryButtonStyle())
-                }
-            }
-            .padding(.vertical, Space.sm)
-            .accessibilityElement(children: retry == nil ? .combine : .contain)
+            ATEmptyState(
+                symbol: kind.symbol,
+                message: text,
+                actionTitle: retry == nil ? nil : "重试",
+                action: retry
+            )
         }
     }
 }

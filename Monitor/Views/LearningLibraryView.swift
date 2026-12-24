@@ -636,7 +636,7 @@ struct LearningHomeView: View {
                 } else if items.isEmpty {
                     ATEmptyState(
                         symbol: "checklist",
-                        message: "今天还没有学习计划，去计划添加或让 AI 生成。",
+                        message: "今天还没有学习计划",
                         actionTitle: nil,
                         action: {}
                     )
@@ -1110,7 +1110,7 @@ struct LearningHomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(result.name ?? "未命名文件")
+                        .accessibilityLabel(result.library.map { "\(result.name ?? "未命名文件")，\($0)" } ?? (result.name ?? "未命名文件"))
                         .accessibilityHint(result.name != nil && libName != nil ? "轻点两下打开文件预览" : "暂时无法打开预览")
                         .disabled(result.name == nil || libName == nil)
                     }

@@ -201,7 +201,7 @@ struct HighestPrioritySheet: View {
                                 showConfirm = true
                             } label: {
                                 HStack(spacing: Space.xs) {
-                                    if working { ProgressView().controlSize(.small).tint(.white) }
+                                    if working { ProgressView().controlSize(.small).tint(Palette.bg) }
                                     else { Image(systemName: "bolt.fill") }
                                     Text(working ? "启动中…" : "确认并启动最高优先级")
                                         .font(Typo.ui(15, .semibold))
@@ -209,7 +209,7 @@ struct HighestPrioritySheet: View {
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                                 .contentShape(Rectangle())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Palette.bg)
                             }
                             .buttonStyle(.plain)
                             .disabled(working || !canSubmitNow)

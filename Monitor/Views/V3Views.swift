@@ -417,8 +417,7 @@ struct TasksView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                         .foregroundStyle(Palette.text)
                                         .multilineTextAlignment(.leading); Spacer()
-                                    Text(t.stateLabel).font(Typo.auxText).monospacedDigit()
-                                        .foregroundStyle(t.state == "failed" ? Palette.danger : t.state == "completed" ? Palette.ok : Palette.accent)
+                                    ATStatusDot(color: t.state == "failed" ? Palette.danger : t.state == "completed" ? Palette.ok : Palette.accent, text: t.stateLabel)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
@@ -597,10 +596,7 @@ struct EventsView: View {
                             V3Card {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Image(systemName: e.severity == "critical" || e.severity == "error" ? "exclamationmark.octagon.fill" : e.severity == "warning" ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(sevColor(e.severity))
-                                            .accessibilityHidden(true)
+                                        ATStatusDot(color: sevColor(e.severity), text: e.severity == "critical" ? "严重" : e.severity == "error" ? "错误" : e.severity == "warning" ? "警告" : "信息")
                                         Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)

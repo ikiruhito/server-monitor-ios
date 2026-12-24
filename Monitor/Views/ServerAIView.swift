@@ -573,7 +573,7 @@ struct ServerAIModuleView: View {
                     let auxParts = [coreServiceStatusText(ov), sampleAgeText(ov)].compactMap { $0 }
                     if !auxParts.isEmpty {
                         Text(auxParts.joined(separator: " · "))
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     HStack(spacing: Space.md) {
                         summaryMetric("核心服务", "\(ov.coreOk.map(String.init) ?? "—")/\(ov.coreTotal.map(String.init) ?? "—")")
@@ -587,10 +587,10 @@ struct ServerAIModuleView: View {
                             vitalMetric("Swap", v.swapPct)
                         }
                     } else {
-                        Text("暂时读不到资源数据，稍后再试").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                        Text("暂时读不到资源数据，稍后再试").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                     if let reason = ov.reasons?.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
-                        Text(reason).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
+                        Text(reason).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(2)
                     }
                 } else if store.errors["overview"] != nil {
                     statusHeader(.down)
@@ -798,7 +798,7 @@ struct ServerAIModuleView: View {
                         Button(showAllServices ? "收起" : "展开全部 \(sorted.count) 个") {
                             showAllServices.toggle()
                         }
-                            .font(Typo.ui(12.5, .semibold))
+                            .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -849,7 +849,7 @@ struct ServerAIModuleView: View {
                         .truncationMode(.tail)
                     if svc.core == true {
                         Text("核心")
-                            .font(Typo.ui(10.5, .semibold))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, Space.xs)
                             .padding(.vertical, 2)
@@ -914,7 +914,7 @@ struct ServerAIModuleView: View {
                               symbol: "bell.badge")
                 if store.errors["alerts"] != nil && store.alerts != nil {
                     Text("告警刷新失败，数据可能过期")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                        .font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
                 if store.alerts == nil {
                     if store.errors["alerts"] != nil {
@@ -925,7 +925,7 @@ struct ServerAIModuleView: View {
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     ATEmptyState(symbol: "bell.badge", message: "有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表", actionTitle: nil, action: nil)
                 } else if active.isEmpty && store.alerts?.active == nil {
-                    Text("不知道有多少条活跃告警").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    Text("不知道有多少条活跃告警").font(Typo.auxText).foregroundStyle(Palette.warn)
                 } else if active.isEmpty {
                     ATEmptyState(symbol: "bell.badge", message: "现在没有活跃告警", actionTitle: nil, action: nil)
                     if let total = store.alerts?.items?.count, total > 0 {
@@ -1030,9 +1030,9 @@ struct ServerAIModuleView: View {
                         metricText("队列", d.queue?.count.map(String.init) ?? "—")
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
                         metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("完成/失败").font(Typo.auxText).foregroundStyle(Palette.dim)
-                            HStack(spacing: 2) {
+                            HStack(spacing: Space.xxs) {
                                 Text(d.stats?.todayCompleted.map(String.init) ?? "—")
                                     .font(Typo.mono(16, .semibold)).foregroundStyle(Palette.text)
                                 Text("/").font(Typo.mono(16, .semibold)).foregroundStyle(Palette.dim)

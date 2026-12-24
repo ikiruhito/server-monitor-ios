@@ -25,7 +25,11 @@ struct InterfacesView: View {
                 }
             }
 
-            SectionHeader(title: "服务入口", trailing: "\(data?.interfaces.count ?? 0) 项", symbol: "point.3.connected.trianglepath.dotted")
+            HStack(alignment: .firstTextBaseline) {
+                ATSectionHeader(title: "服务入口", symbol: "point.3.connected.trianglepath.dotted")
+                Spacer(minLength: Space.xs)
+                Text("\(data?.interfaces.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
             if let items = data?.interfaces, !items.isEmpty {
                 ForEach(items) { item in
                     ATCard {
@@ -69,7 +73,11 @@ struct InterfacesView: View {
                 if let summary = bark.ledgerSummary {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            SectionHeader(title: "推送台账", trailing: summary.window, symbol: "list.bullet.rectangle")
+                            HStack(alignment: .firstTextBaseline) {
+                                ATSectionHeader(title: "推送台账", symbol: "list.bullet.rectangle")
+                                Spacer(minLength: Space.xs)
+                                Text(summary.window).font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
                             HStack(spacing: 0) {
                                 StatCell(title: "成功", value: summary.ok.display, accent: Palette.ok)
                                 StatCell(title: "跳过", value: summary.skip.display, accent: Palette.dim)
@@ -87,7 +95,11 @@ struct InterfacesView: View {
                 if !bark.callers.isEmpty {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            SectionHeader(title: "调用方", trailing: "\(bark.callers.count) 个", symbol: "person.2.wave.2")
+                            HStack(alignment: .firstTextBaseline) {
+                                ATSectionHeader(title: "调用方", symbol: "person.2.wave.2")
+                                Spacer(minLength: Space.xs)
+                                Text("\(bark.callers.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
                             ForEach(bark.callers) { c in
                                 VStack(alignment: .leading, spacing: Space.xxs) {
                                     Text(c.label ?? c.caller ?? "调用方")
@@ -155,7 +167,11 @@ struct TimersView: View {
                 }
             }
 
-            SectionHeader(title: "Systemd Timer", trailing: "\(data?.timers.count ?? 0) 项", symbol: "timer")
+            HStack(alignment: .firstTextBaseline) {
+                ATSectionHeader(title: "Systemd Timer", symbol: "timer")
+                Spacer(minLength: Space.xs)
+                Text("\(data?.timers.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
             if let timers = data?.timers, !timers.isEmpty {
                 ForEach(timers) { timer in
                     ATCard {
@@ -178,6 +194,7 @@ struct TimersView: View {
                             .font(Typo.mono(11))
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
+                            .accessibilityElement(children: .combine)
                             if let note = timer.note, !note.isEmpty {
                                 Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                             }
@@ -190,7 +207,11 @@ struct TimersView: View {
                 ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
             }
 
-            SectionHeader(title: "Cron", trailing: "\(data?.cron.count ?? 0) 项", symbol: "calendar.badge.clock")
+            HStack(alignment: .firstTextBaseline) {
+                ATSectionHeader(title: "Cron", symbol: "calendar.badge.clock")
+                Spacer(minLength: Space.xs)
+                Text("\(data?.cron.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
             if let cron = data?.cron, !cron.isEmpty {
                 ForEach(cron) { c in
                     ATCard {
@@ -325,7 +346,11 @@ struct KeyManagementView: View {
                 }
             }
 
-            SectionHeader(title: "AllTime 客户端 Token", trailing: "\(tokens.count) 个", symbol: "iphone.gen3.radiowaves.left.and.right")
+            HStack(alignment: .firstTextBaseline) {
+                ATSectionHeader(title: "AllTime 客户端 Token", symbol: "iphone.gen3.radiowaves.left.and.right")
+                Spacer(minLength: Space.xs)
+                Text("\(tokens.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
                     ATCard {
@@ -376,7 +401,11 @@ struct KeyManagementView: View {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
-            SectionHeader(title: "外部服务 Key（只读）", trailing: "\(externalRows.count) 个", symbol: "key.horizontal.fill")
+            HStack(alignment: .firstTextBaseline) {
+                ATSectionHeader(title: "外部服务 Key（只读）", symbol: "key.horizontal.fill")
+                Spacer(minLength: Space.xs)
+                Text("\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+            }
             if !externalRows.isEmpty {
                 ForEach(externalRows) { row in
                     ATCard {

@@ -1054,7 +1054,7 @@ struct DTPendingQuestionCard: View {
         let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回")
         let color = isProblem ? Palette.warn : Palette.accent
 
-        return HStack(alignment: .top, spacing: 8) {
+        return HStack(alignment: .top, spacing: Space.xs) {
             Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(color)
@@ -1151,7 +1151,7 @@ struct DTPendingQuestionCard: View {
             Button {
                 submitAnswer(pending)
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.xs) {
                     if submitting {
                         ProgressView()
                             .controlSize(.small)
@@ -1229,7 +1229,7 @@ struct DTPendingQuestionCard: View {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(Palette.warn)
-                                    .padding(.top, 2)
+                                    .padding(.top, Space.xxs)
                                     .accessibilityHidden(true)
                                 Text("提示 \(index + 1)：\(store.displayedHints[index])")
                                     .font(Typo.bodyText)
@@ -1269,7 +1269,7 @@ struct DTPendingQuestionCard: View {
                     Button {
                         Task { await store.requestHint(courseID: trimmedCourseID) }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.clockwise")
                                 .font(.system(size: 13, weight: .semibold))
                             Text("重试提示")
@@ -1422,8 +1422,7 @@ struct DTPendingQuestionCard: View {
 
             if let mastery = masteryLine(before: store.masteryBefore, after: masteryAfter) {
                 Text(mastery)
-                    .font(Typo.ui(14, .medium))
-                    .monospacedDigit()
+                    .font(Typo.mono(14, .medium))
                     .foregroundStyle(Palette.accent)
             }
 

@@ -602,11 +602,17 @@ struct DispatchVizView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let count = p.queue?.count, count > 0 {
-                ATEmptyState(symbol: "hourglass", message: "队列中有 \(count) 项积压，明细还没拿到。", actionTitle: nil, action: nil)
+                ATCard {
+                    ATEmptyState(symbol: "hourglass", message: "队列中有 \(count) 项积压，明细还没拿到。", actionTitle: nil, action: nil)
+                }
             } else if p.queue?.count == 0 || (p.queue?.count == nil && p.queue?.items != nil) {
-                ATEmptyState(symbol: "tray", message: "当前队列为空。", actionTitle: nil, action: nil)
+                ATCard {
+                    ATEmptyState(symbol: "tray", message: "当前队列为空。", actionTitle: nil, action: nil)
+                }
             } else {
-                ATEmptyState(symbol: "tray", message: "还没拿到队列数据。", actionTitle: nil, action: nil)
+                ATCard {
+                    ATEmptyState(symbol: "tray", message: "还没拿到队列数据。", actionTitle: nil, action: nil)
+                }
             }
             membersCard(p.members)
             timelineCard(p.orders, stats: p.stats)
@@ -682,6 +688,7 @@ struct DispatchVizView: View {
                             .minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

@@ -150,7 +150,7 @@ struct MetricChartCard: View {
                     if let latest = latestPoint, let v = latest.value {
                         VStack(alignment: .trailing, spacing: Space.xxs) {
                             Text("\(String(format: "%.1f", v))\(unit)")
-                                .font(Typo.mono(20, .semibold))
+                                .font(Typo.coreNumber)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)

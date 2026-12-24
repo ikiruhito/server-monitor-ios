@@ -662,10 +662,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("记录满 2 条后显示近 30 天趋势")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                EmptyView()
             } else {
                 Chart(points) { p in
                     LineMark(
@@ -735,10 +732,7 @@ struct HealthModuleView: View {
 
         var body: some View {
             if points.count < 2 {
-                Text("近 30 天记录满 2 条后显示趋势")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                EmptyView()
             } else {
                 Chart(points) { p in
                     LineMark(

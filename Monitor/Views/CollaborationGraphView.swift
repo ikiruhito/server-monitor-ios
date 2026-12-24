@@ -136,20 +136,20 @@ struct CollaborationGraphView: View {
                 HStack(spacing: Space.sm) {
                     if let focusedName {
                         Text("已聚焦 \(focusedName)")
-                            .font(Typo.ui(12, .medium))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.accent)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     if focusedName != nil {
                         Button("清除聚焦") { focusedName = nil }
-                            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.accent)
+                            .font(Typo.auxText).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     if mode != .watch && focusedName == nil {
                         Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
-                            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.accent)
+                            .font(Typo.auxText).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -264,7 +264,7 @@ struct CollaborationGraphView: View {
     private var watchList: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
-                Text("触发链").font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.text)
                     .accessibilityAddTraits(.isHeader)
 
                 Spacer()
@@ -279,7 +279,7 @@ struct CollaborationGraphView: View {
             }
             ForEach(visibleWatchEdges) { edge in
                 HStack(spacing: Space.xs) {
-                    Text(edge.fromName).font(Typo.ui(12, .semibold))
+                    Text(edge.fromName).font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     if let label = edge.displayLabel, !label.isEmpty {
                         Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -288,7 +288,7 @@ struct CollaborationGraphView: View {
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(Palette.purple)
                         .accessibilityHidden(true)
-                    Text(edge.toName).font(Typo.ui(12, .semibold))
+                    Text(edge.toName).font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     if isWorking(edge.toName) {
                         ATStatusDot(color: Palette.ok, text: "工作中")

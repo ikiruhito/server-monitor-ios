@@ -125,7 +125,7 @@ private struct SuperAppTabBar: View {
                     }
                 }
                 Text(tab.shortTitle)
-                    .font(.system(size: 11, weight: selected ? .semibold : .medium, design: .rounded))
+                    .font(Typo.auxText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
@@ -530,12 +530,12 @@ struct LifeOSModuleView: View {
     private var lifeLifePage: some View {
         Group {
             ATCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日新闻", symbol: "newspaper")
                     if let news = section?.news, news.ok == true {
                         if let items = news.items, !items.isEmpty {
                             ForEach(items.prefix(5)) { item in
-                                Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                                Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
                             }
                         } else {
                             ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
@@ -588,8 +588,8 @@ struct TeamModuleView: View {
                             default: DispatchVizView()
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 92)
+                        .padding(.horizontal, Space.pageMargin)
+                        .padding(.bottom, Space.xxl)
                     }
                     .scrollIndicators(.hidden)
                 }
@@ -1411,7 +1411,7 @@ struct ClusterStatusPanel: View {
 
     @ViewBuilder
     private var stagesView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             ForEach(stages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
                 let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
@@ -1451,7 +1451,7 @@ struct ClusterStatusPanel: View {
         let items = cluster.workflow?.queueItems ?? []
         let q = cluster.workflow?.queueCount ?? items.count
         if q > 0 {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text("排队待派 \(q) 单")
                     .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.warn)
                 ForEach(Array(items.prefix(3))) { item in
@@ -1475,8 +1475,8 @@ struct ClusterStatusPanel: View {
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
         let stage = normalizedStage(agent)
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            HStack(spacing: Space.sm) {
                 Circle().fill(stage == "stale" ? Palette.danger : agent.statusColor).frame(width: 9, height: 9)
                 Text(agent.name)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
@@ -2352,8 +2352,8 @@ struct PlanOverviewModuleView: View {
 
     private var planPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                HStack(spacing: Space.sm) {
                     SectionHeader(title: "计划条目", symbol: "list.bullet")
                     Spacer()
                     Button {

@@ -143,6 +143,7 @@ struct CompanyView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(minHeight: 44)
+                    .accessibilityHint("切换卡片或合作图视图")
 
                     if mode == .cards {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: Space.sm) {
@@ -379,6 +380,7 @@ struct TeamMemberCard: View {
                 HStack(spacing: Space.xs) {
                     Image(systemName: employee.isWorking ? "bolt.circle.fill" : (resting ? "moon.fill" : "circle"))
                         .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
                     Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                         .font(Typo.auxText)
                         .lineLimit(1)
@@ -493,9 +495,10 @@ struct AgentCardSummaryView: View {
         if let card {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    SectionHeader(title: "Agent Card",
-                                  trailing: agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）",
-                                  symbol: "person.text.rectangle")
+                    ATSectionHeader(title: "Agent Card", symbol: "person.text.rectangle")
+                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                     if !card.skillsLine.isEmpty {
                         summaryRow(label: "技能", value: card.skillsLine)
                     }
@@ -522,6 +525,7 @@ struct AgentCardSummaryView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -537,6 +541,7 @@ struct WorkDurationText: View {
                 HStack(spacing: Space.xxs) {
                     Image(systemName: "clock.fill")
                         .font(.system(size: 10))
+                        .accessibilityHidden(true)
                     Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
                         .font(Typo.auxText)
                 }
@@ -709,6 +714,7 @@ struct TeamMemberDetailView: View {
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
                                     .padding(.vertical, Space.xxs)
+                                    .accessibilityElement(children: .combine)
                                 }
                             }
                         }
@@ -931,6 +937,7 @@ struct TeamOutputRow: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -950,6 +957,7 @@ struct TeamEventRow: View {
                 .foregroundStyle(Palette.dim)
         }
         .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 }
 
