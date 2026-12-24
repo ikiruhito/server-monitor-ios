@@ -180,11 +180,11 @@ struct CDFileListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let lossy = try? c.decodeIfPresent([CDLossy<CDFileItem>].self, forKey: .items) {
-            items = lossy.compactMap(\.value)
-        } else {
-            items = []
+        guard c.contains(.items),
+              let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items) else {
+            throw CDError.message("文件列表数据不完整，请稍后重试")
         }
+        items = lossy.compactMap(\.value)
         path = cdStr(c, .path)
         breadcrumb = try? c.decode([CDCrumb].self, forKey: .breadcrumb)
         quota = try? c.decode(SuperAppCloudQuota.self, forKey: .quota)
@@ -268,13 +268,17 @@ struct CDShareListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = cdBool(c, .ok)
+        error = cdStr(c, .error)
+        if ok == false {
+            items = (try? c.decode([CDLossy<CDShareItem>].self, forKey: .items))?.compactMap(\.value) ?? []
+            return
+        }
         guard c.contains(.items),
               let lossy = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items) else {
             throw CDError.message("分享列表数据不完整，请稍后重试")
         }
         items = lossy.compactMap(\.value)
-        ok = cdBool(c, .ok)
-        error = cdStr(c, .error)
     }
 }
 

@@ -362,15 +362,18 @@ final class LearningLibraryStore: ObservableObject {
                 applyKBListFallback(message: "知识库清单不可用（\(msg)），已降级为全库文件列表")
                 return
             }
-            let entries = [r.data.items, r.data.libraries, r.data.kbs]
-                .compactMap { $0 }
-                .first(where: { !$0.isEmpty }) ?? []
+            let rawLists = [r.data.items, r.data.libraries, r.data.kbs]
+            guard rawLists.contains(where: { $0 != nil }) else {
+                applyKBListFallback(message: "知识库清单响应不完整，已保留当前显示")
+                return
+            }
+            let entries = rawLists.compactMap { $0 }.first(where: { !$0.isEmpty }) ?? []
             let summaries = entries.compactMap { entry -> LearningKBSummary? in
                 guard let name = entry.name, !name.isEmpty else { return nil }
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
             }
             if summaries.isEmpty {
-                applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: false)
+                applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: !entries.isEmpty)
                 return
             }
             kbLibraries = summaries

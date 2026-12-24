@@ -735,7 +735,7 @@ struct ServerAIModuleView: View {
 
     private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int {
         guard store.errors["services"] == nil, !store.services.isEmpty else { return 0 }
-        return store.services.filter { $0.status == "down" && $0.core == false }.count
+        return store.services.filter { $0.status == "down" && $0.core != true }.count
     }
 
     private func metricText(_ label: String, _ value: String) -> some View {
@@ -848,7 +848,7 @@ struct ServerAIModuleView: View {
                     }
                     .font(Typo.auxText)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     HStack(spacing: Space.sm) {
                         let knownStatuses = ["ok", "down", "disabled", "warn", "warning", "degraded"]
