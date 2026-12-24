@@ -151,7 +151,7 @@ struct TimelineEntry: View {
             .frame(width: 20)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         expanded.toggle()

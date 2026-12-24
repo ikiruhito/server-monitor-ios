@@ -1110,10 +1110,9 @@ struct ChannelQuotaCard: View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(spacing: 6) {
-                    Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                     Spacer()
-                    Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
+                    ATStatusDot(color: statusColor, text: statusText)
                 }
                 HStack(spacing: 10) {
                     QuotaMetric(title: "调用", value: callsValue, unknown: callsUnknown)
@@ -1384,16 +1383,14 @@ struct ResourceView: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
                                     HStack(spacing: 7) {
-                                        Circle().fill(s.isOK ? Palette.ok : Palette.danger)
-                                            .frame(width: 7, height: 7)
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
                                         Spacer()
                                         if !s.memoryMb.isUnknown {
                                             Text("\(s.memoryMb.display) MB").font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                         }
-                                        Text([s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知").font(.caption2)
-                                            .foregroundStyle(s.isOK ? Palette.ok : Palette.danger)
+                                        ATStatusDot(color: s.isOK ? Palette.ok : Palette.danger,
+                                                    text: [s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知")
                                     }
                                     .accessibilityElement(children: .combine)
                                 }

@@ -1181,7 +1181,7 @@ struct DTPendingQuestionCard: View {
             .accessibilityLabel(submitting ? "正在提交答案" : "提交答案")
             .accessibilityHint(submitting ? "请稍候" : "提交当前题目的作答")
 
-            HStack(spacing: 10) {
+            HStack(spacing: Space.sm) {
                 secondaryActionButton(
                     title: "提示",
                     symbol: "lightbulb",
@@ -1232,9 +1232,9 @@ struct DTPendingQuestionCard: View {
                 }
 
                 if !store.displayedHints.isEmpty {
-                    LazyVStack(alignment: .leading, spacing: 6) {
+                    LazyVStack(alignment: .leading, spacing: Space.xs) {
                         ForEach(store.displayedHints.indices, id: \.self) { index in
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: Space.sm) {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(Palette.warn)
@@ -1264,7 +1264,7 @@ struct DTPendingQuestionCard: View {
                 }
 
                 if let error = hintError {
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.warn)
@@ -1302,7 +1302,7 @@ struct DTPendingQuestionCard: View {
                 selectedOptionIndex = index
             }
         } label: {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Space.sm) {
                 Text(option.label)
                     .font(Typo.mono(14, .semibold))
                     .foregroundStyle(isSelected ? Palette.accent : Palette.dim)
@@ -1372,7 +1372,7 @@ struct DTPendingQuestionCard: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(state.color)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(state.title)
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
@@ -1411,19 +1411,19 @@ struct DTPendingQuestionCard: View {
 
             if let correctAnswer = dtClean(response.correctAnswer) {
                 Text("正确答案：\(correctAnswer)")
-                    .font(Typo.ui(14, .semibold))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let explanation = dtClean(response.explanation) {
                 Text("解析：\(explanation)")
-                    .font(Typo.ui(14, .regular))
+                    .font(Typo.bodyText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             } else if response.graded == true {
                 Text("还没有解析")
-                    .font(Typo.ui(14, .regular))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
 
@@ -1503,7 +1503,7 @@ struct DTPendingQuestionCard: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.xs) {
                 if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
@@ -1530,7 +1530,7 @@ struct DTPendingQuestionCard: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.xs) {
                 if loading {
                     ProgressView()
                         .controlSize(.small)

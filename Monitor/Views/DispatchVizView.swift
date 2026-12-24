@@ -695,6 +695,7 @@ struct DispatchVizView: View {
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: 队列积压明细
@@ -731,6 +732,7 @@ struct DispatchVizView: View {
                                 .foregroundStyle(overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.dim))
                         }
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -1009,6 +1011,7 @@ struct DispatchVizView: View {
                                     .lineLimit(3)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                     } else {
                         ATEmptyState(symbol: "cube", message: "还没有 provider 数据", actionTitle: nil, action: nil)

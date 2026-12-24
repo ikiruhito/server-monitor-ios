@@ -123,7 +123,7 @@ struct CollaborationGraphView: View {
                 Text(liveChainLine)
                     .font(Typo.auxText)
                     .foregroundStyle(liveChains.isEmpty ? Palette.dim : Palette.purple)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Space.xs)
                 Picker("合作图模式", selection: $modeRaw) {
                     ForEach(CooperationMode.allCases) { m in
                         Text(m.rawValue).tag(m.rawValue)
@@ -131,7 +131,7 @@ struct CollaborationGraphView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
-                .padding(.horizontal, 4)
+                .padding(.horizontal, Space.xs)
 
                 HStack(spacing: Space.sm) {
                     if let focusedName {
@@ -156,11 +156,11 @@ struct CollaborationGraphView: View {
                             .accessibilityValue(showAllEdges ? "已显示全部边" : "只显示强边")
                     }
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, Space.xs)
 
                 if loading && !loadedOnce {
                     ATLoadingRow(text: "读取协作记录…")
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 } else if ordered.isEmpty {
                     ATEmptyState(symbol: "person.2", message: "成员数据还没拿到", actionTitle: nil, action: nil)
                 } else {
@@ -200,28 +200,28 @@ struct CollaborationGraphView: View {
                 }
 
                 legend
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Space.xs)
 
                 if let loadError, showReal {
                     ATEmptyState(symbol: "wifi.exclamationmark",
                                  message: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
                                  actionTitle: "重试",
                                  action: { Task { await load() } })
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 } else if !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无真实协作记录", actionTitle: nil, action: nil)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 } else if !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无协作记录", actionTitle: nil, action: nil)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 } else if !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
                     ATEmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath", message: "暂无触发链记录", actionTitle: nil, action: nil)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 }
 
                 if showWatch && !watchEdges.isEmpty {
                     watchList
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Space.xs)
                 }
             }
         }
@@ -244,7 +244,7 @@ struct CollaborationGraphView: View {
                 Text("真实合作（实线 · 次数）")
             }
             HStack(spacing: Space.xs) {
-                HStack(spacing: 2) {
+                HStack(spacing: Space.xxs) {
                     ForEach(0..<3, id: \.self) { _ in
                         Rectangle().fill(Palette.purple).frame(width: 5, height: 2)
                     }
@@ -522,7 +522,7 @@ struct GraphNodeView: View {
                 }
             } else {
                 Text(StatusPalette.teamLabel(for: employee.effectiveStatus))
-                    .font(Typo.ui(11, .medium))
+                    .font(Typo.auxText)
                     .foregroundStyle(StatusPalette.color(for: employee.effectiveStatus))
             }
         }

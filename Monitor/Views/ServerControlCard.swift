@@ -25,6 +25,7 @@ struct ServerControlCard: View {
                     HStack(spacing: Space.xs) {
                         Image(systemName: "server.rack")
                             .foregroundStyle(isRebooting ? Palette.warn : Palette.dim)
+                            .accessibilityHidden(true)
                         Text("服务器操作")
                             .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)

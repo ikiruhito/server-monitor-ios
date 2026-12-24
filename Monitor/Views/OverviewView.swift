@@ -502,7 +502,7 @@ struct ChartCard: View {
                 }
                 Spacer()
                 if store.history.isLoading {
-                    ProgressView().controlSize(.small).tint(Palette.dim)
+                    ATLoadingRow(text: "更新曲线…")
                 }
             }
 

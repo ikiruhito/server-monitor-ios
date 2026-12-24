@@ -490,10 +490,7 @@ struct HealthModuleView: View {
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.bodyText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ATStatusDot(color: Palette.danger, text: error)
                         .accessibilityLabel("错误：\(error)")
                 }
                 weightChart
@@ -826,10 +823,7 @@ struct HealthModuleView: View {
                     }
                 }
                 if let error = glucose.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.bodyText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ATStatusDot(color: Palette.danger, text: error)
                         .accessibilityLabel("错误：\(error)")
                 }
                 glucoseChart

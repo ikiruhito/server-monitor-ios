@@ -153,7 +153,8 @@ struct CompanyView: View {
                                     TeamMemberCard(employee: employee)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityHint("打开成员详情")
+                                .accessibilityLabel("打开\(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")详情")
+                                .accessibilityHint("查看状态、想法、任务与对话")
                             }
                         }
                     } else {

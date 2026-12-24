@@ -117,6 +117,7 @@ struct InterfacesView: View {
             Text(value).font(Typo.bodyText).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -174,7 +175,7 @@ struct TimersView: View {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
                                 Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs.int.map { Int64($0) }) : (timer.lastAt ?? "—"))")
                             }
-                            .font(Typo.mono(10.5))
+                            .font(Typo.mono(11))
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                             if let note = timer.note, !note.isEmpty {
@@ -263,7 +264,7 @@ struct KeyManagementView: View {
                 V22WriteError(text: err.localizedDescription)
             }
 
-            GlassPanel(tint: Palette.warn) {
+            ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Label("审计提示", systemImage: "doc.badge.clock")
                         .font(Typo.bodyText)
@@ -276,7 +277,7 @@ struct KeyManagementView: View {
             }
 
             if let key = newKeyOnce {
-                GlassPanel(tint: Palette.ok) {
+                ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "新 Key（只显示一次）", symbol: "key.fill")
                         Text(key)

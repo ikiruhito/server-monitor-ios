@@ -153,7 +153,7 @@ struct ConnectionSection: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             if isTesting {
-                                ProgressView().controlSize(.small).tint(Color.white)
+                                ProgressView().controlSize(.small).tint(Palette.bg)
                             } else {
                                 Image(systemName: "bolt.horizontal.circle.fill")
                             }
@@ -164,7 +164,7 @@ struct ConnectionSection: View {
                         .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(isTesting ? 0.4 : 1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Palette.bg)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
@@ -672,7 +672,7 @@ struct AboutSection: View {
                                 Image(systemName: "arrow.triangle.2.circlepath")
                                     .font(Typo.ui(12, .medium))
                             }
-                            Text(isChecking ? "检查更新" : "检查更新")
+                            Text(isChecking ? "检查中…" : "检查更新")
                                 .font(Typo.ui(14, .medium))
                         }
                         .padding(.horizontal, Space.xs)
@@ -748,7 +748,7 @@ struct AboutSection: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Palette.bg)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
                         Text("文件 \(ipa?.filename ?? "—") · \(Fmt.bytes(Int64(size.double ?? 0)))" + shaLine)

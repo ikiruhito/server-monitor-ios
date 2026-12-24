@@ -284,7 +284,6 @@ struct NotConfiguredView: View {
 }
 
 // MARK: - 统一数据状态（加载 / 断网 / 过期 / 未知 / 空）
-// 全站一种长相：图标 + 一句结论 + 可选重试。未知不冒充正常，过期明说保留旧数据。
 enum DataStateKind {
     case loading, offline, stale, unknown, empty
     var symbol: String {
@@ -310,31 +309,31 @@ struct DataStateView: View {
     let text: String
     var retry: (() -> Void)? = nil
     var body: some View {
-        HStack(spacing: Space.sm) {
-            if kind == .loading {
-                ProgressView().controlSize(.small).tint(Palette.dim)
-            } else {
+        if kind == .loading {
+            ATLoadingRow(text: text)
+        } else {
+            HStack(spacing: Space.sm) {
                 Image(systemName: kind.symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(Typo.ui(13, .semibold))
                     .foregroundStyle(kind.color)
-            }
-            Text(text)
-                .font(Typo.bodyText)
-                .foregroundStyle(Palette.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Space.sm)
-            if let retry {
-                Button(action: retry) {
-                    Text("重试")
-                        .font(Typo.ui(13, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                Text(text)
+                    .font(Typo.bodyText)
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Space.sm)
+                if let retry {
+                    Button(action: retry) {
+                        Text("重试")
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(LuxuryButtonStyle())
                 }
-                .buttonStyle(LuxuryButtonStyle())
             }
+            .padding(.vertical, Space.sm)
         }
-        .padding(.vertical, Space.sm)
     }
 }
 

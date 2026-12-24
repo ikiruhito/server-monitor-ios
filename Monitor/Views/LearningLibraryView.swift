@@ -889,8 +889,9 @@ struct LearningHomeView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(summary.fileCount.map { "\(summary.name)，\($0) 个文件" } ?? summary.name)
+                    .accessibilityHint("轻点两下切换到该知识库")
                     .accessibilityAddTraits(selected ? .isSelected : [])
-                    .accessibilityValue(selected ? "已选中" : "未选中")
                 }
             }
             .padding(.vertical, Space.xxs)
@@ -1011,6 +1012,8 @@ struct LearningHomeView: View {
                         .background(Palette.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("搜索知识库")
+                .accessibilityHint(library.isSearchingKB ? "正在搜索" : "轻点两下搜索当前关键词")
                 .opacity(library.isSearchingKB ? 0.5 : 1)
                 .disabled(library.isSearchingKB)
             }
@@ -1073,6 +1076,8 @@ struct LearningHomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(result.name ?? "未命名文件")
+                        .accessibilityHint(result.name != nil && libName != nil ? "轻点两下打开文件预览" : "暂时无法打开预览")
                         .disabled(result.name == nil || libName == nil)
                     }
                 }

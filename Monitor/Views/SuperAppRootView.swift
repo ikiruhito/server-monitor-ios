@@ -109,7 +109,7 @@ private struct SuperAppTabBar: View {
         return Button {
             selection = tab.rawValue
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: Space.xxs) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 18, weight: selected ? .semibold : .medium, design: .rounded))
@@ -472,7 +472,7 @@ struct LifeOSModuleView: View {
         Group {
             let rings = section?.rings
             ATCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日圆环", symbol: "circle.dashed")
                     MetricRow(label: "学习时长（Anki）",
                               value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
@@ -489,7 +489,7 @@ struct LifeOSModuleView: View {
                 }
             }
             ATCard {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
                     Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
@@ -504,7 +504,7 @@ struct LifeOSModuleView: View {
     private var lifeHealthPage: some View {
         Group {
             ATCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
                     MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
                     MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
@@ -768,7 +768,7 @@ struct LearningModuleView: View {
                                     VStack(spacing: 3) {
                                         Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
-                                        RoundedRectangle(cornerRadius: 3)
+                                        RoundedRectangle(cornerRadius: Radius.xs)
                                             .fill(Palette.accent.opacity(0.75))
                                             .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
                                         Text(String((d.date ?? "").suffix(5)))
@@ -879,7 +879,7 @@ struct CloudModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     Picker("源", selection: $source) {
                         ForEach(sources.isEmpty ? [SuperAppCloudSource(id: "server", label: "服务器", reachable: nil, lastSeenAt: nil, capabilities: nil, quota: nil, error: nil)] : sources) { s in
@@ -1261,7 +1261,7 @@ struct ClusterStatusPanel: View {
                         Text("刷新失败：\(err) · 显示上次数据")
                             .font(Typo.ui(12)).foregroundStyle(Palette.danger)
                     }
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: Space.md) {
                         verdictHeader
                         concurrencyRow
                         stagesView
@@ -1306,7 +1306,7 @@ struct ClusterStatusPanel: View {
         }()
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
-                .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                .font(Typo.moduleTitle).foregroundStyle(Palette.text)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Space.xs) {
                     statusChip("干活", working, Palette.ok)
@@ -2263,7 +2263,7 @@ struct PlanOverviewModuleView: View {
     private var timelinePanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "今日时间线", symbol: "timeline.selection")
+                ATSectionHeader(title: "今日时间线", symbol: "timeline.selection")
                 if items.isEmpty {
                     ATEmptyState(symbol: "calendar", message: "今天还没有安排")
                 } else {
@@ -2642,7 +2642,7 @@ struct PlanOverviewModuleView: View {
                                     .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 if let content = entry.content, !content.isEmpty {
                                     Text(content)
-                                        .font(Typo.ui(12))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .lineLimit(2)
                                 }

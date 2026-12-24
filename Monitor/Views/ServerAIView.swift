@@ -661,7 +661,7 @@ struct ServerAIModuleView: View {
                 .foregroundStyle(state.color)
                 .accessibilityHidden(true)
             Text(state.chinese)
-                .font(Typo.coreNumber)
+                .font(Typo.moduleTitle)
                 .foregroundStyle(state.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -684,7 +684,7 @@ struct ServerAIModuleView: View {
     }
 
     private func metricText(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -701,7 +701,7 @@ struct ServerAIModuleView: View {
     }
 
     private func summaryMetric(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -718,7 +718,7 @@ struct ServerAIModuleView: View {
     }
 
     private func vitalMetric(_ label: String, _ pct: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text(label)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
@@ -869,7 +869,7 @@ struct ServerAIModuleView: View {
     }
 
     private var serviceSearchField: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xs) {
             Image(systemName: "magnifyingglass")
                 .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
@@ -935,12 +935,12 @@ struct ServerAIModuleView: View {
                     }
                     LazyVStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
-                        HStack(alignment: .top, spacing: 8) {
+                        HStack(alignment: .top, spacing: Space.xs) {
                             ATStatusDot(
                                 color: alert.severity == "critical" ? Palette.danger : Palette.warn,
                                 text: alert.severity == "critical" ? "严重" : "警告"
                             )
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(alert.message.flatMap { $0.isEmpty ? nil : $0 } ?? "告警")
                                     .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .lineLimit(2)
@@ -977,7 +977,7 @@ struct ServerAIModuleView: View {
                     ATEmptyState(symbol: "memorychip", message: "进程数据不可用", actionTitle: nil, action: nil)
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.xs) {
                             Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             if let pid = proc.pid {
@@ -1044,7 +1044,7 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
                                 Spacer()
@@ -1083,10 +1083,10 @@ struct ServerAIModuleView: View {
                         ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.xs) {
                             Image(systemName: "clock").font(Typo.ui(11)).foregroundStyle(Palette.accent)
                             Text(item.titleText)
-                                .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
+                                .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
                             if let to = item.to, !to.isEmpty {
                                 Text(to).font(Typo.mono(10)).foregroundStyle(Palette.dim).lineLimit(1)

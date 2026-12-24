@@ -114,9 +114,7 @@ struct TrendingPanel: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "Trending 热榜",
-                              trailing: current?.stale == true ? "数据较旧" : nil,
-                              symbol: "flame")
+                ATSectionHeader(title: "Trending 热榜", symbol: "flame")
                 if sections.isEmpty && (store.isLoading || (!store.hasLoadedOnce && store.error == nil)) {
                     ATLoadingRow(text: "读取热榜…")
                 } else if let err = store.error, sections.isEmpty {
@@ -213,6 +211,7 @@ struct TrendingPanel: View {
                                 .disabled(!(item.url.flatMap { URL(string: $0) }.map { ["http", "https"].contains($0.scheme?.lowercased() ?? "") } ?? false))
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
+                                .accessibilityLabel("第 \(item.rank) 名，\(item.title)")
                                 .accessibilityHint(item.url == nil ? "无可用链接" : "轻点打开链接")
                             }
                         }

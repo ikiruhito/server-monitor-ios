@@ -607,13 +607,6 @@ private struct GrowingBar: View {
     }
 }
 
-struct LifeOSEmpty: View {
-    var text: String
-    var body: some View {
-        ATEmptyState(symbol: "tray", message: text, actionTitle: nil, action: nil)
-    }
-}
-
 // MARK: 背景（蓝紫静态渐变）
 
 /// 全屏铺底的蓝紫渐变。性能大改后移除渐变漂移动画，仅保留静态背景。
@@ -724,7 +717,7 @@ struct LifeOSHomeView: View {
                         LazyVStack(alignment: .leading, spacing: Space.md) {
                             ATSectionHeader(title: "今日待办 · \(store.todos.count)", symbol: "checklist")
                             if store.todos.isEmpty {
-                                LifeOSEmpty(text: "还没有待办，在下面加一条")
+                                ATEmptyState(symbol: "tray", message: "还没有待办，在下面加一条", actionTitle: nil, action: nil)
                             }
                             ForEach(store.todos) { todo in
                                 LifeOSTodoRow(todo: todo,
@@ -757,9 +750,9 @@ struct LifeOSHomeView: View {
                                 }
                             }
                         } else if news.ok == true {
-                            LifeOSCard { LifeOSEmpty(text: "今天还没有新闻推送") }
+                            LifeOSCard { ATEmptyState(symbol: "tray", message: "今天还没有新闻推送", actionTitle: nil, action: nil) }
                         } else {
-                            LifeOSCard { LifeOSEmpty(text: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂时用不了") }
+                            LifeOSCard { ATEmptyState(symbol: "tray", message: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂时用不了", actionTitle: nil, action: nil) }
                         }
                     }
         }
@@ -842,7 +835,7 @@ struct LifeOSStudyView: View {
                         if let week = a.week, !week.isEmpty {
                             weekChart(week)
                         } else {
-                            LifeOSEmpty(text: "这一周还没有学习记录")
+                            ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
                         }
                         if let age = a.ageS {
                             Text("Anki 导出 \(age) 秒前更新" + (a.source.flatMap { $0.isEmpty ? nil : " · \($0)" } ?? ""))
@@ -925,7 +918,7 @@ struct LifeOSStudyView: View {
                     if dt.ok == true {
                         row("状态", dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "状态未知")
                     } else {
-                        LifeOSEmpty(text: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"))
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 不可用：" + (dt.error.flatMap { $0.isEmpty ? nil : $0 } ?? dt.status.flatMap { $0.isEmpty ? nil : $0 } ?? "未知原因"), actionTitle: nil, action: nil)
                     }
                 } else {
                     if store.summary == nil, store.loadError == nil {
@@ -969,7 +962,7 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
-                        LifeOSEmpty(text: trendNote)
+                        ATEmptyState(symbol: "tray", message: trendNote, actionTitle: nil, action: nil)
                     }
                     if !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
@@ -977,7 +970,7 @@ struct LifeOSHealthView: View {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {
-                            LifeOSEmpty(text: "这一周还没有步数记录")
+                            ATEmptyState(symbol: "tray", message: "这一周还没有步数记录", actionTitle: nil, action: nil)
                         }
                     }
                 }
@@ -1181,7 +1174,7 @@ struct LifeOSLifeView: View {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
-                            LifeOSEmpty(text: "本周还没有学习数据")
+                            ATEmptyState(symbol: "tray", message: "本周还没有学习数据", actionTitle: nil, action: nil)
                         } else {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
                             let minsComplete = week.allSatisfy { $0.minutes != nil }
