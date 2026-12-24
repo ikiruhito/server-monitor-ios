@@ -261,6 +261,8 @@ struct TimelineEntry: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("复制日志详情")
+            .accessibilityHint("将标题、详情和输出内容复制到剪贴板")
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)

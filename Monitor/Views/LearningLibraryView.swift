@@ -628,7 +628,9 @@ struct LearningHomeView: View {
                         .foregroundStyle(doneCount == items.count ? Palette.ok : Palette.dim)
                 }
                 if plan.today == nil {
-                    if plan.error == nil {
+                    if let err = plan.error {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: nil, action: {})
+                    } else {
                         ATLoadingRow(text: "学习计划加载中…")
                     }
                 } else if items.isEmpty {
@@ -660,7 +662,7 @@ struct LearningHomeView: View {
                         .accessibilityLabel(item.done ? "取消完成：\(item.title)" : "标记完成：\(item.title)")
                     }
                 }
-                if let err = plan.error {
+                if let err = plan.error, plan.today != nil {
                     Label(err, systemImage: "exclamationmark.triangle")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.danger)
@@ -1020,7 +1022,7 @@ struct LearningHomeView: View {
                 } label: {
                     Text("搜索")
                         .font(Typo.ui(14, .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Palette.bg)
                         .padding(.horizontal, Space.md)
                         .frame(minWidth: 44, minHeight: 44)
                         .background(Palette.accent, in: Capsule())

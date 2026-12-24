@@ -36,6 +36,7 @@ struct HistoryDetailView: View {
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
+                        .accessibilityLabel("重新加载 24 小时趋势")
                     }
                 }
             }
@@ -158,6 +159,7 @@ struct MetricChartCard: View {
                             .foregroundStyle(Palette.dim)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
+                            .accessibilityLabel("最新样本时间，\(latest.date.formatted(.dateTime.month().day().hour().minute()))")
                     } else {
                         Text("无样本")
                             .font(Typo.auxText)

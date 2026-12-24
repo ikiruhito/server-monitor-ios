@@ -158,7 +158,7 @@ struct ConnectionSection: View {
                                 Image(systemName: "bolt.horizontal.circle.fill")
                             }
                             Text(isTesting ? "校验中…" : "保存并校验")
-                                .font(Typo.ui(14, .semibold))
+                                .font(Typo.bodyText)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.xs)
@@ -314,7 +314,7 @@ struct TokenSection: View {
                         confirmClear = true
                     } label: {
                         Text("清除 Token")
-                            .font(Typo.ui(14, .medium))
+                            .font(Typo.bodyText)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -328,7 +328,7 @@ struct TokenSection: View {
                         confirmReset = true
                     } label: {
                         Text("重置全部")
-                            .font(Typo.ui(14, .medium))
+                            .font(Typo.bodyText)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -397,7 +397,7 @@ struct NotificationsSection: View {
                         }
                     } label: {
                         Label("打开系统设置", systemImage: "gearshape.fill")
-                            .font(Typo.ui(14, .medium))
+                            .font(Typo.bodyText)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.warn.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
@@ -409,7 +409,7 @@ struct NotificationsSection: View {
                         Task { await notifications.requestAuthorization() }
                     } label: {
                         Label("允许通知", systemImage: "bell.fill")
-                            .font(Typo.ui(14, .medium))
+                            .font(Typo.bodyText)
                             .padding(.horizontal, Space.sm)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -675,7 +675,7 @@ struct AboutSection: View {
                                     .font(Typo.ui(12, .medium))
                             }
                             Text(isChecking ? "检查中…" : "检查更新")
-                                .font(Typo.ui(14, .medium))
+                                .font(Typo.bodyText)
                         }
                         .padding(.horizontal, Space.xs)
                         .frame(minWidth: 44, minHeight: 44)
@@ -746,7 +746,7 @@ struct AboutSection: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("下载 IPA（自签覆盖安装）")
-                                .font(Typo.ui(14, .semibold))
+                                .font(Typo.bodyText)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))

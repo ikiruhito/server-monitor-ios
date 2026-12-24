@@ -549,6 +549,7 @@ struct ServerAIModuleView: View {
     private func segmentTitle(_ title: String, symbol: String) -> some View {
         ATSectionHeader(title: title, symbol: symbol)
             .padding(.top, Space.sm)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func luxuryPanel<Content: View>(delay: Double, @ViewBuilder _ content: () -> Content) -> some View {
@@ -874,6 +875,7 @@ struct ServerAIModuleView: View {
             Image(systemName: "magnifyingglass")
                 .font(Typo.ui(13))
                 .foregroundStyle(Palette.dim)
+                .accessibilityHidden(true)
             TextField("搜索服务", text: $serviceSearchText)
                 .accessibilityLabel("搜索服务")
                 .font(Typo.bodyText)
@@ -1085,7 +1087,7 @@ struct ServerAIModuleView: View {
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: Space.xs) {
-                            Image(systemName: "clock").font(Typo.ui(11)).foregroundStyle(Palette.accent)
+                            Image(systemName: "clock").font(Typo.ui(11)).foregroundStyle(Palette.accent).accessibilityHidden(true)
                             Text(item.titleText)
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
@@ -1108,7 +1110,7 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "AI 资源", trailing: nil, symbol: "sparkles")
+                ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据。")

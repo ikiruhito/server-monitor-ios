@@ -719,8 +719,7 @@ struct QuotaMetric: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.85)
-            Text(value).font(Typo.ui(14, .semibold)).lineLimit(1)
-                .monospacedDigit()
+            Text(value).font(Typo.mono(14, .semibold)).lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.warn : Palette.text)
             if !sub.isEmpty {
@@ -940,7 +939,7 @@ struct ProviderQuotaCard: View {
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 VStack(alignment: .leading, spacing: Space.sm) {
                     HStack(spacing: Space.xs) {
@@ -1115,7 +1114,7 @@ struct ChannelQuotaCard: View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(spacing: 6) {
-                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
                     Spacer()
                     ATStatusDot(color: statusColor, text: statusText)
                 }
@@ -1732,9 +1731,9 @@ struct TaskDetailView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: Space.md) {
                 V3Card {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
                         HStack(alignment: .top) {
                             Text(task.title).font(Typo.moduleTitle)
                             Spacer()
@@ -1765,7 +1764,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("依赖 " + (task.dependsOn.map { "\(Set($0).count) 项" } ?? "未知")).font(.subheadline.bold())
+                        Text("依赖 " + (task.dependsOn.map { "\(Set($0).count) 项" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
                         if let depIds = task.dependsOn, depIds.isEmpty {
                             Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.dependsOn == nil {
@@ -1800,7 +1799,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("执行记录 Run " + (task.runs.map { "\($0.count) 次" } ?? "未知")).font(.subheadline.bold())
+                        Text("执行记录 Run " + (task.runs.map { "\($0.count) 次" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
                         if let runs = task.runs, runs.isEmpty {
                             Text("尚未执行").font(.caption).foregroundStyle(Palette.dim)
                         } else if task.runs == nil {
@@ -1919,7 +1918,7 @@ struct EventDetailView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(event.title ?? event.message ?? "系统事件").font(.headline)
+                        Text(event.title ?? event.message ?? "系统事件").font(Typo.moduleTitle)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
@@ -2030,7 +2029,7 @@ struct BackupRestoreView: View {
         ScreenScaffold(title: "备份恢复") { await load() } content: {
             V3Card {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(conclusion).font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
+                    Text(conclusion).font(Typo.bodyText).fontWeight(.semibold).foregroundStyle(Palette.text)
                     Text("备份不含 Token 和密钥，恢复前会自动备份当前状态。")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                     UpdatedStamp(ts: generatedTs)

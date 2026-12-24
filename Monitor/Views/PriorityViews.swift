@@ -10,7 +10,7 @@ struct PriorityEntryButton: View {
             HStack(spacing: Space.sm) {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 15, weight: .bold))
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("最高优先级")
                         .font(Typo.bodyText)
 
@@ -317,7 +317,7 @@ struct PriorityProgressView: View {
                     }
                     if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
-                        Text("整体进度 \(current.progress.display)").font(Typo.ui(14, .semibold)).monospacedDigit().foregroundStyle(Palette.accent)
+                        Text("整体进度 \(current.progress.display)").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.accent)
                     }
                     if let result = current.result, !result.isEmpty {
                         Text(result).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
@@ -393,7 +393,7 @@ struct PriorityProgressView: View {
                                     .foregroundStyle(Palette.dim)
                             }
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, Space.xxs)
                         .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
@@ -418,7 +418,7 @@ struct PriorityProgressView: View {
 
             if !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
                         if current.quotaReport.isEmpty {
                             ForEach(current.quotaBefore.keys.sorted(), id: \.self) { k in

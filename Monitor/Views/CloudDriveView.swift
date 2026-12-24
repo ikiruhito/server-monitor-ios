@@ -1760,7 +1760,7 @@ private struct FileDetailSheet: View {
                 if let link = result.link, !link.isEmpty {
                     Text(link)
                         .font(Typo.mono(13))
-                        .lineSpacing(3)
+                        .lineSpacing(Space.xxs)
                         .monospacedDigit()
                         .foregroundColor(Palette.accent)
                         .textSelection(.enabled)

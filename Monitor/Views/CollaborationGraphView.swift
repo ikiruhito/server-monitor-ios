@@ -261,6 +261,7 @@ struct CollaborationGraphView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
                 Text("触发链").font(Typo.moduleTitle).foregroundStyle(Palette.text)
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer()
                 if dedupedWatch.count > 6 {
@@ -268,6 +269,8 @@ struct CollaborationGraphView: View {
                         .font(Typo.ui(12, .medium)).foregroundStyle(Palette.purple)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
+                        .accessibilityLabel(showAllWatch ? "收起触发链列表" : "显示全部触发链")
+                        .accessibilityValue(showAllWatch ? "已显示全部 \(dedupedWatch.count) 条" : "当前显示前 6 条，共 \(dedupedWatch.count) 条")
                 }
             }
             ForEach(visibleWatchEdges) { edge in

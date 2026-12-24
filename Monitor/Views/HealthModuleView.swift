@@ -404,6 +404,8 @@ struct HealthModuleView: View {
                     Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
+                    ATStatusDot(color: Palette.warn, text: note)
+                        .accessibilityLabel("健康数据状态：\(note)")
                     HStack(spacing: Space.sm) {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }

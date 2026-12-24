@@ -272,6 +272,7 @@ struct DashboardModuleView: View {
             .background(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).fill(Palette.panel))
             .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("进入\(title)")
@@ -674,9 +675,9 @@ struct TeamModuleView: View {
     private var teamQuotaPage: some View {
         Group {
             if let r = team?.resources {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "模型与积分", symbol: "cpu.fill")
+                        ATSectionHeader(title: "模型与积分", symbol: "cpu.fill")
                         MetricRow(label: "AI Provider", value: r.providers.map { "\($0.total ?? 0) 个（未知 \($0.unknownCount ?? 0)）" } ?? "未知")
                         MetricRow(label: "New API 渠道", value: r.newApiChannels.map { "\($0.total ?? 0) 个（启用 \($0.enabledCount ?? 0)）" } ?? "未知")
                         MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
@@ -761,7 +762,7 @@ struct LearningModuleView: View {
     private var ankiPage: some View {
         Group {
             let review = learning?.anki?.review
-            GlassPanel {
+            ATCard {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "ok" : (overview.overview == nil && overview.error == nil ? "加载中" : "不可用"), symbol: "book.fill")
                     if let r = review, r.ok == true {
@@ -805,9 +806,9 @@ struct LearningModuleView: View {
             }
             let stats = learning?.anki?.stats
             if stats?.ok != true {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 4) {
-                        SectionHeader(title: "Anki 统计", symbol: "chart.bar")
+                        ATSectionHeader(title: "Anki 统计", symbol: "chart.bar")
                         if overview.overview == nil && overview.error == nil && stats?.error == nil {
                             ATLoadingRow(text: "统计加载中…")
                         } else {
@@ -820,9 +821,9 @@ struct LearningModuleView: View {
     }
 
     private var deeptutorPage: some View {
-        GlassPanel {
+        ATCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
+                ATSectionHeader(title: "DeepTutor", symbol: "graduationcap.fill")
                 MetricRow(label: "状态", value: learning?.deeptutor?.ok == true ? (learning?.deeptutor?.status ?? "ok") : (overview.overview == nil && overview.error == nil ? "加载中…" : "不可用"))
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -896,7 +897,7 @@ struct CloudModuleView: View {
                     }
                     .pickerStyle(.segmented)
                     if let s = current {
-                        GlassPanel {
+                        ATCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionHeader(title: s.label ?? s.id,
                                               trailing: s.isReachable ? "在线" : "不可达",
@@ -976,9 +977,9 @@ struct SettingsModuleView: View {
     private var budgetPage: some View {
         Group {
             if let b = settings?.budget {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "预算", symbol: "creditcard.fill")
+                        ATSectionHeader(title: "预算", symbol: "creditcard.fill")
                         MetricRow(label: "今日已用", value: b.todayUsed.map { used in
                             if let total = b.teamBudget { return String(format: "%.2f / %d 分", used, total) }
                             return String(format: "%.2f 分（团队预算未知）", used)
@@ -996,9 +997,9 @@ struct SettingsModuleView: View {
                     }
                 }
             } else {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "预算", symbol: "creditcard.fill")
+                        ATSectionHeader(title: "预算", symbol: "creditcard.fill")
                         ATEmptyState(symbol: "creditcard.fill", message: !store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
                         Button {
                             Task { await overview.refresh(force: true) }
@@ -1034,9 +1035,9 @@ struct HealthPlaceholderModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     OverviewStatusBanner()
-                    GlassPanel {
+                    ATCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionHeader(title: "健康", symbol: "heart.fill")
+                            ATSectionHeader(title: "健康", symbol: "heart.fill")
 
                             Text("For All Time. Always.")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)

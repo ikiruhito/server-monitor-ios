@@ -1068,6 +1068,7 @@ struct DTPendingQuestionCard: View {
             Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(notice)
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.text)
@@ -1342,6 +1343,7 @@ struct DTPendingQuestionCard: View {
     private func answerEditor(submitting: Bool) -> some View {
         LuxuryTextEditor("写下你的答案…", text: $textAnswer, minHeight: 96)
             .disabled(submitting)
+            .accessibilityLabel("答案输入框")
     }
 
     private func submitAnswer(_ pending: DTPendingQuestion) {
@@ -1371,6 +1373,7 @@ struct DTPendingQuestionCard: View {
                 Image(systemName: state.symbol)
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(state.color)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(state.title)
@@ -1507,6 +1510,7 @@ struct DTPendingQuestionCard: View {
                 if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
+                        .accessibilityHidden(true)
                 }
                 Text(title)
                     .font(Typo.ui(16, .semibold))

@@ -261,6 +261,15 @@ struct ServiceDetailView: View {
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
     private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
 
+    private var statusColor: Color {
+        switch (item.status ?? item.activeState ?? "").lowercased() {
+        case "ok", "active", "running": return Palette.ok
+        case "down", "failed": return Palette.danger
+        case "inactive", "disabled": return Palette.inactive
+        default: return Palette.warn
+        }
+    }
+
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
         V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
@@ -285,7 +294,16 @@ struct ServiceDetailView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
                     detailLine("Unit", item.unit ?? "—")
-                    detailLine("状态", serviceStatusText(item))
+                    HStack(spacing: Space.sm) {
+                        Text("状态")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .frame(width: 54, alignment: .leading)
+                        ATStatusDot(color: statusColor, text: serviceStatusText(item))
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44, alignment: .top)
+                    .accessibilityElement(children: .combine)
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
                     detailLine("重启次数", item.restarts.display)
