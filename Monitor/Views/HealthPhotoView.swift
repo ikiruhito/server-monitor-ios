@@ -687,6 +687,8 @@ struct HealthPhotoView: View {
                                     form = PhotoForm()
                                     preview = nil
                                 }
+                                .contentShape(Rectangle())
+                                .frame(minHeight: 44, alignment: .leading)
                                 editingPanel
                             }
                         } else if batchItems.isEmpty {

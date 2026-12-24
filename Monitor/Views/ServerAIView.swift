@@ -1044,7 +1044,7 @@ struct ServerAIModuleView: View {
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Palette.stroke.opacity(0.5))
-                                    Capsule().fill(Palette.cyan)
+                                    Capsule().fill(Palette.accent)
                                         .frame(width: geo.size.width * CGFloat(min(max(used / budget, 0), 1)))
                                 }
                             }
@@ -1064,14 +1064,14 @@ struct ServerAIModuleView: View {
                     }
                     if let total = d.queue?.count, total > min(d.queue?.items?.count ?? 0, 5) {
                         Text("队列共 \(total) 条，仅显示 \(min(d.queue?.items?.count ?? 0, 5)) 条")
-                            .font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                            .font(Typo.ui(11)).foregroundStyle(Palette.dim).monospacedDigit()
                     }
                     if d.queue != nil, (d.queue?.items ?? []).isEmpty, d.queue?.count == 0 {
-                        Text("还没有排队任务").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                        Text("现在没有任务在排队。").font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: 8) {
-                            Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.amber)
+                            Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.warn)
                             Text(item.titleText)
                                 .font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(1)
                             Spacer()
@@ -1081,9 +1081,9 @@ struct ServerAIModuleView: View {
                         }
                     }
                 } else if store.dispatch?.ok == false {
-                    Text("调度数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("调度数据暂时读不到。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.errors["dispatch"] != nil {
-                    Text("调度不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("调度状态暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
                     LoadingRow(text: "读取调度状态…")
                 }
@@ -1094,11 +1094,11 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "AI 资源", symbol: "sparkles")
+                SectionHeader(title: "基础设施", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
-                    Text("AI 资源刷新失败，以下为上次数据")
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                    Text("基础设施刷新失败，下面是上次的数据。")
+                        .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let r = store.resources, r.ok != false {
                     HStack(spacing: 14) {
@@ -1128,21 +1128,21 @@ struct ServerAIModuleView: View {
                     }
                     if let unknown = r.providers?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 provider 用量未知")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn).monospacedDigit()
                     }
                     if let unknown = r.newApiChannels?.unknownCount, unknown > 0 {
                         Text("\(unknown) 个 NewAPI 渠道状态未知")
-                            .font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                            .font(Typo.ui(11.5)).foregroundStyle(Palette.warn).monospacedDigit()
                     }
                     if let wb = r.wb2api, wb.ok == false {
-                        Text("wb2api 余额读取失败").font(Typo.ui(11.5)).foregroundStyle(Palette.amber)
+                        Text("wb2api 余额这次没读到。").font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                     }
                 } else if store.resources?.ok == false {
-                    Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("基础设施数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.errors["resources"] != nil {
-                    Text("AI 资源不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.amber)
+                    Text("基础设施数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
-                    LoadingRow(text: "读取 AI 资源…")
+                    LoadingRow(text: "读取基础设施状态…")
                 }
             }
         }

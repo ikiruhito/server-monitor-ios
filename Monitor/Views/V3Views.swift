@@ -508,12 +508,14 @@ struct EventsView: View {
                                 LuxuryTextField("全局搜索: 任务/事件/成员/服务", text: $query, icon: "magnifyingglass")
                                 Button("搜") { Task { await v3.search(store, query) } }
                                     .buttonStyle(LuxuryButtonStyle())
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             if let se = v3.searchError {
                                 DataStateView(kind: .offline, text: "搜索失败：\(se)",
                                               retry: { Task { await v3.search(store, query) } })
                             } else if v3.searched && v3.searchResults.isEmpty {
-                                DataStateView(kind: .empty, text: "没有找到相关任务、事件、成员或服务")
+                                DataStateView(kind: .empty, text: "没找到相关内容，换个关键词试试")
                             }
                             ForEach(v3.searchResults.indices, id: \.self) { idx in
                                 searchRow(v3.searchResults[idx])
@@ -542,12 +544,14 @@ struct EventsView: View {
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("等待审批").font(.headline).foregroundStyle(Palette.amber)
+                                Text("等待审批").font(.headline).foregroundStyle(Palette.warn)
                                 ForEach(v3.pendingApprovals) { a in
-                                    HStack { VStack(alignment: .leading) { Text(a.title ?? "—"); Text("风险 \(a.risk ?? "—")").font(.caption).foregroundStyle(Palette.dim) }
+                                    HStack(spacing: 12) { VStack(alignment: .leading) { Text(a.title ?? "—"); Text("风险 \(a.risk ?? "—")").font(.caption).foregroundStyle(Palette.dim) }
                                         Spacer()
-                                        Button("批准") { decide(a, true) }.foregroundStyle(Palette.green)
-                                        Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.red) }
+                                        Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok)
+                                            .frame(minHeight: 44).contentShape(Rectangle())
+                                        Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger)
+                                            .frame(minHeight: 44).contentShape(Rectangle()) }
                                 }
                             }
                         }
@@ -559,7 +563,7 @@ struct EventsView: View {
                             text: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件",
                             retry: { Task { await v3.load(store) } }) }
                     } else if visibleEvents.isEmpty && v3.loadedOnce {
-                        V3Card { DataStateView(kind: .empty, text: v3.events.isEmpty ? "暂无事件" : "暂无符合筛选的事件") }
+                        V3Card { DataStateView(kind: .empty, text: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件") }
                     }
                     ForEach(visibleEvents) { e in
                         NavigationLink {
@@ -574,7 +578,7 @@ struct EventsView: View {
                                             .multilineTextAlignment(.leading)
                                         Spacer()
                                         if let n = e.count, n > 1 {
-                                            Text("×\(n) 次").font(.caption.bold()).foregroundStyle(Palette.amber)
+                                            Text("×\(n) 次").font(.caption.bold()).monospacedDigit().foregroundStyle(Palette.warn)
                                         }
                                         Image(systemName: "chevron.right").font(.caption2)
                                             .foregroundStyle(Palette.dim)
@@ -597,7 +601,7 @@ struct EventsView: View {
     @ViewBuilder
     func searchRow(_ r: V3SearchItem) -> some View {
         let label = HStack {
-            Text(r.kindLabel).font(.caption.bold()).foregroundStyle(Palette.cyan)
+            Text(r.kindLabel).font(.caption.bold()).foregroundStyle(Palette.accent)
                 .frame(width: 34, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text(r.title ?? "—").foregroundStyle(Palette.text).lineLimit(2)
@@ -1135,6 +1139,7 @@ struct ChannelQuotaCard: View {
                 .foregroundStyle(Palette.dim)
                 .accessibilityLabel("\(c.name ?? "—") 详情")
                 .padding(.vertical, 4)
+                .frame(minHeight: 44)
             }
         }
     }
@@ -1142,7 +1147,7 @@ struct ChannelQuotaCard: View {
     private func detailRow(_ title: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 4) {
             Text(title).font(.caption2.bold()).foregroundStyle(Palette.dim)
-            Text(value).font(.caption2).foregroundStyle(Palette.dim)
+            Text(value).font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1157,9 +1162,9 @@ struct QuotaIndicator: View {
 
     private var tierColor: Color {
         switch spec.tier {
-        case .sufficient: return Palette.green
-        case .low: return Palette.amber
-        case .critical: return Palette.red
+        case .sufficient: return Palette.ok
+        case .low: return Palette.warn
+        case .critical: return Palette.danger
         case .none: return Palette.dim
         }
     }
@@ -1190,8 +1195,8 @@ struct QuotaIndicator: View {
 
     private var valueColor: Color {
         if spec.tier != nil { return tierColor }
-        if spec.isRealZero { return Palette.red }
-        return Palette.amber
+        if spec.isRealZero { return Palette.danger }
+        return Palette.warn
     }
 
     var body: some View {
@@ -1275,6 +1280,7 @@ struct QuotaCaliberDisclosure: View {
         }
         .font(.caption2)
         .foregroundStyle(Palette.dim)
+        .frame(minHeight: 44)
         .accessibilityLabel("口径与来源（整页）")
     }
 }
@@ -1313,7 +1319,7 @@ struct ResourceView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(.headline)
                             Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
-                                .font(.caption).foregroundStyle(Palette.dim)
+                                .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
 
                         }
                     }
@@ -1333,10 +1339,10 @@ struct ResourceView: View {
 
                     SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : "渠道不可读").foregroundStyle(Palette.dim).font(.caption) }
+                        V3Card { Text(loading ? "加载中…" : "还没拿到渠道数据").foregroundStyle(Palette.dim).font(.caption) }
                     }
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
-                    NavigationLink { APIView() } label: { linkRow("额度 / Key 详情") }
+                    NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
                     SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
                     if services.isEmpty {
@@ -1346,7 +1352,7 @@ struct ResourceView: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
                                     HStack(spacing: 7) {
-                                        Circle().fill(s.isOK ? Palette.green : Palette.red)
+                                        Circle().fill(s.isOK ? Palette.ok : Palette.danger)
                                             .frame(width: 7, height: 7)
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)

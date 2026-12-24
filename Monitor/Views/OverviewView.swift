@@ -515,7 +515,7 @@ struct ChartCard: View {
                 if store.history.error != nil {
                     Text("曲线刷新失败，以下为上次数据")
                         .font(Typo.mono(10))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                 }
                 HistoryChart(series: series, metric: store.historyMetric)
             }
@@ -528,7 +528,7 @@ struct ChartCard: View {
             LoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
         } else {
-            EmptyStateView(symbol: "chart.line.downtrend.xyaxis", title: "暂无曲线数据", detail: "后端刚启动或该时间范围内没有采样。")
+            EmptyStateView(symbol: "chart.line.downtrend.xyaxis", title: "暂无曲线数据", detail: "这段时间还没有采到数据，稍后再看。")
                 .frame(height: 168)
         }
     }
@@ -667,7 +667,7 @@ struct HistoryChart: View {
             if !isNet {
                 RuleMark(y: .value("阈值", 90))
                     .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
-                    .foregroundStyle(Palette.red.opacity(0.45))
+                    .foregroundStyle(Palette.danger.opacity(0.45))
             }
         }
         .chartYScale(domain: data.domain)

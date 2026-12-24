@@ -701,7 +701,7 @@ struct LifeOSHomeView: View {
                     }
                     LifeOSCard {
                         HStack(alignment: .top) {
-                            ringColumn(icon: "book.fill", color: .cyan,
+                            ringColumn(icon: "book.fill", color: Palette.accent,
                                        progress: studyMinutes.map { $0 / Double(max(studyGoalMinutes, 1)) },
                                        title: "今日学习",
                                        number: studyMinutes,
@@ -710,7 +710,7 @@ struct LifeOSHomeView: View {
                                        delay: 0.0,
                                        sub: "目标 \(studyGoalText)")
                             Spacer()
-                            ringColumn(icon: "figure.run", color: .teal,
+                            ringColumn(icon: "figure.run", color: Palette.accent,
                                        progress: store.steps.map { Double($0) / Double(max(stepsGoal, 1)) },
                                        title: "运动",
                                        number: store.steps.map { Double($0) },
@@ -719,7 +719,7 @@ struct LifeOSHomeView: View {
                                        delay: 0.12,
                                        sub: "目标 \(stepsGoalText)")
                             Spacer()
-                            ringColumn(icon: "fork.knife", color: .green,
+                            ringColumn(icon: "fork.knife", color: Palette.ok,
                                        progress: store.dietRecorded ? Double(store.dietKcal) / Double(max(dietGoalKcal, 1)) : nil,
                                        title: "饮食热量",
                                        number: store.dietRecorded ? Double(store.dietKcal) : nil,
@@ -731,7 +731,7 @@ struct LifeOSHomeView: View {
                     }
                     LifeOSCard(interactive: false) {
                         LazyVStack(alignment: .leading, spacing: 14) {
-                            Text("今日待办 · \(store.todos.count)").font(.title3.weight(.bold)).foregroundStyle(Palette.text)
+                            Text("今日待办 · \(store.todos.count)").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(Palette.text)
                             if store.todos.isEmpty {
                                 LifeOSEmpty(text: "还没有待办，在下面加一条")
                             }
@@ -744,6 +744,8 @@ struct LifeOSHomeView: View {
                                 LuxuryTextField("新待办", text: $newTodo)
                                 Button("添加") { store.addTodo(newTodo); newTodo = "" }
                                     .buttonStyle(LuxuryButtonStyle())
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                         }
                     }

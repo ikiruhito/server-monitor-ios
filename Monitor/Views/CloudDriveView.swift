@@ -1548,18 +1548,18 @@ private struct FileDetailSheet: View {
                     if let e = localError, !e.isEmpty {
                         Text(e)
                             .font(Typo.ui(12))
-                            .foregroundColor(Palette.red)
+                            .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Palette.red.opacity(0.12))
+                                    .fill(Palette.danger.opacity(0.12))
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(Palette.red.opacity(0.35), lineWidth: 1)
+                                    .stroke(Palette.danger.opacity(0.35), lineWidth: 1)
                             )
                     }
                     if let r = shareResult {
@@ -1653,7 +1653,7 @@ private struct FileDetailSheet: View {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
-                    Text(item.canPreview ? "点「预览」查看。" : "该文件不支持在线预览。")
+                    Text(item.canPreview ? "点下面的「预览」按钮查看内容。" : "这种文件暂时看不了，可以下载后用其他 App 打开。")
                         .font(Typo.ui(13))
                         .foregroundColor(Palette.dim)
                 case .loading:
@@ -1683,7 +1683,7 @@ private struct FileDetailSheet: View {
                 case .failed(let message):
                     Text(message)
                         .font(Typo.ui(13))
-                        .foregroundColor(Palette.red)
+                        .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1699,32 +1699,33 @@ private struct FileDetailSheet: View {
                 if let busy = busyText {
                     Text(busy)
                         .font(Typo.mono(11))
-                        .foregroundColor(Palette.amber)
+                        .monospacedDigit()
+                        .foregroundColor(Palette.warn)
                 }
                 HStack(spacing: 10) {
                     if item.canPreview {
-                        CDActionButton(title: "预览", symbol: "eye", color: Palette.cyan, isDisabled: isBusy || isPreviewing) {
+                        CDActionButton(title: "预览", symbol: "eye", color: Palette.accent, isDisabled: isBusy || isPreviewing) {
                             Task { await loadPreview() }
                         }
                     }
                     if item.canDownload {
-                        CDActionButton(title: "下载", symbol: "arrow.down.circle", color: Palette.green, isDisabled: isBusy) {
+                        CDActionButton(title: "下载", symbol: "arrow.down.circle", color: Palette.ok, isDisabled: isBusy) {
                             Task { await download() }
                         }
                     }
                     if store.source == "server" && item.canShare {
-                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.amber, isDisabled: isBusy) {
+                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.warn, isDisabled: isBusy) {
                             Task { await createShare() }
                         }
                     }
                 }
                 if store.canModify {
                     HStack(spacing: 10) {
-                        CDActionButton(title: "重命名", symbol: "pencil", color: Palette.cyan, isDisabled: isBusy) {
+                        CDActionButton(title: "重命名", symbol: "pencil", color: Palette.accent, isDisabled: isBusy) {
                             renameText = item.name
                             showRenameAlert = true
                         }
-                        CDActionButton(title: "删除", symbol: "trash", color: Palette.red, isDisabled: isBusy) {
+                        CDActionButton(title: "删除", symbol: "trash", color: Palette.danger, isDisabled: isBusy) {
                             deleteText = ""
                             showDeleteAlert = true
                         }
@@ -1735,7 +1736,9 @@ private struct FileDetailSheet: View {
                     ShareLink(item: url) {
                         Label("分享已下载文件", systemImage: "square.and.arrow.up")
                             .font(Typo.ui(13, .medium))
-                            .foregroundColor(Palette.green)
+                            .foregroundColor(Palette.ok)
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     Text("已保存到临时文件：\(url.lastPathComponent)")
                         .font(Typo.mono(11))
@@ -1751,13 +1754,14 @@ private struct FileDetailSheet: View {
                 SectionHeader(
                     title: "分享信息",
                     trailing: "已创建",
-                    trailingColor: Palette.green,
+                    trailingColor: Palette.ok,
                     symbol: "checkmark.seal"
                 )
                 if let link = result.link, !link.isEmpty {
                     Text(link)
                         .font(Typo.mono(12))
-                        .foregroundColor(Palette.cyan)
+                        .monospacedDigit()
+                        .foregroundColor(Palette.accent)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }

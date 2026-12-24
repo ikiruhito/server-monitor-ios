@@ -527,9 +527,9 @@ struct QuietHoursSection: View {
 
     private var statusColor: Color {
         guard let q = quiet else { return Palette.dim }
-        if q.inMaintenance == true { return Palette.purple }
-        if q.inQuiet == true { return Palette.purple }
-        if q.inMaintenance == false && q.inQuiet == false { return Palette.green }
+        if q.inMaintenance == true { return Palette.warn }
+        if q.inQuiet == true { return Palette.accent }
+        if q.inMaintenance == false && q.inQuiet == false { return Palette.ok }
         return Palette.dim
     }
 }
@@ -570,9 +570,9 @@ struct AlertPolicySection: View {
                 MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "03:45–04:15").equatable()
                 MetricRow(label: "App 角色", value: "只读展示，不参与告警决策", valueColor: Palette.dim).equatable()
                 if policy == nil {
-                    Text("后端未返回 policy 字段，以上为静态说明（非实时配置）。")
+                    Text("后端没给告警配置，下面是默认说明，不是当前生效的设置。")
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber.opacity(0.85))
+                        .foregroundStyle(Palette.warn.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -620,12 +620,12 @@ struct AboutSection: View {
     private var updateAvailable: Bool { store.isConfigured && store.hasAppUpdate && store.version.error == nil }
 
     var body: some View {
-        GlassPanel(tint: updateAvailable ? Palette.red : nil) {
+        GlassPanel(tint: updateAvailable ? Palette.accent : nil) {
             VStack(alignment: .leading, spacing: 9) {
                 SectionHeader(
                     title: "关于",
                     trailing: updateAvailable ? "有新版本" : nil,
-                    trailingColor: Palette.red,
+                    trailingColor: Palette.accent,
                     symbol: "info.circle"
                 ).equatable()
 
@@ -636,10 +636,10 @@ struct AboutSection: View {
                         .foregroundStyle(Palette.text)
                     Text("v\(AppVersion.display)")
                         .font(Typo.mono(9.5, .medium))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(Palette.cyan.opacity(0.12), in: Capsule())
+                        .background(Palette.accent.opacity(0.12), in: Capsule())
                     Spacer()
                     Button {
                         Task { await checkUpdate(force: true) }
@@ -654,7 +654,10 @@ struct AboutSection: View {
                             Text(isChecking ? "检查中" : "检查更新")
                                 .font(Typo.mono(10, .medium))
                         }
-                        .foregroundStyle(Palette.blue)
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
                     .disabled(isChecking)
@@ -675,7 +678,7 @@ struct AboutSection: View {
                 checkResult = nil
                 Task { await checkUpdate(force: true) }
             } else {
-                checkResult = "未配置服务器，无法检查更新"
+                checkResult = "还没配置基础设施连接，填好地址后再检查更新。"
                 downloadURL = nil
             }
         }
@@ -697,10 +700,11 @@ struct AboutSection: View {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(Palette.red)
+                        .fill(Palette.accent)
                         .frame(width: 7, height: 7)
                     Text("有新版本 \(latest?.latestVersion ?? "—")")
                         .font(Typo.ui(12.5, .semibold))
+                        .monospacedDigit()
                         .foregroundStyle(Palette.text)
                     if let build = latest?.build.display {
                         Text("build \(build)")
@@ -728,9 +732,9 @@ struct AboutSection: View {
                             Text("下载 IPA（自签覆盖安装）")
                                 .font(Typo.ui(12, .semibold))
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(Palette.cyan, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
                     if let size = ipa?.sizeBytes, !size.isUnknown {
@@ -746,7 +750,7 @@ struct AboutSection: View {
                 } else if let note = ipa?.notes, !(ipa?.available ?? false) {
                     Text("还不能下载：\(note)")
                         .font(Typo.mono(9.5))
-                        .foregroundStyle(Palette.amber.opacity(0.9))
+                        .foregroundStyle(Palette.warn.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("还没有下载地址。")

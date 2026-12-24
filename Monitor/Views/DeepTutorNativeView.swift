@@ -613,7 +613,7 @@ struct DTCreateCourseSheet: View {
                 }
                 if let message = store.createCourseError, !message.isEmpty {
                     Section {
-                        Text(message).foregroundStyle(.red)
+                        Text(message).foregroundStyle(Palette.danger)
                     }
                 }
             }
