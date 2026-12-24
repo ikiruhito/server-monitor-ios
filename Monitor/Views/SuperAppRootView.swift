@@ -1396,7 +1396,7 @@ struct CloudModuleView: View {
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, 92)
+                .padding(.bottom, 120)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
@@ -2008,7 +2008,7 @@ struct ClusterStatusPanel: View {
                 if count > 0 || !members.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         if stage.key == "idle" {
-                            let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
+                            let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
                             let maxIdle = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }.max()
                             Button {
                                 showIdleMembers.toggle()
@@ -2051,7 +2051,7 @@ struct ClusterStatusPanel: View {
                                     .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                             if stage.key == "stale" {
-                                let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
+                                let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
                                 let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
                                 let agePart = maxAge.map { " · 最长已超时 \(ageText($0))" } ?? ""
                                 Text("\(count) 人已超时\(agePart)")
@@ -2107,7 +2107,7 @@ struct ClusterStatusPanel: View {
 
     @ViewBuilder
     private func agentRow(_ agent: ClusterAgent, showIdleMeta: Bool = true) -> some View {
-        let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
         let stage = normalizedStage(agent)
@@ -2933,6 +2933,13 @@ struct PlanOverviewModuleView: View {
         return Self.displayDayFormatter.string(from: date)
     }
 
+    private var diaryEntryStatusText: String {
+        let saved = plan.today?.diary ?? ""
+        let day = plan.today?.day ?? todayKey()
+        if diaryDraftDay == day, diaryDraft != saved { return "有未保存草稿" }
+        return (saved.isEmpty && diaryDraft.isEmpty) ? "写几句" : "已写"
+    }
+
     private func diaryTimeText(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
         let iso = ISO8601DateFormatter()
@@ -2972,7 +2979,7 @@ struct PlanOverviewModuleView: View {
                                     .font(Typo.ui(14, .medium))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
-                                Text(diaryDraft.isEmpty ? "写几句" : "已写")
+                                Text(diaryEntryStatusText)
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                 Image(systemName: "chevron.right")
@@ -3503,6 +3510,7 @@ struct PlanOverviewModuleView: View {
                                 }
                                 diaryDraftDay = currentDay
                             }
+                            if newValue != diaryDraft { diarySaveAttempted = false }
                             diaryDraft = newValue
                         }))
                         .font(Typo.bodyText)

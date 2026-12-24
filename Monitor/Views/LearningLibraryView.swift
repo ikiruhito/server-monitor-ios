@@ -702,10 +702,19 @@ struct LearningHomeView: View {
                     }
                 }
                 if let err = plan.error, plan.today != nil {
-                    Label(err, systemImage: "exclamationmark.triangle")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: Space.sm) {
+                        Label(err, systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button("重试") {
+                            Task { await plan.load() }
+                        }
+                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
@@ -1203,7 +1212,7 @@ struct LearningHomeView: View {
                     Spacer(minLength: 0)
                     ATStatusDot(
                         color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review?.ok == false ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : "状态未知")
+                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
                     )
                 }
 

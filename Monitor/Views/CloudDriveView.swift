@@ -311,7 +311,11 @@ struct CDShareResult: Decodable, Sendable {
         shareId = cdStr(c, .shareId)
     }
 
-    var link: String? { shareUrl ?? url }
+    var link: String? {
+        if let shareUrl, !shareUrl.isEmpty { return shareUrl }
+        if let url, !url.isEmpty { return url }
+        return nil
+    }
 }
 
 struct CDActionExecute: Decodable {
@@ -654,6 +658,10 @@ final class CloudDriveStore: ObservableObject {
         var body: [String: Any] = ["action_id": plan.actionId, "confirm_token": plan.confirmToken]
         if let t = typedText, !t.isEmpty { body["typed_text"] = t }
         let res: (data: CDActionExecute, meta: SuperAppMeta?) = try await api.post("actions/execute", body: body)
+        if let status = res.data.status?.lowercased(),
+           ["failed", "failure", "error", "rejected", "cancelled", "canceled"].contains(status) {
+            throw CDError.message("操作未完成，请刷新后核对结果")
+        }
         return res.data
     }
 
@@ -884,7 +892,13 @@ final class CloudDriveStore: ObservableObject {
                 params: [:]
             )
             busyText = "上传中 \(name)（\(Fmt.bytes(Int64(data.count)))）…"
-            try await uploadContent(data: data, name: name, source: source, path: path, confirmToken: plan.confirmToken)
+            do {
+                try await uploadContent(data: data, name: name, source: source, path: path, confirmToken: plan.confirmToken)
+            } catch let e as CDError {
+                throw e
+            } catch {
+                throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")
+            }
             actionInfo = "已上传「\(name)」"
             if refresh { await loadFiles() }
             return nil

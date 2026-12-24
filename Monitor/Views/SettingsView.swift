@@ -337,8 +337,9 @@ struct ConnectionSection: View {
             }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
-            if !newValue.isEmpty, newValue != urlText {
-                urlText = newValue
+            let nextURL = newValue.isEmpty ? ServerConfig.defaultBaseURL : newValue
+            if nextURL != urlText {
+                urlText = nextURL
                 result = nil
             }
         }

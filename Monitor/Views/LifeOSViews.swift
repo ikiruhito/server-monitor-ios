@@ -372,6 +372,17 @@ final class LifeOSStore: ObservableObject {
         }
     }
 
+    /// 区分 HealthKit 读取失败与真无数据；healthNote 的失败项由中文名顿号连接。
+    func healthItemFailed(_ name: String) -> Bool {
+        let suffix = "读取失败，请检查健康权限后重试"
+        guard let note = healthNote, note.hasSuffix(suffix) else { return false }
+        return note.dropLast(suffix.count).split(separator: "、").contains { String($0) == name }
+    }
+    func healthUnavailableText(for name: String) -> String? {
+        if healthLoading { return "读取中" }
+        return healthItemFailed(name) ? "读取失败" : nil
+    }
+
     /// 近 N 日（含今天）每日步数合计，按日期升序。当天无样本时为 nil，不补 0。
     private func dailySteps(days: Int) async -> (value: [LifeOSDailyMetric], error: String?) {
         let stepType = HKQuantityType(.stepCount)
@@ -732,7 +743,7 @@ struct LifeOSHomeView: View {
                                        title: "运动",
                                        number: store.steps.map { Double($0) },
                                        suffix: "步",
-                                       fallback: store.healthLoading ? "读取中" : "暂无",
+                                       fallback: store.healthUnavailableText(for: "步数") ?? "暂无",
                                        delay: 0.12,
                                        sub: "目标 \(stepsGoalText)")
                             Spacer()
@@ -1049,11 +1060,11 @@ struct LifeOSHealthView: View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: store.activeKcal.map { "\($0) kcal" } ?? (store.healthLoading ? "读取中" : nil))
+                       value: store.activeKcal.map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗"))
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: store.steps.map { "\($0)" } ?? (store.healthLoading ? "读取中" : nil))
+                       value: store.steps.map { "\($0)" } ?? store.healthUnavailableText(for: "步数"))
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
+                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠"))
             }
             if let note = store.healthNote, !note.isEmpty {
                 LifeOSCard {
@@ -1216,14 +1227,16 @@ struct LifeOSLifeView: View {
     }
     private var sleepText: String {
         guard let m = store.manualSleepMinutes ?? store.sleepMinutes else {
-            return store.healthLoading ? "读取中" : "暂无"
+            return store.healthUnavailableText(for: "睡眠") ?? "暂无"
         }
         return "\(m / 60)h \(m % 60)min"
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if store.sleepMinutes != nil { return "健康 App" }
-        return store.healthLoading ? "读取中" : "未记录"
+        if store.healthLoading { return "读取中" }
+        if store.healthItemFailed("睡眠") { return "读取失败" }
+        return "未记录"
     }
     var body: some View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {
