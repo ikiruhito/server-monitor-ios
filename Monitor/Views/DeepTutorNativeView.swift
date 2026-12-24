@@ -613,7 +613,10 @@ struct DTCreateCourseSheet: View {
                 }
                 if let message = store.createCourseError, !message.isEmpty {
                     Section {
-                        Text(message).foregroundStyle(Palette.danger)
+                        Label(message, systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -1396,9 +1399,8 @@ struct DeepTutorNativeView: View {
                         Text("题卡练习")
                             .font(Typo.ui(15, .semibold)).foregroundStyle(Palette.text)
                         Text("到期 \(store.overview?.dueCount.map(String.init) ?? "—") · "
-                             + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")"
-                             + "")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                             + "错题 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
+                            .font(Typo.mono(12)).foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                     }
@@ -1464,7 +1466,7 @@ struct DeepTutorNativeView: View {
                 }
                 if let count = session.messageCount?.value {
                     Text("\(count) 条消息")
-                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        .font(Typo.mono(12)).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -1591,7 +1593,7 @@ struct DTCourseDetailView: View {
                     StatusPill(raw: detail?.status,
                                text: detail?.status ?? "状态未知", compact: true)
                     if let stage = detail?.currentStage, !stage.isEmpty {
-                        Text(stage).font(Typo.mono(10)).foregroundStyle(Palette.cyan)
+                        Text(stage).font(Typo.mono(12)).foregroundStyle(Palette.accent)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -2004,7 +2006,7 @@ struct DTChatView: View {
                             )
                     )
                 if let t = timeText {
-                    Text(t).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                    Text(t).font(Typo.mono(11)).foregroundStyle(Palette.dim)
                 }
             }
             if !isUser { Spacer(minLength: 44) }
@@ -2566,7 +2568,7 @@ struct DTQuestionPracticeView: View {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
                 Text("共 \(totalQuestionCount) 题")
-                    .font(Typo.ui(14, .semibold))
+                    .font(Typo.mono(14, .semibold))
                     .foregroundStyle(Palette.text)
                 HStack(spacing: 10) {
                     DTStatCell(value: scoredCount, label: "已计分",
@@ -2711,6 +2713,9 @@ struct DTQuestionPracticeView: View {
                 } else if isWrongSelected {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Palette.danger)
+                } else if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Palette.accent)
                 }
             }
             .padding(12)
@@ -2725,6 +2730,7 @@ struct DTQuestionPracticeView: View {
         .buttonStyle(.plain)
         .disabled(!interactive)
         .accessibilityLabel("\(option.key)，\(option.label)")
+        .accessibilityValue(isCorrectOption ? "正确答案" : (isWrongSelected ? "选择错误" : (isSelected ? "已选择" : "未选择")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -3042,7 +3048,7 @@ struct DTQuestionPracticeView: View {
     private func nextRow() -> some View {
         actionButton(title: index + 1 >= questions.count ? "完成" : "下一题",
                      systemImage: "chevron.right",
-                     color: Palette.cyan) {
+                     color: Palette.accent) {
             advance()
         }
     }
@@ -3317,6 +3323,8 @@ struct DTNewChatView: View {
             composer
         }
         .background(Palette.bg.ignoresSafeArea())
+        .navigationTitle("AI 对话")
+        .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             sendTask?.cancel()
         }
@@ -3839,18 +3847,11 @@ struct DTBooksSection: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "books.vertical.fill")
-                .font(.system(size: 14))
-                .foregroundStyle(Palette.accent)
-            Text("学习资料")
-                .font(Typo.ui(15, .semibold))
-                .foregroundStyle(Palette.text)
-            Spacer()
-            if isLoading {
-                ProgressView().scaleEffect(0.8)
-            }
-        }
+        SectionHeader(
+            title: "学习资料",
+            trailing: isLoading ? "加载中…" : nil,
+            symbol: "books.vertical.fill"
+        )
     }
 
     @ViewBuilder
@@ -4052,6 +4053,7 @@ struct DTBookReaderView: View {
                 }
                 .padding(16)
             }
+            .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(book.displayTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

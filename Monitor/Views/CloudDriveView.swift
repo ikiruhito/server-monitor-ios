@@ -1084,14 +1084,14 @@ struct CloudDriveModuleView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 MetricRow(label: "最近在线", value: store.currentLastSeenText)
                 if let err = store.currentSource?.error, !err.displayText.isEmpty {
-                    Text(err.displayText)
+                    Label(err.displayText, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.source == "personal_pc",
                    let err = store.section?.pcError, !err.displayText.isEmpty {
-                    Text(err.displayText)
+                    Label(err.displayText, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1123,12 +1123,20 @@ struct CloudDriveModuleView: View {
                         symbol: "cloud"
                     )
                     if let q = store.fileListQuota ?? store.museSource?.quota {
-                        MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("已用")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                            Text(Fmt.bytes(q.usedBytes ?? 0))
+                                .font(Typo.coreNumber)
+                                .monospacedDigit()
+                                .foregroundColor(Palette.text)
+                        }
                         MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "可用磁盘", value: Fmt.bytes(f)) }
                     } else {
-                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.auxText).foregroundColor(Palette.dim)
                     }
                 } else {
                     SectionHeader(
@@ -1138,13 +1146,21 @@ struct CloudDriveModuleView: View {
                         symbol: "internaldrive"
                     )
                     if let q = store.fileListQuota ?? store.section?.quota {
-                        MetricRow(label: "已用", value: Fmt.bytes(q.usedBytes ?? 0))
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("已用")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                            Text(Fmt.bytes(q.usedBytes ?? 0))
+                                .font(Typo.coreNumber)
+                                .monospacedDigit()
+                                .foregroundColor(Palette.text)
+                        }
                         MetricRow(label: "配额", value: q.quotaBytes.map { Fmt.bytes($0) } ?? "未限制")
                         if let c = q.fileCount { MetricRow(label: "文件数", value: "\(c)") }
                         if let f = q.freeDiskBytes { MetricRow(label: "磁盘剩余", value: Fmt.bytes(f)) }
                         if let i = q.itemCount { MetricRow(label: "条目数", value: "\(i)") }
                     } else {
-                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.ui(13)).foregroundColor(Palette.dim)
+                        Text("还没拿到容量数据，稍后再来看看。").font(Typo.auxText).foregroundColor(Palette.dim)
                     }
                 }
             }
@@ -1177,12 +1193,6 @@ struct CloudDriveModuleView: View {
                             itemRow(item)
                         }
                     }
-                }
-                if let e = store.actionError, !e.isEmpty {
-                    Label(e, systemImage: "exclamationmark.triangle.fill")
-                        .font(Typo.ui(12))
-                        .foregroundColor(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 actionButtons
                 if let reason = uploadDisabledReason {
@@ -1270,7 +1280,7 @@ struct CloudDriveModuleView: View {
             }
         } label: {
             HStack(spacing: Space.sm) {
-                Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
+                Image(systemName: item.isDirectory ? "folder.fill" : (item.isImageLike ? "photo.fill" : "doc.fill"))
                     .foregroundColor(item.isDirectory ? Palette.accent : Palette.dim)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1302,56 +1312,16 @@ struct CloudDriveModuleView: View {
 
     private var actionButtons: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            HStack(spacing: Space.md) {
-                Button {
-                    newFolderName = ""
-                    showNewFolderAlert = true
-                } label: {
-                    Label("新建文件夹", systemImage: "folder.badge.plus")
-                        .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canModify ? Palette.accent : Palette.dim)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!store.canModify || store.busyText != nil)
-
-                Button {
-                    showImporter = true
-                } label: {
-                    Label("上传文件", systemImage: "arrow.up.doc")
-                        .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canUpload ? Palette.accent : Palette.dim)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!store.canUpload || store.busyText != nil)
+            CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
+                showImporter = true
             }
             HStack(spacing: Space.sm) {
-                Button {
-                    showPhotoPicker = true
-                } label: {
-                    Label("上传照片", systemImage: "photo.on.rectangle")
-                        .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canUpload ? Palette.accent : Palette.dim)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.accent, isDisabled: !store.canModify || store.busyText != nil) {
+                    newFolderName = ""
+                    showNewFolderAlert = true
                 }
-                .buttonStyle(.plain)
-                .disabled(!store.canUpload || store.busyText != nil)
-
-                Spacer(minLength: 0)
-
-                if let busy = store.busyText {
-                    HStack(spacing: Space.xs) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text(busy)
-                            .font(Typo.ui(12))
-                            .foregroundColor(Palette.dim)
-                            .lineLimit(1)
-                    }
+                CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
+                    showPhotoPicker = true
                 }
             }
         }
@@ -1386,7 +1356,9 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
+                if store.loading && store.shares.isEmpty {
+                    ATLoadingRow(text: "加载分享中…")
+                } else if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "分享列表加载失败：\(err)", actionTitle: "重试", action: {
                         Task { await store.loadShares() }
                     })
@@ -1454,11 +1426,34 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if let i = store.actionInfo, !i.isEmpty {
-            Label(i, systemImage: "checkmark.circle.fill")
-                .font(Typo.ui(12))
-                .foregroundColor(Palette.ok)
-                .fixedSize(horizontal: false, vertical: true)
+        if store.busyText != nil || !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                if let busy = store.busyText {
+                    HStack(spacing: Space.xs) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(busy)
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                    }
+                }
+                if let e = store.actionError, !e.isEmpty {
+                    Label(e, systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let i = store.actionInfo, !i.isEmpty {
+                    Label(i, systemImage: "checkmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.ok)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.panel)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
     }
 }
@@ -1643,7 +1638,13 @@ private struct FileDetailSheet: View {
                 SectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
-                    ATEmptyState(symbol: item.canPreview ? "eye" : "doc", message: item.canPreview ? "尚未加载预览" : "此文件类型不支持内联预览，可下载后查看")
+                    if item.canPreview {
+                        ATEmptyState(symbol: "eye", message: "尚未加载预览", actionTitle: "加载预览", action: {
+                            Task { await loadPreview() }
+                        })
+                    } else {
+                        ATEmptyState(symbol: "doc", message: "此文件类型不支持内联预览，可下载后查看")
+                    }
                 case .loading:
                     ATLoadingRow(text: "加载中…")
                 case .text(let content):

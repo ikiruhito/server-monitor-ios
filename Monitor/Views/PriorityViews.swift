@@ -375,7 +375,7 @@ struct PriorityProgressView: View {
                         let state = current.members[a.member ?? ""]
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
-                                Text(a.member ?? "—").font(Typo.mono(10)).foregroundStyle(Palette.text)
+                                Text(a.member ?? "—").font(Typo.ui(11, .medium)).foregroundStyle(Palette.text)
                                 Spacer()
                                 Text(progressText(a)).font(Typo.mono(11, .medium)).foregroundStyle(Palette.dim)
                             }
@@ -387,7 +387,7 @@ struct PriorityProgressView: View {
                             }
                             if let doneTs = state?.doneTs, doneTs > 0 {
                                 Text("回报 \(Fmt.ago(doneTs))")
-                                    .font(Typo.mono(8.5))
+                                    .font(Typo.mono(11))
                                     .foregroundStyle(Palette.dim)
                             }
                         }
@@ -432,7 +432,7 @@ struct PriorityProgressView: View {
                         } else {
                             ForEach(current.quotaReport) { q in
                                 HStack {
-                                    Text(q.key).font(Typo.mono(9.5)).foregroundStyle(Palette.text)
+                                    Text(q.key).font(Typo.mono(11)).foregroundStyle(Palette.text)
                                     Spacer()
                                     Text("\(q.before.display) → \(q.after.display) · Δ\(q.delta.display)")
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)

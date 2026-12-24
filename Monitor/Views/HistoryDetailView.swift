@@ -25,13 +25,13 @@ struct HistoryDetailView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("刷新失败，以下为上次读取的数据：\(err.message)")
-                            .font(Typo.mono(10))
+                            .font(Typo.ui(12))
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button("重试") {
                             Task { await store.loadHistoryBatch24h() }
                         }
-                        .font(Typo.mono(10))
+                        .font(Typo.ui(12.5, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())

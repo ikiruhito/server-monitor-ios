@@ -451,9 +451,16 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "体重 · 增肌", trailing: String(format: "目标 %.0f kg", targetKg), symbol: "scalemass.fill")
                 if let latest = latestWeight {
-                    MetricRow(label: "最近体重（\(latest.date)）",
-                              value: String(format: "%.1f kg", latest.kg))
-                        .font(Typo.mono(13))
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(String(format: "%.1f", latest.kg))
+                            .font(Typo.coreNumber)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.text)
+                        Text("最近体重 kg · \(latest.date)")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    .accessibilityElement(children: .combine)
                     let target = targetKg
                     // 服务器 delta_to_target 缺失时用 target - latest 本地兜底
                     let delta = weight.list?.deltaToTarget ?? (target - latest.kg)
@@ -467,6 +474,7 @@ struct HealthModuleView: View {
                 }
                 HStack(spacing: Space.sm) {
                     LuxuryTextField("今日体重 kg，如 68.5", text: $kgText, keyboard: .decimalPad)
+                        .accessibilityLabel("今日体重，单位公斤")
                     Button("记录体重") {
                         let submittedText = kgText
                         let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
@@ -728,7 +736,7 @@ struct HealthModuleView: View {
                     .symbol(by: .value("类型", p.contextLabel))
                     .symbolSize(28)
                 }
-                .chartForegroundStyleScale(["空腹": Palette.blue, "餐后": Palette.warn, "随机": Palette.purple])
+                .chartForegroundStyleScale(["空腹": Palette.accent, "餐后": Palette.warn, "随机": Palette.purple])
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine()
@@ -759,9 +767,16 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "血糖", trailing: "mmol/L", symbol: "drop.fill")
                 if let latest = glucose.list?.latest ?? recentItems.first {
-                    MetricRow(label: "最近血糖（\(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))）",
-                              value: String(format: "%.1f mmol/L", latest.valueMmol))
-                        .font(Typo.mono(13))
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(String(format: "%.1f", latest.valueMmol))
+                            .font(Typo.coreNumber)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.text)
+                        Text("最近血糖 mmol/L · \(Self.glucoseContextLabel(latest.context)) · \(Self.glucoseTimeLabel(latest.measuredAt))")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    .accessibilityElement(children: .combine)
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
@@ -777,6 +792,7 @@ struct HealthModuleView: View {
                     .frame(minHeight: 44)
                     HStack(spacing: Space.sm) {
                         LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
+                            .accessibilityLabel("血糖数值，单位 mmol/L")
                         Button("记录血糖") {
                             let submittedText = glucoseText
                             let submittedContext = glucoseContext

@@ -1328,7 +1328,7 @@ struct DTPendingQuestionCard: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .fill(isSelected ? Palette.accent.opacity(0.18) : Palette.panel)
+                    .fill(isSelected ? Palette.accent.opacity(0.18) : Palette.fieldBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)

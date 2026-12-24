@@ -106,7 +106,7 @@ struct ConnectionSection: View {
                         .foregroundStyle(revealToken ? Palette.accent : Palette.dim)
                         .accessibilityLabel(revealToken ? "隐藏 Token" : "显示 Token")
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.xs) {
                         if revealToken {
                             LuxuryTextField("粘贴 ios 客户端 token", text: $tokenText, icon: "eye")
                                 .textInputAutocapitalization(.never)
@@ -156,7 +156,7 @@ struct ConnectionSection: View {
                                 Image(systemName: "bolt.horizontal.circle.fill")
                             }
                             Text(isTesting ? "校验中…" : "保存并校验")
-                                .font(Typo.ui(12.5, .semibold))
+                                .font(Typo.ui(13, .semibold))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
@@ -171,7 +171,7 @@ struct ConnectionSection: View {
                         urlText = ServerConfig.defaultBaseURL
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(Typo.ui(13, .medium))
                             .padding(.vertical, 9)
                             .padding(.horizontal, 12)
                             .frame(minWidth: 44, minHeight: 44)
@@ -261,7 +261,7 @@ struct ResultBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Image(systemName: symbol)
-                .font(Typo.ui(12, .semibold))
+                .font(Typo.ui(14, .semibold))
                 .foregroundStyle(color)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -391,7 +391,7 @@ struct NotificationsSection: View {
                         }
                     } label: {
                         Label("打开系统设置", systemImage: "gearshape.fill")
-                            .font(Typo.ui(12, .medium))
+                            .font(Typo.ui(13, .medium))
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.warn.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
@@ -402,7 +402,7 @@ struct NotificationsSection: View {
                         Task { await notifications.requestAuthorization() }
                     } label: {
                         Label("允许通知", systemImage: "bell.fill")
-                            .font(Typo.ui(12, .medium))
+                            .font(Typo.ui(13, .medium))
                             .padding(.horizontal, Space.sm)
                             .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -446,7 +446,7 @@ struct QuietHoursSection: View {
 
                 Divider().overlay(Palette.stroke.opacity(0.6))
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text("静默期间仍会推送")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
@@ -465,7 +465,7 @@ struct QuietHoursSection: View {
                 }
 
                 if !silencedKinds.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         Text("静默但仍会记录")
                             .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.dim)
@@ -647,7 +647,7 @@ struct AboutSection: View {
                 )
 
                 // 当前版本：从 Bundle 读，不硬编码
-                HStack(spacing: 8) {
+                HStack(spacing: Space.sm) {
                     Text("AllTime \(AppVersion.full)")
                         .font(Typo.mono(13, .semibold))
                         .foregroundStyle(Palette.text)
@@ -780,7 +780,7 @@ struct AboutSection: View {
             } else {
                 HStack(spacing: 6) {
                     Image(systemName: (latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? "checkmark.seal.fill" : "info.circle.fill")
-                        .font(.system(size: 10))
+                        .font(Typo.ui(12, .medium))
                         .foregroundStyle((latest?.latestVersion != nil && store.version.error == nil && version?.updateAvailable != nil) ? Palette.ok : Palette.warn)
                     Text(checkText)
                         .font(Typo.auxText)

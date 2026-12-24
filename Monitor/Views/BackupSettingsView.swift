@@ -946,10 +946,6 @@ struct BackupSettingsView: View {
                               value: LocalBackupManager.displayDate(failure.date),
                               valueColor: Palette.danger)
                         .monospacedDigit()
-                    Text(failure.reason)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let latest = manager.status?.latest {
                     MetricRow(label: "服务器最新版本",
@@ -1061,7 +1057,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.uturn.backward.circle.fill")
                             Text("回退到恢复前快照（\(LocalBackupManager.displayTime(snapshot.createdAt))）")
-                                .font(Typo.auxText)
+                                .font(Typo.bodyText)
                                 .fontWeight(.medium)
                         }
                         .frame(maxWidth: .infinity)

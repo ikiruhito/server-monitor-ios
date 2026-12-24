@@ -775,7 +775,7 @@ struct LifeOSHomeView: View {
             Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
-        .frame(width: 96)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 }
@@ -907,7 +907,7 @@ struct LifeOSStudyView: View {
                             .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
-                    Text(d.date).font(Typo.ui(10)).foregroundStyle(Palette.dim)
+                    Text(String(d.date.suffix(5)).replacingOccurrences(of: "-", with: "/")).font(Typo.ui(10)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
@@ -935,11 +935,12 @@ struct LifeOSStudyView: View {
         }
     }
     private func row(_ k: String, _ v: String) -> some View {
-        HStack {
-            Text(k).foregroundStyle(Palette.dim)
+        HStack(spacing: Space.sm) {
+            Text(k).font(Typo.bodyText).foregroundStyle(Palette.dim)
             Spacer()
-            Text(v).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
+            Text(v).font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -959,7 +960,7 @@ struct LifeOSHealthView: View {
                        value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
-                LifeOSCard { ATEmptyState(symbol: "tray", message: note, actionTitle: nil, action: nil) }
+                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: note, actionTitle: nil, action: nil) }
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: 10) {
@@ -1362,6 +1363,7 @@ private struct LifeOSMeDetailView: View {
                         Stepper("喝水：\(waterGoalML.formatted()) ml", value: $waterGoalML, in: 500...5000, step: 100)
                         Stepper("睡眠：\(sleepGoalText)", value: $sleepGoalMinutes, in: 240...720, step: 30)
                     }
+                    .monospacedDigit()
                 case .report:
                     Section("数据报告") {
                         Text("第二期功能，尚未上线。")

@@ -129,7 +129,7 @@ struct ServicesSummaryCard: View {
                 }
                 if !down.isEmpty {
                     Text("异常：\(down.prefix(3).map { $0.label ?? $0.unit ?? "服务" }.joined(separator: "、"))")
-                        .font(Typo.mono(9.5, .medium))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }

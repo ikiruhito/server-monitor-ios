@@ -330,8 +330,9 @@ struct ServiceDetailView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         ATSectionHeader(title: "依赖", symbol: "link")
                         Text(item.deps.joined(separator: " · "))
-                            .font(Typo.mono(10))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -360,7 +361,7 @@ struct ServiceDetailView: View {
     private func detailLine(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             Text(key).font(Typo.auxText).foregroundStyle(Palette.dim).frame(width: 54, alignment: .leading)
-            Text(value).font(Typo.mono(12)).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
@@ -473,7 +474,7 @@ struct ServiceActionSheet: View {
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")
                                 .font(Typo.ui(14, .semibold))
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.vertical, 12)
                     }
                     .buttonStyle(LuxuryButtonStyle())

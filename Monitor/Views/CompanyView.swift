@@ -351,7 +351,7 @@ struct TeamMemberCard: View {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
-                            .font(Typo.bodyText)
+                            .font(Typo.ui(15, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Text(employee.roleDisplay)
@@ -545,7 +545,7 @@ struct TeamStaleBanner: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(Palette.warn)
-        .padding(Space.xs)
+        .padding(Space.sm)
         .background(Palette.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 }
@@ -662,7 +662,7 @@ struct TeamMemberDetailView: View {
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
                                 ForEach(Array(conv.suffix(5).enumerated()), id: \.offset) { _, msg in
-                                    VStack(alignment: .leading, spacing: 2) {
+                                    VStack(alignment: .leading, spacing: Space.xs) {
                                         HStack(spacing: Space.xs) {
                                             Text(msg.from ?? "—")
                                                 .font(Typo.mono(11, .semibold))
@@ -674,7 +674,7 @@ struct TeamMemberDetailView: View {
                                             Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                         }
                                         Text(TeamTextClean.messageText(msg.text, multiline: true))
-                                            .font(Typo.auxText)
+                                            .font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
@@ -714,7 +714,7 @@ struct TeamMemberDetailView: View {
                     }
 
                     if !outputs.isEmpty {
-                        GlassPanel {
+                        ATCard {
                             VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近产出", symbol: "doc.on.doc.fill")
                                 ForEach(Array(outputs.prefix(3).enumerated()), id: \.offset) { _, output in
@@ -741,7 +741,7 @@ struct TeamMemberDetailView: View {
                     }
 
                     if !events.isEmpty {
-                        GlassPanel {
+                        ATCard {
                             VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {

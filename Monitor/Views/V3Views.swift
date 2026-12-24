@@ -222,6 +222,7 @@ struct TasksView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
                             Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                                .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                             Text(failureSummaryLine)
@@ -273,7 +274,7 @@ struct TasksView: View {
                             Text("失败待处理 \(failed.count)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.danger)
                             Spacer()
                             Image(systemName: "exclamationmark.triangle")
-                                .font(.caption).foregroundStyle(Palette.warn)
+                                .font(.caption).foregroundStyle(Palette.danger)
                                 .accessibilityHidden(true)
                         }
                         .accessibilityElement(children: .combine)
@@ -405,7 +406,7 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 6) {
                             NavigationLink {
-                                TaskDetailView(task: t.taskId.flatMap { id in v3.tasks.first(where: { $0.taskId == id }) } ?? t, allTasks: v3.tasks) { transition(t, $0) }
+                                TaskDetailView(task: v3.tasks.last(where: { $0.taskId == t.taskId }) ?? t, allTasks: v3.tasks) { transition(t, $0) }
                             } label: {
                                 HStack(alignment: .top) { Text(t.title).font(Typo.ui(15, .semibold))
                                         .fixedSize(horizontal: false, vertical: true)
@@ -1104,7 +1105,7 @@ struct ChannelQuotaCard: View {
         V3Card {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    Circle().fill(statusColor).frame(width: 8, height: 8)
+                    Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(.subheadline.bold()).lineLimit(1)
                     Spacer()
                     Text(statusText).font(.caption2.bold()).foregroundStyle(statusColor)
@@ -1563,8 +1564,7 @@ struct PendingOverviewCard: View {
                 } else {
                     Text(conclusion)
                         .font(Typo.moduleTitle)
-                        .foregroundStyle(total == 0 && !emergencyStop
-                                         ? Palette.ok : Palette.warn)
+                        .foregroundStyle(total == nil ? Palette.dim : (total == 0 && !emergencyStop ? Palette.ok : Palette.warn))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         laneChip("等你拍板", decisionCount,
@@ -2213,7 +2213,9 @@ struct AIAskView: View {
             }
 
             if asking {
-                ATLoadingRow(text: "正在看证据并回答…")
+                V3Card {
+                    ATLoadingRow(text: "正在看证据并回答…")
+                }
             }
             if let error {
                 V3Card {
@@ -2253,7 +2255,7 @@ struct AIAskView: View {
                 if let fb = a.fallbackLabel {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)
                 }
-                Text(a.answer ?? "没有结论").font(Typo.ui(13)).foregroundStyle(Palette.text)
+                Text(a.answer ?? "没有结论").font(Typo.bodyText).foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
                 let all = a.evidence ?? []
@@ -2287,7 +2289,7 @@ struct AIAskView: View {
                 Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)
                 Text("\(Fmt.ago(ev.ts))\((ev.count ?? 1) > 1 ? " · 发生 \(ev.count ?? 1) 次" : "")")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    .font(Typo.mono(11)).foregroundStyle(Palette.dim)
             }
         }
     }

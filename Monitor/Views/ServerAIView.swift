@@ -833,7 +833,12 @@ struct ServerAIModuleView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if svc.core == true {
-                        Text("核心").font(Typo.ui(10, .semibold)).foregroundStyle(Palette.accent)
+                        Text("核心")
+                            .font(Typo.ui(10, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .padding(.horizontal, Space.xs)
+                            .padding(.vertical, 2)
+                            .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                 }
                 if let mem = svc.memoryMb, mem > 0 {
@@ -927,7 +932,7 @@ struct ServerAIModuleView: View {
                                     .truncationMode(.tail)
                                 if let state = alert.state, !state.isEmpty {
                                     Text(state)
-                                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                         .lineLimit(1)
                                         .truncationMode(.tail)
                                 }
@@ -1079,7 +1084,7 @@ struct ServerAIModuleView: View {
                 SectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
-                    Text("基础设施刷新失败，下面是上次的数据。")
+                    Text("AI 资源刷新失败，以下为上次数据。")
                         .font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                 }
                 if let r = store.resources, r.ok != false {
@@ -1120,11 +1125,11 @@ struct ServerAIModuleView: View {
                         Text("wb2api 余额这次没读到。").font(Typo.ui(11.5)).foregroundStyle(Palette.warn)
                     }
                 } else if store.resources?.ok == false {
-                    Text("基础设施数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    Text("AI 资源数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if store.errors["resources"] != nil {
-                    Text("基础设施数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    Text("AI 资源数据暂时读不到，稍后重试。").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else {
-                    ATLoadingRow(text: "读取基础设施状态…")
+                    ATLoadingRow(text: "读取 AI 资源…")
                 }
             }
         }

@@ -635,6 +635,8 @@ struct LearningHomeView: View {
                 .font(Typo.auxText).monospacedDigit()
                 .foregroundStyle(Palette.dim)
         }
+        .frame(minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // 学习计划：今日 study 条目（plan 域，勾选存服务器）
@@ -704,8 +706,8 @@ struct LearningHomeView: View {
                                                fallbackTitle: course.title,
                                                store: dtStore)
                         } label: {
-                            HStack(spacing: 8) {
-                                VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: Space.sm) {
+                                VStack(alignment: .leading, spacing: Space.xxs) {
                                     Text(course.title)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -789,7 +791,9 @@ struct LearningHomeView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(lib.name)
                             .accessibilityValue(expandedLibrary == lib.name ? "已展开" : "已折叠")
+                            .accessibilityHint("轻点两下展开或收起文件列表")
                             if lib.ok == false || lib.error != nil {
                                 Text(lib.error?.displayText ?? "知识库不可用")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -801,7 +805,7 @@ struct LearningHomeView: View {
                                     } label: {
                                         HStack(spacing: Space.sm) {
                                             Image(systemName: "doc.text")
-                                                .font(.system(size: 12)).foregroundStyle(Palette.dim)
+                                                .font(Typo.ui(14, .regular)).foregroundStyle(Palette.dim)
                                             Text(file.name)
                                                 .font(Typo.bodyText).foregroundStyle(Palette.text)
                                                 .fixedSize(horizontal: false, vertical: true)
@@ -902,9 +906,9 @@ struct LearningHomeView: View {
         let selectedSummary = selectedName.flatMap { name in
             library.kbLibraries.first(where: { $0.name == name })
         }
-        return LazyVStack(alignment: .leading, spacing: 4) {
+        return LazyVStack(alignment: .leading, spacing: Space.xs) {
             if let selected = selectedName {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     Text(selected)
                         .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.text)
                     if let summary = selectedSummary {
@@ -954,9 +958,9 @@ struct LearningHomeView: View {
                                 selectedKBFile = LearningKBFileRef(library: selected, name: file.name)
                             }
                         } label: {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.sm) {
                                 Image(systemName: "doc.text")
-                                    .font(.system(size: 10)).foregroundStyle(Palette.dim)
+                                    .font(Typo.ui(14, .regular)).foregroundStyle(Palette.dim)
                                 Text(file.name)
                                     .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -990,6 +994,7 @@ struct LearningHomeView: View {
                 TextField("搜索知识库内容", text: $kbSearchText)
                     .textFieldStyle(.plain)
                     .font(Typo.bodyText)
+                    .foregroundStyle(Palette.text)
                     .accessibilityLabel("知识库搜索关键词")
                     .padding(.horizontal, Space.sm)
                     .padding(.vertical, Space.sm)
@@ -1050,15 +1055,15 @@ struct LearningHomeView: View {
                                 selectedKBFile = LearningKBFileRef(library: libName, name: name)
                             }
                         } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(spacing: 6) {
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                HStack(spacing: Space.xs) {
                                     Text(result.name ?? "未命名文件")
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                     Image(systemName: "chevron.right")
-                                        .font(.system(size: 10)).foregroundStyle(Palette.dim)
+                                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.dim)
                                 }
                                 if let libName {
                                     Text(libName)
@@ -1107,7 +1112,7 @@ struct LearningHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(learning == nil ? "Anki 状态还没加载" : "Anki 未接入")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 let stats = learning?.anki?.stats
                 if stats?.ok == true {
@@ -1140,10 +1145,10 @@ struct LearningHomeView: View {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning == nil {
                     Text("语言频道还没加载")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else if learning?.languageChannel?.available != true {
                     Text("语言频道还没数据：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url)
@@ -1199,21 +1204,14 @@ struct LearningKBFileViewer: View {
     @ViewBuilder
     private func contentBody(_ content: LearningKBFileContent) -> some View {
         if content.ok == false || content.error != nil {
-            Text(content.error?.code == "UNSUPPORTED_TYPE"
-                 ? "这种文件不能预览"
-                 : (content.error?.message ?? "读取文件失败"))
-                .font(Typo.bodyText).foregroundStyle(Palette.warn)
-            if content.error?.retryable == true {
-                Button {
-                    Task { await load() }
-                } label: {
-                    Text("重试")
-                        .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-            }
+            ATEmptyState(
+                symbol: content.error?.code == "UNSUPPORTED_TYPE" ? "doc.badge.gearshape" : "exclamationmark.triangle",
+                message: content.error?.code == "UNSUPPORTED_TYPE"
+                    ? "这种文件不能预览"
+                    : (content.error?.message ?? "读取文件失败"),
+                actionTitle: content.error?.retryable == true ? "重试" : nil,
+                action: { Task { await load() } }
+            )
         } else {
             if content.truncated == true {
                 Text("文件太大，只显示一部分")

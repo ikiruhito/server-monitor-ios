@@ -696,7 +696,7 @@ struct DispatchVizView: View {
     // MARK: 队列积压明细
 
     private func queueCard(_ items: [DispatchPayload.Queue.Item]) -> some View {
-        GlassPanel(tint: Palette.warn) {
+        ATCard {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
@@ -783,7 +783,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {
                     Text(m.name ?? "未命名成员")
-                        .font(Typo.bodyText)
+                        .font(Typo.ui(14, .semibold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
@@ -998,7 +998,7 @@ struct DispatchVizView: View {
                                 Text(pair.element.models.isEmpty
                                      ? "还没有模型列表"
                                      : pair.element.models.joined(separator: "、"))
-                                    .font(Typo.mono(10))
+                                    .font(Typo.mono(11))
                                     .foregroundStyle(Palette.dim)
                                     .lineLimit(3)
                                     .fixedSize(horizontal: false, vertical: true)

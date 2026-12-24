@@ -242,7 +242,7 @@ struct TimelineEntry: View {
                 ForEach(Array(item.evidence.enumerated()), id: \.offset) { entry in
                     Text("· \(entry.element)")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim.opacity(0.8))
+                        .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -223,7 +223,7 @@ struct DashboardModuleView: View {
 
     private var summaryCard: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "今日摘要", symbol: "list.bullet")
                 HStack(spacing: 12) {
                     summaryValue(title: "待复习", value: dueText)
@@ -248,7 +248,7 @@ struct DashboardModuleView: View {
 
     private var aiSummaryPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "AI 今日总结", symbol: "sparkles")
                 aiSummaryText
                     .font(Typo.bodyText)
@@ -283,7 +283,7 @@ struct DashboardModuleView: View {
         Button {
             store.selectedTab = tab.rawValue
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 Image(systemName: symbol)
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.accent)
@@ -294,12 +294,13 @@ struct DashboardModuleView: View {
                     .minimumScaleFactor(0.8)
             }
             .padding(Space.md)
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).fill(Palette.panel))
             .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(Palette.stroke, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("进入\(title)")
     }
 }
 
@@ -344,6 +345,7 @@ struct ModuleCapsuleBar: View {
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
                             .frame(minHeight: 44)
+                            .minimumScaleFactor(0.9)
                             .contentShape(Rectangle())
                             .background {
                                 if selected {
@@ -2177,7 +2179,7 @@ struct PlanOverviewModuleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.itemGap) {
+                VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     headerPanel
                     planPanel

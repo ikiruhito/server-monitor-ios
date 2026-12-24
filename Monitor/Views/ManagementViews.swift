@@ -94,7 +94,7 @@ struct InterfacesView: View {
                                         .font(Typo.ui(11.5, .medium))
                                         .foregroundStyle(Palette.text)
                                     Text([c.via, c.endpoint, c.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(Typo.mono(9))
+                                        .font(Typo.mono(11))
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -163,7 +163,7 @@ struct TimersView: View {
                                 V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.warn : Palette.dim)
                             }
                             if let activates = timer.activates, !activates.isEmpty {
-                                Text("触发 \(activates)").font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                Text("触发 \(activates)").font(Typo.mono(11)).foregroundStyle(Palette.dim)
                             }
                             HStack(spacing: Space.sm) {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
@@ -332,7 +332,7 @@ struct KeyManagementView: View {
                             }
                             if token.managed != true {
                                 Text("内置客户端 Token，不可经 API 停用或删除（防自锁）。")
-                                    .font(Typo.mono(9))
+                                    .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }
                             if token.managed == true {

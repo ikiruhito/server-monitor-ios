@@ -89,7 +89,7 @@ struct APIManagementCard: View {
     var body: some View {
         ATCard {
             DisclosureGroup {
-              VStack(alignment: .leading, spacing: Space.xxs) {
+              VStack(alignment: .leading, spacing: Space.itemGap) {
                 NavigationLink { ServicesView() } label: { row("服务注册表", "server.rack") }
                 NavigationLink { InterfacesView() } label: { row("接口 / Bark", "point.3.connected.trianglepath.dotted") }
                 NavigationLink { TimersView() } label: { row("定时任务", "timer") }

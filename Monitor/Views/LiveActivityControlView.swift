@@ -36,10 +36,7 @@ struct LiveActivitySection: View {
                 }
 
                 if let lastError = manager.lastError, !lastError.isEmpty {
-                    Label(lastError, systemImage: "exclamationmark.triangle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger, title: "灵动岛操作未完成", detail: lastError)
                 }
 
             }

@@ -687,6 +687,8 @@ struct HealthPhotoView: View {
                                     form = PhotoForm()
                                     preview = nil
                                 }
+                                .font(Typo.bodyText)
+                                .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                                 editingPanel
@@ -926,7 +928,7 @@ struct HealthPhotoView: View {
                                   symbol: "sparkles")
                     if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
                         Text("图中文字：\(raw)")
-                            .font(Typo.mono(11))
+                            .font(Typo.mono(12))
                             .foregroundStyle(Palette.dim)
                     }
                     previewThumb
@@ -1000,7 +1002,7 @@ struct HealthPhotoView: View {
 
     private var confirmingPanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "写入中", symbol: "arrow.down.doc.fill")
                 ATLoadingRow(text: "正在写入健康记录与个人知识库…")
             }
@@ -1009,7 +1011,7 @@ struct HealthPhotoView: View {
 
     private var donePanel: some View {
         ATCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "已入库", symbol: "checkmark.seal.fill")
                 Text(form.summaryText)
                     .font(Typo.bodyText)
@@ -1017,7 +1019,7 @@ struct HealthPhotoView: View {
                     .foregroundStyle(Palette.text)
                 if let id = result?.record?.id, !id.isEmpty {
                     Text("记录 ID：\(id)")
-                        .font(Typo.mono(10.5))
+                        .font(Typo.mono(12))
                         .foregroundStyle(Palette.dim)
                 }
                 if let kb = result?.kbWritten {
