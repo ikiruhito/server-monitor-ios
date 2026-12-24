@@ -136,7 +136,7 @@ private struct SuperAppTabBar: View {
                     .minimumScaleFactor(0.85)
             }
             .foregroundStyle(selected ? Palette.accent : Palette.dim)
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 0)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
@@ -257,10 +257,10 @@ struct DashboardModuleView: View {
                     tab: nil
                 )
                 summaryMetric(
-                    title: "学习分钟",
+                    title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? "暂未获取" : "今日累计 · 只读",
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? "暂未获取" : "累计时长 · 只读",
                     tab: .learning
                 )
                 summaryMetric(
@@ -347,7 +347,7 @@ struct DashboardModuleView: View {
                 title: "学习",
                 symbol: "book.closed",
                 summary: learningSummary,
-                summaryColor: Palette.dim,
+                summaryColor: learningSummary == "学习数据暂未获取" ? Palette.dim : Palette.text,
                 tab: .learning
             )
             Divider().padding(.leading, 52)
@@ -355,7 +355,7 @@ struct DashboardModuleView: View {
                 title: "健康",
                 symbol: "heart.text.square",
                 summary: healthSummary,
-                summaryColor: Palette.dim,
+                summaryColor: healthSummary == "健康数据暂未同步" ? Palette.dim : Palette.text,
                 tab: .health
             )
             Divider().padding(.leading, 52)
@@ -407,6 +407,10 @@ struct DashboardModuleView: View {
     private var infrastructureAbnormal: Bool {
         if let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal, ok < total {
+            return true
+        }
+        if let services = overview.overview?.team?.monitor?.services,
+           let ok = services.okCount, let total = services.total, ok < total {
             return true
         }
         if let ok = overview.overview?.team?.ok, !ok { return true }
@@ -568,7 +572,7 @@ struct DashboardModuleView: View {
     private func weekdayText(_ raw: String?) -> String {
         guard let raw else { return "—" }
         let parts = raw.split(separator: "-")
-        return parts.last.map(String.init) ?? raw
+        return parts.last.flatMap { Int($0) }.map { "\($0)日" } ?? "—"
     }
 
     private func shortTime(_ raw: String) -> String {
@@ -1080,13 +1084,13 @@ struct LearningModuleView: View {
                         }
                     }
                     .padding(.horizontal, Space.pageMargin)
-                    .padding(.bottom, 92)
+                    .padding(.bottom, 120)
                 }
                 .scrollIndicators(.hidden)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("学习")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
         }
     }
 
@@ -1095,13 +1099,16 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "正常" : (overview.overview == nil && overview.error == nil ? "加载中" : "不可用"), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : "连接异常"), symbol: "book.fill")
                     if let r = review, r.ok == true {
-                        MetricRow(label: "今日学习", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
-                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "暂无")
-                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "暂无")
-                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "暂无")
-                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "暂无")
+                        MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
+                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
+                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
+                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "—")
+                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "—")
+                        Text("今日学习时长为自动统计；「张」与「次」口径不同，不与学习计划互相换算。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                         if let week = r.week, !week.isEmpty {
                             HStack(alignment: .bottom, spacing: 8) {
                                 ForEach(week) { d in
@@ -1158,9 +1165,12 @@ struct LearningModuleView: View {
                 if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "正在读取 DeepTutor 状态…")
                 } else if learning?.deeptutor?.ok == true {
-                    ATStatusDot(color: Palette.ok, text: "服务正常")
+                    ATStatusDot(color: Palette.ok, text: "服务可用")
+                    Text("到期题卡与错题是 DeepTutor 的不同统计口径，分别计数、不作换算。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: Palette.warn, text: "服务不可用")
+                    ATStatusDot(color: Palette.warn, text: "连接异常")
                 }
                 if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -1193,8 +1203,23 @@ struct LearningModuleView: View {
                     ATStatusDot(color: Palette.ok, text: "语言频道可用")
                 } else if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "语言频道加载中…")
+                } else if learning?.languageChannel?.error != nil {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundStyle(Palette.warn)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("语言频道暂不可用").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("当前入口无法连接").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
                 } else {
-                    ATEmptyState(symbol: "waveform", message: "语言频道暂时不可用：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "waveform").foregroundStyle(Palette.dim)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("尚未配置语言频道").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("配置后可在这里查看学习内容").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开语言频道", destination: url)
@@ -1712,12 +1737,11 @@ struct ClusterStatusPanel: View {
         let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
         let headline: String = {
-            if working == 0 && (liveConn > 0 || liveCalls > 0) {
-                let detail = liveConn > 0 ? "连接 \(liveConn)" : "近5分钟调用 \(liveCalls)"
-                return "wb2api 调用活跃（\(detail)）· Agent 成员均在待命"
-            } else {
-                return v?.headline ?? fallbackHeadline(working: working, idle: idle, stale: stale, error: error, waiting: waiting)
-            }
+            if waiting > 0 { return "\(waiting) 位成员等你处理" }
+            if working > 0 { return "\(working) 位成员正在工作" }
+            if liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
+            if liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
+            return "集群待命"
         }()
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
@@ -1725,7 +1749,7 @@ struct ClusterStatusPanel: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Space.xs, alignment: .leading)], alignment: .leading, spacing: Space.xs) {
                 statusChip("干活", working, Palette.ok)
                 statusChip("待命", idle, Palette.dim)
-                statusChip("过期", stale, Palette.danger)
+                statusChip("超时", stale, Palette.warn)
                 statusChip("出错", error, Palette.danger)
                 statusChip("等人工", waiting, Palette.warn)
             }
@@ -1738,9 +1762,13 @@ struct ClusterStatusPanel: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(color)
+            .foregroundStyle(count == 0 ? Palette.dim : color)
             .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
-            .background(color.opacity(0.12)).clipShape(Capsule())
+            .background((count == 0 ? Palette.dim : color).opacity(count == 0 ? 0.06 : 0.12)).clipShape(Capsule())
+    }
+
+    private var workingCount: Int {
+        cluster.verdict?.working ?? localCount("working")
     }
 
     @ViewBuilder
@@ -1750,9 +1778,9 @@ struct ClusterStatusPanel: View {
         let missing = failed ? "读取失败" : "未上报"
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
         let calls5 = failed ? missing : (c?.calls5m.map { "\($0)" } ?? missing)
-        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0)秒前" } ?? missing)
+        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\($0) 秒前" } ?? missing)
         let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
-        return Text("wb2api 实时连接 \(established) · 近5分钟调用 \(calls5) 次 · 最近调用 \(last)\(note)")
+        return Text("当前执行任务 \(workingCount) · 并发连接 \(established) · 近 5 分钟调用 \(calls5) 次 · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -1777,8 +1805,8 @@ struct ClusterStatusPanel: View {
             ("working", "干活中"),
             ("waiting_human", "等人工"),
             ("error", "出错"),
-            ("stale", "过期无响应"),
-            ("idle", "待命 · 没干活")
+            ("stale", "超时无响应"),
+            ("idle", "待命")
         ]
         let known = Set(keys.map { $0.0 })
         let unknown = Set(cluster.agents.map { normalizedStage($0) }).subtracting(known).sorted()
@@ -1807,14 +1835,14 @@ struct ClusterStatusPanel: View {
                                 showIdleMembers.toggle()
                             } label: {
                                 HStack(spacing: Space.xs) {
-                                    Text(stage.label ?? stageDefaultLabel(stage.key))
+                                    Text("待命")
                                         .font(Typo.ui(12, .semibold))
                                         .foregroundStyle(Palette.dim)
-                                    Text("\(count)人")
+                                    Text("\(count) 人")
                                         .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer()
-                                    Text(maxIdle.map { "最长待命 \(ageText($0))" } ?? "待命时长未上报")
-                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                                    Text(idleGroupSummary(members, elapsed: elapsed, maxIdle: maxIdle))
+                                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1).minimumScaleFactor(0.85)
                                     Image(systemName: showIdleMembers ? "chevron.up" : "chevron.down")
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(Palette.dim)
@@ -1825,7 +1853,7 @@ struct ClusterStatusPanel: View {
                             .accessibilityLabel("\(count) 名待命成员，\(showIdleMembers ? "点击收起" : "点击展开")")
                             if showIdleMembers {
                                 ForEach(members) { agent in
-                                    agentRow(agent)
+                                    agentRow(agent, showIdleMeta: !idleGroupUniform(members))
                                 }
                                 if members.isEmpty, let names = stage.names, !names.isEmpty {
                                     Text(names.joined(separator: "、"))
@@ -1886,7 +1914,7 @@ struct ClusterStatusPanel: View {
     }
 
     @ViewBuilder
-    private func agentRow(_ agent: ClusterAgent) -> some View {
+    private func agentRow(_ agent: ClusterAgent, showIdleMeta: Bool = true) -> some View {
         let elapsed = cluster.fetchedAt.map { Int(heartbeatNow.timeIntervalSince($0)) } ?? 0
         let heartbeatKnown = agent.heartbeatAgeSeconds != nil
         let age = (agent.heartbeatAgeSeconds ?? 0) + elapsed
@@ -1894,18 +1922,22 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             HStack(spacing: Space.sm) {
                 Circle().fill(stage == "stale" ? Palette.danger : agent.statusColor).frame(width: 9, height: 9)
-                Text(agent.name)
+                Text(agent.name.hasPrefix("集群 · ") ? String(agent.name.dropFirst(5)) : agent.name)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Spacer()
-                Text(displayStatus(agent, stage))
-                    .font(Typo.ui(12, .semibold))
-                    .foregroundStyle(stage == "stale" ? Palette.danger : agent.statusColor)
+                if stage != "idle" {
+                    Text(displayStatus(agent, stage))
+                        .font(Typo.ui(12, .semibold))
+                        .foregroundStyle(stage == "stale" ? Palette.danger : agent.statusColor)
+                }
             }
             HStack(spacing: 8) {
-                Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
-                    .font(Typo.auxText).monospacedDigit()
-                    .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.danger : Palette.dim)
+                if stage != "idle" || showIdleMeta {
+                    Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
+                        .font(Typo.auxText).monospacedDigit()
+                        .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.danger : Palette.dim)
+                }
                 if stage == "working" {
                     Text(taskText(agent))
                         .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
@@ -1914,12 +1946,14 @@ struct ClusterStatusPanel: View {
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else if stage == "idle" {
-                    if let isec = agent.idleSeconds {
-                        Text("已待命 \(ageText(isec + elapsed))")
-                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
-                    } else {
-                        Text("待命时长未上报")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                    if showIdleMeta {
+                        if let isec = agent.idleSeconds {
+                            Text("已待命 \(ageText(isec + elapsed))")
+                                .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                        } else {
+                            Text("待命时长未上报")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                     }
                 } else if let task = agent.task, !task.isEmpty {
                     Text(task).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
@@ -2687,7 +2721,7 @@ struct PlanOverviewModuleView: View {
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.top, Space.xs)
-                .padding(.bottom, 132)
+                .padding(.bottom, 168)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
@@ -2735,6 +2769,11 @@ struct PlanOverviewModuleView: View {
                 }
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
+            .onChange(of: diaryDraft) { _, _ in
+                diarySaveAttempted = false
+                persistCurrentDiaryDraft()
+            }
+            .onDisappear { persistCurrentDiaryDraft() }
         }
     }
 
@@ -2747,8 +2786,21 @@ struct PlanOverviewModuleView: View {
         return (try? JSONDecoder().decode([String: String].self, from: diaryDraftsData)) ?? [:]
     }
 
+    @State private var diarySaveAttempted = false
+
     private func saveDiaryDrafts(_ drafts: [String: String]) {
         diaryDraftsData = (try? JSONEncoder().encode(drafts)) ?? Data()
+    }
+
+    private func persistCurrentDiaryDraft() {
+        guard !diaryDraftDay.isEmpty, diaryDraftDay == (plan.today?.day ?? todayKey()) else { return }
+        var drafts = loadDiaryDrafts()
+        if diaryDraft == (plan.today?.diary ?? "") {
+            drafts.removeValue(forKey: diaryDraftDay)
+        } else {
+            drafts[diaryDraftDay] = diaryDraft
+        }
+        saveDiaryDrafts(drafts)
     }
 
     private func syncDiaryDraft() {
@@ -2856,11 +2908,19 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        Text("今天还没有计划")
-                            .font(Typo.ui(15, .medium))
-                            .foregroundStyle(Palette.text)
-                        Text("在下方添加一条，或让 AI 建议。")
+                    if plan.error != nil {
+                        HStack(spacing: Space.sm) {
+                            Text("暂时无法读取今日计划")
+                                .font(Typo.ui(14, .medium))
+                                .foregroundStyle(Palette.text)
+                            Spacer()
+                            Button("重试") { Task { await plan.load() } }
+                                .font(Typo.ui(13, .semibold))
+                                .foregroundStyle(Palette.accent)
+                                .buttonStyle(.plain)
+                        }
+                    } else {
+                        Text("今天还没有计划，可在下方添加或让 AI 建议。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -3082,7 +3142,7 @@ struct PlanOverviewModuleView: View {
                         .background(Color.clear)
                         .frame(minHeight: 112)
                 }
-                if let err = plan.error {
+                if diarySaveAttempted, let err = plan.error, diaryDraft != (plan.today?.diary ?? "") {
                     V22WriteError(text: "保存失败，内容已保留。\(err)")
                 }
                 HStack(spacing: Space.sm) {
@@ -3093,7 +3153,8 @@ struct PlanOverviewModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     Spacer()
-                    Button(plan.isSavingDiary ? "保存中…" : (plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
+                    Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && plan.error != nil && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
+                        diarySaveAttempted = true
                         Task { await plan.saveDiary(diaryDraft) }
                     }
                     .font(Typo.ui(13, .semibold))
@@ -3242,14 +3303,41 @@ struct PlanOverviewModuleView: View {
                 SectionHeader(title: "个人知识库",
                               trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
                               symbol: "books.vertical")
-                if let err = plan.kbError, plan.kbEntries.isEmpty {
-                    ATEmptyState(symbol: "books.vertical", message: "知识库加载失败：\(err)")
+                if plan.kbError != nil, plan.kbEntries.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        Text("暂时无法读取知识库")
+                            .font(Typo.ui(14, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("读取失败不等于知识库为空。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        Button("重试") { Task { await plan.loadGoalsAndKB() } }
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 36)
+                            .buttonStyle(.plain)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
-                    Text("还没有内容，录入一条关于你的偏好或正在学的事。")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text("知识库还是空的")
+                            .font(Typo.ui(15, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("记录偏好、背景和正在学习的内容，方便之后查找。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        if !showsKBComposer {
+                            Button("添加第一条") {
+                                withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer = true }
+                            }
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 36)
+                            .buttonStyle(.plain)
+                        }
+                    }
                 } else {
                     if let err = plan.kbError {
                         V22WriteError(text: err)
@@ -3307,18 +3395,20 @@ struct PlanOverviewModuleView: View {
                         }
                     }
                 }
-                Button {
-                    withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer.toggle() }
-                } label: {
-                    HStack {
-                        Label(showsKBComposer ? "收起录入" : "录入一条", systemImage: showsKBComposer ? "chevron.up" : "plus")
-                            .font(Typo.ui(13, .semibold))
-                        Spacer()
+                if !plan.kbEntries.isEmpty || showsKBComposer {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer.toggle() }
+                    } label: {
+                        HStack {
+                            Label(showsKBComposer ? "收起录入" : "录入一条", systemImage: showsKBComposer ? "chevron.up" : "plus")
+                                .font(Typo.ui(13, .semibold))
+                            Spacer()
+                        }
+                        .foregroundStyle(Palette.accent)
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(Palette.accent)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 if showsKBComposer {
                     LuxuryTextField("标题", text: $newKBTitle)
                     LuxuryTextEditor("内容：关于你的事、偏好、在学什么…", text: $newKBContent, minHeight: 64)

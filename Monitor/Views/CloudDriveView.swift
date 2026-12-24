@@ -1437,15 +1437,18 @@ struct CloudDriveModuleView: View {
             CDActionButton(title: "上传文件", symbol: "arrow.up.doc", color: Palette.accent, isDisabled: !store.canUpload || store.busyText != nil) {
                 showImporter = true
             }
+            .frame(minWidth: 160)
             .layoutPriority(2)
             CDActionButton(title: "新建文件夹", symbol: "folder.badge.plus", color: Palette.dim, isDisabled: !store.canModify || store.busyText != nil) {
                 newFolderName = ""
                 showNewFolderAlert = true
             }
+            .frame(maxWidth: 120)
             .layoutPriority(1)
             CDActionButton(title: "上传照片", symbol: "photo.on.rectangle", color: Palette.dim, isDisabled: !store.canUpload || store.busyText != nil) {
                 showPhotoPicker = true
             }
+            .frame(maxWidth: 120)
             .layoutPriority(1)
         }
     }
@@ -1778,7 +1781,7 @@ private struct FileDetailSheet: View {
                 if let p = item.path, !p.isEmpty {
                     MetricRow(label: "路径", value: p)
                 }
-                MetricRow(label: "来源", value: store.sourceLabel(for: store.source, fallback: store.source))
+                MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
             }
         }
     }

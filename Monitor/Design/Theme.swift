@@ -38,20 +38,20 @@ enum Palette {
         })
     }
 
-    static let bg = dyn(light: 0xF5F6F3, dark: 0x141816)
-    static let bgRaised = dyn(light: 0xEDEFEA, dark: 0x1A1F1C)
-    static let panel = dyn(light: 0xFFFFFF, dark: 0x1E2421)
-    static let stroke = dyn(light: 0xE1E4DE, dark: 0x2C332E)
-    static let text = dyn(light: 0x202522, dark: 0xE8ECE9)
-    static let dim = dyn(light: 0x858C86, dark: 0x9AA39C)
+    static let bg = dyn(light: 0xF5F6F3, dark: 0x111513)
+    static let bgRaised = dyn(light: 0xEDEFEA, dark: 0x222B26)
+    static let panel = dyn(light: 0xFFFFFF, dark: 0x191F1C)
+    static let stroke = dyn(light: 0xE1E4DE, dark: 0x2B3530)
+    static let text = dyn(light: 0x202522, dark: 0xECEFEB)
+    static let dim = dyn(light: 0x858C86, dark: 0x9BA59E)
 
-    static let green = dyn(light: 0x4B9973, dark: 0x6FBF92)
-    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B96A)
-    static let red = dyn(light: 0xD36B68, dark: 0xE08A86)
-    static let cyan = dyn(light: 0x648A78, dark: 0x8FB3A1)
+    static let green = dyn(light: 0x4B9973, dark: 0x69B58E)
+    static let amber = dyn(light: 0xD7A34F, dark: 0xE3B766)
+    static let red = dyn(light: 0xD36B68, dark: 0xE58380)
+    static let cyan = dyn(light: 0x648A78, dark: 0x82AC97)
     /// 主色底上的前景色：浅色白字，深色用深墨字，两模式都读得清。
-    static let onCyan = dyn(light: 0xFFFFFF, dark: 0x141816)
-    static let teal = dyn(light: 0x4B9973, dark: 0x6FBF92)
+    static let onCyan = dyn(light: 0xFFFFFF, dark: 0x111513)
+    static let teal = dyn(light: 0x4B9973, dark: 0x69B58E)
     static let blue = dyn(light: 0x1D6FDB, dark: 0x5AA9FF)
     static let purple = dyn(light: 0x7C4DDB, dark: 0xB98BFF)
 
@@ -78,10 +78,10 @@ enum Palette {
     static let glowPurple = dyn(light: 0x9B6CF0, dark: 0xD0B0FF)
 
     /// 高光/描边色，跟随新文字与描边色。
-    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xE8ECE9)
-    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9AA39C)
-    static let glassFill = dyn(light: 0xFFFFFF, dark: 0x1E2421)
-    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2C332E)
+    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xECEFEB)
+    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9BA59E)
+    static let glassFill = dyn(light: 0xFFFFFF, dark: 0x191F1C)
+    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2B3530)
 
     // MARK: 轻量 Liquid Glass（配合系统 material，不叠加 blur）
     /// 顶部一道高光；底部淡描边可直接用 glassHighlightSoft.opacity(0.45)。
@@ -130,7 +130,7 @@ enum Radius {
     static let xs: CGFloat = 6
     static let sm: CGFloat = 10
     static let md: CGFloat = 14
-    static let lg: CGFloat = 18
+    static let lg: CGFloat = 20
     static let xl: CGFloat = 24
     static let pill: CGFloat = 999
 }

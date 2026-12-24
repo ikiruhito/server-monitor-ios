@@ -156,10 +156,17 @@ struct ConnectionSection: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "基础设施", trailing: store.isConfigured ? "已配置" : "未配置",
-                              trailingColor: store.isConfigured ? Palette.ok : Palette.warn,
+                SectionHeader(title: "连接与令牌", trailing: store.isConfigured ? "已保存配置" : "未配置",
+                              trailingColor: Palette.dim,
                               symbol: "network")
-                    
+                HStack(spacing: Space.xs) {
+                    ATStatusDot(color: connectionStatusColor, text: connectionStatusText)
+                    Spacer()
+                }
+                Text("配置已保存不代表连接已验证，校验通过后才显示连接正常。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("地址")
@@ -170,15 +177,7 @@ struct ConnectionSection: View {
                         .autocorrectionDisabled()
                         .focused($focus, equals: .url)
                         .accessibilityLabel("服务器地址")
-                    if !urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(urlText)
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .textSelection(.enabled)
-                            .lineLimit(nil)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text("地址可长按完整文本复制；默认地址可点下方恢复按钮填入。")
+                    Text("默认服务器仅在专用网络内可达；修改地址后需重新保存并校验。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -205,13 +204,13 @@ struct ConnectionSection: View {
                     }
                     HStack(spacing: Space.xs) {
                         if revealToken {
-                            LuxuryTextField("粘贴访问令牌", text: $tokenText, icon: "eye")
+                            LuxuryTextField(store.config.token.isEmpty ? "输入访问令牌" : "已保存，输入新令牌可替换", text: $tokenText, icon: "eye")
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .token)
                                 .accessibilityLabel("Token")
                         } else {
-                            SecureField("粘贴访问令牌", text: $tokenText)
+                            SecureField(store.config.token.isEmpty ? "输入访问令牌" : "已保存，输入新令牌可替换", text: $tokenText)
                                 .font(Typo.bodyText)
                                 .foregroundStyle(Palette.text)
                                 .textInputAutocapitalization(.never)
@@ -271,10 +270,13 @@ struct ConnectionSection: View {
                     Button {
                         urlText = ServerConfig.defaultBaseURL
                     } label: {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(Typo.ui(13, .medium))
-                            .padding(.vertical, Space.xs)
-                            .padding(.horizontal, Space.sm)
+                        HStack(spacing: Space.xxs) {
+                            Image(systemName: "arrow.counterclockwise")
+                            Text("恢复默认地址")
+                                .font(Typo.ui(12, .medium))
+                        }
+                        .padding(.vertical, Space.xs)
+                        .padding(.horizontal, Space.sm)
                             .frame(minWidth: 44, minHeight: 44)
                             .background(Palette.stroke.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
@@ -298,15 +300,14 @@ struct ConnectionSection: View {
             guard !didLoad else { return }
             didLoad = true
             urlText = store.config.baseURLString.isEmpty ? ServerConfig.defaultBaseURL : store.config.baseURLString
-            tokenText = store.config.token
+            tokenText = ""
         }
         .onChange(of: store.config.token) { _, newValue in
-            if newValue != tokenText {
-                tokenText = newValue
-                if result != nil { result = nil }
-            } else if newValue.isEmpty, result != nil {
-                result = nil
+            if newValue.isEmpty {
+                tokenText = ""
+                revealToken = false
             }
+            if result != nil { result = nil }
         }
         .onChange(of: store.config.baseURLString) { _, newValue in
             if !newValue.isEmpty, newValue != urlText { urlText = newValue }
@@ -317,6 +318,33 @@ struct ConnectionSection: View {
         .onChange(of: tokenText) { _, newValue in
             if newValue != store.config.token, result != nil { result = nil }
         }
+    }
+
+    private var connectionStatusText: String {
+        if isTesting { return "正在校验连接…" }
+        if let result {
+            switch result {
+            case .success: return "连接正常"
+            case .failure: return "连接失败"
+            }
+        }
+        if !store.isConfigured { return "尚未配置连接" }
+        let urlChanged = !urlText.isEmpty && urlText != store.config.baseURLString
+        if urlChanged || !tokenText.isEmpty { return "有未保存更改，尚未验证" }
+        return "已保存配置，尚未验证连接"
+    }
+
+    private var connectionStatusColor: Color {
+        if isTesting { return Palette.accent }
+        if let result {
+            switch result {
+            case .success: return Palette.ok
+            case .failure: return Palette.danger
+            }
+        }
+        if !store.isConfigured { return Palette.dim }
+        if (!urlText.isEmpty && urlText != store.config.baseURLString) || !tokenText.isEmpty { return Palette.warn }
+        return Palette.accent
     }
 
     private func saveAndTest() async {
@@ -331,8 +359,9 @@ struct ConnectionSection: View {
             focus = .url
             return
         }
-        let token = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
-        if !token.isEmpty, tokenText != token { tokenText = token }
+        let cleanedInput = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
+        if !cleanedInput.isEmpty, tokenText != cleanedInput { tokenText = cleanedInput }
+        let token = cleanedInput.isEmpty ? store.config.token : cleanedInput
         guard !token.isEmpty else {
             result = .failure(.notConfigured)
             focus = .token
@@ -556,6 +585,12 @@ struct QuietHoursSection: View {
                     Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则暂时未获取")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                    if store.summary.error != nil {
+                        Button("重试") { Task { await store.refreshAll(force: true) } }
+                            .font(Typo.bodyText)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                    }
                 }
             }
         }

@@ -735,7 +735,7 @@ struct HealthPhotoView: View {
             }
             .photosPicker(isPresented: $showLibrary,
                           selection: $pickedItems,
-                          maxSelectionCount: 9,
+                          maxSelectionCount: max(1, 9 - queue.count),
                           matching: .images,
                           preferredItemEncoding: .current)
             .fullScreenCover(isPresented: $showCamera) {
@@ -746,12 +746,12 @@ struct HealthPhotoView: View {
                 guard !items.isEmpty else { return }
                 let selected = items
                 pickedItems = []
-                Task { @MainActor in await loadPickedItems(selected) }
+                Task { @MainActor in await enqueueLibraryItems(selected) }
             }
             .onChange(of: cameraImage) { _, image in
                 guard let image else { return }
                 cameraImage = nil
-                handlePicked(image)
+                enqueueCameraImage(image)
             }
             .onChange(of: form.type) { oldType, newType in
                 let oldDefault = HealthPhotoFormat.defaultUnit(for: oldType)
@@ -902,6 +902,11 @@ struct HealthPhotoView: View {
                             .font(Typo.bodyText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.text)
+                        if queue.count >= 9 {
+                            Text("最多 9 张，可先移除或开始识别")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        }
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3), spacing: Space.xs) {
                             ForEach(Array(queue.enumerated()), id: \.element.id) { index, item in
                                 ZStack(alignment: .topTrailing) {
@@ -1045,9 +1050,10 @@ struct HealthPhotoView: View {
                     .tint(Palette.accent)
                     .accessibilityLabel("识别进度")
                     .accessibilityValue("已完成 \(batchProgress) 张，共 \(batchTotal) 张")
-                Text("已完成的单张结果会在完成后进入待核对列表。")
+                Text("已完成 \(batchProgress) 张，结果会保留到待核对列表；尚未开始 \(max(batchTotal - batchProgress, 0)) 张。")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(role: .cancel) {
                     cancelRequested = true
                     recognitionTask?.cancel()
@@ -1104,15 +1110,6 @@ struct HealthPhotoView: View {
                     } else {
                         startExtract()
                     }
-                }
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    Button {
-                        resetToPick()
-                    } label: {
-                        Text("重新选图").frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
                 }
             }
         }
@@ -1190,7 +1187,7 @@ struct HealthPhotoView: View {
                 .controlSize(.large)
 
                 Button {
-                    dismiss()
+                    requestClose()
                 } label: {
                     Text("取消").frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -1256,21 +1253,21 @@ struct HealthPhotoView: View {
     private var valueFields: some View {
         switch form.type {
         case "blood_pressure":
-            numberRow("收缩压 mmHg", $form.systolicText, "如 120")
-            numberRow("舒张压 mmHg", $form.diastolicText, "如 80")
-            numberRow("脉搏 bpm（可选）", $form.pulseText, "如 72")
+            numberRow("收缩压 mmHg", $form.systolicText, "请补充")
+            numberRow("舒张压 mmHg", $form.diastolicText, "请补充")
+            numberRow("脉搏 bpm（可选）", $form.pulseText, "请补充")
 
         case "food":
-            textRow("食物名称", $form.foodName, "如 鸡胸肉沙拉")
-            numberRow("热量 kcal", $form.foodCalories, "如 420")
-            numberRow("蛋白质 g", $form.foodProtein, "如 35")
-            numberRow("碳水 g", $form.foodCarbs, "如 30")
-            numberRow("脂肪 g", $form.foodFat, "如 12")
-            textRow("份量", $form.foodPortion, "如 1 碗 / 200g")
+            textRow("食物名称", $form.foodName, "请补充")
+            numberRow("热量 kcal", $form.foodCalories, "未返回可留空")
+            numberRow("蛋白质 g", $form.foodProtein, "未返回可留空")
+            numberRow("碳水 g", $form.foodCarbs, "未返回可留空")
+            numberRow("脂肪 g", $form.foodFat, "未返回可留空")
+            textRow("份量", $form.foodPortion, "请补充")
 
         default:
             HStack(spacing: Space.sm) {
-                TextField("数值", text: $form.valueText)
+                TextField(form.valueText.isEmpty ? "请补充" : "数值", text: $form.valueText)
                     .font(Typo.mono(15))
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
@@ -1284,14 +1281,19 @@ struct HealthPhotoView: View {
                     .accessibilityLabel("单位")
             }
             if form.type == "glucose" {
-                Picker("测量场景", selection: $form.context) {
+                Picker("测量情境", selection: $form.context) {
                     Text("空腹").tag("fasting")
                     Text("餐后").tag("postprandial")
                     Text("随机").tag("random")
                 }
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
-                .accessibilityLabel("测量场景")
+                .accessibilityLabel("测量情境")
+                if form.context.isEmpty {
+                    Text("请选择测量情境，未选择不能保存。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                }
             }
 
         }
@@ -1556,6 +1558,7 @@ struct HealthPhotoView: View {
             if let res {
                 result = res
                 localError = nil
+                sessionSaved.append(form.summaryText)
                 onConfirmed?()
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
@@ -1727,6 +1730,65 @@ struct HealthPhotoView: View {
     }
 
     // MARK: - 队列识别与批量结果
+
+    @MainActor
+    private func enqueueLibraryItems(_ items: [PhotosPickerItem]) async {
+        localError = nil
+        let remaining = max(0, 9 - queue.count)
+        if items.count > remaining {
+            queueNotice = remaining == 0
+                ? "最多 9 张，本次选择未加入"
+                : "最多 9 张，已加入前 \(remaining) 张，超出的 \(items.count - remaining) 张未加入"
+        } else {
+            queueNotice = nil
+        }
+        var failedCount = 0
+        for item in items.prefix(remaining) {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    failedCount += 1
+                    continue
+                }
+                let processed = await Task.detached(priority: .userInitiated) {
+                    HealthPhotoImage.process(data: data)
+                }.value
+                guard let image = processed.image?.value, let payload = processed.payload else {
+                    failedCount += 1
+                    continue
+                }
+                queue.append(QueuePhoto(image: image, base64: payload.base64, mime: payload.mime))
+            } catch {
+                failedCount += 1
+            }
+        }
+        if failedCount > 0 {
+            localError = "\(failedCount) 张图片无法读取，未加入本次识别"
+        }
+    }
+
+    private func enqueueCameraImage(_ image: UIImage) {
+        guard queue.count < 9 else {
+            queueNotice = "最多 9 张，可先移除或开始识别"
+            return
+        }
+        let boxed = UncheckedSendable(value: image)
+        Task { @MainActor in
+            let payload = await Task.detached(priority: .userInitiated) { () -> PhotoPayload? in
+                guard let p = HealthPhotoImage.payload(from: boxed.value) else { return nil }
+                return PhotoPayload(base64: p.base64, mime: p.mime)
+            }.value
+            guard let payload else {
+                localError = "图片压缩失败，请换一张更清晰、尺寸更小的照片"
+                return
+            }
+            guard queue.count < 9 else {
+                queueNotice = "最多 9 张，这张照片未加入"
+                return
+            }
+            queue.append(QueuePhoto(image: image, base64: payload.base64, mime: payload.mime))
+            localError = nil
+        }
+    }
 
     private func startQueuedRecognition() {
         guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting else { return }

@@ -241,13 +241,6 @@ struct TrendingPanel: View {
                                         .accessibilityLabel("正在刷新热榜")
                                 }
                             }
-                        } else if store.isLoading {
-                            HStack {
-                                Spacer()
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .accessibilityLabel("正在刷新热榜")
-                            }
                         }
                         if s.items.isEmpty {
                             if store.isLoading && s.ok {
@@ -335,7 +328,7 @@ struct TrendingPanel: View {
                 }
             }
         }
-        .padding(.bottom, Space.xxl)
+        .padding(.bottom, Space.lg)
         .task { await store.load() }
     }
 }

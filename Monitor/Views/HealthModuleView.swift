@@ -773,6 +773,19 @@ struct HealthModuleView: View {
         return "请输入 30–300 之间的有效数值"
     }
 
+    private var glucoseInputValue: Double? {
+        let normalized = glucoseText.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: "，", with: ".")
+        guard let value = Double(normalized), (1.0...33.3).contains(value) else { return nil }
+        return value
+    }
+
+    private var glucoseInputHint: String? {
+        guard !glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, glucoseInputValue == nil else { return nil }
+        return "请输入 1.0–33.3 之间的数值"
+    }
+
     /// 体重列表按 date（yyyy-MM-dd）降序取最近 10 条，不依赖服务器返回顺序
     fileprivate static func recentWeightItems(_ items: [WeightEntry]?) -> [WeightEntry] {
         guard let items else { return [] }
@@ -1065,12 +1078,7 @@ struct HealthModuleView: View {
         let recentItems = glucose.recentItems
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    ATSectionHeader(title: "血糖", symbol: "drop.fill")
-                    Text("单位 mmol/L")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                }
+                ATSectionHeader(title: "血糖", symbol: "drop.fill")
                 if let latest = glucose.list?.latest ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(String(format: "%.1f", latest.valueMmol))
@@ -1087,20 +1095,9 @@ struct HealthModuleView: View {
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
                 } else if glucose.list != nil && glucose.error == nil {
-                    HStack(spacing: Space.sm) {
-                        Image(systemName: "drop")
-                            .font(Typo.ui(18))
-                            .foregroundStyle(Palette.dim)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text("暂无血糖记录")
-                                .font(Typo.ui(14, .medium)).foregroundStyle(Palette.text)
-                            Text("数值单位为 mmol/L，请同时选择空腹、餐后或随机场景")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+                    Text("暂无血糖记录")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {
                     Picker("测量场景", selection: $glucoseContext) {
@@ -1112,17 +1109,14 @@ struct HealthModuleView: View {
                     .frame(minHeight: 44)
                     .accessibilityLabel("血糖测量场景")
                     HStack(spacing: Space.sm) {
-                        LuxuryTextField("血糖 mmol/L，如 5.6", text: $glucoseText, keyboard: .decimalPad)
+                        LuxuryTextField("5.6", text: $glucoseText, keyboard: .decimalPad)
                             .frame(minHeight: 44)
                             .accessibilityLabel("血糖数值，单位 mmol/L")
-                        Button("记录血糖") {
+                        Text("mmol/L").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Button("记录") {
                             let submittedText = glucoseText
                             let submittedContext = glucoseContext
-                            let normalized = submittedText.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "，", with: ".")
-                            guard let value = Double(normalized), (1.0...33.3).contains(value) else {
-                                glucose.error = "请输入 1.0–33.3 之间的血糖值"
-                                return
-                            }
+                            guard let value = glucoseInputValue else { return }
                             Task {
                                 if await glucose.add(value: value, context: submittedContext), glucoseText == submittedText {
                                     glucoseText = ""
@@ -1130,16 +1124,26 @@ struct HealthModuleView: View {
                             }
                         }
                         .buttonStyle(LuxuryButtonStyle())
-                        .frame(minWidth: 96, minHeight: 44)
-                        .disabled(glucoseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
+                        .frame(minWidth: 72, minHeight: 44)
+                        .disabled(glucoseInputValue == nil || glucose.isLoading || glucose.isSaving || glucose.isDeleting)
+                    }
+                    if let hint = glucoseInputHint {
+                        Text(hint).font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 }
                 if let error = glucose.error {
-                    Label(error, systemImage: "exclamationmark.circle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("错误：\(error)")
+                    HStack(spacing: Space.sm) {
+                        Label(error, systemImage: "exclamationmark.circle")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Space.xs)
+                        Button("重试") { Task { await glucose.load() } }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("血糖数据未更新：\(error)")
                 }
                 glucoseChart
                 if !recentItems.isEmpty {
@@ -1155,7 +1159,7 @@ struct HealthModuleView: View {
                             .accessibilityElement(children: .combine)
                             Spacer(minLength: Space.xs)
                             Button(role: .destructive) {
-                                Task { await glucose.delete(id: item.id) }
+                                pendingGlucoseDelete = item
                             } label: {
                                 Image(systemName: "trash").font(Typo.ui(14))
                             }

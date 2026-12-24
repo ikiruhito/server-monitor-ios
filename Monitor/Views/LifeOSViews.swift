@@ -1312,9 +1312,10 @@ struct LifeOSMeView: View {
     }
 
     private func pointsBudgetContent(_ p: LifeOSSummary.PointsPart) -> some View {
-        let budget = p.teamBudget.map { Double(max($0, 1)) }
+        let rawBudget = p.teamBudget.map { Double($0) }
+        let budget = rawBudget.flatMap { $0 > 0 ? $0 : nil }
         let usedRatio = (p.todayUsed != nil && budget != nil) ? min(max(p.todayUsed! / budget!, 0), 1) : nil
-        let overBudget = p.todayUsed != nil && p.teamBudget != nil && p.todayUsed! > Double(p.teamBudget!)
+        let overBudget = p.todayUsed != nil && rawBudget != nil && p.todayUsed! > rawBudget!
         return VStack(alignment: .leading, spacing: Space.md) {
             ATSectionHeader(title: "预算", symbol: "wallet.pass")
 
@@ -1349,7 +1350,7 @@ struct LifeOSMeView: View {
                             .foregroundStyle(overBudget ? Palette.warn : Palette.dim)
                     }
                 } else {
-                    Text(p.teamBudget == nil ? "未设置团队预算，暂不计算剩余额度" : "今日用量暂无，暂不计算使用进度")
+                    Text(p.teamBudget == nil ? "未设置团队预算，暂不计算剩余额度" : ((rawBudget ?? 0) <= 0 ? "团队预算非正数，暂不计算使用进度" : "今日用量暂无，暂不计算使用进度"))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
@@ -1381,7 +1382,7 @@ struct LifeOSMeView: View {
                     Text("账户余额").font(Typo.bodyText).foregroundStyle(Palette.dim)
                     Spacer()
                     if let bal = p.balance {
-                        Text(String(format: "%.2f 分", bal))
+                        Text(String(format: "%.2f", bal))
                             .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
                         Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } ?? "—")
@@ -1390,8 +1391,9 @@ struct LifeOSMeView: View {
                     }
                 }
                 if p.balance != nil {
-                    Text("账户余额与今日预算分开计算")
+                    Text(p.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "账户余额与今日预算分开计算")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let note = p.note, !note.isEmpty {

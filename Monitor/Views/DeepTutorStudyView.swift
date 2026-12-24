@@ -1035,7 +1035,7 @@ struct DTPendingQuestionCard: View {
             case .generating:
                 generatingView
             case .failed(let message, let action):
-                failedView(message: message, action: action)
+                failedContent(message: message, action: action)
             }
         }
     }
@@ -1135,6 +1135,21 @@ struct DTPendingQuestionCard: View {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         )
+    }
+
+    @ViewBuilder
+    private func failedContent(message: String, action: DTPendingStore.RetryAction) -> some View {
+        switch action {
+        case .submit:
+            if let pending = store.pending {
+                skipNoticeView(message)
+                questionView(pending, submitting: false)
+            } else {
+                failedView(message: message, action: action)
+            }
+        case .load, .nextQuestion:
+            failedView(message: message, action: action)
+        }
     }
 
     private func failedView(message: String, action: DTPendingStore.RetryAction) -> some View {
@@ -1483,7 +1498,7 @@ struct DTPendingQuestionCard: View {
                 Spacer(minLength: 0)
             }
 
-            if let answer = dtClean(store.submittedAnswer) {
+            if let answer = gradedAnswerText() {
                 Text("你的答案：\(answer)")
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.text)
@@ -1533,16 +1548,6 @@ struct DTPendingQuestionCard: View {
                 Task { await store.nextQuestion(courseID: trimmedCourseID) }
             }
         }
-        .padding(Space.sm)
-        .padding(Space.sm)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .fill(Palette.fieldBackground)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 1)
-        )
     }
 
     private func gradedOptionRow(option: DTPendingOption, response: DTAnswerResponse) -> some View {
@@ -1552,7 +1557,8 @@ struct DTPendingQuestionCard: View {
         let isSelected = !submitted.isEmpty && (submitted == label || submitted == option.body)
         let matchesCorrect = !correct.isEmpty && (correct == label || correct == option.body)
         let isCorrectOption = matchesCorrect || (correct.isEmpty && isSelected && response.isCorrect == true)
-        let highlight: Color? = isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)
+        let isGraded = response.graded != false && response.isCorrect != nil
+        let highlight: Color? = isGraded ? (isCorrectOption ? Palette.ok : (isSelected ? Palette.danger : nil)) : (isSelected ? Palette.accent : nil)
 
         return HStack(alignment: .top, spacing: Space.sm) {
             Text(option.label)
@@ -1564,7 +1570,7 @@ struct DTPendingQuestionCard: View {
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if let highlight {
+            if isGraded, let highlight {
                 Image(systemName: isCorrectOption ? "checkmark.circle.fill" : "xmark.circle.fill")
                     .foregroundStyle(highlight)
                     .accessibilityHidden(true)
@@ -1598,6 +1604,13 @@ struct DTPendingQuestionCard: View {
         }
 
         return ("回答错误", "xmark.circle.fill", Palette.danger, nil)
+    }
+
+    private func gradedAnswerText() -> String? {
+        guard let answer = dtClean(store.submittedAnswer) else { return nil }
+        guard let pending = store.pending, pending.isChoice else { return answer }
+        guard let option = pending.options.first(where: { option in option.label == answer || option.body == answer }) else { return answer }
+        return "\(option.label) · \(option.body)"
     }
 
     private func masteryLine(before: Double?, after: Double?) -> String? {

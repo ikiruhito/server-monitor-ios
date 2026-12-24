@@ -1146,23 +1146,20 @@ struct LearningHomeView: View {
                 if let r = review, r.ok == true {
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
-                            ankiCoreFact(title: "待复习", value: r.dueReview.map { "\($0)" } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
-                            ankiCoreFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { "\($0)" } ?? "—") : "—", unit: (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : "", prominent: false)
+                            ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
+                            ankiCoreFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { ankiCount($0) } ?? "—") : "—", unit: (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : "", prominent: false)
                             ankiCoreFact(title: "今日学习", value: r.todayMinutes.map { String(format: "%.0f", $0) } ?? "—", unit: r.todayMinutes != nil ? "分钟" : "", prominent: false)
                         }
-                        HStack {
-                            Spacer(minLength: 0)
-                            Text("今日学习为自动记录，不可手动修改")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        }
+                        Text("今日学习为自动记录，只读")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
 
                         HStack(spacing: Space.md) {
-                            ankiSecondaryFact(title: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
-                            ankiSecondaryFact(title: "新卡", value: r.newCards.map { "\($0) 张" } ?? "—")
+                            ankiSecondaryFact(title: "学习中", value: r.learning.map { "\(ankiCount($0)) 张" } ?? "—")
+                            ankiSecondaryFact(title: "新卡", value: r.newCards.map { "\(ankiCount($0)) 张" } ?? "—")
                         }
 
                         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                            Text(r.cardsTotal.map { "总卡片 \($0) 张" } ?? "总卡片 —")
+                            Text(r.cardsTotal.map { "总卡片 \(ankiCount($0)) 张" } ?? "总卡片 —")
                             Text("·")
                             if stats?.ok == true, let retention = stats?.retentionPct {
                                 Text("保持率 \(String(format: "%.0f", retention))%")
@@ -1225,6 +1222,12 @@ struct LearningHomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func ankiCount(_ value: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     private func ankiSecondaryFact(title: String, value: String) -> some View {

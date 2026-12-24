@@ -347,6 +347,7 @@ struct UpdatedStamp: View {
                 .font(Typo.ui(11))
             Text(displayText)
                 .font(Typo.mono(12))
+                .monospacedDigit()
         }
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.warn : Palette.dim)
         .accessibilityElement(children: .combine)
@@ -383,9 +384,9 @@ struct ATCard<Content: View>: View {
         self.content = content()
     }
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         content
-            .padding(Space.lg)
+            .padding(Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.ultraThinMaterial, in: shape)
             .overlay(
@@ -506,7 +507,7 @@ struct ATMetric: View {
                 .lineLimit(2)
             Text(value)
                 .font(Typo.coreNumber.monospacedDigit())
-                .foregroundStyle(valueColor)
+                .foregroundStyle(value == "0" && valueColor == Palette.text ? Palette.dim : valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let caption, !caption.isEmpty {

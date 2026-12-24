@@ -123,7 +123,8 @@ struct ServicesSummaryCard: View {
     private var summaryColor: Color {
         if items.isEmpty { return Palette.dim }
         if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
-        return down.isEmpty ? Palette.ok : Palette.warn
+        if !attentionDown.isEmpty { return Palette.warn }
+        return down.isEmpty ? Palette.ok : Palette.dim
     }
 
     var body: some View {
@@ -180,7 +181,7 @@ struct ServicesSummaryCard: View {
         if items.isEmpty {
             if store.services.error != nil { return "读取失败" }
             if store.services.isLoading { return "读取中" }
-            return store.services.hasLoadedOnce ? "暂无服务" : "状态未知"
+            return store.services.hasLoadedOnce ? "0 项服务" : "状态未知"
         }
         let ok = items.filter { $0.isOK }.count
         return "\(ok)/\(items.count) 正常"
@@ -192,7 +193,7 @@ struct ServicesSummaryCard: View {
 struct StatusHeroCard: View {
     @EnvironmentObject private var store: AppStore
 
-    private var status: String { store.summary.error != nil ? "unknown" : store.overallStatus }
+    private var status: String { store.summary.value == nil && store.summary.error != nil ? "unknown" : store.overallStatus }
 
     private var headline: String {
         switch status {
@@ -228,16 +229,20 @@ struct StatusHeroCard: View {
                 Spacer()
             }
 
-            if case .failed(let err, _) = store.summary {
-                Divider().overlay(Palette.stroke)
+            if store.summary.value == nil, store.summary.error != nil {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "整体状态暂时读取失败，请稍后重试",
+                    message: "整体状态暂未获取",
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
             } else {
-                if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
+                if store.summary.error != nil {
+                    Text("刷新失败，以下为上次状态")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                }
+                if let first = store.overallReasons.first, !first.isEmpty {
                     HStack(alignment: .top, spacing: Space.xs) {
                         Rectangle()
                             .fill(tint.opacity(0.85))
@@ -565,7 +570,7 @@ struct ChartCard: View {
         } else if let err = store.history.error {
             ATEmptyState(
                 symbol: "exclamationmark.triangle",
-                message: "曲线读取失败：\(err.localizedDescription)",
+                message: "曲线暂时读取失败，请稍后重试",
                 actionTitle: "重试",
                 action: { Task { await store.loadHistory() } }
             )
@@ -862,10 +867,10 @@ struct ServicesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if let err = store.services.error, items.isEmpty {
+            if store.services.error != nil, items.isEmpty {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "服务状态读取失败：\(err.localizedDescription)",
+                    message: "服务状态暂时读取失败，请稍后重试",
                     actionTitle: "重试",
                     action: { Task { await store.loadServices() } }
                 )
@@ -1044,9 +1049,9 @@ struct FooterStamp: View {
         HStack(spacing: Space.xxs) {
 
             Spacer()
-            Text("app \(AppVersion.display)").font(Typo.auxText)
+            Text("版本 \(AppVersion.display)").font(Typo.auxText)
             if let v = store.summary.value?.selfInfo?.version {
-                Text("· 后端 v\(v)").font(Typo.auxText)
+                Text("· 服务端 \(v)").font(Typo.auxText)
             }
         }
         .foregroundStyle(Palette.dim)

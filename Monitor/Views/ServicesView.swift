@@ -18,13 +18,13 @@ struct ServicesView: View {
     private var filterOptions: [(key: String, title: String)] {
         let keys = ["normal", "stopped", "disabled", "abnormal", "other"]
         let extras = keys.filter { key in
-            key != "normal" && items.contains { servicePrimaryStatus($0) == key }
+            key != "normal" && (key == filter || items.contains { servicePrimaryStatus($0) == key })
         }
         return [("all", "全部"), ("normal", "正常")] + extras.map { key in
             let title: String
             switch key {
             case "stopped": title = "已停"
-            case "disabled": title = "停用"
+            case "disabled": title = "已停用"
             case "abnormal": title = "异常"
             default: title = "其它"
             }
@@ -125,6 +125,11 @@ struct ServicesView: View {
                                 }
                             }
                         }
+
+                        Text("每个服务只计入一个主状态；搜索与筛选均针对全部 \(items.count) 个服务")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         if filteredItems.isEmpty {
                             Text(searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "这个筛选下没有服务" : "没有找到匹配的服务")
@@ -258,6 +263,9 @@ struct ServiceCard: View {
     private var statusText: String { serviceStatusText(item) }
 
     private var statusColor: Color {
+        if (item.status ?? item.activeState ?? "").lowercased() == "degraded" {
+            return Palette.warn
+        }
         switch servicePrimaryStatus(item) {
         case "normal": return Palette.ok
         case "abnormal": return Palette.danger
@@ -362,7 +370,7 @@ private func serviceStatusText(_ item: ServiceItem) -> String {
     case "down", "failed": return "异常"
     case "inactive", "stopped": return "已停"
     case "disabled": return "已停用"
-    case "degraded": return "异常"
+    case "degraded": return "部分功能异常"
     case "restarting": return "重启中"
     case "activating", "starting": return "启动中"
     default: return "未知"

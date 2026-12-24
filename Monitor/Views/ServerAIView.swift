@@ -464,7 +464,6 @@ struct ServerAIModuleView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.groupGap) {
-                    OverviewStatusBanner()
                     unifiedRefreshRow
                     vitalsPanel
                     alertsPanel
@@ -606,7 +605,10 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        store.alerts?.active ?? ov.alerts?.active
+        if let alerts = store.alerts {
+            return max(alerts.active ?? 0, store.activeAlerts.count)
+        }
+        return ov.alerts?.active
     }
 
     private var degradedReminderCount: Int {
@@ -785,7 +787,7 @@ struct ServerAIModuleView: View {
         let query = serviceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let searching = !query.isEmpty
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
-        let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : store.priorityServices)
+        let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
@@ -798,18 +800,21 @@ struct ServerAIModuleView: View {
                         .foregroundStyle(Palette.text)
                     Spacer(minLength: 0)
                 }
-                if let s = stats {
+                if !sorted.isEmpty {
                     HStack(spacing: Space.sm) {
-                        Text("正常 \(s.okCount.map(String.init) ?? "—")/\(s.total.map(String.init) ?? "—")")
-                            .foregroundStyle(Palette.ok)
-                        if let d = s.downCount, d > 0 {
-                            Text("已停 \(d)").foregroundStyle(Palette.danger)
+                        Text("共 \(sorted.count)").foregroundStyle(Palette.dim)
+                        Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
+                        let downCount = sorted.filter { $0.status == "down" }.count
+                        if downCount > 0 {
+                            Text("已停 \(downCount)").foregroundStyle(Palette.danger)
                         }
-                        if let u = s.unknownCount, u > 0 {
-                            Text("未知 \(u)").foregroundStyle(Palette.warn)
+                        let unknownCount = sorted.filter { $0.status != "ok" && $0.status != "down" && $0.status != "disabled" }.count
+                        if unknownCount > 0 {
+                            Text("未知 \(unknownCount)").foregroundStyle(Palette.text)
                         }
-                        if let d = s.disabledCount, d > 0 {
-                            Text("停用 \(d)").foregroundStyle(Palette.dim)
+                        let disabledCount = sorted.filter { $0.status == "disabled" }.count
+                        if disabledCount > 0 {
+                            Text("停用 \(disabledCount)").foregroundStyle(Palette.dim)
                         }
                     }
                     .font(Typo.auxText)
@@ -818,7 +823,15 @@ struct ServerAIModuleView: View {
                     .minimumScaleFactor(0.8)
                 }
                 if store.errors["services"] != nil && store.services.isEmpty {
-                    ATEmptyState(symbol: "list.bullet.rectangle", message: "没拿到服务列表", actionTitle: nil, action: nil)
+                    HStack(spacing: Space.sm) {
+                        Circle().fill(Palette.warn).frame(width: 8, height: 8)
+                        Text("服务列表暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)
+                        Spacer(minLength: 0)
+                        Button("重试") { Task { await store.load() } }
+                            .font(Typo.bodyText).foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44).buttonStyle(.plain)
+                            .disabled(store.inFlight)
+                    }
                 } else if store.services.isEmpty && store.fetchedAt == nil {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
@@ -871,7 +884,7 @@ struct ServerAIModuleView: View {
         case "warn", "warning", "degraded": return "需关注"
         case "unknown": return "未知"
         case "disabled": return "停用"
-        default: return status.flatMap { $0.isEmpty ? nil : $0 } ?? "—"
+        default: return "未知"
         }
     }
 
@@ -950,8 +963,8 @@ struct ServerAIModuleView: View {
 
     private var alertsPanel: some View {
         let active = store.activeAlerts
-        let reportedActive = store.alerts?.active
-        let shouldShow = store.alerts != nil && (!active.isEmpty || (reportedActive ?? 0) > 0)
+        let reportedActive = max(store.alerts?.active ?? 0, active.count)
+        let shouldShow = store.alerts != nil && reportedActive > 0
         return Group {
             if shouldShow {
                 luxuryPanel(delay: 0.16) {

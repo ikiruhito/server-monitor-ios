@@ -471,13 +471,13 @@ private enum DispatchFmt {
     static func clock(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
         if let d = SuperAppTime.date(raw) { return clockFormatter.string(from: d) }
-        return raw.count <= 19 ? raw : nil
+        return nil
     }
 
     static func dayClock(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
         if let d = SuperAppTime.date(raw) { return dayClockFormatter.string(from: d) }
-        return raw.count <= 19 ? raw : nil
+        return nil
     }
 
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
@@ -600,7 +600,7 @@ struct DispatchVizView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error = store.error {
-                Label("刷新失败，显示上次数据：\(error.message)", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+                Label("刷新失败，当前显示上次读取的数据。", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
@@ -678,18 +678,20 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count ?? p.queue?.items?.count
         let stats = p.stats
         let memberWorking = p.members.map { list in list.filter(\.isWorking).count }
-        let memberIdle = p.members.map { list in list.filter { !$0.isWorking }.count }
+        let memberIdle: Int? = p.members.flatMap { list in
+            list.isEmpty ? nil : list.filter { !$0.isWorking }.count
+        }
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 HStack(alignment: .top, spacing: Space.sm) {
-                    statCell(label: "真实并发", value: stats?.running.map(Double.init),
+                    statCell(label: "执行中任务", value: stats?.running.map(Double.init),
                              color: (stats?.running ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "干活成员", value: memberWorking.map(Double.init),
                              color: (memberWorking ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
                              color: (queueCount ?? 0) > 0 ? Palette.warn : Palette.text)
                     statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
-                             color: Palette.ok)
+                             color: (stats?.todayCompleted ?? 0) > 0 ? Palette.ok : Palette.text)
                 }
                 if let memberIdle {
                     Text(memberIdle > 0
@@ -702,7 +704,9 @@ struct DispatchVizView: View {
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: Space.sm) {
                     statCell(label: "成功率", value: stats?.successPercent,
-                             decimals: 1, suffix: "%", color: Palette.accent, compact: true)
+                             decimals: 1, suffix: "%",
+                             color: (stats?.successPercent ?? 0) > 0 ? Palette.accent : Palette.text,
+                             compact: true)
                     statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init), compact: true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("平均时长")
@@ -829,13 +833,11 @@ struct DispatchVizView: View {
                         } label: {
                             HStack(spacing: Space.xs) {
                                 PulseDot(color: Palette.inactive, size: 8)
-                                Text("\(notWorking.count) 名成员当前未在干活")
+                                Text("其余 \(notWorking.count) 名成员未在干活或状态未知")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: Space.xs)
-                                Text("展开查看")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.accent)
                             }
                             .frame(minHeight: 36)
                             .contentShape(Rectangle())
@@ -870,10 +872,12 @@ struct DispatchVizView: View {
                         .padding(.vertical, Space.xxs)
                         .background(color.opacity(0.12), in: Capsule())
                 }
-                Text(memberTaskText(m))
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .lineLimit(2)
+                if m.isWorking {
+                    Text(memberTaskText(m))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .lineLimit(2)
+                }
                 if let meta = memberMeta(m) {
                     Text(meta)
                         .font(Typo.mono(11))
@@ -1051,10 +1055,10 @@ struct DispatchVizView: View {
                 if let routing {
                     HStack(spacing: Space.md) {
                         healthItem(name: "wb2api", ok: routing.wb2apiOk)
-                        healthItem(name: "dispatch", ok: routing.dispatchOk)
+                        healthItem(name: "调度", ok: routing.dispatchOk)
                         Spacer(minLength: 0)
                     }
-                    MetricRow(label: "Router 默认", value: routing.routerDefault ?? "—")
+                    MetricRow(label: "默认路由", value: routing.routerDefault ?? "—")
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(routes.enumerated()), id: \.offset) { pair in
@@ -1086,7 +1090,7 @@ struct DispatchVizView: View {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(providers.enumerated()), id: \.offset) { pair in
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text(pair.element.name ?? "未命名 provider")
+                                Text(pair.element.name ?? "未命名服务商")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text(pair.element.models.isEmpty
