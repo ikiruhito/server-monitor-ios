@@ -1261,11 +1261,11 @@ struct DTPendingQuestionCard: View {
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                             .fill(Palette.warn.opacity(0.08))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                             .stroke(Palette.warn.opacity(0.25), lineWidth: 1)
                     )
                 }
@@ -1555,11 +1555,11 @@ struct DTPendingQuestionCard: View {
             .foregroundStyle(disabled || loading ? Palette.dim : Palette.text)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .fill(Palette.panel.opacity(0.6))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .stroke(Palette.stroke, lineWidth: 1)
             )
         }

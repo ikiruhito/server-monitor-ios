@@ -665,8 +665,7 @@ struct DispatchVizView: View {
                     statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("平均时长")
-                            .font(Typo.mono(10))
-                            .tracking(1.1)
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
                             .font(Typo.ui(18, .semibold))
@@ -799,14 +798,15 @@ struct DispatchVizView: View {
                     .lineLimit(2)
                 if let meta = memberMeta(m) {
                     Text(meta)
-                        .font(Typo.mono(9.5))
+                        .font(Typo.mono(11))
                         .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: Space.xxs) {
                 Text("已工作")
-                    .font(Typo.mono(9.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
                     .font(Typo.mono(12, .semibold))
@@ -880,7 +880,7 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.text)
                     .lineLimit(2)
                 Text(orderMeta(o))
-                    .font(Typo.mono(9.5))
+                    .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 if let summary = o.summary, !summary.isEmpty {

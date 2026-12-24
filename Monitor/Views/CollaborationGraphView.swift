@@ -142,13 +142,14 @@ struct CollaborationGraphView: View {
                     Spacer(minLength: 0)
                     if focusedName != nil {
                         Button("清除聚焦") { focusedName = nil }
-                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.accent)
+                            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     if mode != .watch && focusedName == nil {
                         Button(showAllEdges ? "只看强边" : "显示全部边") { showAllEdges.toggle() }
-                            .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.accent)
+                            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.accent)
+                            .frame(minWidth: 44)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -254,7 +255,7 @@ struct CollaborationGraphView: View {
                 Spacer()
                 if dedupedWatch.count > 6 {
                     Button(showAllWatch ? "收起" : "全部 \(dedupedWatch.count) 条") { showAllWatch.toggle() }
-                        .font(Typo.mono(9, .semibold)).foregroundStyle(Palette.purple)
+                        .font(Typo.ui(12, .medium)).foregroundStyle(Palette.purple)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }

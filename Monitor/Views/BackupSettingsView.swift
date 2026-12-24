@@ -1036,9 +1036,9 @@ struct BackupSettingsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
                         .frame(minHeight: 44)
-                        .background(Palette.warn.opacity(manager.isBusy ? 0.08 : 0.16),
+                        .background(Palette.accent.opacity(manager.isBusy ? 0.08 : 0.14),
                                     in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.warn)
+                        .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
                     .disabled(manager.isBusy)

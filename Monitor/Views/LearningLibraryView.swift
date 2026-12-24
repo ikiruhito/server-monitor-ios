@@ -663,7 +663,7 @@ struct LearningHomeView: View {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(item.done ? Palette.ok : Palette.dim)
                                 Text(item.title)
-                                    .font(Typo.ui(13))
+                                    .font(Typo.bodyText)
                                     .foregroundStyle(item.done ? Palette.dim : Palette.text)
                                     .strikethrough(item.done)
                                     .multilineTextAlignment(.leading)
@@ -703,7 +703,7 @@ struct LearningHomeView: View {
                             HStack(spacing: 8) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(course.title)
-                                        .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
+                                        .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Text("\(course.status ?? "—") · " + (course.interactions.map { "已互动 \($0) 次" } ?? "互动数没拿到"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -738,7 +738,7 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.deeptutor, let url = URL(string: urlString) {
                     Link("打开 DeepTutor 继续学习", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else {
@@ -817,17 +817,17 @@ struct LearningHomeView: View {
                                 } else if let files = lib.files {
                                     if let total = lib.fileCount, files.count < total {
                                         Text("只显示了 \(files.count)/\(total) 个文件")
-                                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                                     } else if files.isEmpty {
                                         Text("这个库还没有文件")
                                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                                     }
                                 } else if lib.fileCount == 0 {
                                     Text("这个库还没有文件")
-                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 } else {
                                     Text("文件列表没拿到")
-                                        .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                                 if let updated = lib.lastUpdated {
                                     Text("更新于 \(updated)")
@@ -874,8 +874,8 @@ struct LearningHomeView: View {
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, Space.md)
+                        .padding(.vertical, Space.xs)
                         .frame(minHeight: 44)
                         .background(
                             (selected ? Palette.accent.opacity(0.18) : Palette.bg.opacity(0.6)),
@@ -938,10 +938,10 @@ struct LearningHomeView: View {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
                         Text("文件列表不全，只显示 0/\(total) 个文件")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                     } else {
                         Text("这个库还没有文件")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 } else {
                     ForEach(files) { file in
@@ -970,12 +970,12 @@ struct LearningHomeView: View {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
                         Text("只显示了 \(files.count)/\(total) 个文件")
-                            .font(Typo.mono(9.5)).foregroundStyle(Palette.warn)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                     }
                 }
             } else {
                 Text("文件列表没拿到")
-                    .font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                    .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
         }
     }
@@ -985,7 +985,9 @@ struct LearningHomeView: View {
             HStack(spacing: 10) {
                 TextField("搜索知识库内容", text: $kbSearchText)
                     .textFieldStyle(.plain)
-                    .padding(.horizontal, 10)
+                    .font(Typo.bodyText)
+                    .accessibilityLabel("知识库搜索关键词")
+                    .padding(.horizontal, Space.sm)
                     .padding(.vertical, 8)
                     .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
@@ -1047,7 +1049,7 @@ struct LearningHomeView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
                                     Text(result.name ?? "未命名文件")
-                                        .font(Typo.ui(12, .semibold))
+                                        .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
@@ -1115,7 +1117,7 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.anki, let url = URL(string: urlString) {
                     Link("打开 Anki 复习", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 } else {
@@ -1140,7 +1142,7 @@ struct LearningHomeView: View {
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString) {
                     Link("打开语言频道", destination: url)
-                        .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
+                        .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -1195,7 +1197,7 @@ struct LearningKBFileViewer: View {
             Text(content.error?.code == "UNSUPPORTED_TYPE"
                  ? "这种文件不能预览"
                  : (content.error?.message ?? "读取文件失败"))
-                .font(Typo.ui(12)).foregroundStyle(Palette.warn)
+                .font(Typo.bodyText).foregroundStyle(Palette.warn)
             if content.error?.retryable == true {
                 Button {
                     Task { await load() }

@@ -49,7 +49,8 @@ struct HistoryDetailView: View {
                             let hours = covered / 3600
                             let total = requested / 3600
                             Text("实际覆盖 \(String(format: "%.1f", hours))/\(String(format: "%.0f", total)) 小时 · 样本 \(coverage.sampleCount.display) 个")
-                                .font(Typo.mono(10))
+                                .font(Typo.mono(11))
+                                .monospacedDigit()
                                 .foregroundStyle(Palette.text)
                         } else {
                             Text("还没有覆盖数据")
@@ -66,7 +67,8 @@ struct HistoryDetailView: View {
                             let clamped = max(0, age)
                             let seconds = clamped >= Double(Int.max) ? Int.max : Int(clamped)
                             Text("最新样本 \(Fmt.ago(Int64(Date().timeIntervalSince1970) - Int64(seconds)))")
-                                .font(Typo.mono(9))
+                                .font(Typo.auxText)
+                                .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                         }
                     }

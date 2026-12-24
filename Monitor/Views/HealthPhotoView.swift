@@ -781,7 +781,7 @@ struct HealthPhotoView: View {
                     Label("拍照", systemImage: "camera.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(LuxuryButtonStyle())
                 .controlSize(.large)
                 .disabled(!cameraAvailable)
 
@@ -805,7 +805,10 @@ struct HealthPhotoView: View {
                     .foregroundStyle(Palette.dim)
 
                 if let e = localError {
-                    Text(e).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
+                    Label(e, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .accessibilityLabel("错误：\(e)")
                 }
             }
         }
@@ -890,7 +893,7 @@ struct HealthPhotoView: View {
                     } label: {
                         Text(store.retryTitle).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(LuxuryButtonStyle())
                     .controlSize(.large)
                     .disabled(pendingBase64 == nil)
 
@@ -946,11 +949,16 @@ struct HealthPhotoView: View {
                     TextField("备注（可选）", text: $form.note, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                         .lineLimit(1...3)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("备注")
                 }
             }
 
             if let e = localError {
-                Text(e).font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
+                Label(e, systemImage: "exclamationmark.circle.fill")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.danger)
+                    .accessibilityLabel("错误：\(e)")
             }
 
             Button {
@@ -958,7 +966,7 @@ struct HealthPhotoView: View {
             } label: {
                 Text("确认入库").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(LuxuryButtonStyle())
             .controlSize(.large)
             .disabled(store.isConfirming || store.isExtracting)
 
@@ -1012,7 +1020,7 @@ struct HealthPhotoView: View {
                 } label: {
                     Text("完成").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(LuxuryButtonStyle())
                 .controlSize(.large)
             }
         }
@@ -1106,6 +1114,7 @@ struct HealthPhotoView: View {
                 Spacer()
                 DatePicker("时间", selection: $form.time, displayedComponents: .hourAndMinute)
                     .labelsHidden()
+                    .frame(minHeight: 44)
                     .environment(\.locale, Locale(identifier: "zh_CN"))
                     .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
             }
@@ -1136,6 +1145,7 @@ struct HealthPhotoView: View {
             TextField(placeholder, text: text)
                 .textFieldStyle(.roundedBorder)
                 .frame(minHeight: 44)
+                .accessibilityLabel(title)
         }
     }
 

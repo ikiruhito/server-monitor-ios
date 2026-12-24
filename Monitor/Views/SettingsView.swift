@@ -45,6 +45,7 @@ struct AppearanceSection: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel("外观模式")
             }
         }
     }
@@ -111,9 +112,19 @@ struct ConnectionSection: View {
                                 .focused($focus, equals: .token)
                         } else {
                             SecureField("粘贴 ios 客户端 token", text: $tokenText)
+                                .font(Typo.bodyText)
+                                .foregroundStyle(Palette.text)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .token)
+                                .padding(.horizontal, Space.sm)
+                                .frame(minHeight: 44)
+                                .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                        .strokeBorder(Palette.fieldBorder, lineWidth: 1)
+                                )
+                                .accessibilityLabel("Token")
                         }
 
                         if !tokenText.isEmpty {
@@ -267,6 +278,7 @@ struct ResultBanner: View {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(color.opacity(0.25), lineWidth: 0.8)
         )
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -288,15 +300,15 @@ struct TokenSection: View {
                 MetricRow(label: "客户端", value: "ios（与 web 分离）").equatable()
                 MetricRow(label: "读写权限", value: "可读可写", valueColor: Palette.dim).equatable()
 
-                HStack(spacing: 8) {
+                HStack(spacing: Space.sm) {
                     Button(role: .destructive) {
                         confirmClear = true
                     } label: {
                         Text("清除 Token")
-                            .font(Typo.ui(12, .medium))
-                            .padding(.vertical, 8)
+                            .font(Typo.ui(13, .medium))
+                            .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                            .background(Palette.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.danger)
                             .contentShape(Rectangle())
                     }
@@ -306,10 +318,10 @@ struct TokenSection: View {
                         confirmReset = true
                     } label: {
                         Text("重置全部")
-                            .font(Typo.ui(12, .medium))
-                            .padding(.vertical, 8)
+                            .font(Typo.ui(13, .medium))
+                            .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                            .background(Palette.stroke.opacity(0.45), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.text)
                             .contentShape(Rectangle())
                     }
@@ -386,9 +398,9 @@ struct NotificationsSection: View {
                     } label: {
                         Label("允许通知", systemImage: "bell.fill")
                             .font(Typo.ui(12, .medium))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .frame(minHeight: 44)
+                            .padding(.horizontal, Space.sm)
+                            .padding(.vertical, Space.sm)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Palette.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .foregroundStyle(Palette.accent)
                     }
@@ -418,11 +430,11 @@ struct QuietHoursSection: View {
                 ).equatable()
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").equatable()
+                    MetricRow(label: "静默时段", value: "\(q.start ?? 23):00 – \(q.end ?? 6):00").monospacedDigit().equatable()
                     MetricRow(label: "当前状态",
                               value: q.inQuiet == true ? "静默中" : (q.inQuiet == false ? "未静默" : "状态未知"),
                               valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim)).equatable()
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).equatable()
+                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "进行中（03:45–04:15）" : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit().equatable()
                 } else {
                     MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim).equatable()
                 }
@@ -649,10 +661,10 @@ struct AboutSection: View {
                                 ProgressView().controlSize(.mini).tint(Palette.dim)
                             } else {
                                 Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.system(size: 9))
+                                    .font(.system(size: 12, weight: .medium))
                             }
                             Text(isChecking ? "检查中" : "检查更新")
-                                .font(Typo.mono(10, .medium))
+                                .font(Typo.ui(12, .medium))
                         }
                         .padding(.horizontal, 6)
                         .frame(minHeight: 44)
@@ -698,7 +710,8 @@ struct AboutSection: View {
                     ATStatusDot(color: Palette.accent, text: "有新版本 \(latest?.latestVersion ?? "—")")
                     if let build = latest?.build.display {
                         Text("build \(build)")
-                            .font(Typo.mono(9.5, .regular))
+                            .font(Typo.mono(11, .regular))
+                            .monospacedDigit()
                             .foregroundStyle(Palette.dim)
                     }
                     Spacer()
@@ -855,7 +868,7 @@ struct DataAndAskSection: View {
                             await LocalBackupManager.shared.autoBackupIfNeeded()
                         }.value
                     }
-                Divider().overlay(Palette.stroke)
+                Divider().overlay(Palette.stroke.opacity(0.6))
                 entry(symbol: "sparkles", title: "AI 问答",
                       subtitle: "只读分析") { AIAskView() }
             }
@@ -881,9 +894,10 @@ struct DataAndAskSection: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Palette.dim)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }

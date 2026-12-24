@@ -328,7 +328,7 @@ struct PriorityProgressView: View {
                     SectionHeader(title: "分配表", trailing: "额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
                         Text(current.quotaBefore.keys.sorted().map { "\($0) \(current.quotaBefore[$0]?.display ?? "—")" }.joined(separator: " · "))
-                            .font(Typo.mono(8.5))
+                            .font(Typo.ui(11).monospacedDigit())
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -342,13 +342,13 @@ struct PriorityProgressView: View {
                                     TagChip(text: a.model ?? "模型未知", color: Palette.accent)
                                     TagChip(text: a.provider ?? "平台未知", color: Palette.blue)
                                     Spacer()
-                                    Text(progressText(a)).font(Typo.mono(9)).foregroundStyle(Palette.dim)
+                                    Text(progressText(a)).font(Typo.ui(11, .medium).monospacedDigit()).foregroundStyle(Palette.dim)
                                 }
                                 Text(a.subtask ?? "子任务未下发")
-                                    .font(Typo.mono(9.5))
-                                    .foregroundStyle(Palette.text.opacity(0.88))
+                                    .font(Typo.ui(12))
+                                    .foregroundStyle(Palette.text)
                                 Text("为什么：\(a.reason ?? "未下发")")
-                                    .font(Typo.mono(9))
+                                    .font(Typo.ui(11))
                                     .foregroundStyle(Palette.dim)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if !a.quota.isEmpty {

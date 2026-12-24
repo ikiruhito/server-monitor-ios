@@ -588,6 +588,7 @@ struct LifeOSRing: View {
             }
             Image(systemName: icon).font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Palette.text)
+                .accessibilityHidden(true)
         }
         .frame(width: 86, height: 86)
     }
@@ -764,7 +765,7 @@ struct LifeOSHomeView: View {
                     .font(.headline).foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                Text(fallback).font(.headline).foregroundStyle(Palette.text)
+                Text(fallback).font(Typo.bodyText).foregroundStyle(Palette.dim)
             }
             Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -793,7 +794,8 @@ private struct LifeOSTodoRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(todo.done ? "标记为未完成" : "标记为已完成")
             Text(todo.title)
-                .foregroundStyle(Palette.text)
+                .font(Typo.bodyText)
+                .foregroundStyle(todo.done ? Palette.dim : Palette.text)
                 .strikethrough(todo.done, color: Palette.dim)
             Spacer()
             Button { confirmDelete = true } label: {
@@ -887,7 +889,8 @@ struct LifeOSStudyView: View {
                 let mins = d.minutes
                 VStack(spacing: 4) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(.system(size: 9)).monospacedDigit().foregroundStyle(Palette.dim)
+                        .font(Typo.ui(10, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     if let m = mins {
                         GrowingBar(target: CGFloat(max(6, min(90, m / maxMin * 90))),
                                    color: d.date == week.last?.date ? Palette.accent : Palette.dim.opacity(0.55),
@@ -898,7 +901,8 @@ struct LifeOSStudyView: View {
                             .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
-                    Text(d.date).font(.caption2).foregroundStyle(Palette.dim)
+                    Text(d.date).font(Typo.ui(10)).foregroundStyle(Palette.dim)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
         }
@@ -982,10 +986,10 @@ struct LifeOSHealthView: View {
     }
     private func metric(icon: String, color: Color, title: String, value: String?) -> some View {
         LifeOSCard {
-            VStack(spacing: 6) {
-                Image(systemName: icon).foregroundStyle(color).font(.title3)
-                Text(title).font(.caption).foregroundStyle(Palette.dim)
-                Text(value ?? "还没有").font(.headline).monospacedDigit().foregroundStyle(Palette.text)
+            VStack(spacing: Space.xs) {
+                Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
+                Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(value ?? "还没有").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1114,7 +1118,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3)
                         Text("喝水").font(.caption).foregroundStyle(Palette.dim)
-                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1128,7 +1132,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3)
                         Text("饮食").font(.caption).foregroundStyle(Palette.dim)
-                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(.caption2).foregroundStyle(Palette.dim)
                         HStack {
                             Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1171,7 +1175,7 @@ struct LifeOSLifeView: View {
                             let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
-                                .foregroundStyle(Palette.dim)
+                                .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                     } else {
                         if store.summary == nil {

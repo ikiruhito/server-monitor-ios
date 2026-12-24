@@ -62,5 +62,6 @@ struct LiveActivitySection: View {
                 .padding(.vertical, Space.sm)
         }
         .buttonStyle(.bordered)
+        .tint(role == .destructive ? Palette.danger : Palette.accent)
     }
 }

@@ -346,7 +346,7 @@ struct TeamMemberCard: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: Space.sm) {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
@@ -377,8 +377,9 @@ struct TeamMemberCard: View {
                     }
                 }
                 .foregroundStyle(StatusPalette.color(for: status))
+                .monospacedDigit()
 
-                HStack(alignment: .top, spacing: 5) {
+                HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "quote.bubble.fill")
                         .font(.system(size: 8))
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
@@ -639,7 +640,7 @@ struct TeamMemberDetailView: View {
                                         else { Image(systemName: "faceid") }
                                         Text(sending ? "发送中" : "发送")
                                     }
-                                    .font(Typo.ui(11, .semibold))
+                                    .font(Typo.ui(13, .semibold))
                                     .frame(minWidth: 44, minHeight: 44)
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
@@ -695,15 +696,16 @@ struct TeamMemberDetailView: View {
                                                 .foregroundStyle(Palette.dim)
                                                 .lineLimit(1)
                                             Spacer()
-                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                                            Text(Fmt.dayTime(msg.ts)).font(Typo.mono(10)).foregroundStyle(Palette.dim)
                                         }
                                     }
                                 }
                                 .padding(.top, 7)
                             } label: {
                                 Text("更早对话 \(conv.count - 5) 条" + (conv.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
-                                    .font(Typo.mono(10))
+                                    .font(Typo.ui(12, .medium))
                                     .foregroundStyle(Palette.dim)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
                             .tint(Palette.cyan)
                         }
@@ -726,8 +728,9 @@ struct TeamMemberDetailView: View {
                                         .padding(.top, 7)
                                     } label: {
                                         Text("更早产出 \(sortedOutputs.count - 3) 个" + (sortedOutputs.count - 3 > 10 ? "（仅显示最近 10 个）" : ""))
-                                            .font(Typo.mono(10))
+                                            .font(Typo.ui(12, .medium))
                                             .foregroundStyle(Palette.dim)
+                                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
                                     .tint(Palette.cyan)
                                 }
@@ -761,8 +764,9 @@ struct TeamMemberDetailView: View {
                                         .padding(.top, 7)
                                     } label: {
                                         Text("其余事件 \(older.count) 条" + (older.count > 10 ? "（仅显示最近 10 条）" : ""))
-                                            .font(Typo.mono(10))
+                                            .font(Typo.ui(12, .medium))
                                             .foregroundStyle(Palette.dim)
+                                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     }
                                     .tint(Palette.cyan)
                                 }

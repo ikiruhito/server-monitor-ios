@@ -365,7 +365,7 @@ struct HealthModuleView: View {
                     healthSummaryColumn("睡眠 h", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—")
                 }
                 Text("只记录趋势，不做医学诊断。")
-                    .font(Typo.ui(11.5))
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
         }
@@ -480,7 +480,10 @@ struct HealthModuleView: View {
                     .disabled(kgText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weight.isLoading || weight.isSaving || weight.isDeleting)
                 }
                 if let error = weight.error {
-                    ATEmptyState(symbol: "exclamationmark.circle.fill", message: error, actionTitle: nil, action: nil)
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .accessibilityLabel("错误：\(error)")
                 }
                 weightChart
                 let recentItems = weight.recentItems
@@ -785,7 +788,10 @@ struct HealthModuleView: View {
                     }
                 }
                 if let error = glucose.error {
-                    ATEmptyState(symbol: "exclamationmark.circle.fill", message: error, actionTitle: nil, action: nil)
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.danger)
+                        .accessibilityLabel("错误：\(error)")
                 }
                 glucoseChart
                 if !recentItems.isEmpty {

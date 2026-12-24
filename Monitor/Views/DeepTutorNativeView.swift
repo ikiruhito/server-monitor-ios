@@ -1219,7 +1219,7 @@ struct DeepTutorEntryCard: View {
         NavigationLink {
             DeepTutorNativeView()
         } label: {
-            GlassPanel(tint: Palette.cyan) {
+            GlassPanel(tint: Palette.accent) {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     SectionHeader(title: "DeepTutor 原生",
                                   trailing: "进入 ›",
@@ -1294,7 +1294,7 @@ struct DeepTutorNativeView: View {
 
     private var overviewPanel: some View {
         GlassPanel(tint: Palette.accent) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
@@ -1325,7 +1325,7 @@ struct DeepTutorNativeView: View {
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.sm) {
                         ForEach(store.courses, id: \.stableID) { course in
                             NavigationLink {
                                 DTCourseDetailView(
@@ -1366,11 +1366,11 @@ struct DeepTutorNativeView: View {
                     StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
                                compact: true)
                     Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                        .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                 }
                 if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)
-                        .font(Typo.mono(10)).foregroundStyle(Palette.accent)
+                        .font(Typo.mono(11)).foregroundStyle(Palette.accent)
                         .lineLimit(1)
                 }
             }
@@ -1551,8 +1551,8 @@ struct DTCourseDetailView: View {
                     ATEmptyState(symbol: "square.stack.3d.up", message: store.error ?? "还没有模块数据", actionTitle: nil, action: nil)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.sm)
             .padding(.bottom, 92)
         }
         .scrollIndicators(.hidden)
@@ -1668,8 +1668,8 @@ private struct DTKnowledgePointRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let type = point.type, !type.isEmpty {
                         Text(type)
-                            .font(Typo.mono(9)).foregroundStyle(Palette.purple)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .font(Typo.mono(11)).foregroundStyle(Palette.purple)
+                            .padding(.horizontal, Space.xs).padding(.vertical, Space.xxs)
                             .background(Palette.purple.opacity(0.12), in: Capsule())
                     }
                     Spacer(minLength: 0)
@@ -1985,13 +1985,13 @@ struct DTChatView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(
-                        isUser ? Palette.cyan.opacity(0.18) : Palette.panel,
+                        isUser ? Palette.accent.opacity(0.16) : Palette.panel,
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(
-                                isUser ? Palette.cyan.opacity(0.35) : Palette.stroke,
+                                isUser ? Palette.accent.opacity(0.35) : Palette.stroke,
                                 lineWidth: 0.8
                             )
                     )
@@ -2053,7 +2053,7 @@ struct DTChatView: View {
                             .font(.system(size: 32))
                             .foregroundStyle(
                                 trimmedDraft.isEmpty
-                                    ? Palette.dim : Palette.cyan
+                                    ? Palette.dim : Palette.accent
                             )
                     }
                 }
@@ -2634,10 +2634,10 @@ struct DTQuestionPracticeView: View {
 
     private func metaPill(_ text: String, _ color: Color) -> some View {
         Text(text)
-            .font(Typo.mono(9.5))
+            .font(Typo.mono(11))
             .foregroundStyle(color)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, Space.xxs)
             .background(color.opacity(0.12), in: Capsule())
     }
 
@@ -3898,7 +3898,7 @@ struct DTBooksSection: View {
         LazyVStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(Typo.ui(13, .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.dim)
             ForEach(items) { book in
                 bookRow(book)
             }
@@ -3932,7 +3932,7 @@ struct DTBooksSection: View {
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Palette.dim)
             }
             .padding(10)
             .frame(minHeight: 44)
@@ -4103,7 +4103,7 @@ struct DTBookReaderView: View {
             VStack(spacing: 8) {
                 Text(errorText)
                     .font(Typo.ui(12, .regular))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Palette.danger)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("重试") {
@@ -4128,7 +4128,7 @@ struct DTBookReaderView: View {
         } else if isFinished && !content.isEmpty {
             Text("已读完")
                 .font(Typo.ui(12, .regular))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Palette.dim)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
         }

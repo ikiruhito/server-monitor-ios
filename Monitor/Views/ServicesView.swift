@@ -28,7 +28,7 @@ struct ServicesView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 2)
                             Button("重试") { Task { await store.loadServices() } }
-                                .font(Typo.mono(9.5, .medium))
+                                .font(Typo.ui(12, .semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
@@ -45,7 +45,7 @@ struct ServicesView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "lock.open.fill").foregroundStyle(Palette.ok)
                     Text("写网关已启用：敏感操作需 Face ID + 二次确认，并写入审计。")
-                        .font(Typo.mono(9.5))
+                        .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
                 .padding(.horizontal, 4)
@@ -139,7 +139,7 @@ struct ServiceCard: View {
     }
 
     var body: some View {
-        GlassPanel(tint: item.isDangerous ? Palette.danger : nil, padding: 13) {
+        ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 NavigationLink {
                     ServiceDetailView(item: item)
@@ -270,7 +270,7 @@ struct ServiceDetailView: View {
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                             Text("重启或停止可能影响监控、入口或依赖链。")
-                                .font(Typo.mono(9.5))
+                                .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -340,7 +340,7 @@ struct ServiceDetailView: View {
                     if item.core == true, policy?.coreOpsBlocked == true,
                        !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {
                         Text("核心服务暂不允许启停。")
-                            .font(Typo.mono(9))
+                            .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -464,16 +464,16 @@ struct ServiceActionSheet: View {
                         Task { await execute() }
                     } label: {
                         HStack(spacing: 8) {
-                            if working { ProgressView().controlSize(.small).tint(Palette.bg) }
+                            if working { ProgressView().controlSize(.small) }
                             else { Image(systemName: "faceid") }
                             Text(working ? "执行中…" : "Face ID 确认并\(actionTitle)")
                                 .font(Typo.ui(14, .semibold))
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .foregroundStyle(Palette.bg)
-                        .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
                     }
+                    .buttonStyle(LuxuryButtonStyle())
+                    .tint((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent)
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }

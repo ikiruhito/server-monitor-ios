@@ -190,10 +190,7 @@ struct StatusHeroCard: View {
                     Text(headline)
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
-                    Text("整体判断")
-                        .font(Typo.mono(10, .medium))
-                        .foregroundStyle(Palette.dim)
-                }
+                                    }
                 Spacer()
             }
 
@@ -428,10 +425,11 @@ struct MiniFact: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(Typo.mono(9.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
             Text(value)
-                .font(Typo.mono(11.5, .semibold))
+                .font(Typo.mono(12.5, .semibold))
+                .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -870,7 +868,7 @@ struct ServiceRowView: View {
                         .foregroundStyle(Palette.text)
                     if item.core == true {
                         Text("CORE")
-                            .font(Typo.mono(8, .bold))
+                            .font(Typo.mono(9.5, .bold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -970,7 +968,8 @@ struct TagChip: View {
 
     var body: some View {
         Text(text)
-            .font(Typo.mono(9.5, .medium))
+            .font(Typo.mono(11, .medium))
+            .monospacedDigit()
             .foregroundStyle(color)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)

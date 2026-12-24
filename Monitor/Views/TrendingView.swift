@@ -194,8 +194,7 @@ struct TrendingPanel: View {
                                         }
                                         Spacer()
                                         if let hot = item.hot {
-                                            Text(hot).font(Typo.mono(10))
-                                                .monospacedDigit()
+                                            Text(hot).font(Typo.ui(11)).monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
                                         }
                                     }

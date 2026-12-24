@@ -530,7 +530,7 @@ struct ServerAIModuleView: View {
                         ForEach(rows.indices, id: \.self) { i in
                             let item = rows[i]
                             HStack(alignment: .top, spacing: 8) {
-                                Text(item.label).font(Typo.mono(10.5)).foregroundStyle(Palette.warn)
+                                Text(item.label).font(Typo.auxText).foregroundStyle(Palette.dim)
                                     .frame(width: 68, alignment: .leading)
                                 Text(item.message).font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(3)
                                 Spacer(minLength: 0)
@@ -880,6 +880,7 @@ struct ServerAIModuleView: View {
         .frame(minHeight: 44)
         .background(Palette.fieldBackground)
         .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.fieldBorder, lineWidth: 1))
     }
 
     private var alertsPanel: some View {
@@ -969,6 +970,8 @@ struct ServerAIModuleView: View {
                             Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
                                 .font(Typo.mono(12, .medium)).monospacedDigit().foregroundStyle(Palette.text)
                         }
+                        .frame(minHeight: 44, alignment: .center)
+                        .accessibilityElement(children: .combine)
                     }
                 } else if store.errors["processes"] != nil {
                     Text("进程数据不可用").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
@@ -999,7 +1002,7 @@ struct ServerAIModuleView: View {
                         metricText("运行中", d.stats?.running.map(String.init) ?? "—")
                         metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("完成/失败").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                            Text("完成/失败").font(Typo.auxText).foregroundStyle(Palette.dim)
                             HStack(spacing: 2) {
                                 Text(d.stats?.todayCompleted.map(String.init) ?? "—")
                                     .font(Typo.mono(14, .semibold)).foregroundStyle(Palette.text)
@@ -1014,7 +1017,7 @@ struct ServerAIModuleView: View {
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text("今日积分").font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                                Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
                                 Spacer()
                                 Text(String(format: "%.2f / %.0f", used, budget))
                                     .font(Typo.mono(11)).foregroundStyle(Palette.text)

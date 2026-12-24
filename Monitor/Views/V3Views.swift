@@ -543,7 +543,7 @@ struct EventsView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("等待审批").font(.headline).foregroundStyle(Palette.warn)
                                 ForEach(v3.pendingApprovals) { a in
-                                    HStack(spacing: 12) { VStack(alignment: .leading) { Text(a.title ?? "—"); Text("风险 \(a.risk ?? "—")").font(.caption).foregroundStyle(Palette.dim) }
+                                    HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
                                         Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok)
                                             .frame(minHeight: 44).contentShape(Rectangle())
@@ -1620,7 +1620,7 @@ struct PendingOverviewCard: View {
                     .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
                 Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                 if let detail {
-                    Text(detail).font(Typo.mono(8)).foregroundStyle(Palette.dim)
+                    Text(detail).font(Typo.ui(10).monospacedDigit()).foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }

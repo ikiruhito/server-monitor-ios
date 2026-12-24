@@ -125,12 +125,12 @@ private struct SuperAppTabBar: View {
                     }
                 }
                 Text(tab.shortTitle)
-                    .font(.system(size: 10, weight: selected ? .semibold : .medium, design: .rounded))
+                    .font(.system(size: 11, weight: selected ? .semibold : .medium, design: .rounded))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .minimumScaleFactor(0.85)
                     .opacity(selected ? 1 : 0.86)
             }
-            .foregroundStyle(selected ? Palette.bg : Palette.text.opacity(colorScheme == .dark ? 0.72 : 0.62))
+            .foregroundStyle(selected ? Palette.bg : Palette.dim)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -339,7 +339,7 @@ struct ModuleCapsuleBar: View {
                         selection = item.id
                     } label: {
                         Text(item.title)
-                            .font(Typo.bodyText.weight(.semibold))
+                            .font(selected ? Typo.bodyText.weight(.semibold) : Typo.bodyText.weight(.medium))
                             .foregroundStyle(selected ? Palette.bg : Palette.text)
                             .padding(.horizontal, Space.md)
                             .padding(.vertical, Space.xs)
@@ -796,12 +796,12 @@ struct LearningModuleView: View {
                                 ForEach(week) { d in
                                     VStack(spacing: 3) {
                                         Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
-                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                            .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                         RoundedRectangle(cornerRadius: 3)
                                             .fill(Palette.accent.opacity(0.75))
                                             .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
                                         Text(String((d.date ?? "").suffix(5)))
-                                            .font(.system(size: 8)).foregroundStyle(Palette.dim)
+                                            .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                     }
                                 }
                             }
@@ -2312,7 +2312,7 @@ struct PlanOverviewModuleView: View {
                 }
                 if !items.isEmpty {
                     MeterBar(fraction: Double(doneCount) / Double(max(items.count, 1)),
-                             color: Palette.cyan)
+                             color: Palette.accent)
                 }
                 let anki = overview.overview?.lifeos?.anki
                 let news = overview.overview?.lifeos?.news
@@ -2351,7 +2351,7 @@ struct PlanOverviewModuleView: View {
                             Text(plan.generatingTarget == "today" ? "生成中…" : "AI 今日")
                         }
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -2368,7 +2368,7 @@ struct PlanOverviewModuleView: View {
                             Text(plan.generatingTarget == "tomorrow" ? "生成中…" : "AI 明日")
                         }
                         .font(Typo.ui(12, .semibold))
-                        .foregroundStyle(Palette.cyan)
+                        .foregroundStyle(Palette.accent)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

@@ -174,6 +174,11 @@ struct TimelineEntry: View {
                                 Text("清理")
                                     .foregroundStyle(Palette.warn)
                             }
+                            if item.isAnomaly && !item.isRecovered {
+                                Text("·")
+                                Text("异常")
+                                    .foregroundStyle(Palette.danger)
+                            }
                             Spacer(minLength: 2)
                             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                                 .font(.system(size: 8, weight: .semibold))
@@ -244,7 +249,7 @@ struct TimelineEntry: View {
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.bgRaised.opacity(0.65), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .background(Palette.fieldBackground, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .contextMenu {
             Button {
                 UIPasteboard.general.string = copyText

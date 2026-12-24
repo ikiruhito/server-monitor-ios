@@ -1052,6 +1052,7 @@ struct CloudDriveModuleView: View {
             Text(pcLabel).tag("personal_pc")
         }
         .pickerStyle(.segmented)
+        .frame(minHeight: 44)
     }
 
     // MARK: 离线面板
@@ -1287,7 +1288,7 @@ struct CloudDriveModuleView: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(item.name)
+        .accessibilityLabel("\(item.name)，\(item.displaySize)")
         .accessibilityHint(item.isDirectory ? "打开文件夹" : "查看文件详情")
     }
 
@@ -1300,7 +1301,7 @@ struct CloudDriveModuleView: View {
                 } label: {
                     Label("新建文件夹", systemImage: "folder.badge.plus")
                         .font(Typo.ui(13, .medium))
-                        .foregroundColor(store.canModify ? Palette.ok : Palette.dim)
+                        .foregroundColor(store.canModify ? Palette.accent : Palette.dim)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -1384,7 +1385,7 @@ struct CloudDriveModuleView: View {
                 } else if store.shares.isEmpty {
                     ATEmptyState(symbol: "link", message: "还没有分享过文件，创建分享后会出现在这里。")
                 } else {
-                    LazyVStack(spacing: 8) {
+                    LazyVStack(spacing: Space.xs) {
                         ForEach(store.shares) { share in
                             shareRow(share)
                         }
@@ -1529,8 +1530,8 @@ private struct FileDetailSheet: View {
                             .font(Typo.ui(12))
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, Space.md)
+                            .padding(.vertical, Space.sm)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -1684,13 +1685,13 @@ private struct FileDetailSheet: View {
                         }
                     }
                     if store.source == "server" && item.canShare {
-                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.warn, isDisabled: isBusy) {
+                        CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy) {
                             Task { await createShare() }
                         }
                     }
                 }
                 if store.canModify {
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.sm) {
                         CDActionButton(title: "重命名", symbol: "pencil", color: Palette.accent, isDisabled: isBusy) {
                             renameText = item.name
                             showRenameAlert = true

@@ -43,7 +43,7 @@ struct V22ReadonlyBadge: View {
 
     var body: some View {
         Text(text)
-            .font(Typo.mono(10, .medium))
+            .font(Typo.mono(11, .medium))
             .foregroundStyle(color)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
