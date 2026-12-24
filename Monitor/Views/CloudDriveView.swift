@@ -1906,6 +1906,11 @@ private struct FileDetailSheet: View {
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: store.shareNeedsVerification) { _, needsVerification in
+                guard !needsVerification, shareNeedsCheck else { return }
+                shareNeedsCheck = false
+                localError = nil
+            }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("关闭") { dismiss() }

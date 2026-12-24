@@ -1305,7 +1305,7 @@ struct ServerAIModuleView: View {
                     ) {
                         metricText("服务商", r.providers?.total.map(String.init) ?? "—")
                         metricText("渠道已启用", "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—")")
-                        metricText("wb2api 余额（额度）", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
+                        metricText("wb2api 余额", r.wb2api?.ok == false ? "—" : balanceText(r.wb2api))
                     }
                     if let providerUnknown, providerUnknown > 0 {
                         unknownResourceRow(kind: "provider", title: "\(providerUnknown) 个服务商用量未知")

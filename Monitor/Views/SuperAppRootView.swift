@@ -3051,6 +3051,7 @@ struct PlanOverviewModuleView: View {
             }
             .onChange(of: plan.today?.day) { _, _ in syncDiaryDraft() }
             .onChange(of: plan.today?.diary) { oldSaved, newSaved in
+                if newSaved != oldSaved { diarySaveAttempted = false }
                 let day = plan.today?.day ?? todayKey()
                 guard diaryDraftDay == day, diaryDraft == (oldSaved ?? "") else { return }
                 diaryDraft = newSaved ?? ""
