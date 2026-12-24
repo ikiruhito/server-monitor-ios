@@ -672,6 +672,7 @@ struct HealthPhotoView: View {
     @State private var stage: Stage = .pick
     @State private var queue: [QueuePhoto] = []
     @State private var queueNotice: String?
+    @State private var queueGeneration = 0
     @State private var recognitionTask: Task<Void, Never>?
     @State private var cancelRequested = false
     @State private var batchItems: [BatchPhotoItem] = []
@@ -1594,6 +1595,7 @@ struct HealthPhotoView: View {
         pickedItems = []
         queue = []
         queueNotice = nil
+        queueGeneration += 1
         batchItems = []
         batchProgress = 0
         batchTotal = 0
@@ -1765,6 +1767,7 @@ struct HealthPhotoView: View {
         recognitionTask?.cancel()
         recognitionTask = nil
         queue = []
+        queueGeneration += 1
         batchItems = []
         currentBatchIndex = nil
         dismiss()
@@ -1805,6 +1808,7 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func enqueueLibraryItems(_ items: [PhotosPickerItem]) async {
+        let generation = queueGeneration
         localError = nil
         let remaining = max(0, 9 - queue.count)
         if items.count > remaining {
@@ -1828,6 +1832,7 @@ struct HealthPhotoView: View {
                 let processed = await Task.detached(priority: .userInitiated) {
                     HealthPhotoImage.process(data: data)
                 }.value
+                guard generation == queueGeneration else { return }
                 guard let image = processed.image?.value, let payload = processed.payload else {
                     failedCount += 1
                     continue
@@ -1847,12 +1852,14 @@ struct HealthPhotoView: View {
             queueNotice = "最多 9 张，可先移除或开始识别"
             return
         }
+        let generation = queueGeneration
         let boxed = UncheckedSendable(value: image)
         Task { @MainActor in
             let payload = await Task.detached(priority: .userInitiated) { () -> PhotoPayload? in
                 guard let p = HealthPhotoImage.payload(from: boxed.value) else { return nil }
                 return PhotoPayload(base64: p.base64, mime: p.mime)
             }.value
+            guard generation == queueGeneration else { return }
             guard let payload else {
                 localError = "图片压缩失败，请换一张更清晰、尺寸更小的照片"
                 return

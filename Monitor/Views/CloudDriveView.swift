@@ -737,7 +737,7 @@ final class CloudDriveStore: ObservableObject {
             )
             let exec = try await executeAction(plan, typedText: nil)
             await loadShares()
-            actionInfo = exec.result == nil ? nil : "分享已创建"
+            actionInfo = (exec.result?.link ?? "").isEmpty ? nil : "分享已创建"
             return exec.result
         } catch {
             actionError = describeError(error)
@@ -1055,6 +1055,7 @@ struct CloudDriveModuleView: View {
                             }
                         }
                         store.actionError = nil
+                        if !uploadFailures.isEmpty { store.actionInfo = nil }
                         await store.loadFiles()
                     }
                 case .failure(let error):
@@ -2001,8 +2002,8 @@ private struct FileDetailSheet: View {
                         .foregroundColor(Palette.text)
                         .textSelection(.enabled)
                 }
-                if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，请关闭本页，在「我的分享」中核对，避免重复创建。")
+                if (result.link ?? "").isEmpty {
+                    ATEmptyState(symbol: "link", message: "请求已返回，但未拿到可用链接，请关闭本页，在「我的分享」中核对，避免重复创建。")
                 }
             }
         }

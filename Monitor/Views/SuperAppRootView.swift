@@ -2440,9 +2440,9 @@ final class PlanStore: ObservableObject {
             error = nil
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
-            error = e.message
+            if seq == loadSeq { error = e.message }
         } catch {
-            if Task.isCancelled { return }
+            if Task.isCancelled || seq != loadSeq { return }
             self.error = "读取计划失败"
         }
     }
@@ -2465,12 +2465,12 @@ final class PlanStore: ObservableObject {
             return true
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
-            await load()  // 失败后重新校准，避免本地状态与服务器不一致
+            await load(force: true)  // 失败后重新校准，避免本地状态与服务器不一致
             error = e.message
             return false
         } catch {
             if Task.isCancelled { return false }
-            await load()
+            await load(force: true)
             self.error = "操作失败"
             return false
         }

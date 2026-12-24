@@ -1315,6 +1315,23 @@ struct DeepTutorNativeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.groupGap) {
                 overviewPanel
+                if store.error != nil {
+                    HStack(spacing: Space.sm) {
+                        Text("部分内容加载或刷新失败，现有内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button("重试") {
+                            Task { await store.loadHome() }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .disabled(store.isLoading)
+                    }
+                }
                 coursesSection
                 practiceEntry
                 DTChatEntryCard()
@@ -1364,27 +1381,10 @@ struct DeepTutorNativeView: View {
                                        label: "错题",
                                        color: (overview.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                         }
-                    } else if store.error == nil {
+                    } else {
                         Text("指标暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                    }
-                    if store.error != nil {
-                        HStack(spacing: Space.sm) {
-                            Text(store.overview == nil ? "部分数据加载失败" : "部分数据刷新失败，内容可能不是最新")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.warn)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Button("重试") {
-                                Task { await store.loadHome() }
-                            }
-                            .font(Typo.ui(13, .medium))
-                            .foregroundStyle(Palette.accent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                            .disabled(store.isLoading)
-                        }
                     }
                 }
             }
@@ -1397,11 +1397,6 @@ struct DeepTutorNativeView: View {
             SectionHeader(title: "我的课程",
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
-            if !store.courses.isEmpty, store.error != nil {
-                Text("部分数据刷新失败，内容可能不是最新")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-            }
             if store.courses.isEmpty {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
@@ -1505,21 +1500,6 @@ struct DeepTutorNativeView: View {
             SectionHeader(title: "最近对话",
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
-            if !store.sessions.isEmpty, store.error != nil {
-                HStack(spacing: Space.sm) {
-                    Text("部分数据刷新失败，内容可能不是最新")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                    Spacer(minLength: 0)
-                    Button("重试") {
-                        Task { await store.loadHome() }
-                    }
-                    .font(Typo.ui(13, .medium))
-                    .foregroundStyle(Palette.accent)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .disabled(store.isLoading)
-                }
-            }
             if store.sessions.isEmpty {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")

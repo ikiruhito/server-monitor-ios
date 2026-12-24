@@ -142,6 +142,14 @@ struct ServicesSummaryCard: View {
             return state != "inactive" && state != "disabled"
         }
     }
+    private var secondaryDownText: String {
+        let inactiveCount = down.filter { ($0.activeState ?? "").lowercased() == "inactive" }.count
+        let disabledCount = down.filter { ($0.activeState ?? "").lowercased() == "disabled" }.count
+        var parts: [String] = []
+        if inactiveCount > 0 { parts.append("\(inactiveCount) 项已停") }
+        if disabledCount > 0 { parts.append("\(disabledCount) 项已停用") }
+        return "另有 " + parts.joined(separator: "、")
+    }
     private var summaryColor: Color {
         if items.isEmpty { return Palette.dim }
         if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
@@ -185,7 +193,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(attentionDown.contains(where: { $0.core == true }) ? Palette.danger : Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !down.isEmpty {
-                    Text("另有 \(down.count) 项处于已停或未启用状态")
+                    Text(secondaryDownText)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)

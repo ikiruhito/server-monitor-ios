@@ -1266,7 +1266,7 @@ struct HealthModuleView: View {
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "血糖", symbol: "drop.fill")
-                if let latest = recentItems.first ?? glucose.list?.latest {
+                if let latest = glucose.list?.latest ?? recentItems.first {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         HStack(alignment: .lastTextBaseline, spacing: Space.xs) {
                             Text(String(format: "%.1f", latest.valueMmol))
