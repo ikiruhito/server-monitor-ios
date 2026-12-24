@@ -534,8 +534,8 @@ struct EventsView: View {
                             } else if v3.searched && v3.searchResults.isEmpty {
                                 ATEmptyState(symbol: "magnifyingglass", message: "没找到相关内容，换个关键词试试")
                             }
-                            ForEach(v3.searchResults.indices, id: \.self) { idx in
-                                searchRow(v3.searchResults[idx])
+                            ForEach(Array(v3.searchResults.enumerated()), id: \.offset) { _, item in
+                                searchRow(item)
                             }
                             Button(analyzing ? "分析中…" : "AI 运维分析（只读）") {
                                 guard !analyzing else { return }

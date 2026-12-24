@@ -1486,7 +1486,7 @@ struct DTCourseDetailView: View {
     let courseID: String
     let fallbackTitle: String
     @ObservedObject var store: DeepTutorStore
-    @SceneStorage("perf3.deepTutor.course.loadedCourseID") private var loadedCourseID: String?
+    @State private var loadedCourseID: String?
 
     private var detail: DTCourseDetail? {
         loadedCourseID == courseID ? store.courseDetail : nil
@@ -1882,7 +1882,7 @@ private struct DTKnowledgePointDetailSheet: View {
 struct DTChatView: View {
     let session: DTSessionSummary
     @ObservedObject var store: DeepTutorStore
-    @SceneStorage("perf3.deepTutor.chat.loadedSessionID") private var loadedSessionID: String?
+    @State private var loadedSessionID: String?
     @State private var draft = ""
     @State private var sendNotice: String?
     @State private var isSending = false

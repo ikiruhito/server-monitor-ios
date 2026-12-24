@@ -688,11 +688,7 @@ struct HistoryChart: View {
                 AxisGridLine().foregroundStyle(Palette.stroke.opacity(0.5))
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(isNet ? Fmt.rate(v) : {
-                            guard v.isFinite else { return "—" }
-                            let t = v.rounded(.towardZero)
-                            return Int(exactly: t).map { String($0) } ?? "—"
-                        }())
+                        Text(isNet ? Fmt.rate(v) : axisValueText(v))
                             .font(Typo.mono(10.5))
                             .foregroundStyle(Palette.dim)
                     }
@@ -720,6 +716,12 @@ struct HistoryChart: View {
                         .strokeBorder(Palette.stroke.opacity(0.45), lineWidth: 0.6)
                 )
         }
+    }
+
+    private func axisValueText(_ v: Double) -> String {
+        guard v.isFinite else { return "—" }
+        let t = v.rounded(.towardZero)
+        return Int(exactly: t).map { String($0) } ?? "—"
     }
 
     private var lineColor: Color {
