@@ -168,7 +168,8 @@ struct ServicesView: View {
                     ATCard {
                         DisclosureGroup {
                             VStack(alignment: .leading, spacing: Space.xs) {
-                                if let identifier = extra.unit ?? extra.id, !identifier.isEmpty {
+                                let identifier = extra.unit ?? extra.id
+                                if !identifier.isEmpty {
                                     Text(identifier)
                                         .font(Typo.mono(12, .regular))
                                         .foregroundStyle(Palette.dim)

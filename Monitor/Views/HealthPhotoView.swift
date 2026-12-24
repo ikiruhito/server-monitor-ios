@@ -1048,7 +1048,7 @@ struct HealthPhotoView: View {
                                 Button("手动填写") { editBatchItem(at: index, manual: true) }
                                     .buttonStyle(.bordered)
                                     .frame(minHeight: 44)
-                                    .disabled(isBatchSaving)
+                                    .disabled(isBatchSaving || retryingBatchIndex != nil)
                             } else {
                                 Button(item.saveError == nil ? "核对并保存" : "核对并重试保存") { editBatchItem(at: index, manual: false) }
                                     .buttonStyle(.bordered)
@@ -2061,7 +2061,7 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func saveAllBatchResults() {
-        guard !isBatchSaving, !store.isConfirming, !store.isExtracting else { return }
+        guard !isBatchSaving, !store.isConfirming, !store.isExtracting, retryingBatchIndex == nil else { return }
         let ids = batchItems.filter { $0.error == nil }.map(\.id)
         guard !ids.isEmpty else { return }
         isBatchSaving = true

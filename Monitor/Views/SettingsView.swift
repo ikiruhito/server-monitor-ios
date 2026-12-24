@@ -910,7 +910,7 @@ struct AboutSection: View {
         } message: {
             Text("会清空本机保存的地址、访问令牌与已读位置，并恢复到默认地址。服务器上的数据不会被此操作删除。")
         }
-        .task(id: versionCheckConfigKey) { await checkUpdate(force: true) }
+        .task(id: versionCheckConfigKey) { await checkUpdate(force: false) }
     }
 
     private var inlineStatus: String {

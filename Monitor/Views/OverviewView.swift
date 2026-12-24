@@ -266,6 +266,8 @@ struct StatusHeroCard: View {
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
+            } else if store.summary.value == nil, store.summary.isLoading || !store.summary.hasLoadedOnce {
+                ATLoadingRow(text: "正在读取整体状态…")
             } else {
                 if store.summary.error != nil {
                     Text("刷新失败，数据截至上次更新")

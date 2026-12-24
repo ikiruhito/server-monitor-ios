@@ -3048,7 +3048,7 @@ struct PlanOverviewModuleView: View {
                 if !isEmpty { showsKBComposer = false }
             }
             .onChange(of: diaryDraft) { _, _ in
-                diarySaveAttempted = false
+                if !plan.isSavingDiary { diarySaveAttempted = false }
                 persistCurrentDiaryDraft()
             }
             .onDisappear { persistCurrentDiaryDraft() }

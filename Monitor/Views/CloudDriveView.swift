@@ -1284,6 +1284,23 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
+                if let error = store.errorText, !error.isEmpty, !store.items.isEmpty {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundColor(Palette.warn)
+                        Text("刷新失败，当前显示的是上次读取的文件")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.text)
+                        Spacer()
+                        Button("重试") {
+                            Task { await store.loadFiles() }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .frame(minHeight: 44)
+                }
                 if let busy = store.busyText {
                     HStack(spacing: Space.sm) {
                         ProgressView()
