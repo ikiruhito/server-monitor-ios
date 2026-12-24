@@ -489,6 +489,7 @@ final class CloudDriveStore: ObservableObject {
         let gen = loadGeneration
         let reqSource = source
         let reqPath = path
+        fileListQuota = nil
         if !loading {
             loadingOwnedByReload = false
             loading = true
@@ -1354,7 +1355,7 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "我的分享",
-                    trailing: "\(store.activeShareCount) 个有效",
+                    trailing: store.shares.isEmpty ? "" : "\(store.activeShareCount) 个有效",
                     trailingColor: store.activeShareCount > 0 ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )
@@ -1440,10 +1441,16 @@ struct CloudDriveModuleView: View {
 
     private func shareSubtitle(_ share: CDShareItem) -> String {
         var parts: [String] = []
-        if let c = share.createdAt, !c.isEmpty { parts.append("创建 \(c)") }
-        if let e = share.expiresAt, !e.isEmpty { parts.append("过期 \(e)") }
-        parts.append("下载 \(share.downloadCount ?? 0)")
-        if let m = share.maxDownloads { parts.append("上限 \(m)") }
+        if let e = share.expiresAt, !e.isEmpty {
+            parts.append("\(e) 过期")
+        } else {
+            parts.append("长期有效")
+        }
+        if let m = share.maxDownloads {
+            parts.append("下载 \(share.downloadCount ?? 0)/\(m)")
+        } else {
+            parts.append("已下载 \(share.downloadCount ?? 0)")
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -1816,6 +1823,11 @@ private struct FileDetailSheet: View {
 
     private func loadPreview() async {
         localError = nil
+        let maxPreviewBytes: Int64 = 20 * 1024 * 1024
+        if let size = item.sizeBytes, size > maxPreviewBytes {
+            previewState = .note("文件过大（\(Fmt.bytes(size))），为避免占用过多内存，请下载后查看。")
+            return
+        }
         previewState = .loading
         do {
             let data = try await store.fetchContent(

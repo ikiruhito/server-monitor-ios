@@ -116,7 +116,7 @@ private struct SuperAppTabBar: View {
                         .symbolRenderingMode(.hierarchical)
                     if badge {
                         Text("新")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(Typo.auxText.weight(.bold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
@@ -609,7 +609,7 @@ struct TeamModuleView: View {
     private var teamMonitorPage: some View {
         Group {
             if let m = team?.monitor {
-                GlassPanel {
+                ATCard {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
                                       trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
@@ -625,11 +625,11 @@ struct TeamModuleView: View {
                     }
                 }
             } else if overview.overview != nil {
-                GlassPanel { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
+                ATCard { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
             } else if overview.error != nil {
-                GlassPanel { ATEmptyState(symbol: "exclamationmark.triangle", message: "监控总览没加载出来") }
+                ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "监控总览没加载出来") }
             } else {
-                GlassPanel { ATLoadingRow(text: "读取监控总览…") }
+                ATCard { ATLoadingRow(text: "读取监控总览…") }
             }
             if let err = team?.error { V22WriteError(text: err.displayText) }
         }
@@ -1338,14 +1338,12 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.moduleTitle).foregroundStyle(Palette.text)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.xs) {
-                    statusChip("干活", working, Palette.ok)
-                    statusChip("待命", idle, Palette.dim)
-                    statusChip("过期", stale, Palette.danger)
-                    statusChip("出错", error, Palette.danger)
-                    statusChip("等人工", waiting, Palette.warn)
-                }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Space.xs, alignment: .leading)], alignment: .leading, spacing: Space.xs) {
+                statusChip("干活", working, Palette.ok)
+                statusChip("待命", idle, Palette.dim)
+                statusChip("过期", stale, Palette.danger)
+                statusChip("出错", error, Palette.danger)
+                statusChip("等人工", waiting, Palette.warn)
             }
         }
     }
@@ -1462,7 +1460,7 @@ struct ClusterStatusPanel: View {
                         Text(item.to ?? "未指定")
                             .font(Typo.mono(11.5)).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1)
                         Text(item.ageSeconds.map { "等待 \(ageText($0))" } ?? "等待时长未上报")
-                            .font(Typo.mono(10)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 }
             }
@@ -1488,25 +1486,25 @@ struct ClusterStatusPanel: View {
             }
             HStack(spacing: 8) {
                 Text(heartbeatKnown ? "心跳 \(ageText(age))前" : "心跳未上报")
-                    .font(Typo.mono(10.5))
+                    .font(Typo.auxText).monospacedDigit()
                     .foregroundStyle(agent.stale == true || stage == "stale" ? Palette.danger : Palette.dim)
                 if stage == "working" {
                     Text(taskText(agent))
-                        .font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                     if let ws = agent.workingSeconds {
                         Text("已干 \(ageText(ws + elapsed))")
-                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else if stage == "idle" {
                     if let isec = agent.idleSeconds {
                         Text("已待命 \(ageText(isec + elapsed))")
-                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     } else {
                         Text("已待命时长未上报")
-                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 } else if let task = agent.task, !task.isEmpty {
-                    Text(task).font(Typo.ui(11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+                    Text(task).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                 }
             }
             if stage == "working" {
@@ -1515,11 +1513,11 @@ struct ClusterStatusPanel: View {
                         ProgressView(value: min(max(p, 0), 100), total: 100)
                             .frame(width: 90).tint(Palette.ok)
                         Text("\(Int(min(max(p, 0), 100).rounded()))%")
-                            .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                            .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else {
                     Text("还没有进度")
-                        .font(Typo.mono(10.5)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
             if let err = agent.lastError, !err.isEmpty {
@@ -1779,6 +1777,7 @@ final class PlanStore: ObservableObject {
 
     func load() async {
         notice = nil
+        guard !isLoading, !Task.isCancelled else { return }
         guard let api = api() else { today = nil; error = "尚未配置服务器"; return }
         isLoading = true
         defer { isLoading = false }
@@ -1786,6 +1785,7 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planToday,
                                   query: [URLQueryItem(name: "day", value: dayKey)])
+            if Task.isCancelled { return }
             if r.data.ok == false {
                 error = "读取计划失败"
                 return
@@ -2158,6 +2158,8 @@ struct PlanOverviewModuleView: View {
     @StateObject private var plan = PlanStore()
     @Environment(\.scenePhase) private var scenePhase
     @State private var observedDayKey = ""
+    @State private var sceneRefreshTask: Task<Void, Never>?
+    @State private var showsPlanManagement = false
     @SceneStorage("perf3.plan.newTitle") private var newTitle = ""
     @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
     @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
@@ -2200,9 +2202,17 @@ struct PlanOverviewModuleView: View {
                     headerPanel
                     planPanel
                     diaryPanel
-                    goalsPanel
-                    kbPanel
-                    TrendingPanel()
+                    DisclosureGroup("更多：目标、知识库与趋势", isExpanded: $showsPlanManagement) {
+                        VStack(alignment: .leading, spacing: Space.groupGap) {
+                            goalsPanel
+                            kbPanel
+                            TrendingPanel()
+                        }
+                        .padding(.top, Space.sm)
+                    }
+                    .font(Typo.bodyText.weight(.semibold))
+                    .foregroundStyle(Palette.text)
+                    .tint(Palette.accent)
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.bottom, 92)
@@ -2218,7 +2228,6 @@ struct PlanOverviewModuleView: View {
             }
             .task {
                 observedDayKey = todayKey()
-                await overview.refresh()
                 await plan.load()
                 await plan.loadGoalsAndKB()
                 guard !Task.isCancelled else { return }
@@ -2236,12 +2245,17 @@ struct PlanOverviewModuleView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                sceneRefreshTask?.cancel()
+                sceneRefreshTask = nil
                 guard phase == .active else { return }
-                Task {
+                sceneRefreshTask = Task { @MainActor in
                     let key = todayKey()
                     await overview.refresh()
+                    guard !Task.isCancelled else { return }
                     await plan.load()
+                    guard !Task.isCancelled else { return }
                     await plan.loadGoalsAndKB()
+                    guard !Task.isCancelled else { return }
                     if plan.today?.day == key { observedDayKey = key }
                     syncDiaryDraft()
                 }
