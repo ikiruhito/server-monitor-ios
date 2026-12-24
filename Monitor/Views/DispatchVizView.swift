@@ -673,7 +673,7 @@ struct DispatchVizView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
-                            .font(Typo.mono(20, .semibold))
+                            .font(Typo.coreNumber)
                             .monospacedDigit()
                             .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
@@ -714,7 +714,7 @@ struct DispatchVizView: View {
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: Space.sm) {
                         PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.warn : Palette.inactive), size: 8)
-                            .padding(.top, 4)
+                            .padding(.top, Space.xs)
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(item.titleText)
                                 .font(Typo.bodyText)
@@ -787,7 +787,7 @@ struct DispatchVizView: View {
         let color = StatusPalette.color(for: m.status)
         return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: m.isWorking)
-                .padding(.top, 4)
+                .padding(.top, Space.xs)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
                     Text(m.name ?? "未命名成员")
@@ -802,7 +802,7 @@ struct DispatchVizView: View {
                         .background(color.opacity(0.12), in: Capsule())
                 }
                 Text(memberTaskText(m))
-                    .font(Typo.bodyText)
+                    .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .lineLimit(2)
                 if let meta = memberMeta(m) {
@@ -884,7 +884,7 @@ struct DispatchVizView: View {
         return HStack(alignment: .top, spacing: Space.sm) {
             PulseDot(color: color, pulse: isRunning(o.status))
                 .frame(width: 18)
-                .padding(.top, 3)
+                .padding(.top, Space.xxs)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(o.titleText)
                     .font(Typo.bodyText)

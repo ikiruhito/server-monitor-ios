@@ -518,7 +518,7 @@ struct HealthModuleView: View {
                             Text(item.date).font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             Spacer(minLength: Space.xs)
                             Text(String(format: "%.1f kg", item.kg))
-                                .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
+                                .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
                             Button(role: .destructive) {
                                 Task { await weight.delete(id: item.id) }
                             } label: {
@@ -855,7 +855,7 @@ struct HealthModuleView: View {
                         HStack(spacing: Space.sm) {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(String(format: "%.1f mmol/L", item.valueMmol))
-                                    .font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.text)
+                                    .font(Typo.mono(15, .regular)).foregroundStyle(Palette.text)
                                 Text("\(Self.glucoseContextLabel(item.context)) · \(Self.glucoseTimeLabel(item.measuredAt))")
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                             }

@@ -999,7 +999,7 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             if manager.isBusy {
                                 ProgressView().controlSize(.small).tint(Palette.bg)
-                                    .accessibilityLabel("正在处理备份")
+                                    .accessibilityHidden(true)
                             } else {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
@@ -1015,6 +1015,7 @@ struct BackupSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(manager.isBusy ? "正在处理备份" : "手动备份")
+                    .accessibilityHint("立即将本机可备份数据上传到服务器")
                     .disabled(manager.isBusy)
 
                     Button {
@@ -1060,6 +1061,7 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(manager.isBusy)
                     .opacity(manager.isBusy ? 0.45 : 1)
+                    .accessibilityLabel("回退到恢复前快照，\(LocalBackupManager.displayTime(snapshot.createdAt))")
                     .accessibilityHint("需要再次确认，会将数据回退到恢复前状态")
                 }
 

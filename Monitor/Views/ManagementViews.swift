@@ -94,7 +94,7 @@ struct InterfacesView: View {
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                     Text([c.via, c.endpoint, c.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(Typo.mono(11))
+                                        .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -169,7 +169,7 @@ struct TimersView: View {
                                 V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.warn : Palette.dim)
                             }
                             if let activates = timer.activates, !activates.isEmpty {
-                                Text("触发 \(activates)").font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                                Text("触发 \(activates)").font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
@@ -196,7 +196,7 @@ struct TimersView: View {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
-                                Text(c.source ?? "cron").font(Typo.mono(11, .medium)).foregroundStyle(Palette.text)
+                                Text(c.source ?? "cron").font(Typo.mono(13, .medium)).foregroundStyle(Palette.text)
                                 Spacer()
                                 V22ReadonlyBadge(text: "只读")
                             }

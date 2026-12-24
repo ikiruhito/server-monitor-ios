@@ -68,6 +68,7 @@ struct V22WriteError: View {
         }
         .padding(Space.sm)
         .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

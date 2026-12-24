@@ -824,6 +824,7 @@ struct ServerAIModuleView: View {
         switch status {
         case "ok": return "正常"
         case "down": return "已停"
+        case "warn", "warning", "degraded": return "需关注"
         case "unknown": return "未知"
         case "disabled": return "停用"
         default: return status.flatMap { $0.isEmpty ? nil : $0 } ?? "—"

@@ -449,7 +449,7 @@ struct QuietHoursSection: View {
                               valueColor: q.inQuiet == true ? Palette.accent : (q.inQuiet == false ? Palette.ok : Palette.dim))
                     MetricRow(label: "维护窗口", value: q.inMaintenance == true ? (store.summary.value?.policy?.maintenanceWindow.map { "进行中（\($0)）" } ?? "进行中") : (q.inMaintenance == false ? "不在窗口内" : "状态未知")).monospacedDigit()
                 } else {
-                    MetricRow(label: "静默时段", value: "旧版本不支持", valueColor: Palette.dim)
+                    ATEmptyState(symbol: "moon.zzz.fill", message: "当前服务端版本不支持夜间静默")
                 }
 
                 Divider().overlay(Palette.stroke.opacity(0.6))

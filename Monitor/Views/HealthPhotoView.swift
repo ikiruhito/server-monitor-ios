@@ -895,21 +895,12 @@ struct HealthPhotoView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
-                Label(localError ?? "没读出来，换张更清晰的图或重试。", systemImage: "exclamationmark.circle.fill")
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.danger)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("识别失败：\(localError ?? "没读出来，换张更清晰的图或重试。")")
+                ATEmptyState(symbol: "exclamationmark.triangle.fill",
+                             message: localError ?? "没读出来，换张更清晰的图或重试。",
+                             actionTitle: store.retryTitle) {
+                    startExtract()
+                }
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    Button {
-                        startExtract()
-                    } label: {
-                        Text(store.retryTitle).frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(LuxuryButtonStyle())
-                    .controlSize(.large)
-                    .disabled(pendingBase64 == nil)
-
                     Button {
                         resetToPick()
                     } label: {

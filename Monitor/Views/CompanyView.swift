@@ -364,7 +364,7 @@ struct TeamMemberCard: View {
                     TeamAvatarView(name: employee.name, size: 38, resting: resting, ring: accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
-                            .font(Typo.ui(16, .semibold))
+                            .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Text(employee.roleDisplay)
@@ -644,7 +644,7 @@ struct TeamMemberDetailView: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
-                                .font(Typo.ui(16, .semibold))
+                                .font(Typo.moduleTitle)
                                 .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -732,7 +732,7 @@ struct TeamMemberDetailView: View {
                                         }
                                     }
                                 }
-                                .padding(.top, 7)
+                                .padding(.top, Space.xs)
                             } label: {
                                 Text("更早对话 \(conv.count - 5) 条" + (conv.count - 5 > 10 ? "（仅显示最近 10 条）" : ""))
                                     .font(Typo.auxText)
@@ -757,7 +757,7 @@ struct TeamMemberDetailView: View {
                                                 TeamOutputRow(output: output)
                                             }
                                         }
-                                        .padding(.top, 7)
+                                        .padding(.top, Space.xs)
                                     } label: {
                                         Text("更早产出 \(sortedOutputs.count - 3) 个" + (sortedOutputs.count - 3 > 10 ? "（仅显示最近 10 个）" : ""))
                                             .font(Typo.auxText)
@@ -793,7 +793,7 @@ struct TeamMemberDetailView: View {
                                                 TeamEventRow(event: item.element)
                                             }
                                         }
-                                        .padding(.top, 7)
+                                        .padding(.top, Space.xs)
                                     } label: {
                                         Text("其余事件 \(older.count) 条" + (older.count > 10 ? "（仅显示最近 10 条）" : ""))
                                             .font(Typo.auxText)

@@ -1965,20 +1965,8 @@ struct DTChatView: View {
     }
 
     private var typingBubble: some View {
-        HStack(alignment: .top, spacing: 0) {
-            Text("正在思考…")
-                .font(Typo.ui(14))
-                .foregroundStyle(Palette.dim)
-                .padding(.horizontal, Space.sm)
-                .padding(.vertical, Space.xs)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                )
-            Spacer(minLength: 44)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        ATLoadingRow(text: "正在思考…")
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func bubble(_ message: DTMessage) -> some View {
@@ -3488,22 +3476,8 @@ struct DTNewChatView: View {
     }
 
     private var typingRow: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text("正在思考…")
-                .font(Typo.ui(13, .regular))
-                .foregroundStyle(Palette.dim)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .fill(Palette.panel)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .strokeBorder(Palette.stroke, lineWidth: 0.8)
-                )
-            Spacer(minLength: 40)
-        }
+        ATLoadingRow(text: "正在思考…")
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var composer: some View {

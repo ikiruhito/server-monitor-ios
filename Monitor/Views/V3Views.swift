@@ -558,7 +558,7 @@ struct EventsView: View {
                             .contentShape(Rectangle())
                             if let a = v3.analysis { Text(a).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true) }
                             if let ae = v3.analysisError {
-                                DataStateView(kind: .unknown, text: ae)
+                                ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
                             }
                         }
                     }
@@ -1777,9 +1777,9 @@ struct TaskDetailView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("依赖 " + (task.dependsOn.map { "\(Set($0).count) 项" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
                         if let depIds = task.dependsOn, depIds.isEmpty {
-                            Text("无依赖").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "checklist", message: "无依赖")
                         } else if task.dependsOn == nil {
-                            Text("还没拿到依赖信息").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "questionmark.circle", message: "还没拿到依赖信息")
                         }
                         if unresolvedDepCount > 0 {
                             Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.warn)
@@ -1812,9 +1812,9 @@ struct TaskDetailView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("执行记录 Run " + (task.runs.map { "\($0.count) 次" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
                         if let runs = task.runs, runs.isEmpty {
-                            Text("尚未执行").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "clock", message: "尚未执行")
                         } else if task.runs == nil {
-                            Text("还没拿到执行记录").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "questionmark.circle", message: "还没拿到执行记录")
                         }
                         ForEach(task.runs ?? []) { run in
                             VStack(alignment: .leading, spacing: 2) {
@@ -1845,9 +1845,9 @@ struct TaskDetailView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(Typo.ui(15, .semibold)).monospacedDigit()
                         if let arts = task.artifacts, arts.isEmpty {
-                            Text("还没有产物").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "doc", message: "还没有产物")
                         } else if task.artifacts == nil {
-                            Text("还没拿到产物").font(.caption).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "questionmark.circle", message: "还没拿到产物")
                         }
                         ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
                             HStack {
@@ -2054,12 +2054,7 @@ struct BackupRestoreView: View {
                 ATLoadingRow(text: "正在恢复，请稍候…")
             }
             if let error {
-                banner(ok: false, text: error)
-                Button("重试") { Task { await load() } }
-                    .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .disabled(loading)
+                ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
             }
             Button {
                 Task { await create() }
@@ -2251,19 +2246,7 @@ struct AIAskView: View {
                 }
             }
             if let error {
-                V3Card {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warn)
-                            Text(error).font(Typo.ui(12)).foregroundStyle(Palette.text)
-                        }
-                        Button("重试") { Task { await ask() } }
-                            .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                            .disabled(!canAsk)
-                    }
-                }
+                ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await ask() } })
             }
             if let answer { answerCard(answer) }
         }

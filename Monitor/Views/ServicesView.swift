@@ -135,7 +135,7 @@ struct ServiceCard: View {
         switch (item.status ?? item.activeState ?? "").lowercased() {
         case "ok", "active", "running": return Palette.ok
         case "down", "failed": return Palette.danger
-        case "inactive", "disabled": return Palette.dim
+        case "inactive", "disabled": return Palette.inactive
         default: return Palette.warn
         }
     }
@@ -177,6 +177,7 @@ struct ServiceCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("打开服务详情")
 
                 ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
             }
@@ -287,6 +288,7 @@ struct ServiceDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
 

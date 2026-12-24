@@ -117,7 +117,7 @@ private struct SuperAppTabBar: View {
                     if badge {
                         Text("新")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Palette.text)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
                             .background(Capsule().fill(Palette.danger))

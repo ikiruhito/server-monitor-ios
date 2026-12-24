@@ -337,6 +337,7 @@ struct DataStateView: View {
                 }
             }
             .padding(.vertical, Space.sm)
+            .accessibilityElement(children: retry == nil ? .combine : .contain)
         }
     }
 }
@@ -364,6 +365,7 @@ struct UpdatedStamp: View {
                 .font(Typo.mono(12))
         }
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.warn : Palette.dim)
+        .accessibilityElement(children: .combine)
         .task(id: ts) {
             guard ts != nil else { return }
             refresh()
@@ -509,5 +511,6 @@ struct ATMetric: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+        .accessibilityElement(children: .combine)
     }
 }

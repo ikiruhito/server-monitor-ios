@@ -1000,7 +1000,6 @@ struct LifeOSHealthView: View {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 Text(value ?? "暂无").font(Typo.mono(16, .semibold)).foregroundStyle(value == nil ? Palette.dim : Palette.text)
-                    .accessibilityLabel("\(title)，\(value ?? "暂无")")
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)

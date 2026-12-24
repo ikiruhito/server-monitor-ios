@@ -1708,10 +1708,7 @@ private struct FileDetailSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
                         .accessibilityLabel("\(item.name) 预览图")
                 case .note(let note):
-                    Text(note)
-                        .font(Typo.auxText)
-                        .foregroundColor(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ATEmptyState(symbol: "doc", message: note)
                 case .failed(let message):
                     ATEmptyState(symbol: "exclamationmark.triangle", message: message, actionTitle: "重试", action: {
                         Task { await loadPreview() }
@@ -1805,9 +1802,7 @@ private struct FileDetailSheet: View {
                         .textSelection(.enabled)
                 }
                 if (result.link ?? "").isEmpty && (result.token ?? "").isEmpty {
-                    Text("分享已创建，但链接和提取码都没拿到，稍后再试一次。")
-                        .font(Typo.auxText)
-                        .foregroundColor(Palette.dim)
+                    ATEmptyState(symbol: "link", message: "分享已创建，但链接和提取码都没拿到，稍后再试一次。")
                 }
             }
         }

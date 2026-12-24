@@ -251,6 +251,10 @@ struct CollaborationGraphView: View {
                 }
                 Text(agentCards.watchIsBackend ? "Watch 触发（虚线 · 产出触发开工）" : "Watch 触发（静态定义兜底 · 非后端记录）")
             }
+            HStack(spacing: Space.xs) {
+                Rectangle().fill(Palette.ok).frame(width: 18, height: 2)
+                Text("绿边：双方都在工作中")
+            }
         }
         .font(Typo.auxText)
         .foregroundStyle(Palette.dim)
