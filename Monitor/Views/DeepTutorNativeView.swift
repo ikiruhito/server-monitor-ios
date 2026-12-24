@@ -662,6 +662,7 @@ final class DeepTutorStore: ObservableObject {
     private var courseRequestID = 0
     private var messageRequestID = 0
     private var questionRequestID = 0
+    private var isHomeLoading = false
 
     private func report(_ e: Error, _ fallback: String) {
         if let apiError = e as? SuperAppAPIError {
@@ -697,6 +698,9 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadHome() async {
+        guard !isHomeLoading else { return }
+        isHomeLoading = true
+        defer { isHomeLoading = false }
         error = nil
         isLoading = true
         defer { isLoading = false }
@@ -1192,6 +1196,18 @@ enum DTFormat {
         let bounded = min(max(fraction * 100, -99999), 99999)
         return "\(Int(bounded.rounded()))%"
     }
+
+    static func statusText(_ raw: String?) -> String {
+        let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch value.lowercased() {
+        case "active", "in_progress", "learning": return "进行中"
+        case "completed", "done", "finished": return "已完成"
+        case "draft": return "草稿"
+        case "paused": return "已暂停"
+        case "pending": return "待开始"
+        default: return value.isEmpty ? "状态未知" : value
+        }
+    }
 }
 
 /// 概览数字格：大数字 + 小标签，单手扫读。
@@ -1373,7 +1389,7 @@ struct DeepTutorNativeView: View {
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: Space.xs) {
-                    StatusPill(raw: course.status?.value, text: course.status?.value ?? "状态未知",
+                    StatusPill(raw: course.status?.value, text: DTFormat.statusText(course.status?.value),
                                compact: true)
                     Text("互动 \((course.interactions?.value).map(String.init) ?? "—") 次")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1598,14 +1614,14 @@ struct DTCourseDetailView: View {
                 }
                 HStack(spacing: Space.xs) {
                     StatusPill(raw: detail?.status,
-                               text: detail?.status ?? "状态未知", compact: true)
+                               text: DTFormat.statusText(detail?.status), compact: true)
                     if let stage = detail?.currentStage, !stage.isEmpty {
                         Text(stage).font(Typo.auxText).foregroundStyle(Palette.accent)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Text("互动 \((detail?.interactions?.value).map(String.init) ?? "—") 次")
-                        .font(Typo.mono(12)).foregroundStyle(Palette.dim)
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -3838,9 +3854,7 @@ struct DTBooksSection: View {
                 await load()
             }
         }
-        .sheet(item: $readerBook, onDismiss: {
-            Task { await load() }
-        }) { book in
+        .sheet(item: $readerBook) { book in
             DTBookReaderView(book: book)
         }
         .alert("无法打开资料", isPresented: $showMissingNameAlert) {

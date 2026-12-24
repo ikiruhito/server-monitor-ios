@@ -82,6 +82,7 @@ struct CompanyView: View {
     @State private var selected: Employee?
     @SceneStorage("perf3.company.mode") private var modeRaw: String = TeamViewMode.cards.rawValue
     @State private var showPriority = false
+    @State private var priorityExpanded = false
     @State private var priorityToOpen: PriorityTask?
 
     private var mode: TeamViewMode { TeamViewMode(rawValue: modeRaw) ?? .cards }
@@ -129,12 +130,6 @@ struct CompanyView: View {
 
                 if !employees.isEmpty { TeamConclusionStrip(employees: employees) }
 
-                PriorityEntryButton { showPriority = true }
-
-                if let active = store.priority.value?.activeTask {
-                    PriorityStatusCard(task: active) { priorityToOpen = active }
-                }
-
                 if !employees.isEmpty {
                     Picker("团队视图", selection: modeBinding) {
                         ForEach(TeamViewMode.allCases) { m in
@@ -166,6 +161,22 @@ struct CompanyView: View {
                         )
                     }
                 }
+
+                DisclosureGroup(isExpanded: $priorityExpanded) {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        PriorityEntryButton { showPriority = true }
+                        if let active = store.priority.value?.activeTask {
+                            PriorityStatusCard(task: active) { priorityToOpen = active }
+                        }
+                    }
+                    .padding(.top, Space.sm)
+                } label: {
+                    Label("优先级管理", systemImage: "flag.fill")
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                        .frame(minHeight: 44)
+                }
+                .tint(Palette.accent)
 
                 if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil {
                     ATCard {
@@ -378,15 +389,7 @@ struct TeamMemberCard: View {
                 }
 
                 HStack(spacing: Space.xs) {
-                    Image(systemName: employee.isWorking ? "bolt.circle.fill" : (resting ? "moon.fill" : "circle"))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StatusPalette.color(for: status))
-                        .accessibilityHidden(true)
-                    Text("\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                    ATStatusDot(color: StatusPalette.color(for: status), text: "\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                     Spacer(minLength: Space.xxs)
                     if employee.isWorking {
                         WorkDurationText(startTs: employee.workStartTs)

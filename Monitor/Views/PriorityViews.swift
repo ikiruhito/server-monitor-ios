@@ -300,6 +300,7 @@ struct PriorityProgressView: View {
     @State private var showCancelConfirm = false
     @State private var working = false
     @State private var errorText: String?
+    @State private var cancelSubmitted = false
     let onDone: () -> Void
 
     init(task: PriorityTask, onDone: @escaping () -> Void = {}) {
@@ -448,7 +449,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) {
+            if !cancelSubmitted && (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
                 Button {
                     showCancelConfirm = true
                 } label: {
@@ -537,6 +538,7 @@ struct PriorityProgressView: View {
                 return
             }
             if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) { current = updated }
+            cancelSubmitted = true
         } catch { errorText = AppStore.apiError(error).message }
     }
 }

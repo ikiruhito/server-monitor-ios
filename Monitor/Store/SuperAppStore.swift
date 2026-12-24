@@ -218,22 +218,55 @@ enum SuperAppAPIError: LocalizedError, Equatable {
             switch e.knownCode {
             case .authMissing, .authInvalid: return "登录凭证无效或缺失"
             case .authScopeInsufficient: return "Token 权限不足"
-            case .sourceOffline: return "数据源离线：\(e.displayText)"
-            case .sourceUnavailable: return "数据源不可用：\(e.displayText)"
-            case .confirmationRequired: return "需要确认：\(e.displayText)"
-            case .confirmationInvalid: return "确认无效或已使用：\(e.displayText)"
-            case .confirmationExpired: return "确认已过期：\(e.displayText)"
-            case .pathForbidden: return "路径不允许：\(e.displayText)"
-            case .rateLimited: return "请求过于频繁：\(e.displayText)"
-            case .notImplemented: return "能力未实现：\(e.displayText)"
-            case .shareGone: return "分享已失效：\(e.displayText)"
-            case .quotaExceeded: return "配额超限：\(e.displayText)"
-            case .payloadTooLarge: return "文件过大：\(e.displayText)"
-            case .unsupportedMediaType: return "不支持的文件类型：\(e.displayText)"
-            default: return e.displayText
+            case .sourceOffline: return "数据源离线"
+            case .sourceUnavailable: return "数据源不可用"
+            case .confirmationRequired: return "操作需要确认"
+            case .confirmationInvalid: return "确认信息无效或已使用"
+            case .confirmationExpired: return "确认信息已过期"
+            case .pathForbidden: return "无权访问该路径"
+            case .rateLimited: return "请求过于频繁"
+            case .notImplemented: return "服务器暂不支持该能力"
+            case .shareGone: return "分享已失效"
+            case .quotaExceeded: return "配额已超限"
+            case .payloadTooLarge: return "文件过大"
+            case .unsupportedMediaType: return "不支持的文件类型"
+            default: return "请求未完成，请稍后重试"
             }
         case .decoding: return "数据加载异常"
         case .cancelled: return "操作已取消"
+        }
+    }
+
+    /// 供错误详情的折叠区域使用，不直接作为主标题展示。
+    var detailMessage: String? {
+        switch self {
+        case .transport(let detail), .decoding(let detail):
+            return detail.isEmpty ? nil : detail
+        case .envelope(let e):
+            return e.displayText.isEmpty ? nil : e.displayText
+        case .http(let code):
+            return code > 0 ? "HTTP \(code)" : nil
+        default:
+            return nil
+        }
+    }
+
+    /// 与 symbol 配套的状态标题，避免只依赖图标或颜色表达状态。
+    var statusTitle: String {
+        switch self {
+        case .notConfigured: return "未配置"
+        case .transport: return "连接失败"
+        case .http(let code): return code >= 500 ? "服务异常" : "请求失败"
+        case .envelope(let e):
+            switch e.knownCode {
+            case .authMissing, .authInvalid, .authScopeInsufficient: return "认证失败"
+            case .sourceOffline, .sourceUnavailable: return "数据源异常"
+            case .pathForbidden: return "访问受限"
+            case .rateLimited: return "请求受限"
+            default: return "请求异常"
+            }
+        case .decoding: return "数据异常"
+        case .cancelled: return "已取消"
         }
     }
 

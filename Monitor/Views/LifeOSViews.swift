@@ -149,6 +149,7 @@ final class LifeOSStore: ObservableObject {
 
     private var loadedDay: String = ""
     private var healthDay: String = ""
+    private var notificationObservers: [NSObjectProtocol] = []
     private let healthStore = HKHealthStore()
     private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -164,19 +165,25 @@ final class LifeOSStore: ObservableObject {
     init() {
         loadLocal()
         let center = NotificationCenter.default
-        center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+        notificationObservers.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.refreshDayIfNeeded()
                 await self.refreshHealth()
             }
-        }
-        center.addObserver(forName: Notification.Name("UIApplicationDidBecomeActiveNotification"), object: nil, queue: .main) { [weak self] _ in
+        })
+        notificationObservers.append(center.addObserver(forName: Notification.Name("UIApplicationDidBecomeActiveNotification"), object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.refreshDayIfNeeded()
                 await self.refreshHealth()
             }
+        })
+    }
+
+    deinit {
+        for token in notificationObservers {
+            NotificationCenter.default.removeObserver(token)
         }
     }
 

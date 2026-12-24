@@ -158,6 +158,14 @@ struct CollaborationGraphView: View {
                 }
                 .padding(.horizontal, Space.xs)
 
+                if let focusedEdgeSummary {
+                    Text(focusedEdgeSummary)
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Space.xs)
+                }
+
                 if loading && !loadedOnce {
                     ATLoadingRow(text: "读取协作记录…")
                         .padding(.horizontal, Space.xs)
@@ -299,6 +307,23 @@ struct CollaborationGraphView: View {
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    private var focusedEdgeSummary: String? {
+        guard let focusedName else { return nil }
+        var parts: [String] = []
+        if showReal {
+            parts += aggregatedReal.filter { $0.involves(focusedName) }.prefix(4).map { edge in
+                edge.weight > 1
+                    ? "\(edge.fromName) → \(edge.toName) ×\(edge.weight)"
+                    : "\(edge.fromName) → \(edge.toName)"
+            }
+        }
+        if showWatch {
+            parts += dedupedWatch.filter { $0.fromName == focusedName || $0.toName == focusedName }
+                .prefix(max(0, 4 - parts.count)).map { "\($0.fromName) → \($0.toName)（触发）" }
+        }
+        return parts.isEmpty ? "\(focusedName) 暂无可见关联边" : "关联边：" + parts.joined(separator: " · ")
     }
 
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }

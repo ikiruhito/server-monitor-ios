@@ -601,17 +601,12 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            } else if let count = p.queue?.count, count > 0 {
-                ATCard {
-                    ATEmptyState(symbol: "hourglass", message: "队列中有 \(count) 项积压，明细还没拿到。", actionTitle: nil, action: nil)
-                }
-            } else if p.queue?.count == 0 || (p.queue?.count == nil && p.queue?.items != nil) {
-                ATCard {
-                    ATEmptyState(symbol: "tray", message: "当前队列为空。", actionTitle: nil, action: nil)
-                }
             } else {
                 ATCard {
-                    ATEmptyState(symbol: "tray", message: "还没拿到队列数据。", actionTitle: nil, action: nil)
+                    Label(queueEmptyText(p.queue), systemImage: "tray")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             }
             membersCard(p.members)
@@ -619,6 +614,16 @@ struct DispatchVizView: View {
             routingCard(p.routing)
             pointsCard(p.points)
         }
+    }
+
+    private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
+        if let count = queue?.count, count > 0 {
+            return "队列中有 \(count) 项积压，明细还没拿到。"
+        }
+        if queue?.count == 0 || (queue?.count == nil && queue?.items != nil) {
+            return "当前队列为空。"
+        }
+        return "还没拿到队列数据。"
     }
 
     private func header(_ p: DispatchPayload) -> some View {
@@ -716,7 +721,7 @@ struct DispatchVizView: View {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
                               trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
-                              trailingColor: Palette.warn, symbol: "hourglass")
+                              symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
                     let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
@@ -981,7 +986,6 @@ struct DispatchVizView: View {
                 SectionHeader(
                     title: "路由健康",
                     trailing: healthLabel(routing?.ok),
-                    trailingColor: healthColor(routing?.ok),
                     symbol: "arrow.triangle.branch"
                 )
                 if let routing {
@@ -1068,7 +1072,6 @@ struct DispatchVizView: View {
                 SectionHeader(
                     title: "积分",
                     trailing: "今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : ""),
-                    trailingColor: (points?.todayUsed ?? 0) > (budget ?? .infinity) ? Palette.danger : Palette.dim,
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 cumulativeChart(cumulative, budget: budget)
@@ -1145,7 +1148,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.warn.opacity(0.85))
                         .annotation(position: .top, alignment: .leading) {
                             Text("预算 \(DispatchFmt.points(budget))")
-                                .font(Typo.mono(10, .medium))
+                                .font(Typo.mono(11, .medium))
                                 .foregroundStyle(Palette.warn)
                         }
                 }
@@ -1159,7 +1162,7 @@ struct DispatchVizView: View {
                         if let h = value.as(Double.self), h.isFinite,
                            let hi = Int(exactly: h.rounded(.towardZero)) {
                             Text("\(hi)时")
-                                .font(Typo.mono(10))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                         }
                     }
@@ -1171,7 +1174,7 @@ struct DispatchVizView: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self), v.isFinite {
                             Text(v, format: .number.precision(.fractionLength(0...1)))
-                                .font(Typo.mono(9))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                         }
                     }
@@ -1198,7 +1201,7 @@ struct DispatchVizView: View {
                     .foregroundStyle(Palette.accent.opacity(0.85))
                     .annotation(position: .top) {
                         Text(DispatchFmt.points(item.used))
-                            .font(Typo.mono(10))
+                            .font(Typo.mono(11))
                             .foregroundStyle(Palette.dim)
                     }
                 }
@@ -1209,7 +1212,7 @@ struct DispatchVizView: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self), v.isFinite {
                             Text(v, format: .number.precision(.fractionLength(0...1)))
-                                .font(Typo.mono(9))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                         }
                     }
@@ -1220,7 +1223,7 @@ struct DispatchVizView: View {
                     AxisValueLabel {
                         if let label = value.as(String.self) {
                             Text(label)
-                                .font(Typo.mono(9))
+                                .font(Typo.mono(11))
                                 .foregroundStyle(Palette.dim)
                         }
                     }

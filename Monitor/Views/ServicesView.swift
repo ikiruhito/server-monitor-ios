@@ -521,7 +521,7 @@ struct ServiceActionSheet: View {
                         .padding(.vertical, Space.sm)
                     }
                     .buttonStyle(LuxuryButtonStyle())
-                    .tint((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent)
+                    .tint((working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied) ? Palette.inactive : ((request.action == "stop" || extraDanger) ? Palette.danger : Palette.accent))
                     .disabled(working || !actionAllowed || (extraDanger && !dangerAcknowledged) || !confirmTextSatisfied)
 
                     Button("取消") { dismiss() }

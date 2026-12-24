@@ -653,6 +653,9 @@ struct AboutSection: View {
     }
 
     private var updateAvailable: Bool { store.isConfigured && store.hasAppUpdate && store.version.error == nil }
+    private var versionCheckConfigKey: String {
+        "\(store.isConfigured)|\(store.config.baseURLString)|\(store.config.token)"
+    }
 
     var body: some View {
         ATCard {
@@ -700,26 +703,7 @@ struct AboutSection: View {
                 updateBlock
             }
         }
-        .task { await checkUpdate(force: false) }
-        .onChange(of: store.isConfigured) { _, configured in
-            if configured {
-                checkResult = nil
-                Task { await checkUpdate(force: true) }
-            } else {
-                checkResult = "还没配置基础设施连接，填好地址后再检查更新。"
-                downloadURL = nil
-            }
-        }
-        .onChange(of: store.config.baseURLString) { _, _ in
-            guard store.isConfigured else { return }
-            checkResult = nil
-            Task { await checkUpdate(force: true) }
-        }
-        .onChange(of: store.config.token) { _, _ in
-            guard store.isConfigured else { return }
-            checkResult = nil
-            Task { await checkUpdate(force: true) }
-        }
+        .task(id: versionCheckConfigKey) { await checkUpdate(force: true) }
     }
 
     @ViewBuilder

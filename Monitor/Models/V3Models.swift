@@ -50,7 +50,7 @@ struct V3Cockpit: Decodable {
         struct Item: Decodable, Identifiable {
             let kind: String?; let title: String?; let detail: String?
             let taskId: String?; let approvalId: String?; let ts: Int64?
-            var id: String { (kind ?? "") + ([taskId, approvalId, title].compactMap { $0 }.first { !$0.isEmpty } ?? "") }
+            var id: String { "\(kind ?? "")|\(taskId ?? "")|\(approvalId ?? "")|\(title ?? "")|\(detail ?? "")|\(ts.map(String.init) ?? "")" }
             enum CodingKeys: String, CodingKey {
                 case kind, title, detail, ts
                 case taskId = "task_id"; case approvalId = "approval_id"

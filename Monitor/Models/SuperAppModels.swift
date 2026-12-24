@@ -102,10 +102,28 @@ extension SuperAppErrorPayload {
     var knownCode: SuperAppErrorCode? { code.flatMap(SuperAppErrorCode.init(rawValue:)) }
     var isRetryable: Bool { retryable ?? false }
     var displayText: String {
-        let m = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !m.isEmpty { return m }
-        let c = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return c.isEmpty ? "未知错误" : c
+        switch knownCode {
+        case .authMissing, .authInvalid: return "登录状态已失效，请重新登录"
+        case .authScopeInsufficient, .pathForbidden: return "当前账号没有执行此操作的权限"
+        case .validationFailed, .invalidCursor: return "请求参数有误，请检查后重试"
+        case .notFound: return "请求的内容不存在或已被移除"
+        case .methodNotAllowed, .notImplemented: return "当前接口暂不支持此操作"
+        case .conflict, .confirmationInvalid: return "操作与当前状态冲突，请刷新后重试"
+        case .confirmationRequired: return "此操作需要确认后继续"
+        case .confirmationExpired: return "确认已过期，请重新发起操作"
+        case .payloadTooLarge: return "提交内容过大，请精简后重试"
+        case .unsupportedMediaType: return "文件或内容格式不受支持"
+        case .lengthRequired, .rangeNotSatisfiable: return "请求范围或长度不符合要求"
+        case .rateLimited: return "操作过于频繁，请稍后重试"
+        case .versionUnsupported: return "客户端版本不受支持，请升级后重试"
+        case .quotaExceeded: return "额度已用尽，请稍后再试"
+        case .sourceOffline, .sourceUnavailable, .serviceUnavailable: return "服务暂时不可用，请稍后重试"
+        case .upstreamTimeout: return "上游服务响应超时，请稍后重试"
+        case .upstreamUnavailable: return "上游服务暂时不可用，请稍后重试"
+        case .sourceDegraded: return "数据源部分降级，展示结果可能不完整"
+        case .shareGone: return "分享内容已失效"
+        case .internalError, nil: return "服务出现异常，请稍后重试"
+        }
     }
 }
 

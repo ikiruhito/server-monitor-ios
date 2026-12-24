@@ -184,7 +184,7 @@ struct TimersView: View {
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer(minLength: Space.xxs)
-                                V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读", color: timer.control == "safe" ? Palette.warn : Palette.dim)
+                                V22ReadonlyBadge(text: timer.control == "safe" ? "可控制（未开放）" : "只读")
                             }
                             if let activates = timer.activates, !activates.isEmpty {
                                 Text("触发 \(activates)").font(Typo.auxText).foregroundStyle(Palette.dim)

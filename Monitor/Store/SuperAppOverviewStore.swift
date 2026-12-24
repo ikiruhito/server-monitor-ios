@@ -866,36 +866,68 @@ final class SuperAppStore: ObservableObject {
     }
 
     private func loadCachedOverview() {
-        guard let url = cacheFileURL,
-              let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+        guard let url = cacheFileURL else { return }
+        let expectedGeneration = generation
+        Task.detached {
+            let cached = Self.readCachedOverview(url)
+            await MainActor.run { [weak self] in
+                guard let self, self.generation == expectedGeneration, self.overview == nil, let cached else { return }
+                self.overview = cached.data
+                self.meta = cached.meta
+                self.lastLoadedAt = cached.modified
+            }
+        }
+    }
+
+    nonisolated private static func readCachedOverview(_ url: URL) -> (data: SuperAppOverview, meta: SuperAppMeta?, modified: Date)? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               let modified = attrs[.modificationDate] as? Date,
-              let raw = try? Data(contentsOf: url) else { return }
+              let raw = try? Data(contentsOf: url) else { return nil }
         do {
             let env = try JSONDecoder().decode(SuperAppEnvelope<SuperAppOverview>.self, from: raw)
             guard env.ok != false, let data = env.data else {
                 try? FileManager.default.removeItem(at: url)
-                return
+                return nil
             }
-            overview = data
-            meta = env.meta
-            lastLoadedAt = modified
+            return (data, env.meta, modified)
         } catch {
             try? FileManager.default.removeItem(at: url)
+            return nil
         }
     }
 
     private func saveCachedOverview(_ raw: Data) {
         guard let url = cacheFileURL else { return }
-        do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try raw.write(to: url, options: .atomic)
-        } catch {
+        Task.detached {
+            do {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try raw.write(to: url, options: .atomic)
+            } catch {
+            }
         }
     }
 
     private func deleteCachedOverview() {
         guard let url = cacheFileURL else { return }
-        try? FileManager.default.removeItem(at: url)
+        Task.detached {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// 含失败子段的响应可能携带本地保留的旧数据，不覆盖完整缓存，避免冷启动回退丢失。
+    nonisolated private static func containsFailedSection(_ raw: Data) -> Bool {
+        guard let root = try? JSONSerialization.jsonObject(with: raw) else { return true }
+        func containsFailure(_ value: Any) -> Bool {
+            if let object = value as? [String: Any] {
+                if object["ok"] as? Bool == false { return true }
+                return object.values.contains(where: containsFailure)
+            }
+            if let array = value as? [Any] {
+                return array.contains(where: containsFailure)
+            }
+            return false
+        }
+        return containsFailure(root)
     }
 
     var hasLoadedOnce: Bool { overview != nil || error != nil }
@@ -927,7 +959,9 @@ final class SuperAppStore: ObservableObject {
             do {
                 let r: (data: SuperAppOverview, meta: SuperAppMeta?, raw: Data) = try await api.getWithRaw(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
-                saveCachedOverview(r.raw)
+                if !Self.containsFailedSection(r.raw) {
+                    saveCachedOverview(r.raw)
+                }
                 if let old = overview {
                     overview = SuperAppOverview(
                         lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,

@@ -947,7 +947,6 @@ struct PriorityStateItem: Decodable, Identifiable {
 
     var display: String {
         let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
-        if let kind, !kind.isEmpty, kind != "priority_task" { return "\(label) · \(kind)" }
         return label
     }
 

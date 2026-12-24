@@ -794,8 +794,9 @@ struct LearningHomeView: View {
                             .accessibilityValue(expandedLibrary == lib.name ? "已展开" : "已折叠")
                             .accessibilityHint("轻点两下展开或收起文件列表")
                             if lib.ok == false || lib.error != nil {
-                                Text(lib.error?.displayText ?? "知识库不可用")
+                                Label(lib.error?.displayText ?? "知识库不可用", systemImage: "exclamationmark.triangle")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             if expandedLibrary == lib.name {
                                 ForEach((lib.ok == false || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in

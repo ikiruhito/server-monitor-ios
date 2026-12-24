@@ -35,7 +35,6 @@ struct OverviewView: View {
             }
         }
         .task {
-            await store.refreshAll()
             await store.startAutoRefresh()
         }
         .sheet(isPresented: $showPriority) {

@@ -649,6 +649,7 @@ struct HealthPhotoView: View {
         let preview: UIImage?
         var form: PhotoForm
         var error: String? = nil
+        var base64: String? = nil
     }
 
     @State private var stage: Stage = .pick
@@ -656,6 +657,7 @@ struct HealthPhotoView: View {
     @State private var batchProgress: Int = 0
     @State private var batchTotal: Int = 0
     @State private var currentBatchIndex: Int?
+    @State private var retryingBatchIndex: Int?
     @State private var form = PhotoForm()
     @State private var preview: UIImage?
     @State private var pendingBase64: String?
@@ -850,22 +852,37 @@ struct HealthPhotoView: View {
                                         text: item.error ?? "识别完成，待确认")
                         }
                         Spacer(minLength: Space.xs)
-                        Button {
-                            localError = nil
-                            form = item.form
-                            preview = item.preview
-                            currentBatchIndex = index
-                        } label: {
-                            Text("确认")
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                        if item.error != nil {
+                            Button {
+                                retryBatchItem(at: index)
+                            } label: {
+                                Text(retryingBatchIndex == index ? "识别中" : "重试")
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Palette.accent)
+                            .controlSize(.regular)
+                            .disabled(item.base64 == nil || retryingBatchIndex != nil || store.isExtracting)
+                            .accessibilityLabel("重试识别第 \(index + 1) 张")
+                            .accessibilityHint(item.base64 == nil ? "原图不可用，请重新选择" : "重新识别这张图片")
+                        } else {
+                            Button {
+                                localError = nil
+                                form = item.form
+                                preview = item.preview
+                                currentBatchIndex = index
+                            } label: {
+                                Text("确认")
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Palette.accent)
+                            .controlSize(.regular)
+                            .accessibilityLabel("确认第 \(index + 1) 张")
+                            .accessibilityHint("编辑并确认这条识别结果")
                         }
-                        .buttonStyle(.bordered)
-                        .tint(Palette.accent)
-                        .controlSize(.regular)
-                        .disabled(item.error != nil)
-                        .accessibilityLabel("确认第 \(index + 1) 张")
-                        .accessibilityHint(item.error == nil ? "编辑并确认这条识别结果" : "识别失败，无法确认")
                     }
                     .frame(minHeight: 56, alignment: .center)
                 }
@@ -1209,9 +1226,9 @@ struct HealthPhotoView: View {
                 }
                 let draft = await store.extract(imageBase64: payload.base64, mime: payload.mime)
                 if let draft {
-                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft)))
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft), base64: payload.base64))
                 } else {
-                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "请重试"))
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "请重试", base64: payload.base64))
                 }
             } catch {
                 batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
@@ -1251,6 +1268,29 @@ struct HealthPhotoView: View {
         } catch {
             localError = "读取相册图片失败：\(error.localizedDescription)"
             stage = .pick
+        }
+    }
+
+    @MainActor
+    private func retryBatchItem(at index: Int) {
+        guard batchItems.indices.contains(index),
+              retryingBatchIndex == nil,
+              !store.isExtracting,
+              !store.isConfirming,
+              let base64 = batchItems[index].base64 else { return }
+        retryingBatchIndex = index
+        localError = nil
+        Task { @MainActor in
+            let draft = await store.extract(imageBase64: base64, mime: "image/jpeg")
+            if batchItems.indices.contains(index) {
+                if let draft {
+                    batchItems[index].form = PhotoForm(draft: draft)
+                    batchItems[index].error = nil
+                } else {
+                    batchItems[index].error = store.error ?? "请重试"
+                }
+            }
+            retryingBatchIndex = nil
         }
     }
 

@@ -585,9 +585,13 @@ final class AppStore: ObservableObject {
 
     /// 总览整体灯：优先用后端 status；后端没有时按 reasons 兜底。
     var overallStatus: String {
-        if summary.error != nil { return "degraded" }
         if let s = summary.value?.status, !s.isEmpty { return s }
         return overallReasons.isEmpty ? "unknown" : "degraded"
+    }
+
+    /// 有旧数据但最近一次刷新失败：仅表示数据陈旧，不代表服务本身降级。
+    var isSummaryStale: Bool {
+        summary.value != nil && summary.error != nil
     }
 
     var overallReasons: [String] {

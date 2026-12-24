@@ -296,6 +296,7 @@ struct TasksView: View {
                                     Text(showAllDone ? "收起" : "全部").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                 }
                                 .font(.caption.bold()).foregroundStyle(Palette.accent)
+                                .buttonStyle(.bordered)
                             }
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
@@ -573,9 +574,11 @@ struct EventsView: View {
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
                                         Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok).disabled(deciding)
+                                            .buttonStyle(.bordered)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                             .accessibilityLabel("批准 \(a.title ?? "该审批")")
                                         Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger).disabled(deciding)
+                                            .buttonStyle(.bordered)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                             .accessibilityLabel("拒绝 \(a.title ?? "该审批")") }
                                 }
@@ -1707,9 +1710,20 @@ struct PendingOverviewCard: View {
 // MARK: - 任务详情（依赖 / Run / 产物 / 验收）
 
 struct TaskDetailView: View {
-    let task: V3Task
+    let initialTask: V3Task
     let allTasks: [V3Task]
     var onTransition: ((String) -> Void)? = nil
+
+    init(task: V3Task, allTasks: [V3Task], onTransition: ((String) -> Void)? = nil) {
+        self.initialTask = task
+        self.allTasks = allTasks
+        self.onTransition = onTransition
+    }
+
+    private var task: V3Task {
+        guard let taskId = v3Key(initialTask.taskId) else { return initialTask }
+        return allTasks.first(where: { $0.taskId == taskId }) ?? initialTask
+    }
 
     /// allTasks 建一次字典索引，依赖查找 O(1)，避免每条依赖线性扫描（原为 O(deps×tasks)）。
     private var taskIndex: [String: V3Task] {
@@ -2062,6 +2076,7 @@ struct BackupRestoreView: View {
                 }
                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
             }
+            .buttonStyle(.bordered)
             .disabled(creating || restoring)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -2282,6 +2297,7 @@ struct AIAskView: View {
                         showAllEvidence.toggle()
                     }
                     .font(Typo.ui(11, .semibold)).foregroundStyle(Palette.accent)
+                    .buttonStyle(.bordered)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                     if showAllEvidence {

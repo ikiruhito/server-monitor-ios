@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LiveActivitySection: View {
     @ObservedObject private var manager = LiveActivityManager.shared
+    @State private var isRunning = false
 
     var body: some View {
         ATCard {
@@ -18,7 +19,7 @@ struct LiveActivitySection: View {
 
                 VStack(spacing: Space.sm) {
                     HStack(spacing: Space.sm) {
-                        actionButton(title: "学习计时 25 分钟", symbol: "book.fill") {
+                        actionButton(title: "学习计时 25 分钟", symbol: "book.fill", prominent: true) {
                             await LiveActivityManager.shared.startStudy(minutes: 25)
                         }
                         actionButton(title: "学习计时 45 分钟", symbol: "book.fill") {
@@ -27,9 +28,6 @@ struct LiveActivitySection: View {
                     }
                     actionButton(title: "计划进行中（正计时）", symbol: "checklist") {
                         await LiveActivityManager.shared.startPlan(title: "计划进行中", subtitle: "正计时中")
-                    }
-                    actionButton(title: "服务器状态上岛", symbol: "server.rack") {
-                        await LiveActivityManager.shared.startServerStatus(statusText: "状态以 App 内为准")
                     }
                     Divider().overlay(Palette.stroke.opacity(0.6))
                     actionButton(title: "结束灵动岛", symbol: "stop.circle", role: .destructive) {
@@ -49,9 +47,15 @@ struct LiveActivitySection: View {
     private func actionButton(title: String,
                               symbol: String,
                               role: ButtonRole? = nil,
+                              prominent: Bool = false,
                               action: @escaping () async -> Void) -> some View {
         Button(role: role) {
-            Task { await action() }
+            Task {
+                guard !isRunning else { return }
+                isRunning = true
+                defer { isRunning = false }
+                await action()
+            }
         } label: {
             Label(title, systemImage: symbol)
                 .font(Typo.ui(14, .semibold))
@@ -59,10 +63,12 @@ struct LiveActivitySection: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Space.sm)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background((role == .destructive ? Palette.danger : Palette.accent).opacity(role == .destructive ? 0.08 : 0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .foregroundStyle(role == .destructive ? Palette.danger : Palette.accent)
+                .background(prominent ? Palette.accent : (role == .destructive ? Palette.danger : Palette.accent).opacity(role == .destructive ? 0.08 : 0.14), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .foregroundStyle(prominent ? Palette.bg : (role == .destructive ? Palette.danger : Palette.accent))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(isRunning)
+        .opacity(isRunning ? 0.5 : 1)
     }
 }
