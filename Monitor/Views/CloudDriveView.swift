@@ -1268,6 +1268,7 @@ struct CloudDriveModuleView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("返回上级目录")
                 }
             }
         }
@@ -1299,8 +1300,7 @@ struct CloudDriveModuleView: View {
                 }
                 Spacer()
                 Text(item.displaySize)
-                    .font(Typo.auxText)
-                    .monospacedDigit()
+                    .font(Typo.mono(12, .regular))
                     .foregroundColor(Palette.dim)
                     .frame(minWidth: 64, alignment: .trailing)
             }
@@ -1635,7 +1635,7 @@ private struct FileDetailSheet: View {
     private var metaPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.itemGap) {
-                SectionHeader(title: "文件信息", symbol: "info.circle")
+                ATSectionHeader(title: "文件信息", symbol: "info.circle")
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
                 MetricRow(label: "大小", value: item.displaySize)
@@ -1655,7 +1655,7 @@ private struct FileDetailSheet: View {
     private var previewPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "预览", symbol: "eye")
+                ATSectionHeader(title: "预览", symbol: "eye")
                 switch previewState {
                 case .idle:
                     if item.canPreview {
@@ -1704,7 +1704,7 @@ private struct FileDetailSheet: View {
     private var actionPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "操作", symbol: "slider.horizontal.3")
+                ATSectionHeader(title: "操作", symbol: "slider.horizontal.3")
                 if let busy = busyText {
                     ATLoadingRow(text: busy)
                 }

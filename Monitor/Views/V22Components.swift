@@ -60,7 +60,7 @@ struct V22WriteError: View {
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.warn)
             Text(text)
-                .font(Typo.ui(12.5))
+                .font(Typo.auxText)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

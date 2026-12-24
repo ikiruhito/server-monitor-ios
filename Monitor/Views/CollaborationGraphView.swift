@@ -158,7 +158,10 @@ struct CollaborationGraphView: View {
                 }
                 .padding(.horizontal, 4)
 
-                if ordered.isEmpty {
+                if loading && !loadedOnce {
+                    ATLoadingRow(text: "读取协作记录…")
+                        .padding(.horizontal, 4)
+                } else if ordered.isEmpty {
                     ATEmptyState(symbol: "person.2", message: "成员数据还没拿到", actionTitle: nil, action: nil)
                 } else {
                     GeometryReader { geo in
@@ -199,10 +202,7 @@ struct CollaborationGraphView: View {
                 legend
                     .padding(.horizontal, 4)
 
-                if loading && !loadedOnce {
-                    ATLoadingRow(text: "读取协作记录…")
-                        .padding(.horizontal, 4)
-                } else if let loadError, showReal {
+                if let loadError, showReal {
                     ATEmptyState(symbol: "wifi.exclamationmark",
                                  message: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
                                  actionTitle: "重试",

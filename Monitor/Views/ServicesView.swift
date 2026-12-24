@@ -42,7 +42,7 @@ struct ServicesView: View {
             }
 
             if writeEnabled {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: "lock.open.fill").foregroundStyle(Palette.ok)
                     Text("写网关已启用：敏感操作需 Face ID + 二次确认，并写入审计。")
                         .font(Typo.auxText)
@@ -91,7 +91,7 @@ struct ServicesView: View {
 
             if let problems = response?.registry?.problems, !problems.isEmpty {
                 ATCard {
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
                         ForEach(problems, id: \.self) { p in
                             Text("· \(p)").font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -145,7 +145,7 @@ struct ServiceCard: View {
                     ServiceDetailView(item: item)
                 } label: {
                     VStack(alignment: .leading, spacing: Space.sm) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.xs) {
                             Text(item.label ?? item.serviceId ?? item.unit ?? "服务")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
@@ -161,7 +161,7 @@ struct ServiceCard: View {
                                 .foregroundStyle(Palette.dim)
                                 .lineLimit(2)
                         }
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.sm) {
                             Text(item.unit ?? "未知单元")
                             if !item.memoryMb.isUnknown { Text("内存 \(Fmt.mb(item.memoryMb))") }
                             if let up = item.uptimeS.double, up > 0 { Text("运行 \(Fmt.uptime(item.uptimeS))") }
@@ -264,9 +264,9 @@ struct ServiceDetailView: View {
         V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
                 GlassPanel(tint: Palette.danger) {
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.danger)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("危险服务")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
@@ -297,7 +297,7 @@ struct ServiceDetailView: View {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "探活", symbol: "antenna.radiowaves.left.and.right")
                         ForEach(item.probes) { probe in
-                            HStack(spacing: 6) {
+                            HStack(spacing: Space.xs) {
                                 Text(probe.label ?? probe.name ?? "探针")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.text)
@@ -423,7 +423,7 @@ struct ServiceActionSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.lg) {
                     GlassPanel(tint: extraDanger ? Palette.danger : Palette.accent) {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.sm) {
                             Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
@@ -442,7 +442,7 @@ struct ServiceActionSheet: View {
                                     .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Palette.danger.opacity(0.18), lineWidth: 1))
                                 Toggle("我理解风险，仍要执行", isOn: $dangerAcknowledged)
-                                    .font(Typo.ui(12.5, .medium))
+                                    .font(Typo.auxText)
                                     .tint(Palette.danger)
                                     .disabled(working)
                                     .padding(.top, 2)

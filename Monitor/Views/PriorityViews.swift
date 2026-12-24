@@ -59,6 +59,7 @@ struct PriorityStatusCard: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("最高优先级任务，\(task.title?.isEmpty == false ? (task.title ?? "") : "未命名")，\(statusText)")
         .accessibilityHint("打开最高优先级任务详情")
     }
 

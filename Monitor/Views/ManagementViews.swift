@@ -222,8 +222,10 @@ struct TimersView: View {
                     ATCard {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
-                            Text(e.available == true ? "可用" : "不可用 / 未提供清单")
-                                .font(Typo.auxText).foregroundStyle(e.available == true ? Palette.ok : Palette.warn)
+                            ATStatusDot(
+                                color: e.available == true ? Palette.ok : Palette.warn,
+                                text: e.available == true ? "可用" : "不可用 / 未提供清单"
+                            )
                             if let note = e.note, !note.isEmpty {
                                 Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                             }

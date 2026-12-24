@@ -554,14 +554,13 @@ struct LifeOSModuleView: View {
                                 Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text)
                             }
                         } else {
-                            Text("今天还没有新闻").font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                         }
                     } else if let err = section?.news?.error {
                         Text(err.displayText)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                     } else if overview.overview != nil {
-                        Text("今天还没有新闻")
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                     } else if let err = overview.error {
                         Text(err.message)
                             .font(Typo.ui(12)).foregroundStyle(Palette.dim)
@@ -801,9 +800,10 @@ struct LearningModuleView: View {
                                 }
                             }
                         }
+                    } else if overview.overview == nil && overview.error == nil {
+                        ATLoadingRow(text: "Anki 数据加载中…")
                     } else {
-                        Text(review?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "Anki 数据加载中…" : "Anki 未配置或不可用"))
-                            .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? "Anki 未配置或不可用")
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                         Link("打开 Anki 入口", destination: url)
@@ -823,7 +823,11 @@ struct LearningModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 4) {
                         SectionHeader(title: "Anki 统计", symbol: "chart.bar")
-                        Text(stats?.error?.displayText ?? (overview.overview == nil && overview.error == nil ? "统计加载中…" : "统计暂时不可用")).font(Typo.mono(9.5)).foregroundStyle(Palette.dim)
+                        if overview.overview == nil && overview.error == nil && stats?.error == nil {
+                            ATLoadingRow(text: "统计加载中…")
+                        } else {
+                            ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? "统计暂时不可用")
+                        }
                     }
                 }
             }
@@ -864,9 +868,10 @@ struct LearningModuleView: View {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
                 if learning?.languageChannel?.available == true {
                     Text("语言频道数据可用").font(Typo.ui(12)).foregroundStyle(Palette.text)
+                } else if overview.overview == nil && overview.error == nil {
+                    ATLoadingRow(text: "语言频道加载中…")
                 } else {
-                    Text(overview.overview == nil && overview.error == nil ? "语言频道加载中…" : "语言频道暂时不可用：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
-                        .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                    ATEmptyState(symbol: "waveform", message: "语言频道暂时不可用：\(learning?.languageChannel?.error?.displayText ?? "未配置")")
                 }
                 if let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开语言频道", destination: url)
@@ -1009,10 +1014,7 @@ struct SettingsModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "预算", symbol: "creditcard.fill")
-                        Text(!store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+                        ATEmptyState(symbol: "creditcard.fill", message: !store.isConfigured ? "未配置服务器与 Token，无法读取预算。" : (overview.error != nil ? "预算读取失败，请重试。" : "还没拿到预算数据，请重新加载。"))
                         Button {
                             Task { await overview.refresh(force: true) }
                         } label: {
@@ -1271,7 +1273,7 @@ struct ClusterStatusPanel: View {
                     .disabled(cluster.inFlight)
                 }
                 if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
-                    Text(err).font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: err)
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     ATLoadingRow(text: "读取集群状态…")
                 } else {
@@ -2542,8 +2544,7 @@ struct PlanOverviewModuleView: View {
                               trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个",
                               symbol: "target")
                 if let err = plan.goalsError, plan.goals.isEmpty {
-                    Text("目标加载失败：\(err)")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "target", message: "目标加载失败：\(err)")
                 } else if plan.goals.isEmpty && !plan.goalsLoaded {
                     ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {
@@ -2644,8 +2645,7 @@ struct PlanOverviewModuleView: View {
                               trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
                               symbol: "books.vertical")
                 if let err = plan.kbError, plan.kbEntries.isEmpty {
-                    Text("知识库加载失败：\(err)")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
+                    ATEmptyState(symbol: "books.vertical", message: "知识库加载失败：\(err)")
                 } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {

@@ -1010,7 +1010,8 @@ struct BackupSettingsView: View {
                                 Image(systemName: "arrow.up.circle.fill")
                             }
                             Text(manager.isBusy ? "处理中…" : "手动备份")
-                                .font(Typo.ui(13, .semibold))
+                                .font(Typo.bodyText)
+                                .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)
@@ -1029,7 +1030,8 @@ struct BackupSettingsView: View {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.down.circle.fill")
                             Text("恢复最新")
-                                .font(Typo.ui(13, .semibold))
+                                .font(Typo.bodyText)
+                                .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.sm)

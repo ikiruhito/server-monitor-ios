@@ -111,7 +111,7 @@ struct ServicesSummaryCard: View {
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Text(summaryText)
-                        .font(Typo.ui(12, .semibold))
+                        .font(Typo.auxText.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(items.isEmpty ? Palette.dim : (down.isEmpty ? Palette.ok : Palette.danger))
                     Image(systemName: "chevron.right")
@@ -203,11 +203,11 @@ struct StatusHeroCard: View {
                 )
             } else {
                 if store.summary.error == nil, let first = store.overallReasons.first, !first.isEmpty {
-                    HStack(alignment: .top, spacing: 8) {
+                    HStack(alignment: .top, spacing: Space.xs) {
                         Rectangle()
                             .fill(tint.opacity(0.85))
                             .frame(width: 2, height: 14)
-                            .padding(.top, 3)
+                            .padding(.top, Space.xxs)
                         Text(first)
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.text.opacity(0.94))
@@ -225,8 +225,8 @@ struct StatusHeroCard: View {
                         .font(Typo.mono(10.5, .medium))
                 }
                 .foregroundStyle(Palette.accent)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
+                .padding(.horizontal, Space.xs)
+                .padding(.vertical, Space.xxs)
                 .background(Palette.accent.opacity(0.12), in: Capsule())
                 .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.25), lineWidth: 0.7))
             }
@@ -283,7 +283,7 @@ struct ProbeTile: View {
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 2)
             Text(StatusPalette.label(for: statusRaw))
-                .font(Typo.ui(12, .medium))
+                .font(Typo.auxText)
                 .foregroundStyle(StatusPalette.color(for: statusRaw))
         }
         .padding(Space.sm)
@@ -880,7 +880,7 @@ struct ServiceRowView: View {
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 3)
                             .padding(.vertical, 1)
-                            .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
+                            .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.xs))
                     }
                 }
                 if item.label != nil, let unit = item.unit, !unit.isEmpty {
@@ -906,7 +906,7 @@ struct ServiceRowView: View {
                 .foregroundStyle(Palette.dim)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Space.xxs)
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
@@ -954,7 +954,7 @@ struct QuotaSummaryCard: View {
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: Space.xs) {
                 if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
                     TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
                 }
@@ -989,7 +989,7 @@ struct FooterStamp: View {
     @EnvironmentObject private var store: AppStore
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xxs) {
 
             Spacer()
             Text("app \(AppVersion.display)").font(Typo.auxText)
@@ -998,8 +998,8 @@ struct FooterStamp: View {
             }
         }
         .foregroundStyle(Palette.dim.opacity(0.75))
-        .padding(.horizontal, 4)
-        .padding(.top, 2)
+        .padding(.horizontal, Space.xxs)
+        .padding(.top, Space.xxs)
     }
 }
 

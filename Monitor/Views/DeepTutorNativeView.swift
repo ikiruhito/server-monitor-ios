@@ -2327,7 +2327,7 @@ struct DTQuestionPracticeView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "target")
                                 .font(Typo.ui(12))
-                                .foregroundStyle(Palette.cyan)
+                                .foregroundStyle(Palette.accent)
                             Text("知识点：\(kpName)")
                                 .font(Typo.ui(13, .medium))
                                 .foregroundStyle(Palette.text)
@@ -2789,7 +2789,7 @@ struct DTQuestionPracticeView: View {
             } else {
                 Text("还没有参考答案")
                     .font(Typo.ui(13))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
             }
             if let explanation = explanation, !explanation.isEmpty {
                 Text(explanation)
@@ -2831,16 +2831,16 @@ struct DTQuestionPracticeView: View {
     }
 
     private func missingEntryPanel() -> some View {
-        GlassPanel(tint: Palette.amber) {
+        ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 Label("缺少题目标识，无法计分",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.ui(14, .semibold))
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.warn)
 
                 actionButton(title: "跳过",
                              systemImage: "forward.end.fill",
-                             color: Palette.amber) {
+                             color: Palette.warn) {
                     skipCurrent()
                 }
             }
@@ -2924,13 +2924,13 @@ struct DTQuestionPracticeView: View {
 
     private func resultPanel(_ response: DTPracticeReviewResponse,
                              question: DTQuestion) -> some View {
-        GlassPanel(cornerRadius: Radius.xl, tint: resultTint(response), padding: Space.md) {
+        ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 resultBanner(response)
                 if let correct = resolvedCorrectAnswer(response, question: question) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(Palette.green)
+                            .foregroundStyle(Palette.ok)
                         Text("正确答案：\(correct)")
                             .font(Typo.ui(15, .semibold))
                             .foregroundStyle(Palette.text)
@@ -2999,7 +2999,7 @@ struct DTQuestionPracticeView: View {
         if let due = practice.dueAt, !due.isEmpty {
             items.append(SchedulePill(id: "due",
                                       text: "下次到期 \(formatDue(due))",
-                                      color: Palette.cyan))
+                                      color: Palette.accent))
         }
         if let interval = practice.intervalDays {
             items.append(SchedulePill(id: "interval",
@@ -3389,10 +3389,10 @@ struct DTNewChatView: View {
                 if conversationStarted || knowledgePointID != nil || isSending {
                     Text("上下文已固定")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
-                        .background(Palette.amber.opacity(0.12), in: Capsule())
+                        .background(Palette.warn.opacity(0.12), in: Capsule())
                 } else {
                     Menu {
                         Button("不选课程") { selectCourse(nil) }
@@ -3420,15 +3420,15 @@ struct DTNewChatView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Text("无法加载课程列表：" + courseLoadError)
                         .font(Typo.ui(11.5))
-                        .foregroundStyle(Palette.amber)
+                        .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button("重试") {
                         Task { await loadCourseOptions() }
                     }
                     .font(Typo.ui(12, .medium))
-                    .foregroundStyle(Palette.cyan)
-                    .frame(minHeight: 44)
+                    .foregroundStyle(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
                     .disabled(isLoadingCourses)
                 }
             } else if didLoadCourses && courseStore.courses.isEmpty {
@@ -3527,6 +3527,7 @@ struct DTNewChatView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.danger)
+                        .accessibilityHidden(true)
                     Text(errorText)
                         .font(Typo.ui(12, .regular))
                         .foregroundStyle(Palette.danger)
@@ -4244,7 +4245,7 @@ struct DTChatEntryCard: View {
         NavigationLink {
             DTNewChatView()
         } label: {
-            GlassPanel(tint: Palette.accent) {
+            ATCard {
                 HStack(spacing: 12) {
                     Image(systemName: "bubble.left.and.bubble.right.fill")
                         .font(.system(size: 16))

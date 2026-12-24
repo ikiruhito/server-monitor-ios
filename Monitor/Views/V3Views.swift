@@ -421,6 +421,8 @@ struct TasksView: View {
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim) }
                             }.buttonStyle(.plain)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
                                 .font(.caption).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
@@ -520,8 +522,9 @@ struct EventsView: View {
                                 LuxuryTextField("全局搜索: 任务/事件/成员/服务", text: $query, icon: "magnifyingglass")
                                 Button("搜") { Task { await v3.search(store, query) } }
                                     .buttonStyle(LuxuryButtonStyle())
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
+                                    .accessibilityLabel("搜索任务、事件、成员或服务")
                             }
                             if let se = v3.searchError {
                                 DataStateView(kind: .offline, text: "搜索失败：\(se)",
@@ -559,6 +562,7 @@ struct EventsView: View {
                     Picker("", selection: $filter) {
                         Text("全部").tag("all"); Text("严重").tag("critical"); Text("错误").tag("error"); Text("警告").tag("warning")
                     }.pickerStyle(.segmented)
+                    .accessibilityLabel("事件级别筛选")
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
                             VStack(alignment: .leading, spacing: Space.sm) {
@@ -568,8 +572,10 @@ struct EventsView: View {
                                         Spacer()
                                         Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok).disabled(deciding)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                            .accessibilityLabel("批准 \(a.title ?? "该审批")")
                                         Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger).disabled(deciding)
-                                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                            .accessibilityLabel("拒绝 \(a.title ?? "该审批")") }
                                 }
                             }
                         }
@@ -1354,13 +1360,21 @@ struct ResourceView: View {
 
                     SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : (resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider")).foregroundStyle(Palette.dim).font(.caption) }
+                        if loading {
+                            ATLoadingRow(text: "正在加载 Provider…")
+                        } else {
+                            V3Card { Text(resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider").foregroundStyle(Palette.dim).font(.caption) }
+                        }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
                     SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
-                        V3Card { Text(loading ? "加载中…" : "还没拿到渠道数据").foregroundStyle(Palette.dim).font(.caption) }
+                        if loading {
+                            ATLoadingRow(text: "正在加载渠道…")
+                        } else {
+                            V3Card { Text("还没拿到渠道数据").foregroundStyle(Palette.dim).font(.caption) }
+                        }
                     }
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
@@ -1652,6 +1666,7 @@ struct PendingOverviewCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(label)，\(value.map { "\($0) 项" } ?? "数量未知")\(detail.map { "，\($0)" } ?? "")")
     }
 
     private func load() async {
@@ -2023,8 +2038,7 @@ struct BackupRestoreView: View {
                 banner(ok: result.ok, text: result.text)
             }
             if restoring {
-                HStack(spacing: 8) { ProgressView().controlSize(.small)
-                    Text("正在恢复，请稍候…").font(Typo.ui(12)).foregroundStyle(Palette.dim) }
+                ATLoadingRow(text: "正在恢复，请稍候…")
             }
             if let error {
                 banner(ok: false, text: error)

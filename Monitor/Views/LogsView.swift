@@ -76,7 +76,7 @@ struct LogsView: View {
                         } else {
                             ATEmptyState(
                                 symbol: "text.line.last.and.arrowtriangle.forward",
-                                message: "没有日志，异常和操作记录会出现在这里。",
+                                message: "暂无日志",
                                 actionTitle: nil,
                                 action: nil
                             )
@@ -84,7 +84,7 @@ struct LogsView: View {
                     } else if visible.isEmpty {
                         ATEmptyState(
                             symbol: "line.3.horizontal.decrease",
-                            message: "这个筛选下还没有记录，换个筛选看看，或者等下一条记录出现。",
+                            message: "当前筛选下暂无记录",
                             actionTitle: nil,
                             action: nil
                         )

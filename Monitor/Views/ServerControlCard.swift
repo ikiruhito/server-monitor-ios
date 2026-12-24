@@ -30,9 +30,7 @@ struct ServerControlCard: View {
                             .foregroundStyle(Palette.text)
                         Spacer()
                         if isRebooting {
-                            Text("重启中")
-                                .font(Typo.mono(11, .medium))
-                                .foregroundStyle(Palette.warn)
+                            ATStatusDot(color: Palette.warn, text: "重启中")
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .accessibilityHidden(true)

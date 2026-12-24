@@ -371,8 +371,7 @@ struct HealthModuleView: View {
     private func healthSummaryColumn(_ label: String, _ value: String) -> some View {
         VStack(alignment: .center, spacing: Space.xs) {
             Text(value)
-                .font(Typo.ui(28, .semibold))
-                .monospacedDigit()
+                .font(Typo.coreNumber)
                 .foregroundStyle(Palette.text)
             Text(label)
                 .font(Typo.auxText)

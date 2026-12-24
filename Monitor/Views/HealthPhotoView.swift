@@ -825,7 +825,7 @@ struct HealthPhotoView: View {
     private var batchPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "批量识别结果", trailing: "共 \(batchItems.count) 张", symbol: "photo.stack")
+                ATSectionHeader(title: "批量识别结果（共 \(batchItems.count) 张）", symbol: "photo.stack")
 
                 ForEach(Array(batchItems.enumerated()), id: \.element.id) { index, item in
                     HStack(spacing: Space.sm) {
@@ -925,9 +925,12 @@ struct HealthPhotoView: View {
         VStack(alignment: .leading, spacing: Space.md) {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    SectionHeader(title: "识别结果",
-                                  trailing: confidenceText ?? "",
-                                  symbol: "sparkles")
+                    ATSectionHeader(title: "识别结果", symbol: "sparkles")
+                    if let confidenceText {
+                        Text(confidenceText)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
                     if let raw = form.rawText.map(HealthPhotoFormat.clean), !raw.isEmpty {
                         Text("图中文字：\(raw)")
                             .font(Typo.auxText)

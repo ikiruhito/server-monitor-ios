@@ -892,10 +892,10 @@ struct LifeOSStudyView: View {
     }
     private func weekChart(_ week: [LifeOSSummary.WeekDay]) -> some View {
         let maxMin = max(week.compactMap { $0.minutes }.max() ?? 0, 1)
-        return HStack(alignment: .bottom, spacing: 10) {
+        return HStack(alignment: .bottom, spacing: Space.sm) {
             ForEach(week) { d in
                 let mins = d.minutes
-                VStack(spacing: 4) {
+                VStack(spacing: Space.xs) {
                     Text(mins.map { String(format: "%.0f", $0) } ?? "—")
                         .font(Typo.ui(10, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -905,7 +905,7 @@ struct LifeOSStudyView: View {
                                    delay: 0)
                     } else {
                         // nil 不画成 0 分钟柱子，用低透明度占位表示「暂无」
-                        RoundedRectangle(cornerRadius: 4)
+                        RoundedRectangle(cornerRadius: Radius.xs)
                             .fill(Palette.dim.opacity(0.18))
                             .frame(width: 22, height: 6)
                     }
@@ -918,7 +918,7 @@ struct LifeOSStudyView: View {
     }
     private var deepTutorCard: some View {
         LifeOSCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "DeepTutor", symbol: "sparkles")
                 if let dt = store.summary?.deeptutor {
                     if dt.ok == true {
@@ -965,7 +965,7 @@ struct LifeOSHealthView: View {
                 LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: note, actionTitle: nil, action: nil) }
             }
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
                         LifeOSEmpty(text: trendNote)
@@ -982,7 +982,7 @@ struct LifeOSHealthView: View {
                 }
             }
             LifeOSCard {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日饮食", symbol: "fork.knife")
                     Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录")
                         .font(Typo.coreNumber).foregroundStyle(Palette.text)
@@ -1057,7 +1057,7 @@ private struct LifeOSStepTrend: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.sm) {
             GeometryReader { geo in
                 let size = geo.size
                 let line = path(in: size)
@@ -1128,10 +1128,10 @@ struct LifeOSLifeView: View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {
             VStack(alignment: .leading, spacing: Space.md) {
                 LifeOSCard {
-                    VStack(spacing: 6) {
+                    VStack(spacing: Space.xs) {
                         Image(systemName: "cup.and.saucer.fill").foregroundStyle(Palette.blue).font(.title3).accessibilityHidden(true)
                         Text("喝水").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.waterRecorded ? "\(store.waterML) ml" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(waterGoalML.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack(spacing: Space.xs) {
                             Button { store.addWater(250) } label: { Text("+250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1142,10 +1142,10 @@ struct LifeOSLifeView: View {
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
-                    VStack(spacing: 6) {
+                    VStack(spacing: Space.xs) {
                         Image(systemName: "carrot.fill").foregroundStyle(Palette.warn).font(.title3).accessibilityHidden(true)
                         Text("饮食").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(store.dietRecorded ? "\(store.dietKcal) kcal" : "未记录").font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(dietGoalKcal.formatted())").font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         HStack(spacing: Space.xs) {
                             Button { store.addDiet(100) } label: { Text("+100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
@@ -1156,10 +1156,10 @@ struct LifeOSLifeView: View {
                     }.frame(maxWidth: .infinity)
                 }
                 LifeOSCard {
-                    VStack(spacing: 6) {
+                    VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.ui(15, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1316,12 +1316,12 @@ struct LifeOSMeView: View {
 
     private func menuButton(_ which: LifeOSMeSheet, icon: String, title: String, sub: String) -> some View {
         Button { sheet = which } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.md) {
                 Image(systemName: icon).foregroundStyle(Palette.accent).frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).font(Typo.bodyText).foregroundStyle(Palette.text)
                     if !sub.isEmpty {
-                        Text(sub).font(.caption).foregroundStyle(Palette.dim)
+                        Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                 }
                 Spacer()

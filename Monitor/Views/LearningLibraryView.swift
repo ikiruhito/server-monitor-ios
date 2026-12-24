@@ -621,10 +621,11 @@ struct LearningHomeView: View {
         let doneCount = items.filter { $0.done }.count
         return LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "今日学习计划",
-                              trailing: items.isEmpty ? nil
-                                  : "\(doneCount)/\(items.count) 已做",
-                              symbol: "checklist")
+                ATSectionHeader(title: "今日学习计划", symbol: "checklist")
+                if !items.isEmpty {
+                    Text("\(doneCount)/\(items.count) 已做")
+                        .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
+                }
                 if plan.today == nil {
                     if plan.error == nil {
                         ATLoadingRow(text: "学习计划加载中…")
@@ -672,12 +673,15 @@ struct LearningHomeView: View {
     private var coursesPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "DeepTutor 课程",
-                              trailing: learning == nil ? "状态未知"
-                                  : (learning?.deeptutor == nil ? "状态未知"
-                                      : (learning?.deeptutor?.ok == true ? "在线"
-                                          : (learning?.deeptutor?.ok == false ? "不可用" : "状态未知"))),
-                              symbol: "graduationcap.fill")
+                ATSectionHeader(title: "DeepTutor 课程", symbol: "graduationcap.fill")
+                ATStatusDot(
+                    color: learning?.deeptutor?.ok == true ? Palette.ok
+                        : (learning?.deeptutor?.ok == false ? Palette.danger : Palette.dim),
+                    text: learning == nil ? "状态未知"
+                        : (learning?.deeptutor == nil ? "状态未知"
+                            : (learning?.deeptutor?.ok == true ? "在线"
+                                : (learning?.deeptutor?.ok == false ? "不可用" : "状态未知")))
+                )
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
                         NavigationLink {
@@ -704,8 +708,9 @@ struct LearningHomeView: View {
                         .buttonStyle(.plain)
                     }
                     if let err = library.coursesError {
-                        Text("刷新失败，以上为旧数据：\(err)")
+                        Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 } else if library.isLoading && library.courses == nil && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")
@@ -1072,10 +1077,11 @@ struct LearningHomeView: View {
         LearningFlatPanel {
             VStack(alignment: .leading, spacing: Space.sm) {
                 let review = learning?.anki?.review
-                SectionHeader(title: "Anki 复习",
-                              trailing: learning == nil ? "状态未知"
-                                  : (review?.ok == true ? "正常" : "不可用"),
-                              symbol: "book.fill")
+                ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
+                ATStatusDot(
+                    color: review?.ok == true ? Palette.ok : Palette.warn,
+                    text: learning == nil ? "状态未知" : (review?.ok == true ? "正常" : "不可用")
+                )
                 if let r = review, r.ok == true {
                     MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "不可用")
                     MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "不可用")

@@ -13,7 +13,7 @@ struct SectionHeader: View, Equatable {
         HStack(spacing: Space.sm) {
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Typo.ui(15, .semibold))
                     .foregroundStyle(Palette.accent)
             }
             Text(title)
@@ -70,7 +70,7 @@ struct StatusPill: View, Equatable {
         }
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)
-        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.horizontal, compact ? Space.xs : Space.sm)
         .padding(.vertical, compact ? 2 : 3)
         .background(color.opacity(0.14), in: Capsule())
         .overlay(
@@ -167,7 +167,7 @@ struct BigStat: View {
             }
             if let fraction {
                 MeterBar(fraction: fraction, color: meterColor, height: 4, showTicks: false)
-                    .padding(.top, 1)
+                    .padding(.top, Space.xxs)
             }
             if let caption {
                 Text(caption)
@@ -228,7 +228,7 @@ struct ErrorStateView: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
-                    .lineSpacing(2)
+                    .lineSpacing(Space.xxs)
             }
             if let retry {
                 Button {
@@ -274,7 +274,7 @@ struct NotConfiguredView: View {
                 .foregroundStyle(Palette.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ServerConfig.defaultBaseURL)
-                .font(Typo.mono(12.5, .medium))
+                .font(Typo.mono(12, .medium))
                 .foregroundStyle(Palette.accent)
                 .textSelection(.enabled)
         }

@@ -167,6 +167,7 @@ struct ConnectionSection: View {
                         .foregroundStyle(Color.white)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isTesting ? "正在校验服务器连接" : "保存并校验服务器连接")
                     .disabled(isTesting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .opacity(urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTesting ? 0.45 : 1)
 
@@ -401,6 +402,7 @@ struct NotificationsSection: View {
                             .foregroundStyle(Palette.text)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint("跳转到系统设置中的通知权限页面")
                 case .notDetermined, .unknown:
                     Button {
                         Task { await notifications.requestAuthorization() }
@@ -672,11 +674,12 @@ struct AboutSection: View {
                                 .font(Typo.ui(13, .medium))
                         }
                         .padding(.horizontal, Space.xs)
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                         .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isChecking ? "正在检查更新" : "检查更新")
                     .disabled(isChecking)
                 }
 

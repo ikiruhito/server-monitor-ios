@@ -593,7 +593,7 @@ struct ServerAIModuleView: View {
                     }
                 } else if store.errors["overview"] != nil {
                     statusHeader(.down)
-                    Text("暂时读不到服务器状态，稍后再试").font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
+                    ATEmptyState(symbol: "server.rack", message: "暂时读不到服务器状态，稍后再试", actionTitle: nil, action: nil)
                 } else {
                     ATLoadingRow(text: "读取服务器状态…")
                 }
@@ -897,14 +897,15 @@ struct ServerAIModuleView: View {
                               trailing: store.alerts.map { "列出 \($0.items.map { String($0.count) } ?? "—") · 活跃 \($0.active.map(String.init) ?? "—") · 未确认 \($0.unacked.map(String.init) ?? "—")" },
                               trailingColor: (store.alerts?.active ?? 0) > 0 ? Palette.danger : Palette.dim,
                               symbol: "bell.badge")
-                if store.errors["alerts"] != nil {
-                    Text(store.alerts == nil ? "没拿到告警" : "告警刷新失败，数据可能过期")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
-                }
                 if store.alerts == nil {
-                    if store.errors["alerts"] == nil {
+                    if store.errors["alerts"] != nil {
+                        ATEmptyState(symbol: "bell.badge", message: "没拿到告警", actionTitle: nil, action: nil)
+                    } else {
                         ATLoadingRow(text: "读取告警…")
                     }
+                } else if store.errors["alerts"] != nil {
+                    Text("告警刷新失败，数据可能过期")
+                        .font(Typo.ui(12.5)).foregroundStyle(Palette.warn)
                 } else if active.isEmpty && (store.alerts?.active ?? 0) > 0 {
                     Text("有 \(store.alerts?.active ?? 0) 条活跃告警，但没拿到列表")
                         .font(Typo.ui(12.5)).foregroundStyle(Palette.danger)
@@ -1087,7 +1088,7 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                SectionHeader(title: "AI 资源", symbol: "sparkles")
+                ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if store.errors["resources"] != nil, let r = store.resources, r.ok != false {
                     Text("AI 资源刷新失败，以下为上次数据。")
