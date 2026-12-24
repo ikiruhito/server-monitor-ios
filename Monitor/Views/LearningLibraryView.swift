@@ -554,6 +554,7 @@ struct LearningHomeView: View {
     @SceneStorage("perf3.learning.expandedLibrary") private var expandedLibrary: String?
     @State private var selectedKBFile: LearningKBFileRef?
     @State private var ankiDataStamp: Date?
+    @State private var togglingPlanIDs: Set<String> = []
     @SceneStorage("perf3.learning.searchText") private var kbSearchText = ""
     @SceneStorage("perf3.learning.selectedKB") private var selectedKBName = ""
 
@@ -655,7 +656,13 @@ struct LearningHomeView: View {
                 } else {
                     ForEach(items) { item in
                         Button {
-                            Task { await plan.toggle(item) }
+                            let key = String(describing: item.id)
+                            guard !togglingPlanIDs.contains(key) else { return }
+                            togglingPlanIDs.insert(key)
+                            Task {
+                                await plan.toggle(item)
+                                togglingPlanIDs.remove(key)
+                            }
                         } label: {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
@@ -671,6 +678,7 @@ struct LearningHomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(togglingPlanIDs.contains(String(describing: item.id)))
                         .accessibilityLabel(item.done ? "取消完成：\(item.title)" : "标记完成：\(item.title)")
                         .accessibilityValue(item.done ? "已完成" : "未完成")
                     }
@@ -1273,7 +1281,12 @@ struct LearningHomeView: View {
                     Text("Anki 状态暂未获取")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
                     Button("重试") {
-                        Task { await overview.refresh(force: true) }
+                        Task {
+                            await overview.refresh(force: true)
+                            if overview.overview?.learning?.anki?.review?.ok == true {
+                                ankiDataStamp = Date()
+                            }
+                        }
                     }
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
@@ -1370,7 +1383,7 @@ struct LearningHomeView: View {
                         || learning?.languageChannel?.available == true {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
             } else if learning?.languageChannel != nil {
-                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "暂无语言频道内容", detail: "当前还没有可展示的内容")
+                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道状态暂未获取", detail: "当前无法确认入口是否可用")
             } else {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "尚未配置语言频道", detail: "配置后可在这里查看学习内容")
             }

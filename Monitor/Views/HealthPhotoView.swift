@@ -184,6 +184,14 @@ struct PhotoConfirmResponse: Decodable {
         case ok, error, record
         case kbWritten = "kb_written"
     }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try? c.decode(Bool.self, forKey: .ok)
+        error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
+        record = try? c.decode(PhotoRecord.self, forKey: .record)
+        kbWritten = try? c.decode(Bool.self, forKey: .kbWritten)
+    }
 }
 
 struct PhotoConfirmResult {
@@ -1650,9 +1658,10 @@ struct HealthPhotoView: View {
             }
             body["systolic"] = sys
             body["diastolic"] = dia
-            if let p = HealthPhotoFormat.parseNumber(form.pulseText) {
-                guard (30...250).contains(p) else {
-                    localError = "脉搏需在 30–250 之间"
+            let pulseInput = HealthPhotoFormat.clean(form.pulseText)
+            if !pulseInput.isEmpty {
+                guard let p = HealthPhotoFormat.parseNumber(pulseInput), (30...250).contains(p) else {
+                    localError = "脉搏需填写 30–250 之间的数字，或留空"
                     return nil
                 }
                 body["pulse"] = p
@@ -1666,10 +1675,19 @@ struct HealthPhotoView: View {
                 return nil
             }
             var food: [String: Any] = ["name": name]
-            if let c = HealthPhotoFormat.parseNumber(form.foodCalories) { food["calories_kcal"] = c }
-            if let p = HealthPhotoFormat.parseNumber(form.foodProtein) { food["protein_g"] = p }
-            if let c = HealthPhotoFormat.parseNumber(form.foodCarbs) { food["carbs_g"] = c }
-            if let f = HealthPhotoFormat.parseNumber(form.foodFat) { food["fat_g"] = f }
+            let nutritionFields = [("热量", form.foodCalories, "calories_kcal"),
+                                   ("蛋白质", form.foodProtein, "protein_g"),
+                                   ("碳水", form.foodCarbs, "carbs_g"),
+                                   ("脂肪", form.foodFat, "fat_g")]
+            for (label, input, key) in nutritionFields {
+                let cleaned = HealthPhotoFormat.clean(input)
+                if cleaned.isEmpty { continue }
+                guard let value = HealthPhotoFormat.parseNumber(cleaned), value >= 0 else {
+                    localError = "\(label)请填写非负数字或留空"
+                    return nil
+                }
+                food[key] = value
+            }
             let portion = HealthPhotoFormat.clean(form.foodPortion)
             if !portion.isEmpty { food["portion"] = portion }
             body["food"] = food

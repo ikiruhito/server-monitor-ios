@@ -933,7 +933,7 @@ struct ServerAIModuleView: View {
                             .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                 }
-                if let mem = svc.memoryMb, mem.isFinite, mem >= 0 {
+                if let mem = svc.memoryMb, mem.isFinite, mem > 0 {
                     Text(String(format: "%.0f MB", mem))
                         .font(Typo.mono(12))
                         .foregroundStyle(Palette.dim)

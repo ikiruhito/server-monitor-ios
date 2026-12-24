@@ -1929,7 +1929,8 @@ struct ClusterStatusPanel: View {
         } else {
             callsPart = "近 5 分钟调用未上报"
         }
-        return Text("正在干活 \(workingCount) 人 · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : "当前无人干活"
+        return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -2153,7 +2154,7 @@ struct ClusterStatusPanel: View {
                 }
             }
             if let err = agent.lastError, !err.isEmpty {
-                Text("最近错误：\(err)")
+                Text("最近上报过错误，详情请在服务端查看")
                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                     .lineLimit(2)
             }
@@ -2721,11 +2722,13 @@ final class PlanStore: ObservableObject {
         if ok {
             let generated = today?.generatedItems ?? []
             let generatedDay = today?.day ?? day
-            let n = today?.generatedCount ?? 0
+            let n = today?.generatedCount ?? generated.count
             await load()
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
-            notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+            if error == nil {
+                notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+            }
         }
     }
 
@@ -2748,8 +2751,8 @@ final class PlanStore: ObservableObject {
                 error = "操作失败"
                 return
             }
-            let n = r.data.generatedCount ?? 0
             let generated = r.data.generatedItems ?? []
+            let n = r.data.generatedCount ?? generated.count
             let generatedDay = r.data.day ?? targetDay
             await load()
             lastGeneratedItems = generated
@@ -3208,6 +3211,11 @@ struct PlanOverviewModuleView: View {
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 3)
                                         .background(Capsule().fill(Palette.accent.opacity(item.done ? 0.05 : 0.10)))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            guard !plan.pendingItemIDs.contains(item.id) else { return }
+                                            Task { await plan.toggle(item) }
+                                        }
                                 }
                                 Spacer(minLength: 0)
                                 Menu {
@@ -3228,11 +3236,6 @@ struct PlanOverviewModuleView: View {
                                 }
                                 .disabled(plan.pendingItemIDs.contains(item.id))
                                 .accessibilityLabel("更多操作：\(item.title)")
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard !plan.pendingItemIDs.contains(item.id) else { return }
-                                Task { await plan.toggle(item) }
                             }
                         }
                         .padding(.vertical, Space.xxs)

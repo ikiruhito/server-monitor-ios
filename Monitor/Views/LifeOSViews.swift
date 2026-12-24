@@ -716,7 +716,7 @@ struct LifeOSHomeView: View {
                                        title: "今日学习",
                                        number: studyMinutes,
                                        suffix: "分钟",
-                                       fallback: "暂无",
+                                       fallback: store.summary == nil && store.loadError == nil ? "读取中" : "暂无",
                                        delay: 0.0,
                                        sub: "目标 \(studyGoalText)")
                             Spacer()
@@ -777,7 +777,7 @@ struct LifeOSHomeView: View {
                                     }
                                     .font(Typo.ui(13, .semibold))
                                     .foregroundStyle(Palette.accent)
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                                 }
                             }
@@ -1228,6 +1228,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 250 毫升水")
                             Button { store.addWater(-250) } label: { Text("-250").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 250 毫升水")
+                                .disabled(!store.waterRecorded)
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1242,6 +1243,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 100 千卡饮食热量")
                             Button { store.addDiet(-100) } label: { Text("-100").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 100 千卡饮食热量")
+                                .disabled(!store.dietRecorded)
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
