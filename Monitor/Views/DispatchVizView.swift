@@ -1267,7 +1267,7 @@ struct DispatchVizView: View {
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
-        let daily = Array((points?.daily ?? []).suffix(7).filter { $0.used != nil })
+        let daily = Array((points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }.suffix(7).filter { $0.used != nil })
         let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty)
         let dailyUnknown = points?.daily == nil || (points?.daily?.isEmpty == false && points?.daily?.allSatisfy { $0.used == nil } == true)
         return ATCard {
@@ -1303,7 +1303,7 @@ struct DispatchVizView: View {
     private func cumulativeSeries(_ points: DispatchPayload.Points?) -> [CumulativePoint] {
         let raw = (points?.hourly ?? [])
             .compactMap { h -> (hour: Double, used: Double?, cumulative: Double?)? in
-                guard let hour = h.hour else { return nil }
+                guard let hour = h.hour, hour.isFinite, hour >= 0, hour < 24 else { return nil }
                 return (hour: hour, used: h.used, cumulative: h.cumulative)
             }
             .sorted { $0.hour < $1.hour }

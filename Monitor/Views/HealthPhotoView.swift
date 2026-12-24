@@ -1676,7 +1676,11 @@ struct HealthPhotoView: View {
                     stage = .done
                 }
             } else {
-                localError = store.error ?? "保存失败"
+                let message = store.error ?? "保存失败"
+                if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+                    batchItems[idx].saveError = message
+                }
+                localError = message
                 stage = .editing
             }
         }

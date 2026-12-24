@@ -1384,7 +1384,8 @@ struct CloudDriveModuleView: View {
                         Button(failure.message.contains("上传结果未能确认") ? "刷新核对" : "重试") {
                             Task {
                                 if failure.message.contains("上传结果未能确认") {
-                                    if await store.loadFiles() {
+                                    if await store.loadFiles(),
+                                       store.items.contains(where: { !$0.isDirectory && $0.name == failure.name }) {
                                         uploadFailures.removeAll { $0.id == failure.id }
                                     }
                                 } else {
@@ -1649,8 +1650,13 @@ struct CloudDriveModuleView: View {
                             .foregroundColor(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
-                        Button("已核对") {
-                            store.acknowledgeShareVerification()
+                        Button("刷新核对") {
+                            Task {
+                                await store.loadShares()
+                                if store.sharesError == nil {
+                                    store.acknowledgeShareVerification()
+                                }
+                            }
                         }
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.accent)
@@ -2092,8 +2098,13 @@ private struct FileDetailSheet: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if store.shareNeedsVerification, store.shareNeedsVerificationItemId == item.itemId {
-                            CDActionButton(title: "已核对分享列表", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
-                                store.acknowledgeShareVerification()
+                            CDActionButton(title: "刷新核对分享", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
+                                Task {
+                                    await store.loadShares()
+                                    if store.sharesError == nil {
+                                        store.acknowledgeShareVerification()
+                                    }
+                                }
                             }
                         }
                     }
