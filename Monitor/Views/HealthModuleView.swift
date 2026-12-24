@@ -437,11 +437,8 @@ struct HealthModuleView: View {
         isRefreshingAll = true
         defer { isRefreshingAll = false }
         await life.refreshHealth()
-        guard !Task.isCancelled else { return }
         await weight.load()
-        guard !Task.isCancelled else { return }
         await glucose.load()
-        guard !Task.isCancelled else { return }
         await loadHealthRecords()
     }
 

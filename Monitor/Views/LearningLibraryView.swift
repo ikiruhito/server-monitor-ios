@@ -1319,14 +1319,10 @@ struct LearningHomeView: View {
                 } else if learning == nil || learning?.anki != nil {
                     Text(learning == nil ? "学习状态暂未获取" : "Anki 状态暂未获取")
                         .font(Typo.auxText).foregroundStyle(Palette.warn)
-                    Button("重试") {
-                        Task {
-                            await overview.refresh(force: true)
-                            if overview.overview?.learning?.anki?.review?.ok == true {
-                                ankiDataStamp = Date()
-                            }
-                        }
+                    Button(ankiRetrying ? "刷新中" : "重试") {
+                        retryAnki()
                     }
+                    .disabled(ankiRetrying)
                     .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .buttonStyle(.plain)

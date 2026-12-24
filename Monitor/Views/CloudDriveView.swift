@@ -244,7 +244,19 @@ struct CDShareItem: Decodable, Identifiable, Sendable {
     }
 
     var isRevoked: Bool { revokedAt?.isEmpty == false }
-    var isActive: Bool { active == true && !isRevoked }
+    var isExpired: Bool {
+        guard let raw = expiresAt?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return false }
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var date = parser.date(from: raw)
+        if date == nil {
+            parser.formatOptions = [.withInternetDateTime]
+            date = parser.date(from: raw)
+        }
+        guard let date else { return false }
+        return date <= Date()
+    }
+    var isActive: Bool { active == true && !isRevoked && !isExpired }
 }
 
 struct CDShareListResponse: Decodable {
@@ -1655,7 +1667,7 @@ struct CloudDriveModuleView: View {
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
                 .accessibilityLabel("撤销分享 \(share.fileName ?? "未命名文件")")
-            } else if share.active == false || share.isRevoked {
+            } else if share.active == false || share.isRevoked || share.isExpired {
                 ATStatusDot(color: Palette.inactive, text: "已失效")
             } else {
                 ATStatusDot(color: Palette.inactive, text: "状态未知")

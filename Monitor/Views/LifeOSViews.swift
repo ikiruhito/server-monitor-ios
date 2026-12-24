@@ -149,6 +149,7 @@ final class LifeOSStore: ObservableObject {
 
     private var loadedDay: String = ""
     private var healthDay: String = ""
+    private var healthRefreshPending = false
     private var notificationObservers: [NSObjectProtocol] = []
     private let healthStore = HKHealthStore()
     private static let dayFormatter: DateFormatter = {
@@ -318,8 +319,12 @@ final class LifeOSStore: ObservableObject {
 
     func refreshHealth() async {
         // 进行中防重：下拉刷新与 .task / 回前台刷新并发时只跑一次，避免重复申请权限与状态竞态
-        guard !healthLoading else { return }
+        guard !healthLoading else {
+            healthRefreshPending = true
+            return
+        }
         healthLoading = true
+        healthRefreshPending = false
         defer { healthLoading = false }
         guard HKHealthStore.isHealthDataAvailable() else {
             healthNote = "此设备不支持 HealthKit"
@@ -365,10 +370,10 @@ final class LifeOSStore: ObservableObject {
         } else {
             trendNote = nil
         }
-        if day != todayKey {
+        if healthRefreshPending || day != todayKey {
+            healthRefreshPending = false
             healthLoading = false
             await refreshHealth()
-            return
         }
     }
 
