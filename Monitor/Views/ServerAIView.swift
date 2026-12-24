@@ -433,7 +433,10 @@ final class ServerAIStore: ObservableObject {
     }
 
     private static func filterActiveAlerts(_ items: [MonitorAlertItem]) -> [MonitorAlertItem] {
-        items.filter { $0.state == "active" || $0.state == "firing" }
+        items.filter {
+            let state = $0.state?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state == "active" || state == "firing"
+        }
     }
 
     private static func makeErrorRows(_ errors: [String: String]) -> [(key: String, label: String, message: String)] {
@@ -609,7 +612,7 @@ struct ServerAIModuleView: View {
         if store.errors["alerts"] != nil { return nil }
         if let alerts = store.alerts {
             if let active = alerts.active { return max(active, store.activeAlerts.count) }
-            if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
+            return store.activeAlerts.isEmpty ? nil : store.activeAlerts.count
         }
         return ov.alerts?.active
     }
@@ -898,9 +901,8 @@ struct ServerAIModuleView: View {
     }
 
     private func serviceName(_ svc: MonitorServiceItem) -> String {
-        svc.label.flatMap { $0.isEmpty ? nil : $0 }
-            ?? svc.id.flatMap { $0.isEmpty ? nil : $0 }
-            ?? "未知服务"
+        let label = svc.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return label.isEmpty ? "未命名服务" : label
     }
 
     private func serviceRow(_ svc: MonitorServiceItem) -> some View {
@@ -1004,7 +1006,8 @@ struct ServerAIModuleView: View {
                         } else {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
                                 ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
-                                    let isCritical = alert.severity == "critical"
+                                    let severity = alert.severity?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                                    let isCritical = severity == "critical" || severity == "fatal" || severity == "error"
                                     HStack(spacing: Space.sm) {
                                         ATStatusDot(
                                             color: isCritical ? Palette.danger : Palette.warn,

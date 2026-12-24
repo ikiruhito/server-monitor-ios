@@ -1624,6 +1624,7 @@ struct CloudDriveModuleView: View {
         await store.uploadPicked(url: failure.url, refresh: true)
         if let message = store.actionError {
             uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: message))
+            store.actionError = nil
         }
     }
 
@@ -1832,8 +1833,9 @@ private struct FileDetailSheet: View {
 
     private var typeText: String {
         if item.isDirectory { return "文件夹" }
-        if let m = item.mime, !m.isEmpty { return m }
-        if let e = item.ext, !e.isEmpty { return e }
+        if item.isImageLike { return "图片" }
+        if item.isTextLike { return "文本" }
+        if !item.extLower.isEmpty { return item.extLower.uppercased() }
         return "文件"
     }
 
@@ -1951,7 +1953,7 @@ private struct FileDetailSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                             .contentShape(Rectangle())
                     }
-                    Text("已保存到临时文件：\(url.lastPathComponent)")
+                    Text("下载已完成，可点上方按钮分享或存储文件")
                         .font(Typo.mono(12, .regular))
                         .foregroundColor(Palette.dim)
                 }

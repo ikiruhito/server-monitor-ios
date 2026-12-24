@@ -26,7 +26,7 @@ struct ServicesView: View {
     private var filteredItems: [ServiceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
-            let matchesFilter = !query.isEmpty || filter == "all" || servicePrimaryStatus(item) == filter
+            let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
             let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
             let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
             return matchesFilter && matchesSearch

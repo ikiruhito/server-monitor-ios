@@ -390,13 +390,13 @@ struct HealthModuleView: View {
         }
         .background(Palette.bg.ignoresSafeArea())
         .confirmationDialog("删除这条体重记录？", isPresented: weightDeleteConfirmation, presenting: pendingWeightDelete) { item in
-            Button("删除", role: .destructive) { Task { await weight.delete(id: item.id); await loadHealthRecords() } }
+            Button("删除", role: .destructive) { Task { await weight.delete(id: item.id) } }
             Button("取消", role: .cancel) { }
         } message: { item in
             Text("\(Self.humanDayLabel(item.date)) · \(String(format: "%.1f", item.kg)) kg，删除后不可恢复。")
         }
         .confirmationDialog("删除这条血糖记录？", isPresented: glucoseDeleteConfirmation, presenting: pendingGlucoseDelete) { item in
-            Button("删除", role: .destructive) { Task { await glucose.delete(id: item.id); await loadHealthRecords() } }
+            Button("删除", role: .destructive) { Task { await glucose.delete(id: item.id) } }
             Button("取消", role: .cancel) { }
         } message: { item in
             Text("\(Self.glucoseTimeLabel(item.measuredAt)) · \(String(format: "%.1f", item.valueMmol)) mmol/L，删除后不可恢复。")
@@ -541,6 +541,7 @@ struct HealthModuleView: View {
         let unit = (rawUnit?.isEmpty == false) ? rawUnit : fallbackUnit
         let suffix = unit.map { " \($0)" } ?? ""
         if item.type == "blood_pressure" {
+            guard item.systolic != nil || item.diastolic != nil else { return "—" }
             let high = item.systolic.map(recordNumberText) ?? "—"
             let low = item.diastolic.map(recordNumberText) ?? "—"
             return "\(high)/\(low)\(suffix.isEmpty ? " mmHg" : suffix)"
@@ -879,9 +880,8 @@ struct HealthModuleView: View {
                             let submittedText = kgText
                             guard let kg = weightInputValue else { return }
                             Task {
-                                if await weight.add(kg: kg) {
-                                    if kgText == submittedText { kgText = "" }
-                                    await loadHealthRecords()
+                                if await weight.add(kg: kg), kgText == submittedText {
+                                    kgText = ""
                                 }
                             }
                         }
@@ -1323,12 +1323,9 @@ struct HealthModuleView: View {
                             let note = submittedContext == "postprandial" && !submittedDuration.isEmpty ? "餐后\(submittedDuration)" : nil
                             guard let value = glucoseInputValue else { return }
                             Task {
-                                if await glucose.add(value: value, context: submittedContext, note: note) {
-                                    if glucoseText == submittedText {
-                                        glucoseText = ""
-                                        postprandialDuration = ""
-                                    }
-                                    await loadHealthRecords()
+                                if await glucose.add(value: value, context: submittedContext, note: note), glucoseText == submittedText {
+                                    glucoseText = ""
+                                    postprandialDuration = ""
                                 }
                             }
                         }

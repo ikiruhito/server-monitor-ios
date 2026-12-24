@@ -279,7 +279,7 @@ struct StatusHeroCard: View {
                 HStack(spacing: Space.xs) {
                     Image(systemName: q.inMaintenance == true ? "wrench.and.screwdriver.fill" : "moon.zzz.fill")
                         .font(Typo.auxText)
-                    Text(q.inMaintenance == true ? "维护窗口内：推送抑制，仍落库" : "夜间静默中：要命类告警照推")
+                    Text(q.inMaintenance == true ? "维护窗口内：告警暂不推送，仍会记录" : "夜间静默中：紧急告警仍会推送")
                         .font(Typo.auxText.weight(.medium))
                 }
                 .foregroundStyle(Palette.accent)
@@ -369,19 +369,19 @@ struct VitalsCard: View {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
                 if store.summary.error != nil, store.summary.value != nil {
-                Text("数据截至上次更新")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-            } else {
-                UpdatedStamp(ts: store.summary.value?.generatedTs)
+                    Text("数据截至上次更新")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                } else {
+                    UpdatedStamp(ts: store.summary.value?.generatedTs)
+                }
             }
-            }
-            if store.summary.error != nil {
-                Text(v == nil ? "体征暂未获取，可下拉重试" : "刷新失败，数据截至上次更新")
+            if store.summary.error != nil, v == nil {
+                Text("体征暂未获取，可下拉重试")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if v == nil {
+            } else if store.summary.error == nil, v == nil {
                 Text(store.summary.isLoading || !store.summary.hasLoadedOnce ? "正在读取体征…" : "体征数据暂未接入")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)

@@ -314,7 +314,6 @@ final class LearningLibraryStore: ObservableObject {
         error = nil
         coursesError = nil
         kbError = nil
-        clearKBSearch()
         do {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
@@ -377,6 +376,7 @@ final class LearningLibraryStore: ObservableObject {
             kbLibraries = summaries
             kbListNotice = nil
             if selectedKB == nil || !summaries.contains(where: { $0.name == selectedKB }) {
+                clearKBSearch()
                 selectedKB = summaries.first?.name
             }
             if let selected = selectedKB {
@@ -520,9 +520,8 @@ final class LearningLibraryStore: ObservableObject {
             }
             let hits = arrays.first(where: { !$0.isEmpty }) ?? []
             kbSearchResults = hits.map { hit in
-                let rawName = hit.name ?? hit.file ?? hit.path
                 return LearningKBSearchResult(
-                    name: rawName.map { raw in (raw as NSString).lastPathComponent },
+                    name: hit.name ?? hit.file ?? hit.path,
                     library: hit.library ?? hit.kb ?? selectedKB,
                     snippet: hit.snippet ?? hit.preview ?? hit.excerpt ?? hit.content,
                     score: hit.score
@@ -1004,7 +1003,13 @@ struct LearningHomeView: View {
     }
 
     private func kbFileTitle(_ raw: String) -> String {
-        "未命名资料"
+        let leaf = (raw as NSString).lastPathComponent
+        let base = (leaf as NSString).deletingPathExtension
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard base.range(of: "[\\u4e00-\\u9fff]", options: .regularExpression) != nil else {
+            return "未命名资料"
+        }
+        return base
     }
 
     private func kbUpdatedText(_ raw: String) -> String? {

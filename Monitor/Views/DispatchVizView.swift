@@ -700,6 +700,7 @@ struct DispatchVizView: View {
         let memberIdle: Int? = p.members.flatMap { list in
             list.isEmpty ? nil : list.filter { !$0.isWorking }.count
         }
+        let attention = p.members?.filter(\.needsAttention).count ?? 0
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 HStack(alignment: .top, spacing: Space.sm) {
@@ -714,7 +715,9 @@ struct DispatchVizView: View {
                 }
                 if let memberIdle {
                     Text(memberIdle > 0
-                         ? "另有 \(memberIdle) 名成员当前未在干活；待命或空闲不代表有并发任务。"
+                         ? (attention > 0
+                            ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
+                            : "另有 \(memberIdle) 名成员未在干活，包含待命、空闲或状态未分类成员。")
                          : "所有已上报成员都在干活。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -916,6 +919,7 @@ struct DispatchVizView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(filter.title) \(count) 人")
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
     private func matchesMemberFilter(_ m: DispatchPayload.Member, _ filter: MemberFilter?) -> Bool {
@@ -1200,7 +1204,7 @@ struct DispatchVizView: View {
                             .frame(minHeight: 32, alignment: .leading)
                     }
                 } else {
-                    Label("路由数据暂时读不到", systemImage: "arrow.triangle.branch")
+                    Label("路由数据暂未获取", systemImage: "arrow.triangle.branch")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)

@@ -1278,8 +1278,9 @@ struct DeepTutorEntryCard: View {
                     if store.overview == nil, store.isLoading {
                         ATLoadingRow(text: "概览加载中…")
                     } else if store.overview == nil, store.error != nil {
-                        Text("概览暂未获取")
-                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        Text("概览加载失败，进入后可重试")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else if store.overview != nil, store.error != nil {
                         Text("概览刷新失败，显示的是上次数据")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -1705,11 +1706,17 @@ struct DTCourseDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: Space.xs) {
-                    StatusPill(raw: detail?.status,
-                               text: DTFormat.statusText(detail?.status), compact: true)
-                    if let stage = detail?.currentStage, !stage.isEmpty {
-                        Text(stage).font(Typo.auxText).foregroundStyle(Palette.accent)
-                            .lineLimit(1)
+                    if let detail {
+                        StatusPill(raw: detail.status,
+                                   text: DTFormat.statusText(detail.status), compact: true)
+                        if let stage = detail.currentStage, !stage.isEmpty {
+                            Text(stage).font(Typo.auxText).foregroundStyle(Palette.accent)
+                                .lineLimit(1)
+                        }
+                    } else {
+                        Text(store.isLoading ? "课程信息加载中…" : (store.error != nil ? "课程信息加载失败" : "课程信息暂未获取"))
+                            .font(Typo.auxText)
+                            .foregroundStyle(store.error != nil && !store.isLoading ? Palette.warn : Palette.dim)
                     }
                     Spacer(minLength: 0)
                     if let count = detail?.interactions?.value {

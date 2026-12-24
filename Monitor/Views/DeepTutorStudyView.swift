@@ -112,7 +112,12 @@ private func dtOption(from value: DTJSONValue, index: Int) -> DTPendingOption {
             ?? object["content"]?.stringValue
             ?? object["label"]?.stringValue
             ?? ""
-        let label = dtClean(rawLabel) ?? fallbackLabel
+        let label: String
+        if let candidate = dtClean(rawLabel), candidate.count <= 8 {
+            label = candidate
+        } else {
+            label = fallbackLabel
+        }
         let body = dtClean(rawBody) ?? label
         return DTPendingOption(label: label, body: body)
     case .string(let string):
@@ -131,8 +136,7 @@ private func dtAPIMessage(_ error: Error) -> String {
     if let apiError = error as? SuperAppAPIError {
         return apiError.message
     }
-    let text = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-    return text.isEmpty ? "网络异常" : text
+    return "网络异常，请稍后重试"
 }
 
 private func dtIsCancellation(_ error: Error) -> Bool {
@@ -313,7 +317,7 @@ struct DTPendingResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
+        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }
@@ -430,7 +434,7 @@ struct DTNextQuestionResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
-        pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
+        pending = try? container.decode(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
     }

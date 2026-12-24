@@ -90,7 +90,7 @@ struct LocalBackupStatus: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        latest = try c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
+        latest = try? c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
         if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
             versions = list
             versionCount = list.count

@@ -1308,6 +1308,14 @@ struct LearningModuleView: View {
                             Text("当前未开启或暂时无法使用").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
+                } else if overview.error != nil {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "exclamationmark.circle").foregroundStyle(Palette.warn)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("语言频道状态读取失败").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("暂时无法获取状态，请稍后重试").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
                 } else {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
@@ -2701,9 +2709,12 @@ final class PlanStore: ObservableObject {
         let day = dayKey
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
-            lastGeneratedItems = today?.generatedItems ?? []
-            lastGeneratedDay = lastGeneratedItems.isEmpty ? nil : (today?.day ?? day)
+            let generated = today?.generatedItems ?? []
+            let generatedDay = today?.day ?? day
             let n = today?.generatedCount ?? 0
+            await load()
+            lastGeneratedItems = generated
+            lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             notice = n > 0 ? "AI 生成了 \(n) 条计划" : "AI 没有生成新条目（可能与已有重复）"
         }
     }
@@ -3125,6 +3136,8 @@ struct PlanOverviewModuleView: View {
                         Button("重试") { Task { await plan.load() } }
                             .font(Typo.ui(12, .semibold))
                             .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                     }
                 } else if plan.error == nil, let notice = plan.notice {
@@ -3147,6 +3160,8 @@ struct PlanOverviewModuleView: View {
                             Button("重试") { Task { await plan.load() } }
                                 .font(Typo.ui(13, .semibold))
                                 .foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
@@ -3377,7 +3392,7 @@ struct PlanOverviewModuleView: View {
 
     private func submitNew() {
         let t = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
+        guard !t.isEmpty, !plan.isAddingItem else { return }
         Task { @MainActor in
             if await plan.add(title: t, category: newCategory), newTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
                 newTitle = ""
@@ -3477,7 +3492,8 @@ struct PlanOverviewModuleView: View {
                         Button("重试") { Task { await plan.loadGoalsAndKB() } }
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -3668,7 +3684,7 @@ struct PlanOverviewModuleView: View {
 
     private func submitGoal() {
         let t = newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
+        guard !t.isEmpty, !plan.isAddingGoal else { return }
         Task { @MainActor in
             if await plan.addGoal(title: t, horizon: newGoalHorizon), newGoalTitle.trimmingCharacters(in: .whitespacesAndNewlines) == t {
                 newGoalTitle = ""
@@ -3693,7 +3709,8 @@ struct PlanOverviewModuleView: View {
                         Button("重试") { Task { await plan.loadGoalsAndKB() } }
                             .font(Typo.ui(13, .semibold))
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                             .buttonStyle(.plain)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -3797,7 +3814,7 @@ struct PlanOverviewModuleView: View {
                         }
                     }
                 }
-                if !plan.kbEntries.isEmpty || showsKBComposer {
+                if !plan.kbEntries.isEmpty {
                     Button {
                         withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer.toggle() }
                     } label: {

@@ -336,11 +336,11 @@ final class LifeOSStore: ObservableObject {
         sleepMinutes = sleepRes.value
         healthDay = day
         var failed: [String] = []
-        if let e = stepRes.error { failed.append("步数（\(e)）") }
-        if let e = energyRes.error { failed.append("活动消耗（\(e)）") }
-        if let e = sleepRes.error { failed.append("睡眠（\(e)）") }
+        if stepRes.error != nil { failed.append("步数") }
+        if energyRes.error != nil { failed.append("活动消耗") }
+        if sleepRes.error != nil { failed.append("睡眠") }
         if !failed.isEmpty {
-            healthNote = "HealthKit 查询失败：" + failed.joined(separator: "；")
+            healthNote = failed.joined(separator: "、") + "读取失败，请检查健康权限后重试"
         } else if steps == nil && sleepMinutes == nil && activeKcal == nil {
             healthNote = "今天还没有健康数据，允许读取健康 App 后再刷新试试。"
         } else {
@@ -349,8 +349,8 @@ final class LifeOSStore: ObservableObject {
         // 近 7 日步数趋势：与今日相同的真实 HealthKit 授权（stepCount），不造数
         let trendRes = await dailySteps(days: 7)
         weekSteps = trendRes.value
-        if let err = trendRes.error {
-            trendNote = "近 7 日步数查询失败：\(err)"
+        if trendRes.error != nil {
+            trendNote = "近 7 日步数读取失败，请检查健康权限后重试"
         } else if trendRes.value.allSatisfy({ $0.value == nil }) {
             trendNote = "最近 7 天没有步数记录，允许读取健康 App 后再刷新试试。"
         } else {
@@ -815,8 +815,10 @@ struct LifeOSHomeView: View {
                             }
                         } else if news.ok == true {
                             LifeOSCard { ATEmptyState(symbol: "tray", message: "今天还没有新闻推送", actionTitle: nil, action: nil) }
+                        } else if news.ok == false {
+                            LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "今日新闻暂时不可用，请稍后再试", actionTitle: nil, action: nil) }
                         } else {
-                            LifeOSCard { ATEmptyState(symbol: "tray", message: news.error.flatMap { $0.isEmpty ? nil : $0 } ?? "新闻雷达暂时用不了", actionTitle: nil, action: nil) }
+                            LifeOSCard { ATEmptyState(symbol: "tray", message: "新闻状态暂未获取", actionTitle: nil, action: nil) }
                         }
                     }
         }
@@ -1030,7 +1032,11 @@ struct LifeOSHealthView: View {
                        value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? (store.healthLoading ? "读取中" : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
-                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: note, actionTitle: nil, action: nil) }
+                LifeOSCard {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: note,
+                                 actionTitle: HKHealthStore.isHealthDataAvailable() ? "授权并刷新健康数据" : nil,
+                                 action: HKHealthStore.isHealthDataAvailable() ? { Task { await store.requestHealthAuthorization() } } : nil)
+                }
             }
             LifeOSCard {
                 VStack(alignment: .leading, spacing: Space.sm) {

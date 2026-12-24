@@ -718,7 +718,7 @@ struct HealthPhotoView: View {
                 if !queue.isEmpty || !batchItems.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("清空") { showClearConfirm = true }
-                            .disabled(store.isConfirming || isBatchSaving)
+                            .disabled(store.isConfirming || isBatchSaving || recognitionTask != nil)
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -2009,7 +2009,6 @@ struct HealthPhotoView: View {
                 if let _ = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
                     sessionSaved.append(summary)
-                    onConfirmed?()
                 } else {
                     batchItems[index].saveError = "保存失败：\(store.error ?? "请重试")"
                     failedCount += 1
@@ -2022,6 +2021,7 @@ struct HealthPhotoView: View {
             localError = nil
             isBatchSaving = false
             let savedCount = ids.count - failedCount
+            if savedCount > 0 { onConfirmed?() }
             batchSaveMessage = failedCount == 0
                 ? "已保存 \(savedCount) 条记录"
                 : "已保存 \(savedCount) 条，\(failedCount) 条未保存，可核对后重试"

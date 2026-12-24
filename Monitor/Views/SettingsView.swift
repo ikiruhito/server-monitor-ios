@@ -647,7 +647,8 @@ struct QuietHoursSection: View {
                         Button("重试") { Task { await store.refreshAll(force: true) } }
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.accent)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -941,8 +942,6 @@ struct AboutSection: View {
             }
             .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
-        } else if let error = store.version.error {
-            ATEmptyState(symbol: error.symbol, message: "版本检查失败：\(error.message)")
         } else if store.isConfigured && version == nil && checkResult == nil {
             ATLoadingRow(text: "版本检查中…")
         }
