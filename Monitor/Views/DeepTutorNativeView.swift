@@ -757,6 +757,8 @@ final class DeepTutorStore: ObservableObject {
                 coursesError = message
             } else if r.data.ok == false {
                 coursesError = "读取课程失败"
+            } else if r.data.items == nil && r.data.courses == nil {
+                coursesError = "读取课程失败"
             } else {
                 courses = r.data.list
                 coursesError = nil
@@ -784,6 +786,8 @@ final class DeepTutorStore: ObservableObject {
             if let message = r.data.error?.displayText, !message.isEmpty {
                 sessionsError = message
             } else if r.data.ok == false {
+                sessionsError = "读取对话列表失败"
+            } else if r.data.items == nil && r.data.sessions == nil {
                 sessionsError = "读取对话列表失败"
             } else {
                 sessions = r.data.list
@@ -928,6 +932,9 @@ final class DeepTutorStore: ObservableObject {
                 messages = localMessages
                 error = message
             } else if r.data.ok == false {
+                messages = localMessages
+                error = "读取对话失败"
+            } else if r.data.items == nil && r.data.messages == nil {
                 messages = localMessages
                 error = "读取对话失败"
             } else {
@@ -1137,6 +1144,9 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 questions = []
                 error = "读取题卡失败"
+            } else if r.data.items == nil && r.data.questions == nil {
+                questions = []
+                error = "读取题卡失败"
             } else {
                 let all = r.data.list
                 let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1194,7 +1204,7 @@ final class DeepTutorStore: ObservableObject {
         if let err = r.data.error {
             throw SuperAppAPIError.envelope(err)
         }
-        if r.data.ok == false {
+        if r.data.ok != true {
             throw SuperAppAPIError.transport("服务端未计分")
         }
         return r.data
@@ -1441,6 +1451,17 @@ struct DeepTutorNativeView: View {
                                        label: "错题",
                                        color: (overview.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                         }
+                        if store.overviewError != nil {
+                            Text("概览刷新失败，显示的是上次数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else if store.overviewError != nil {
+                        Text("学习概览加载失败，可点上方重试")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("指标暂未获取")
                             .font(Typo.auxText)
@@ -1461,9 +1482,15 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "graduationcap", message: store.error != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.coursesError != nil ? "exclamationmark.triangle" : "graduationcap", message: store.coursesError != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
                 }
             } else {
+                if store.coursesError != nil {
+                    Text("课程刷新失败，显示的是上次数据")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.sm) {
                         ForEach(store.courses, id: \.stableID) { course in
@@ -1652,7 +1679,7 @@ struct DTCourseDetailView: View {
         }
         await store.loadCourse(id: courseID)
         guard requestID == detailRequestID, !Task.isCancelled else { return }
-        detailLoadFailed = store.error != nil || store.courseDetail == nil
+        detailLoadFailed = store.error != nil
         if !detailLoadFailed, let detail = store.courseDetail {
             loadedDetail = detail
             loadedCourseID = courseID
@@ -2158,7 +2185,7 @@ struct DTChatView: View {
         .safeAreaInset(edge: .bottom) { inputBar }
         .task {
             await store.loadMessages(sessionID: sessionID)
-            if !Task.isCancelled, store.activeSessionID == sessionID { loadedSessionID = sessionID }
+            if !Task.isCancelled, store.error == nil, store.activeSessionID == sessionID { loadedSessionID = sessionID }
         }
     }
 
@@ -3821,7 +3848,7 @@ struct DTNewChatView: View {
                 if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {
-                rollback(text: text, error: "没收到回复，请重试")
+                rollback(text: text, error: nil)
             }
         } catch {
             if Task.isCancelled {
@@ -4446,7 +4473,10 @@ struct DTBookReaderView: View {
                 errorText = "读取资料失败"
                 return
             }
-            let chunk = data.content ?? ""
+            guard let chunk = data.content else {
+                errorText = "无法确认资料是否完整，请重新加载"
+                return
+            }
             if append {
                 content += chunk
                 contentChunks.append(contentsOf: Self.splitChunk(chunk))

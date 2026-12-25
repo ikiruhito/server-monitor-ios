@@ -358,7 +358,7 @@ final class LearningLibraryStore: ObservableObject {
             let r: (data: LearningKBListResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBList)
             if r.data.ok != true || r.data.error != nil {
-                let msg = r.data.error?.displayText ?? "读取知识库清单失败"
+                let msg = r.data.error?.displayText ?? (r.data.ok == nil ? "状态未知" : "读取知识库清单失败")
                 applyKBListFallback(message: "知识库清单不可用（\(msg)），已降级为全库文件列表")
                 return
             }

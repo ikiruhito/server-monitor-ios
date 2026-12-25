@@ -122,9 +122,12 @@ final class HealthWeightStore: ObservableObject {
             if r.data.ok != true {
                 error = r.data.error?.message ?? "保存失败"
                 return false
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+                return true
+            } else {
+                error = "体重数据不可用"
                 return true
             }
         } catch let e as SuperAppAPIError {
@@ -149,9 +152,11 @@ final class HealthWeightStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.healthWeightDelete, body: ["id": id])
             if r.data.ok != true {
                 error = r.data.error?.message ?? "删除失败"
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+            } else {
+                error = "体重数据不可用"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -266,9 +271,12 @@ final class HealthGlucoseStore: ObservableObject {
             if r.data.ok != true {
                 error = r.data.error?.message ?? "保存失败"
                 return false
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+                return true
+            } else {
+                error = "血糖数据不可用"
                 return true
             }
         } catch let e as SuperAppAPIError {
@@ -293,9 +301,11 @@ final class HealthGlucoseStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.healthGlucoseDelete, body: ["id": id])
             if r.data.ok != true {
                 error = r.data.error?.message ?? "删除失败"
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+            } else {
+                error = "血糖数据不可用"
             }
         } catch let e as SuperAppAPIError {
             error = e.message

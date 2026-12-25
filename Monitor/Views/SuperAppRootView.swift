@@ -313,9 +313,9 @@ struct DashboardModuleView: View {
                 )
                 summaryMetric(
                     title: "今日资讯",
-                    value: intText(news?.todayCount),
+                    value: (news?.ok == true || news?.ok == false || news?.error != nil) ? intText(news?.todayCount) : "—",
                     unit: "条",
-                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")),
+                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
                     tab: nil
                 )
                 summaryMetric(
@@ -527,7 +527,7 @@ struct DashboardModuleView: View {
     private var newsCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ATSectionHeader(title: "今日资讯", symbol: "newspaper")
-            if news?.error != nil, !(news?.items ?? []).isEmpty {
+            if (news?.ok != true || news?.error != nil), !(news?.items ?? []).isEmpty {
                 Text("内容可能不是最新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
@@ -561,7 +561,9 @@ struct DashboardModuleView: View {
     }
 
     private var newsEmptyText: String {
-        if news?.error != nil { return "资讯暂未加载，请稍后重试" }
+        if news?.error != nil || news?.ok == false { return "资讯暂未加载，请稍后重试" }
+        if news?.ok != true { return "资讯列表暂未加载" }
+        if news?.items == nil { return "资讯列表暂未加载" }
         if news?.todayCount == 0 { return "今日暂无新资讯" }
         return "资讯列表暂未加载"
     }
@@ -598,7 +600,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")
+                Text(week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录"))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -613,6 +615,11 @@ struct DashboardModuleView: View {
                     HStack(spacing: Space.lg) {
                         metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
                         metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
+                    }
+                    if points?.error != nil || points?.ok == false {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                     }
                     if let updated = points?.updatedAt {
                         Text("更新于 \(shortTime(updated))")
@@ -945,12 +952,16 @@ struct LifeOSModuleView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日新闻", symbol: "newspaper")
                     if let news = section?.news, news.ok == true {
-                        if let items = news.items, !items.isEmpty {
-                            ForEach(items.prefix(5)) { item in
-                                Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
+                        if let items = news.items {
+                            if items.isEmpty {
+                                ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
+                            } else {
+                                ForEach(items.prefix(5)) { item in
+                                    Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
+                                }
                             }
                         } else {
-                            ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
+                            ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                         }
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
@@ -959,7 +970,7 @@ struct LifeOSModuleView: View {
                     } else if section?.news?.ok == false {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂时不可用")
                     } else if overview.overview != nil {
-                        ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
+                        ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                     } else {
                         ATLoadingRow(text: "新闻数据加载中…")
                     }
@@ -1778,7 +1789,11 @@ final class ClusterStore: ObservableObject {
                 error = r.data.ok == false ? "集群状态不可用" : "集群状态未知"
                 return
             }
-            agents = r.data.agents ?? []
+            guard let loadedAgents = r.data.agents else {
+                error = "成员列表未上报"
+                return
+            }
+            agents = loadedAgents
             verdict = r.data.verdict
             workflow = r.data.workflow
             concurrency = r.data.concurrency
@@ -2481,6 +2496,10 @@ final class PlanStore: ObservableObject {
                 error = r.data.ok == nil ? "计划读取结果未确认，请重试" : "读取计划失败"
                 return
             }
+            guard r.data.items != nil else {
+                error = "计划条目未上报，请重试"
+                return
+            }
             today = r.data
             error = nil
         } catch let e as SuperAppAPIError {
@@ -2503,6 +2522,10 @@ final class PlanStore: ObservableObject {
                 await load(force: true)
                 error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                 return false
+            }
+            if r.data.items == nil && path != SuperAppEndpoint.planGenerate {
+                await load(force: true)
+                return !Task.isCancelled && error == nil
             }
             loadSeq += 1
             isLoading = false
@@ -2627,8 +2650,12 @@ final class PlanStore: ObservableObject {
             let r: (data: PlanGoals, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.planGoals)
             if r.data.ok == true {
-                goals = r.data.goals ?? []
-                goalsError = nil
+                if let loadedGoals = r.data.goals {
+                    goals = loadedGoals
+                    goalsError = nil
+                } else {
+                    goalsError = "目标数据未上报"
+                }
             } else {
                 goalsError = r.data.ok == nil ? "目标读取结果未确认，请重试" : "读取目标失败"
             }
@@ -2648,10 +2675,13 @@ final class PlanStore: ObservableObject {
             if r.data.ok != true {
                 kbError = r.data.ok == nil ? "知识库读取结果未确认，请重试" : "读取知识库失败"
                 kbLoaded = true
-            } else {
-                kbEntries = r.data.entries ?? []
+            } else if let loadedEntries = r.data.entries {
+                kbEntries = loadedEntries
                 kbLoaded = true
                 kbError = nil
+            } else {
+                kbError = "知识库数据未上报"
+                kbLoaded = true
             }
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
@@ -2902,7 +2932,7 @@ final class PlanStore: ObservableObject {
                 return
             }
             lastGeneratedItems.removeAll { $0.id == item.id }
-            if r.data.day == today?.day { today = r.data }
+            if r.data.day == today?.day, r.data.items != nil { today = r.data }
             if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             error = nil
             await load(force: true)
@@ -3342,6 +3372,11 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
+                    } else if plan.today?.day != todayKey() {
+                        Text("状态未读取")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .padding(.vertical, Space.xs)
                     } else {
                         Text("今天还没有计划，可在下方添加或让 AI 建议。")
                             .font(Typo.auxText)
