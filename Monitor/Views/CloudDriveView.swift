@@ -554,7 +554,7 @@ final class CloudDriveStore: ObservableObject {
         do {
             let res: (data: SuperAppCloudSection, meta: SuperAppMeta?) = try await api.get("cloud/overview")
             section = res.data
-            if let list = res.data.sources, !list.isEmpty { sources = list }
+            if let list = res.data.sources { sources = list }
         } catch {
             if errorText == nil { errorText = describeError(error) }
         }
@@ -574,6 +574,7 @@ final class CloudDriveStore: ObservableObject {
             }
             if let list = res.data.sources {
                 sources = list
+                if list.isEmpty { section = nil }
             }
         } catch {
             if errorText == nil { errorText = describeError(error) }

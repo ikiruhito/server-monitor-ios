@@ -754,7 +754,7 @@ struct LifeOSHomeView: View {
                         Text(dateText).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     .accessibilityElement(children: .combine)
-                    if let err = store.loadError, !err.isEmpty {
+                    if store.loadError != nil {
                         LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据加载失败，请稍后重试", actionTitle: nil, action: nil) }
                     }
                     LifeOSCard {
@@ -1505,12 +1505,12 @@ struct LifeOSMeView: View {
                         Text(String(format: "%.2f", bal))
                             .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text(p.balanceError?.isEmpty == false ? "获取失败" : "暂未获取")
+                        Text(p.balanceError != nil ? "获取失败" : "暂未获取")
                             .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
                     }
                 }
                 if p.balance != nil {
-                    Text(p.balanceError.flatMap { $0.isEmpty ? nil : $0 } != nil
+                    Text(p.balanceError != nil
                          ? "账户余额更新失败，以上数值可能不是最新"
                          : (p.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "账户余额与今日预算分开计算"))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

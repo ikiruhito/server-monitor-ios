@@ -704,7 +704,13 @@ final class DeepTutorStore: ObservableObject {
     private var questionRequestID = 0
 
     private func report(_ e: Error, _ fallback: String) {
-        let message = (e as? SuperAppAPIError)?.message ?? fallback
+        let raw: String? = (e as? SuperAppAPIError)?.message
+        let message: String
+        if let raw, !raw.isEmpty {
+            message = raw
+        } else {
+            message = fallback
+        }
         switch fallback {
         case "读取 DeepTutor 概览失败": overviewError = message
         case "读取课程失败": coursesError = message
@@ -724,7 +730,7 @@ final class DeepTutorStore: ObservableObject {
             guard token == overviewRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 overviewError = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 overviewError = "读取 DeepTutor 概览失败"
             } else {
                 overview = r.data
@@ -763,7 +769,7 @@ final class DeepTutorStore: ObservableObject {
             guard token == coursesRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 coursesError = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 coursesError = "读取课程失败"
             } else if r.data.items == nil && r.data.courses == nil {
                 coursesError = "读取课程失败"
@@ -793,7 +799,7 @@ final class DeepTutorStore: ObservableObject {
             guard token == sessionsRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 sessionsError = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 sessionsError = "读取对话列表失败"
             } else if r.data.items == nil && r.data.sessions == nil {
                 sessionsError = "读取对话列表失败"
@@ -834,7 +840,7 @@ final class DeepTutorStore: ObservableObject {
                 createCourseError = message
                 return false
             }
-            if r.ok == false {
+            if r.error != nil || r.ok != true {
                 createCourseError = "新建课程失败"
                 return false
             }
@@ -848,7 +854,12 @@ final class DeepTutorStore: ObservableObject {
         } catch {
             if Task.isCancelled { return false }
             if let apiError = error as? APIError {
-                createCourseError = apiError.message
+                let message: String? = apiError.message
+                if let message, !message.isEmpty {
+                    createCourseError = message
+                } else {
+                    createCourseError = "新建课程失败"
+                }
             } else {
                 createCourseError = "新建课程失败"
             }
@@ -873,7 +884,7 @@ final class DeepTutorStore: ObservableObject {
             if let message = r.data.error?.displayText, !message.isEmpty {
                 courseDetail = nil
                 error = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 courseDetail = nil
                 error = "读取课程详情失败"
             } else if let course = r.data.course {
@@ -939,7 +950,7 @@ final class DeepTutorStore: ObservableObject {
             if let message = r.data.error?.displayText, !message.isEmpty {
                 messages = localMessages
                 error = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 messages = localMessages
                 error = "读取对话失败"
             } else if r.data.items == nil && r.data.messages == nil {
@@ -1007,7 +1018,7 @@ final class DeepTutorStore: ObservableObject {
                 error = message
                 return
             }
-            if r.data.ok == false {
+            if r.data.error != nil || r.data.ok == false {
                 error = "读取更早对话失败"
                 return
             }
@@ -1153,7 +1164,7 @@ final class DeepTutorStore: ObservableObject {
             if let message = r.data.error?.displayText, !message.isEmpty {
                 questions = []
                 error = message
-            } else if r.data.ok == false {
+            } else if r.data.error != nil || r.data.ok == false {
                 questions = []
                 error = "读取题卡失败"
             } else if r.data.items == nil && r.data.questions == nil {
@@ -2450,7 +2461,9 @@ struct DTChatView: View {
                 isSending = false
                 return
             }
-            let message = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            let rawMessage = ((error as? SuperAppAPIError)?.message ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let message = rawMessage.isEmpty ? "发送失败，请重试" : rawMessage
             if message == "发送失败，请重试" {
                 sendNotice = "发送结果未知，请核对是否已送达"
             } else {
@@ -2573,8 +2586,9 @@ struct DTQuestionPracticeView: View {
                 .pickerStyle(.segmented)
                 .disabled(isSubmitting)
 
-                if let error = store.error, !error.isEmpty, !finished, current != nil {
-                    Text("以下为上次加载的题卡：" + error)
+                if let error = store.error, !finished, current != nil {
+                    let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Text("以下为上次加载的题卡：" + (trimmedError.isEmpty ? "题卡加载失败，请重试" : trimmedError))
                         .font(Typo.ui(12, .medium))
                         .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
@@ -3486,9 +3500,11 @@ struct DTQuestionPracticeView: View {
             guard pendingRequestID == requestID else { return }
             let message: String
             if let apiError = error as? SuperAppAPIError {
-                message = apiError.message
+                let trimmed = apiError.message.trimmingCharacters(in: .whitespacesAndNewlines)
+                message = trimmed.isEmpty ? "提交失败，请重试" : trimmed
             } else {
-                message = error.localizedDescription
+                let trimmed = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+                message = trimmed.isEmpty ? "提交失败，请重试" : trimmed
             }
             submitState = .failed(message)
         }
@@ -3735,8 +3751,9 @@ struct DTNewChatView: View {
         courseLoadError = nil
         courseStore.error = nil
         await courseStore.loadCourses()
-        if let error = courseStore.error, !error.isEmpty {
-            courseLoadError = error
+        if let error = courseStore.error {
+            let trimmed = error.trimmingCharacters(in: .whitespacesAndNewlines)
+            courseLoadError = trimmed.isEmpty ? "加载失败，请重试" : trimmed
         } else {
             courseLoadError = nil
         }
@@ -3921,7 +3938,9 @@ struct DTNewChatView: View {
                 isSending = false
                 return
             }
-            let msg = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            let rawMessage = ((error as? SuperAppAPIError)?.message ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let msg = rawMessage.isEmpty ? "发送失败，请重试" : rawMessage
             rollback(text: text, error: msg)
         }
         isSending = false
@@ -4029,7 +4048,17 @@ struct DTBooksResponse: Decodable {
             if let text = errorValue.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
                 error = text
             } else if case .object(let object) = errorValue {
-                error = object["message"]?.stringValue ?? object["detail"]?.stringValue
+                let message = (object["message"]?.stringValue ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let detail = (object["detail"]?.stringValue ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !message.isEmpty {
+                    error = message
+                } else if !detail.isEmpty {
+                    error = detail
+                } else {
+                    error = nil
+                }
             } else {
                 error = nil
             }
@@ -4337,7 +4366,9 @@ struct DTBooksSection: View {
             return
         } catch {
             guard generation == loadGeneration else { return }
-            errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"
+            let rawError = ((error as? SuperAppAPIError)?.message ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            errorText = rawError.isEmpty ? "读取学习资料失败" : rawError
         }
     }
 }
@@ -4584,7 +4615,9 @@ struct DTBookReaderView: View {
             errorText = "加载已取消，请重试"
             return
         } catch {
-            errorText = (error as? SuperAppAPIError)?.message ?? "读取资料失败"
+            let rawError = ((error as? SuperAppAPIError)?.message ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            errorText = rawError.isEmpty ? "读取资料失败" : rawError
         }
     }
 }

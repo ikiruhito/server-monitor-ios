@@ -215,18 +215,19 @@ struct TasksView: View {
         if let cats = v3.failureSummary?.categories {
             for (k, v) in cats where k != "needs_attention" { counts[k] = v }
         }
-        if counts.values.reduce(0, +) == 0, !v3.archivedFailures.isEmpty {
+        let orderedTotal = order.reduce(0) { $0 + (counts[$1] ?? 0) }
+        if orderedTotal == 0, !v3.archivedFailures.isEmpty {
             counts = [:]
             for t in v3.archivedFailures {
                 let k = t.classificationKey
                 if !k.isEmpty { counts[k, default: 0] += 1 }
             }
         }
-        if counts.isEmpty { return [] }
-        return order.compactMap { key in
+        let rows = order.compactMap { key in
             guard let count = counts[key] else { return nil }
             return ArchiveCategoryRow(key: key, label: V3Task.label(forClassification: key), count: count)
         }
+        return rows.contains(where: { $0.count > 0 }) ? rows : []
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryLine: String {

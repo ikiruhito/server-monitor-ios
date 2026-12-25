@@ -579,7 +579,8 @@ final class LearningLibraryStore: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             guard token == kbSearchToken else { return }
-            kbSearchError = e.message
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            kbSearchError = msg.isEmpty ? "搜索知识库失败" : msg
         } catch {
             guard token == kbSearchToken else { return }
             kbSearchError = "搜索知识库失败"
