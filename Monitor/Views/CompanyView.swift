@@ -725,6 +725,13 @@ struct TeamMemberDetailView: View {
                                     actionTitle: "重试",
                                     action: { Task { await store.loadTeamMessages() } }
                                 )
+                            } else if conv.isEmpty, (employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                ATEmptyState(
+                                    symbol: "bubble.left.and.bubble.right",
+                                    message: "成员信息未知，暂无法读取对话",
+                                    actionTitle: nil,
+                                    action: nil
+                                )
                             } else if conv.isEmpty, store.teamMessages.value != nil {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",

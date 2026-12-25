@@ -464,15 +464,15 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoExtractResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoExtract,
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
-            if r.data.ok != true {
-                let msg = r.data.error?.message ?? "请重试"
+            let errorText = HealthPhotoFormat.clean(r.data.error?.message ?? "")
+            if r.data.ok != true || !errorText.isEmpty {
+                let msg = errorText.isEmpty ? "请重试" : errorText
                 error = "识别失败：\(msg)"
                 retryTitle = Self.retryTitle(for: msg)
                 return nil
             }
             guard let draft = r.data.draft else {
-                let msg = r.data.error?.message ?? "识别结果为空"
-                error = "识别失败：\(msg)"
+                error = "识别失败：识别结果为空"
                 retryTitle = "重新识别"
                 return nil
             }
@@ -514,8 +514,9 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
                                    body: ["draft": draftBody, "idempotency_key": idempotencyKey])
-            if r.data.ok != true {
-                let msg = r.data.error?.message ?? "保存结果未确认，请核对后重试"
+            let errorText = HealthPhotoFormat.clean(r.data.error?.message ?? "")
+            if r.data.ok != true || !errorText.isEmpty {
+                let msg = errorText.isEmpty ? "保存结果未确认，请核对后重试" : errorText
                 if msg.contains("不同草稿") || msg.contains("idempotency_key") {
                     photoConfirmIdempotencyKey = nil
                     photoConfirmDraftBody = nil
@@ -530,12 +531,13 @@ final class HealthPhotoStore: ObservableObject {
             error = nil
             return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten)
         } catch let e as SuperAppAPIError {
-            if e.message.contains("不同草稿") || e.message.contains("idempotency_key") {
+            let msg = HealthPhotoFormat.clean(e.message)
+            if msg.contains("不同草稿") || msg.contains("idempotency_key") {
                 photoConfirmIdempotencyKey = nil
                 photoConfirmDraftBody = nil
                 error = "保存请求已失效，请核对健康记录后重试"
             } else {
-                error = e.message
+                error = msg.isEmpty ? "保存结果未确认，请核对后重试" : msg
             }
             return nil
         } catch {

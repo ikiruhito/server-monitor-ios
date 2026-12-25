@@ -2631,7 +2631,7 @@ final class PlanStore: ObservableObject {
             if path == SuperAppEndpoint.planDiary, isConflictError(e) {
                 diaryConflict = true
                 diaryConflictRevision = reloadSucceeded ? today?.diaryRevision : nil
-                error = nil
+                error = reloadSucceeded ? nil : (error ?? "服务端版本刷新失败，请稍后重试")
             } else {
                 error = e.message
             }
@@ -2943,10 +2943,12 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                if let reportedCount {
-                    notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条计划" : "AI 没有生成新条目（可能与已有重复）"
+                if let reportedCount, reportedCount > 0 {
+                    notice = "AI 生成了 \(reportedCount) 条计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条计划"
+                } else if let reportedCount {
+                    notice = "AI 没有生成新条目（可能与已有重复）"
                 } else {
                     notice = "生成已完成，但未返回新增明细"
                 }
@@ -2982,10 +2984,12 @@ final class PlanStore: ObservableObject {
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
                 let dayLabel = generatedDay == dayKey ? "今日" : "明日"
-                if let reportedCount {
-                    notice = reportedCount > 0 ? "AI 生成了 \(reportedCount) 条\(dayLabel)计划" : "AI 没有生成新条目（可能与已有重复）"
+                if let reportedCount, reportedCount > 0 {
+                    notice = "AI 生成了 \(reportedCount) 条\(dayLabel)计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条\(dayLabel)计划"
+                } else if let reportedCount {
+                    notice = "AI 没有生成新条目（可能与已有重复）"
                 } else {
                     notice = "生成已完成，但未返回新增明细"
                 }
@@ -3108,8 +3112,16 @@ struct PlanOverviewModuleView: View {
         return plan.today?.items ?? []
     }
     private var doneCount: Int { items.filter { $0.done }.count }
-    private var confirmedGoalCount: Int { plan.goals.filter { $0.confirmed == true }.count }
-    private var planConfig: PlanConfig? { plan.today?.config }
+    private var confirmedGoalSummary: String {
+        if plan.goals.contains(where: { goal in goal.confirmed == nil }) {
+            return "确认状态未知"
+        }
+        return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
+    }
+    private var planConfig: PlanConfig? {
+        guard plan.today?.day == todayKey() else { return nil }
+        return plan.today?.config
+    }
 
     private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -3475,7 +3487,7 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
-                    } else if plan.today?.day != todayKey() {
+                    } else if plan.today?.day != todayKey() || plan.today?.items == nil {
                         Text("状态未读取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -3809,6 +3821,11 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
+                if plan.error != nil, plan.today?.day == todayKey(), !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
+                    Text("操作未成功，当前内容已保留")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                }
                 ZStack(alignment: .topLeading) {
                     if diaryDraft.isEmpty {
                         Text("记下今天发生的事、想法或感受…")
@@ -3853,6 +3870,11 @@ struct PlanOverviewModuleView: View {
                         Text(plan.diaryConflictRevision.map { "服务端已有新版本（版本 \($0)），本地草稿已保留。" } ?? "服务端已有新版本，本地草稿已保留。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
+                        if let conflictError = plan.error {
+                            Text(conflictError)
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        }
                         HStack(spacing: Space.sm) {
                             Button("强制覆盖") {
                                 saveDiaryWithExpected(diaryDraft, expected: nil)
@@ -3868,7 +3890,7 @@ struct PlanOverviewModuleView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
-                            .disabled(plan.today?.diary == nil)
+                            .disabled(plan.today?.diary == nil || plan.error != nil)
                         }
                     }
                 } else if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
@@ -3925,7 +3947,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个目标 · 已确认 \(confirmedGoalCount)",
+                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)",
                               symbol: "target")
                 if plan.goalsError != nil && plan.goals.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {

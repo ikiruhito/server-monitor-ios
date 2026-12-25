@@ -2828,7 +2828,14 @@ struct DTQuestionPracticeView: View {
         if store.isLoading || !didInitialPracticeLoad {
             ATLoadingRow(text: "题卡加载中…")
         } else {
-            ATEmptyState(symbol: store.error == nil ? "rectangle.stack" : "exclamationmark.triangle", message: store.error ?? "这个范围暂时没有题卡。", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await loadInitial() } } : nil)
+            let hasError = store.error != nil
+            let trimmedError = store.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            ATEmptyState(
+                symbol: hasError ? "exclamationmark.triangle" : "rectangle.stack",
+                message: hasError ? (trimmedError.isEmpty ? "题卡加载失败，请重试" : trimmedError) : "这个范围暂时没有题卡。",
+                actionTitle: hasError ? "重试" : nil,
+                action: hasError ? { Task { await loadInitial() } } : nil
+            )
         }
     }
 
@@ -3450,7 +3457,7 @@ struct DTQuestionPracticeView: View {
                 responseTime: responseTime
             )
             guard pendingRequestID == requestID else { return }
-            if response.ok == false || response.error != nil {
+            if response.ok != true || response.error != nil {
                 let message = response.error?.displayText
                     ?? "服务端未接受这次提交，请稍后重试。"
                 submitState = .failed(message)

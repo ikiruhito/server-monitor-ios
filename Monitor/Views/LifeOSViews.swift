@@ -733,13 +733,14 @@ struct LifeOSHomeView: View {
         stepsGoal >= 1000 && stepsGoal % 1000 == 0 ? "\(stepsGoal / 1000)k" : stepsGoal.formatted()
     }
     private var studyMinutes: Double? {
-        guard let a = store.summary?.anki, a.ok == true else { return nil }
+        guard let a = store.summary?.anki, a.ok == true, a.stale != true else { return nil }
         return a.todayMinutes
     }
     private var studyFallback: String {
         if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
         guard let a = store.summary?.anki else { return "暂未获取" }
         if a.ok == false { return "暂不可用" }
+        if a.ok == true, a.stale == true { return "数据已过期" }
         return "暂未获取"
     }
     private var doneTodoCount: Int {
@@ -1062,9 +1063,9 @@ struct LifeOSStudyView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "DeepTutor", symbol: "sparkles")
                 if let dt = store.summary?.deeptutor {
-                    if dt.ok == true {
+                    if dt.ok == true, (dt.error ?? "").isEmpty {
                         row("可用性", "可用")
-                    } else if dt.ok == false {
+                    } else if dt.ok == false || !(dt.error ?? "").isEmpty {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
                     } else {
                         ATEmptyState(symbol: "tray", message: "DeepTutor 状态暂未获取", actionTitle: nil, action: nil)
@@ -1335,7 +1336,7 @@ struct LifeOSLifeView: View {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
-                            ATEmptyState(symbol: "tray", message: "本周学习明细暂未获取", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习明细暂未获取", actionTitle: nil, action: nil)
                         } else {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
                             let minsComplete = week.allSatisfy { $0.minutes != nil }
@@ -1344,9 +1345,13 @@ struct LifeOSLifeView: View {
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
                                 .font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
+                            if a.stale == true {
+                                ATStatusDot(color: Palette.warn, text: "数据可能已过期")
+                            }
                         }
                     } else if store.summary?.anki?.ok == true {
-                        ATEmptyState(symbol: "tray", message: store.summary?.anki?.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据", actionTitle: nil, action: nil)
+                        let anki = store.summary?.anki
+                        ATEmptyState(symbol: "tray", message: anki?.stale == true ? "本周学习数据可能已过期" : (anki?.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据"), actionTitle: nil, action: nil)
                     } else {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")

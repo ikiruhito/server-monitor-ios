@@ -368,7 +368,8 @@ struct SuperAppTask: Decodable, Identifiable {
     ]
 
     var stateLabel: String {
-        Self.stateLabels[state ?? ""] ?? (state ?? "未知")
+        guard let state, !state.isEmpty else { return "未知" }
+        return Self.stateLabels[state] ?? state
     }
 }
 
@@ -909,14 +910,14 @@ private extension SuperAppLearningSection.AnkiBlock {
 
 private extension SuperAppLearningSection.AnkiStats {
     func preservingData(from old: SuperAppLearningSection.AnkiStats?) -> SuperAppLearningSection.AnkiStats {
-        guard ok == false, let old else { return self }
+        guard ok != true, let old else { return self }
         return SuperAppLearningSection.AnkiStats(ok: ok, error: error, source: old.source, reviewsToday: old.reviewsToday, reviewsWeek: old.reviewsWeek, retentionPct: old.retentionPct, updatedAt: old.updatedAt)
     }
 }
 
 private extension SuperAppLearningSection.AnkiSync {
     func preservingData(from old: SuperAppLearningSection.AnkiSync?) -> SuperAppLearningSection.AnkiSync {
-        guard ok == false, let old else { return self }
+        guard ok != true, let old else { return self }
         return SuperAppLearningSection.AnkiSync(ok: ok, error: error, source: old.source, status: old.status, lastSyncAt: old.lastSyncAt, queueDepth: old.queueDepth)
     }
 }
@@ -940,7 +941,7 @@ private extension SuperAppVersion {
 
 private extension SuperAppVersion.SuperAppIPA {
     func preservingData(from old: SuperAppVersion.SuperAppIPA?) -> SuperAppVersion.SuperAppIPA {
-        guard ok == false, let old else { return self }
+        guard ok != true, let old else { return self }
         return SuperAppVersion.SuperAppIPA(ok: ok, available: old.available, sizeBytes: old.sizeBytes, sha256: old.sha256, downloadUrl: old.downloadUrl, expiresAt: old.expiresAt)
     }
 }
@@ -1213,9 +1214,25 @@ final class SuperAppStore: ObservableObject {
                 guard gen == generation else { return }
                 if case .cancelled = e { return }
                 error = e
+                if var current = overview {
+                    if current.lifeos != nil { current.staleSections.insert("lifeos") }
+                    if current.team != nil { current.staleSections.insert("team") }
+                    if current.learning != nil { current.staleSections.insert("learning") }
+                    if current.cloud != nil { current.staleSections.insert("cloud") }
+                    if current.settings != nil { current.staleSections.insert("settings") }
+                    overview = current
+                }
             } catch {
                 guard gen == generation else { return }
                 self.error = .transport((error as NSError).localizedDescription)
+                if var current = overview {
+                    if current.lifeos != nil { current.staleSections.insert("lifeos") }
+                    if current.team != nil { current.staleSections.insert("team") }
+                    if current.learning != nil { current.staleSections.insert("learning") }
+                    if current.cloud != nil { current.staleSections.insert("cloud") }
+                    if current.settings != nil { current.staleSections.insert("settings") }
+                    overview = current
+                }
             }
         }
         refreshTask = task
