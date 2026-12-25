@@ -677,8 +677,11 @@ struct ChartCard: View {
                 action: { Task { await store.loadHistory() } }
             )
             .frame(height: 168, alignment: .center)
-        } else {
+        } else if let current = store.history.value, current.range == store.historyRange.rawValue {
             ATEmptyState(symbol: "chart.line.downtrend.xyaxis", message: "暂无曲线数据，这段时间还没有采到数据，稍后再看。")
+                .frame(height: 168)
+        } else {
+            ATEmptyState(symbol: "questionmark.circle", message: "曲线数据暂未获取")
                 .frame(height: 168)
         }
     }
@@ -998,8 +1001,17 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.isLoading || !store.services.hasLoadedOnce {
+                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce)) {
                     ATLoadingRow(text: "正在读取服务…")
+                } else if store.services.value?.items == nil && store.summary.error != nil {
+                    ATEmptyState(
+                        symbol: "exclamationmark.triangle",
+                        message: "服务状态暂时读取失败，请稍后重试",
+                        actionTitle: "重试",
+                        action: { Task { await store.refreshAll(force: true) } }
+                    )
+                } else if store.services.value?.items == nil && store.summary.value?.services == nil {
+                    ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
                 } else {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
                 }
@@ -1120,6 +1132,13 @@ struct QuotaSummaryCard: View {
         return nil
     }
 
+    private var hasAlertMetrics: Bool {
+        if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown { return true }
+        if let silenced = store.summary.value?.alerts?.silenced24h, !silenced.isUnknown { return true }
+        if let maintenance = store.summary.value?.alerts?.maintenance24h, !maintenance.isUnknown { return true }
+        return false
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
@@ -1127,7 +1146,7 @@ struct QuotaSummaryCard: View {
                 trailing: store.summary.value?.llm?.statsDate,
                 symbol: "gauge.with.dots.needle.33percent"
             )
-            if store.summary.error != nil, summaryText != nil {
+            if store.summary.error != nil, (summaryText != nil || hasAlertMetrics) {
                 Label("额度数据刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)

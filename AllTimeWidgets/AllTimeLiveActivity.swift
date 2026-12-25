@@ -149,10 +149,18 @@ private struct AllTimeTimerText: View {
     let state: AllTimeActivityAttributes.ContentState
     let fontSize: CGFloat
 
+    private var serverStatusText: String {
+        let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { return text }
+        let sub = state.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sub.contains("待命") || sub.contains("空闲") { return "待命中" }
+        return "未知"
+    }
+
     var body: some View {
         Group {
             if state.kind == "server" {
-                Text(state.statusText.isEmpty ? "待命中" : state.statusText)
+                Text(serverStatusText)
                     .font(.system(size: fontSize, weight: .semibold))
                     .foregroundStyle(AllTimeActivityStyle.accentColor(for: state.kind))
                     .lineLimit(1)
@@ -211,17 +219,20 @@ private struct AllTimeCompactTrailingView: View {
 
     private var serverAccessibilityText: String {
         let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? "待命" : text
+        if !text.isEmpty { return text }
+        let sub = state.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sub.contains("待命") || sub.contains("空闲") { return "待命" }
+        return "未知"
     }
 
     private var shortServerText: String {
         let text = serverAccessibilityText
+        if text.contains("未知") || text.contains("过期") || text.contains("旧数据") || text.contains("上次") || text.contains("历史") { return "未知" }
         if text.contains("待命") || text.contains("空闲") || text.contains("停止") { return "待命" }
         if text.contains("离线") || text.contains("断开") || text.contains("掉线") { return "离线" }
         if text.contains("告警") || text.contains("严重") { return "告警" }
         if text.contains("故障") || text.contains("异常") || text.contains("失败") || text.contains("错误") { return "异常" }
         if text.contains("同步") || text.contains("加载") { return "同步" }
-        if text.contains("未知") || text.contains("过期") || text.contains("旧数据") { return "未知" }
         if text == "正常" || text == "运行" || text == "运行中" || text == "服务正常" || text == "正常运行" { return "运行" }
         return "状态"
     }

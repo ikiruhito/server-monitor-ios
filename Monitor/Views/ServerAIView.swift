@@ -700,7 +700,12 @@ struct ServerAIModuleView: View {
         if let coreCounts = coreCounts, coreCounts.ok < coreCounts.total {
             return .degraded
         }
-        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil || !downKnown {
+        let reportedUnknownServices = store.errors["services"] == nil
+            ? (store.servicesStats?.unknownCount ?? ov.services?.unknownCount)
+            : ov.services?.unknownCount
+        let hasUnknownService = (reportedUnknownServices ?? 0) > 0
+            || (store.errors["services"] == nil && store.services.contains(where: { statusLabel($0.status) == "未知" }))
+        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil || !downKnown || hasUnknownService {
             return .degraded
         }
         if ov.ok == false {

@@ -209,6 +209,7 @@ struct DashboardModuleView: View {
 
     private var dataIsStale: Bool {
         if overview.error != nil { return true }
+        if anki?.stale == true { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return false }
         return Date().timeIntervalSince(updatedAt) > 600
@@ -241,7 +242,7 @@ struct DashboardModuleView: View {
 
                         if overview.overview == nil {
                             OverviewStatusBanner()
-                        } else if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") {
+                        } else if overview.error != nil || anki?.stale == true || (overview.overview?.staleSections ?? []).contains("lifeos") {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(Palette.warn)
@@ -2145,11 +2146,13 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var queueView: some View {
         let items = cluster.workflow?.queueItems ?? []
-        let q = max(cluster.workflow?.queueCount ?? 0, items.count)
+        let reportedCount = cluster.workflow?.queueCount
+        let q = max(reportedCount ?? 0, items.count)
+        let countUnknown = cluster.workflow != nil && reportedCount == nil
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        if q > 0 {
+        if q > 0 || countUnknown {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("排队待派 \(q) 单")
+                Text(countUnknown ? "排队数量未上报" : "排队待派 \(q) 单")
                     .font(Typo.ui(12, .semibold)).foregroundStyle(Palette.warn)
                 ForEach(Array(items.prefix(3))) { item in
                     HStack(spacing: 8) {
@@ -2160,7 +2163,7 @@ struct ClusterStatusPanel: View {
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 }
-                if items.isEmpty {
+                if items.isEmpty && !countUnknown {
                     Text("排队明细暂未上报")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
