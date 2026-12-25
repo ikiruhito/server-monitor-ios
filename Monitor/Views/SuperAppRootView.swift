@@ -1318,6 +1318,8 @@ struct LearningModuleView: View {
                         .contentShape(Rectangle())
                     } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
+                    } else if overview.error != nil {
+                        Text("入口读取失败").font(Typo.auxText).foregroundStyle(Palette.warn)
                     } else {
                         Text("入口未配置").font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
@@ -1628,6 +1630,11 @@ struct SettingsModuleView: View {
                                 if let used = b.babyUsed {
                                     MetricRow(label: "已用", value: String(format: "%.2f 分", used))
                                 }
+                            } else if let used = b.babyUsed {
+                                MetricRow(label: "已用", value: String(format: "%.2f 分（预算未知）", used))
+                                Text("未单独设置宝宝预算，不单独统计进度")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
                             } else {
                                 Text("未单独设置宝宝预算，不单独统计进度")
                                     .font(Typo.auxText)

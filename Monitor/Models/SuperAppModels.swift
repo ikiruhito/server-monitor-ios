@@ -15,7 +15,11 @@ struct SuperAppEnvelope<T: Decodable>: Decodable {
     let error: SuperAppErrorPayload?
     let meta: SuperAppMeta?
 
-    var usableData: T? { dataDecodeFailed ? nil : data }
+    var usableData: T? {
+        if dataDecodeFailed { return nil }
+        if ok == false { return nil }
+        return data
+    }
 
     enum CodingKeys: String, CodingKey {
         case apiVersion = "api_version"

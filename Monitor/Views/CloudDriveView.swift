@@ -185,9 +185,10 @@ struct CDFileListResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let ok = cdBool(c, .ok)
-        if ok == false {
-            let message = cdStr(c, .error)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            throw CDError.message(message.isEmpty ? "文件列表加载失败" : message)
+        let message = cdStr(c, .error)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if ok != true {
+            if !message.isEmpty { throw CDError.message(message) }
+            throw CDError.message(ok == false ? "文件列表加载失败" : "文件列表结果未确认，请稍后重试")
         }
         guard c.contains(.items),
               let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items),
@@ -560,14 +561,15 @@ final class CloudDriveStore: ObservableObject {
         do {
             let res: (data: CDSourcesResponse, meta: SuperAppMeta?) = try await api.get("cloud/sources")
             let sourceError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if res.data.ok == false || (res.data.ok != true && !sourceError.isEmpty) {
-                if errorText == nil { errorText = sourceError.isEmpty ? "云盘来源加载失败" : sourceError }
+            if res.data.ok != true {
+                if errorText == nil {
+                    if !sourceError.isEmpty { errorText = sourceError }
+                    else { errorText = res.data.ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试" }
+                }
                 return
             }
             if let list = res.data.sources, !list.isEmpty {
                 sources = list
-            } else if res.data.ok != true {
-                if errorText == nil { errorText = sourceError.isEmpty ? "云盘来源结果未确认，请稍后重试" : sourceError }
             }
         } catch {
             if errorText == nil { errorText = describeError(error) }

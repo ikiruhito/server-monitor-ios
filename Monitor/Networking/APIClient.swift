@@ -436,7 +436,7 @@ final class APIClient {
     /// AI 只读问答走 POST（30s 超时，模型回答比 GET 的 10s 慢）；只读不执行。
     func v3Ask(config: ServerConfig, q: String) async throws -> V3Analysis {
         try await post(config: config, path: "/api/v1/v3/analysis",
-                       body: ["q": q], acceptClientErrors: true) }
+                       body: ["q": q]) }
     func v3Backups(config: ServerConfig) async throws -> V3BackupsResponse {
         try await get(baseURL: try require(config), path: "/api/v1/v3/backups", token: config.token) }
     func v3BackupCreate(config: ServerConfig) async throws -> V3BackupResult {

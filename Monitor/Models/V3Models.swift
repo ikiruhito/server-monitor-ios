@@ -993,7 +993,7 @@ struct QuotaBarSpec: Equatable {
         let upper = p.perModel == true || p.remainingDetail?.remainIsUpperBound == true
         // 积分总量（size_credits）是 wb2api 账号快照的官方额度总量，非实时；
         // 标「快照」前缀，避免被误读成实时硬上限。
-        let snapshot = !(p.perModel == true) && p.remainingDetail?.snapshotUpdatedTs != nil
+        let snapshot = !(p.perModel == true) && (p.remainingDetail?.snapshotUpdatedTs ?? 0) > 0
         return make(remaining: value, unknownReason: reason, total: total,
                     upperBound: upper, estimate: estimate, snapshot: snapshot)
     }

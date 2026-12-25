@@ -389,7 +389,7 @@ final class AppStore: ObservableObject {
             return
         }
         let gen = timersLoadGen
-        timers = .loading
+        if timers.value == nil { timers = .loading }
         do {
             let v = try await client.timers(config: config)
             guard gen == timersLoadGen else { return }

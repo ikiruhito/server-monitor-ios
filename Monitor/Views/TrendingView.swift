@@ -283,7 +283,7 @@ struct TrendingPanel: View {
                         if s.items.isEmpty {
                             if store.isLoading && s.ok {
                                 loadingRows
-                            } else if s.stale == true {
+                            } else if s.stale == true && s.itemsKnown {
                                 compactRetryRow(message: "数据较旧，暂无缓存内容")
                             } else if !s.ok || store.error != nil {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")

@@ -136,7 +136,11 @@ struct DTCourseSummary: Decodable {
     let updatedAt: DTFlexibleText?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayTitle }
-    var displayTitle: String { title?.value ?? name?.value ?? "未命名课程" }
+    var displayTitle: String {
+        if let t = title?.value?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.value?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "未命名课程"
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, description, status, interactions
@@ -209,7 +213,11 @@ struct DTCourseDetail: Decodable {
     let interactions: DTFlexibleCount?
     let modules: [DTModule]?
 
-    var displayTitle: String { title ?? name ?? "课程详情" }
+    var displayTitle: String {
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return "课程详情"
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, description, status, interactions, modules
@@ -869,7 +877,7 @@ final class DeepTutorStore: ObservableObject {
                 courseDetail = nil
                 error = "读取课程详情失败"
             } else if let course = r.data.course {
-                let title: String? = course.title
+                let title: String? = (course.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true ? nil : course.title) ?? course.name
                 if let title = title,
                    !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     courseDetail = course

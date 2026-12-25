@@ -115,7 +115,7 @@ struct CollaborationGraphView: View {
                 HStack {
                     SectionHeader(title: "协作关系",
                                   trailing: loadedOnce && loadError == nil && !ordered.isEmpty
-                                      ? "真实 \(realEdges.count) 条/\(aggregatedReal.count) 对 · 触发 \(dedupedWatch.count)" : nil,
+                                      ? "真实 \(realEdges.count) 条/\(aggregatedReal.count) 对" + ((agentCards.watchIsBackend || !dedupedWatch.isEmpty) ? " · 触发 \(dedupedWatch.count)" : "") : nil,
                                   symbol: "arrow.triangle.branch")
                     Spacer()
                     UpdatedStamp(ts: generatedTs)
@@ -230,10 +230,10 @@ struct CollaborationGraphView: View {
                 } else if loadedOnce && !loading && !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无真实协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
-                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
+                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty && agentCards.watchIsBackend {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
-                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
+                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty && agentCards.watchIsBackend {
                     ATEmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath", message: "暂无触发链记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
                 }
@@ -341,7 +341,7 @@ struct CollaborationGraphView: View {
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
         if ordered.isEmpty { return "成员数据未知，无法判断下游成员是否工作中" }
-        if !loadedOnce || (loadError != nil && !agentCards.watchIsBackend && dedupedWatch.isEmpty) {
+        if !loadedOnce || (!agentCards.watchIsBackend && dedupedWatch.isEmpty) {
             return "触发链数据尚未读取，暂无法判断下游成员是否工作中"
         }
         if liveChains.isEmpty { return "暂无下游成员工作中的触发链" }
