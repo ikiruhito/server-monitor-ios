@@ -279,9 +279,8 @@ struct DTPendingQuestion: Decodable {
     }
 
     var isChoice: Bool {
-        guard !options.isEmpty else { return false }
         let type = questionType?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
-        if type.isEmpty { return true }
+        if type.isEmpty { return !options.isEmpty }
         return type.contains("choice")
     }
 

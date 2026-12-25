@@ -1115,7 +1115,7 @@ struct LifeOSHealthView: View {
                         let trendFailed = trendNote == "近 7 日步数读取失败，请检查健康权限后重试"
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed ? "重试" : nil, action: trendFailed ? { Task { await store.refreshHealth() } } : nil)
                     }
-                    if (store.trendNote ?? "").isEmpty, !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
+                    if !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
                         if store.healthLoading {

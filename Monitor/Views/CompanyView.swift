@@ -125,7 +125,7 @@ struct CompanyView: View {
                     }
                 }
 
-                if let company, company.isStale, (!employees.isEmpty || store.company.error == nil) {
+                if let company, (company.isStale || store.company.error != nil), (!employees.isEmpty || store.company.error == nil) {
                     TeamStaleBanner(company: company)
                 }
 
@@ -149,7 +149,7 @@ struct CompanyView: View {
                                     store.focusAgentName = nil
                                     selected = employee
                                 } label: {
-                                    TeamMemberCard(employee: employee, stale: company?.isStale == true)
+                                    TeamMemberCard(employee: employee, stale: company?.isStale == true || store.company.error != nil)
                                 }
                                 .buttonStyle(.plain)
                                 .contentShape(Rectangle())
@@ -354,8 +354,11 @@ struct TeamMemberCard: View {
 
     private var ideaText: String {
         // 只显示最近 30 分钟内的想法；旧想法不上屏。想法只作想法展示，不替代状态/任务。
-        if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
-            return TeamTextClean.oneLine(idea.display, limit: 60)
+        if let idea = employee.idea, !idea.isPlaceholder {
+            if idea.isFresh {
+                return TeamTextClean.oneLine(idea.display, limit: 60)
+            }
+            return "想法已过期"
         }
         return "暂无想法"
     }
@@ -627,7 +630,7 @@ struct TeamMemberDetailView: View {
         let events = sortedEvents
         let recent = events.filter { ($0.ts ?? 0) >= Int64(Date().timeIntervalSince1970) - 24 * 60 * 60 }
         let older = Array(events.dropFirst(min(3, recent.count)))
-        let stale = store.company.value?.isStale == true
+        let stale = (store.company.value?.isStale == true) || (store.company.error != nil)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
@@ -811,12 +814,14 @@ struct TeamMemberDetailView: View {
                             VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
-                                    ATEmptyState(
-                                        symbol: "clock",
-                                        message: "24 小时内没有事件",
-                                        actionTitle: nil,
-                                        action: nil
-                                    )
+                                    if !events.contains(where: { event in event.ts == nil }) {
+                                        ATEmptyState(
+                                            symbol: "clock",
+                                            message: "24 小时内没有事件",
+                                            actionTitle: nil,
+                                            action: nil
+                                        )
+                                    }
                                 } else {
                                     ForEach(Array(recent.prefix(3).enumerated()), id: \.offset) { item in
                                         TeamEventRow(event: item.element)
@@ -878,8 +883,11 @@ struct TeamMemberDetailView: View {
     }
 
     private var detailIdeaText: String {
-        if let idea = employee.idea, !idea.isPlaceholder, idea.isFresh {
-            return TeamTextClean.oneLine(idea.display, limit: 90)
+        if let idea = employee.idea, !idea.isPlaceholder {
+            if idea.isFresh {
+                return TeamTextClean.oneLine(idea.display, limit: 90)
+            }
+            return "想法已过期"
         }
         return "暂无想法"
     }

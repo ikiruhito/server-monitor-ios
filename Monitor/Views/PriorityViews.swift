@@ -153,7 +153,7 @@ struct HighestPrioritySheet: View {
                             } else {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
-                                        ATSectionHeader(title: "提升已有任务（\(options.count) 个进行中）", symbol: "arrow.up.forward.circle")
+                                        ATSectionHeader(title: (store.company.error == nil && store.company.value != nil) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
                                         if let error = store.company.error {
                                             V22WriteError(text: "进行中任务加载失败：\(error)")
                                         } else if options.isEmpty && store.company.value == nil {
@@ -488,7 +488,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) {
+            if !statusUnknown && (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
                 Button {
                     showCancelConfirm = true
                 } label: {
@@ -501,7 +501,7 @@ struct PriorityProgressView: View {
                 .tint(Palette.danger)
                 .disabled(working)
                 .accessibilityHint("会停止集中加速并恢复被暂停任务")
-            } else {
+            } else if !statusUnknown && !(current.status ?? "").isEmpty {
                 Button("完成") { onDone() }
                     .font(Typo.ui(15, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -517,17 +517,18 @@ struct PriorityProgressView: View {
                 await store.loadPriority()
                 if let err = store.priority.error {
                     statusUnknown = true
-                    errorText = "进度刷新失败：\(err)"
+                    errorText = "进度刷新失败：\(err)。显示上次内容"
                     continue
                 }
                 guard let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) else {
                     statusUnknown = true
-                    errorText = "未找到该任务，当前状态未知，请刷新核实。"
+                    errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"
                     break
                 }
                 statusUnknown = false
+                if errorText?.hasPrefix("进度刷新失败：") == true { errorText = nil }
                 current = updated
-                if !current.isRunning && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
+                if !current.isRunning && !(current.status ?? "").isEmpty && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
             }
         }
         .alert("取消最高优先级？", isPresented: $showCancelConfirm) {

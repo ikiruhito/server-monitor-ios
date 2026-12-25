@@ -283,6 +283,8 @@ struct TrendingPanel: View {
                                 loadingRows
                             } else if !s.ok || store.error != nil {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")
+                            } else if s.stale == true {
+                                compactRetryRow(message: "数据较旧，暂无缓存内容")
                             } else {
                                 compactRetryRow(message: "该来源暂时没有热榜内容")
                             }
@@ -298,7 +300,7 @@ struct TrendingPanel: View {
                                         if let url = itemURL { openURL(url) }
                                     } label: {
                                         HStack(alignment: .top, spacing: Space.sm) {
-                                            Text("\(item.rank)")
+                                            Text(item.rank > 0 ? "\(item.rank)" : "—")
                                                 .font(Typo.mono(13, .regular))
                                                 .monospacedDigit()
                                                 .foregroundStyle(Palette.dim)
@@ -335,7 +337,7 @@ struct TrendingPanel: View {
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(itemURL == nil)
-                                    .accessibilityLabel("第 \(item.rank) 名，\(item.title)\((item.hot ?? "").isEmpty ? "" : "，热度 \(item.hot ?? "")")")
+                                    .accessibilityLabel((item.rank > 0 ? "第 \(item.rank) 名，" : "") + "\(item.title)\((item.hot ?? "").isEmpty ? "" : "，热度 \(item.hot ?? "")")")
                                     .accessibilityHint(itemURL != nil ? "轻点打开链接" : "无可用链接")
                                     if index < visibleItems.count - 1 {
                                         Divider().padding(.leading, 24 + Space.sm)
