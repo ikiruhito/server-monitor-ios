@@ -1517,7 +1517,7 @@ struct DeepTutorNativeView: View {
                 if let stage = course.currentStage?.value, !stage.isEmpty {
                     Text(stage)
                         .font(Typo.auxText).foregroundStyle(Palette.accent)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(minWidth: 216, maxWidth: 216, minHeight: 132, alignment: .topLeading)
@@ -1531,7 +1531,7 @@ struct DeepTutorNativeView: View {
             ATCard {
                 HStack(spacing: Space.md) {
                     Image(systemName: "rectangle.stack.fill")
-                        .font(.system(size: 22))
+                        .font(.title2)
                         .foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("题卡练习")
@@ -1691,7 +1691,7 @@ struct DTCourseDetailView: View {
                     ATCard {
                         HStack(spacing: Space.md) {
                             Image(systemName: "rectangle.stack.fill")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1718,7 +1718,7 @@ struct DTCourseDetailView: View {
                     ATCard {
                         HStack(spacing: Space.md) {
                             Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -3573,7 +3573,7 @@ struct DTNewChatView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: Space.md) {
                 Image(systemName: "book.closed.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(Palette.accent)
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 2) {
@@ -3731,7 +3731,7 @@ struct DTNewChatView: View {
                             .frame(width: 32, height: 32)
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 32))
+                            .font(.largeTitle)
                             .foregroundStyle(canSend ? Palette.accent : Palette.inactive)
                     }
                 }
@@ -4148,7 +4148,7 @@ struct DTBooksSection: View {
             ATCard {
             HStack(spacing: Space.md) {
                 Image(systemName: book.iconName)
-                    .font(.system(size: 18))
+                    .font(.body)
                     .foregroundStyle(Palette.accent)
                     .frame(width: 36, height: 36)
                     .background(
@@ -4491,7 +4491,7 @@ struct DTChatEntryCard: View {
             ATCard {
                 HStack(spacing: 12) {
                     Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.system(size: 16))
+                        .font(.callout)
                         .foregroundStyle(Palette.accent)
                         .frame(width: 36, height: 36)
                         .background(Palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
@@ -4500,7 +4500,7 @@ struct DTChatEntryCard: View {
                         .foregroundStyle(Palette.text)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.dim)
                 }
                 .frame(minHeight: 44)

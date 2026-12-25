@@ -35,7 +35,7 @@ struct ServerControlCard: View {
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .accessibilityHidden(true)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.dim)
                     }
                 }

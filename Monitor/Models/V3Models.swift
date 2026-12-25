@@ -279,8 +279,23 @@ struct V3FailureSummary: Decodable {
     }
 }
 
+private struct LossyDecodableElement<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+private func decodeLossyArray<T: Decodable, K: CodingKey>(
+    _ type: T.Type, _ c: KeyedDecodingContainer<K>, _ key: K
+) -> (values: [T], dropped: Int, partial: Bool) {
+    guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return ([], 0, true) }
+    guard let raw = try? c.decode([LossyDecodableElement<T>?].self, forKey: key) else { return ([], 0, true) }
+    let values = raw.compactMap { $0?.value }
+    let dropped = raw.count - values.count
+    return (values, dropped, dropped > 0)
+}
+
 struct V3TasksResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Task]; let byState: [String: Int]?
+    let itemsDropped: Int; let itemsPartial: Bool
     /// 失败归档口径：failure_summary / archived_failures(40) / archived_retry_attempts(2) / audit_view。
     let failureSummary: V3FailureSummary?
     let archivedFailures: [V3Task]?
@@ -309,8 +324,11 @@ struct V3TasksResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
-        count = c.flexOpt(Int.self, forKey: .count)
-        items = Self.lossyTasks(c, .items) ?? []
+        let itemResult = decodeLossyArray(V3Task.self, c, .items)
+        items = itemResult.values
+        itemsDropped = itemResult.dropped
+        itemsPartial = itemResult.partial
+        count = itemResult.partial ? nil : c.flexOpt(Int.self, forKey: .count)
         byState = c.flexOpt([String: Flex].self, forKey: .byState)?.compactMapValues { $0.int }
         failureSummary = c.flexOpt(V3FailureSummary.self, forKey: .failureSummary)
         archivedFailures = Self.lossyTasks(c, .archivedFailures)
@@ -352,14 +370,17 @@ struct V3Event: Decodable, Identifiable {
 }
 struct V3EventsResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Event]
+    let itemsDropped: Int; let itemsPartial: Bool
     enum CodingKeys: String, CodingKey { case count, items; case generatedTs = "generated_ts" }
     private struct LossyEvent: Decodable { let value: V3Event?; init(from decoder: Decoder) throws { value = try? V3Event(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
-        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyEvent?].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0?.value } ?? []
+        let itemResult = decodeLossyArray(V3Event.self, c, .items)
+        items = itemResult.values
+        itemsDropped = itemResult.dropped
+        itemsPartial = itemResult.partial
+        count = itemResult.partial ? nil : ((try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil)
     }
 }
 
@@ -382,12 +403,14 @@ struct V3Approval: Decodable, Identifiable {
 }
 struct V3ApprovalsResponse: Decodable {
     let items: [V3Approval]; let emergencyStop: Bool?
+    let itemsDropped: Int; let itemsPartial: Bool
     enum CodingKeys: String, CodingKey { case items; case emergencyStop = "emergency_stop" }
-    private struct LossyApproval: Decodable { let value: V3Approval?; init(from decoder: Decoder) throws { value = try? V3Approval(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let raw = (try? c.decodeIfPresent([LossyApproval?].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0?.value } ?? []
+        let itemResult = decodeLossyArray(V3Approval.self, c, .items)
+        items = itemResult.values
+        itemsDropped = itemResult.dropped
+        itemsPartial = itemResult.partial
         emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
     }
 }
@@ -409,13 +432,15 @@ struct V3SearchItem: Decodable, Identifiable { let kind: String; let rawId: Stri
     } }
 struct V3SearchResponse: Decodable {
     let count: Int?; let items: [V3SearchItem]
+    let itemsDropped: Int; let itemsPartial: Bool
     enum CodingKeys: String, CodingKey { case count, items }
-    private struct LossyItem: Decodable { let value: V3SearchItem?; init(from decoder: Decoder) throws { value = try? V3SearchItem(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyItem?].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0?.value } ?? []
+        let itemResult = decodeLossyArray(V3SearchItem.self, c, .items)
+        items = itemResult.values
+        itemsDropped = itemResult.dropped
+        itemsPartial = itemResult.partial
+        count = itemResult.partial ? nil : ((try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil)
     }
 }
 
@@ -510,6 +535,7 @@ struct V3Backup: Decodable, Identifiable {
 }
 struct V3BackupsResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Backup]
+    let itemsDropped: Int; let itemsPartial: Bool
     enum CodingKeys: String, CodingKey {
         case count, items; case generatedTs = "generated_ts"
     }
@@ -517,9 +543,11 @@ struct V3BackupsResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
-        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil
-        let raw = (try? c.decodeIfPresent([LossyBackup?].self, forKey: .items)) ?? nil
-        items = raw?.compactMap { $0?.value } ?? []
+        let itemResult = decodeLossyArray(V3Backup.self, c, .items)
+        items = itemResult.values
+        itemsDropped = itemResult.dropped
+        itemsPartial = itemResult.partial
+        count = itemResult.partial ? nil : ((try? c.decodeIfPresent(Int.self, forKey: .count)) ?? nil)
     }
 }
 struct V3BackupResult: Decodable {

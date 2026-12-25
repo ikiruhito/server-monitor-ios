@@ -111,16 +111,34 @@ extension KeyedDecodingContainer {
     }
 }
 
+private struct LossyDecodableElement<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+private func decodeLossyArray<T: Decodable, K: CodingKey>(
+    _ type: T.Type, _ c: KeyedDecodingContainer<K>, _ key: K
+) -> (values: [T], dropped: Int, partial: Bool) {
+    guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return ([], 0, true) }
+    guard let raw = try? c.decode([LossyDecodableElement<T>?].self, forKey: key) else { return ([], 0, true) }
+    let values = raw.compactMap { $0?.value }
+    let dropped = raw.count - values.count
+    return (values, dropped, dropped > 0)
+}
+
 // MARK: - 总览
 
 struct Summary: Decodable {
     var generatedTs: Int64?
     var status: String?
     var reasons: [String]
+    var reasonsDropped: Int
+    var reasonsPartial: Bool
     var selfInfo: SelfInfo?
     var deeptutor: DeepTutorStatus?
     var vitals: Vitals?
     var services: [ServiceItem]
+    var servicesDropped: Int
+    var servicesPartial: Bool
     var alerts: SummaryAlerts?
     var llm: SummaryLLM?
     var quietHours: QuietHours?
@@ -146,11 +164,17 @@ struct Summary: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         status = try c.decodeIfPresent(String.self, forKey: .status)
-        reasons = c.flexOpt([String].self, forKey: .reasons) ?? []
+        let reasonsResult = decodeLossyArray(String.self, c, .reasons)
+        reasons = reasonsResult.values
+        reasonsDropped = reasonsResult.dropped
+        reasonsPartial = reasonsResult.partial
         selfInfo = c.flexOpt(SelfInfo.self, forKey: .selfInfo)
         deeptutor = c.flexOpt(DeepTutorStatus.self, forKey: .deeptutor)
         vitals = c.flexOpt(Vitals.self, forKey: .vitals)
-        services = c.flexOpt([ServiceItem].self, forKey: .services) ?? []
+        let servicesResult = decodeLossyArray(ServiceItem.self, c, .services)
+        services = servicesResult.values
+        servicesDropped = servicesResult.dropped
+        servicesPartial = servicesResult.partial
         alerts = c.flexOpt(SummaryAlerts.self, forKey: .alerts)
         llm = c.flexOpt(SummaryLLM.self, forKey: .llm)
         quietHours = c.flexOpt(QuietHours.self, forKey: .quietHours)

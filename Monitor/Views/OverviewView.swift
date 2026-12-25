@@ -38,8 +38,10 @@ struct OverviewView: View {
             await store.startAutoRefresh()
         }
         .sheet(isPresented: $showPriority) {
-            HighestPrioritySheet()
-                .environmentObject(store)
+            ScrollView {
+                HighestPrioritySheet()
+                    .environmentObject(store)
+            }
         }
         .sheet(item: $priorityToOpen) { task in
             NavigationStack { PriorityProgressView(task: task) }
@@ -131,7 +133,7 @@ struct HistoryTrendEntryCard: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(Palette.dim.opacity(0.8))
             }
             .frame(minHeight: 44)
@@ -190,7 +192,7 @@ struct ServicesSummaryCard: View {
                         .monospacedDigit()
                         .foregroundStyle(summaryColor)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.caption2.weight(.bold))
                         .foregroundStyle(Palette.dim.opacity(0.8))
                 }
                 if (store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)), !items.isEmpty {

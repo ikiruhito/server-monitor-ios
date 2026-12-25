@@ -12,6 +12,8 @@ struct SuperAppOverview: Decodable {
     let learning: SuperAppLearningSection?
     let cloud: SuperAppCloudSection?
     let settings: SuperAppSettingsSection?
+    var sectionLastSuccessAt: [String: Date] = [:]
+    var staleSections: Set<String> = []
 }
 
 extension SuperAppOverview {
@@ -21,11 +23,16 @@ extension SuperAppOverview {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        lifeos = (try? c.decodeIfPresent(SuperAppLifeOSSection.self, forKey: .lifeos)) ?? SuperAppLifeOSSection(ok: false, error: nil, todayDate: nil, rings: nil, points: nil, news: nil, anki: nil, deeptutor: nil, health: nil)
-        team = (try? c.decodeIfPresent(SuperAppTeamSection.self, forKey: .team)) ?? SuperAppTeamSection(ok: false, error: nil, monitor: nil, company: nil, tasks: nil, resources: nil, events: nil, links: nil)
-        learning = (try? c.decodeIfPresent(SuperAppLearningSection.self, forKey: .learning)) ?? SuperAppLearningSection(ok: false, error: nil, anki: nil, deeptutor: nil, languageChannel: nil, links: nil)
-        cloud = (try? c.decodeIfPresent(SuperAppCloudSection.self, forKey: .cloud)) ?? SuperAppCloudSection(ok: false, error: nil, quota: nil, sources: nil, pcError: nil)
-        settings = (try? c.decodeIfPresent(SuperAppSettingsSection.self, forKey: .settings)) ?? SuperAppSettingsSection(ok: false, error: nil, version: nil, budget: nil, notifications: nil)
+        func decode<T: Decodable>(_ type: T.Type, _ key: CodingKeys, _ fallback: T) -> T? {
+            guard c.contains(key) else { return nil }
+            do { return try c.decodeIfPresent(type, forKey: key) }
+            catch { return fallback }
+        }
+        lifeos = decode(SuperAppLifeOSSection.self, .lifeos, SuperAppLifeOSSection(ok: false, error: nil, todayDate: nil, rings: nil, points: nil, news: nil, anki: nil, deeptutor: nil, health: nil))
+        team = decode(SuperAppTeamSection.self, .team, SuperAppTeamSection(ok: false, error: nil, monitor: nil, company: nil, tasks: nil, resources: nil, events: nil, links: nil))
+        learning = decode(SuperAppLearningSection.self, .learning, SuperAppLearningSection(ok: false, error: nil, anki: nil, deeptutor: nil, languageChannel: nil, links: nil))
+        cloud = decode(SuperAppCloudSection.self, .cloud, SuperAppCloudSection(ok: false, error: nil, quota: nil, sources: nil, pcError: nil))
+        settings = decode(SuperAppSettingsSection.self, .settings, SuperAppSettingsSection(ok: false, error: nil, version: nil, budget: nil, notifications: nil))
     }
 }
 
@@ -900,7 +907,13 @@ final class SuperAppStore: ObservableObject {
             let cached = Self.readCachedOverview(url)
             Task { @MainActor [weak self] in
                 guard let self, self.generation == expectedGeneration, self.overview == nil, let cached else { return }
-                self.overview = cached.data
+                var loaded = cached.data
+                if loaded.lifeos != nil { loaded.sectionLastSuccessAt["lifeos"] = cached.modified }
+                if loaded.team != nil { loaded.sectionLastSuccessAt["team"] = cached.modified }
+                if loaded.learning != nil { loaded.sectionLastSuccessAt["learning"] = cached.modified }
+                if loaded.cloud != nil { loaded.sectionLastSuccessAt["cloud"] = cached.modified }
+                if loaded.settings != nil { loaded.sectionLastSuccessAt["settings"] = cached.modified }
+                self.overview = loaded
                 self.meta = cached.meta
                 self.lastLoadedAt = cached.modified
             }
@@ -962,6 +975,42 @@ final class SuperAppStore: ObservableObject {
 
     var hasLoadedOnce: Bool { overview != nil || error != nil }
 
+    private func mergeSection<T>(_ incoming: T?, old: T?, ok: Bool?, preserve: (T, T?) -> T) -> T? {
+        guard let incoming else { return old }
+        if ok == true || ok == false { return preserve(incoming, old) }
+        return old ?? incoming
+    }
+
+    private func mergeOverview(_ incoming: SuperAppOverview, old: SuperAppOverview?, now: Date) -> SuperAppOverview {
+        var merged = SuperAppOverview(
+            lifeos: mergeSection(incoming.lifeos, old: old?.lifeos, ok: incoming.lifeos?.ok) { $0.preservingData(from: $1) },
+            team: mergeSection(incoming.team, old: old?.team, ok: incoming.team?.ok) { $0.preservingData(from: $1) },
+            learning: mergeSection(incoming.learning, old: old?.learning, ok: incoming.learning?.ok) { $0.preservingData(from: $1) },
+            cloud: mergeSection(incoming.cloud, old: old?.cloud, ok: incoming.cloud?.ok) { $0.preservingData(from: $1) },
+            settings: mergeSection(incoming.settings, old: old?.settings, ok: incoming.settings?.ok) { $0.preservingData(from: $1) }
+        )
+        var last = old?.sectionLastSuccessAt ?? [:]
+        var stale = old?.staleSections ?? []
+        func apply(_ key: String, _ ok: Bool?, _ hasOld: Bool) {
+            if ok == true {
+                last[key] = now
+                stale.remove(key)
+            } else if hasOld {
+                stale.insert(key)
+            } else {
+                stale.remove(key)
+            }
+        }
+        apply("lifeos", incoming.lifeos?.ok, old?.lifeos != nil)
+        apply("team", incoming.team?.ok, old?.team != nil)
+        apply("learning", incoming.learning?.ok, old?.learning != nil)
+        apply("cloud", incoming.cloud?.ok, old?.cloud != nil)
+        apply("settings", incoming.settings?.ok, old?.settings != nil)
+        merged.sectionLastSuccessAt = last
+        merged.staleSections = stale
+        return merged
+    }
+
     func refresh(force: Bool = false) async {
         if let task = refreshTask, !force {
             await task.value
@@ -993,11 +1042,11 @@ final class SuperAppStore: ObservableObject {
                 let rawHasFailure = Self.containsFailedSection(raw)
                 guard gen == generation else { return }
                 let partialFailure = rawHasFailure ||
-                    r.data.lifeos?.ok == false ||
-                    r.data.team?.ok == false ||
-                    r.data.learning?.ok == false ||
-                    r.data.cloud?.ok == false ||
-                    r.data.settings?.ok == false
+                    r.data.lifeos?.ok != true ||
+                    r.data.team?.ok != true ||
+                    r.data.learning?.ok != true ||
+                    r.data.cloud?.ok != true ||
+                    r.data.settings?.ok != true
                 if partialFailure {
                     if let old = overview {
                         overview = SuperAppOverview(

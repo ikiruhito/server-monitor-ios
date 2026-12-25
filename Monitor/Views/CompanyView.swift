@@ -304,7 +304,7 @@ struct TeamAvatarView: View {
         .overlay(alignment: .bottomTrailing) {
             if resting {
                 Image(systemName: "moon.fill")
-                    .font(.system(size: max(8, size * 0.28), weight: .semibold))
+                    .font(Typo.ui(max(8, size * 0.28), .semibold))
                     .foregroundStyle(Palette.bgRaised)
                     .padding(max(2, size * 0.07))
                     .background(Palette.accent, in: Circle())
@@ -587,7 +587,7 @@ struct TeamStaleBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.xs) {
             Image(systemName: "clock.badge.exclamationmark")
-                .font(.system(size: 12, weight: .semibold))
+                .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.warn)
             Text((company.staleReason?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? "团队数据已过期，状态可能不是最新")
                 .font(Typo.bodyText)

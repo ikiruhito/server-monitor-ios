@@ -272,6 +272,8 @@ enum SuperAppTime {
 
 protocol SuperAppListPaginationProviding {
     var pagination: SuperAppPagination? { get set }
+    var itemsPresent: Bool { get }
+    var droppedCount: Int { get }
 }
 
 struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
@@ -284,8 +286,8 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        itemsPresent = c.contains(.items)
         if var arr = try? c.nestedUnkeyedContainer(forKey: .items) {
+            itemsPresent = true
             var decoded: [T] = []
             var dropped = 0
             while !arr.isAtEnd {
@@ -303,6 +305,7 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
             items = decoded
             droppedCount = dropped
         } else {
+            itemsPresent = false
             items = []
             droppedCount = 0
         }

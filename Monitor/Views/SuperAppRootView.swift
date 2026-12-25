@@ -120,7 +120,7 @@ private struct SuperAppTabBar: View {
             VStack(spacing: Space.xxs) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: tab.symbol)
-                        .font(.system(size: 18, weight: selected ? .semibold : .medium, design: .rounded))
+                        .font(.system(.body, design: .rounded).weight(selected ? .semibold : .medium))
                         .symbolRenderingMode(.hierarchical)
                     if badge {
                         Text("新")
@@ -485,7 +485,7 @@ struct DashboardModuleView: View {
         } label: {
             HStack(spacing: Space.sm) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(.system(.callout, design: .rounded).weight(.semibold))
                     .foregroundStyle(Palette.accent)
                     .frame(width: 32, height: 32)
                     .background(
@@ -2036,7 +2036,7 @@ struct ClusterStatusPanel: View {
                                     Text(maxIdle.map { "最长待命 \(ageText($0))" } ?? (members.isEmpty ? "时长未上报" : "待命时长未上报"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim).lineLimit(1).minimumScaleFactor(0.85)
                                     Image(systemName: showIdleMembers ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.caption2.weight(.semibold))
                                         .foregroundStyle(Palette.dim)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -2297,6 +2297,7 @@ struct PlanToday: Decodable {
     let items: [PlanItem]?
     let diary: String?
     let diaryUpdatedAt: String?
+    let diaryRevision: Int?
     let doneCount: Int?
     let totalCount: Int?
     let generatedCount: Int?
@@ -2308,6 +2309,7 @@ struct PlanToday: Decodable {
     enum CodingKeys: String, CodingKey {
         case ok, day, items, diary
         case diaryUpdatedAt = "diary_updated_at"
+        case diaryRevision = "diary_revision"
         case doneCount = "done_count"
         case totalCount = "total_count"
         case generatedCount = "generated_count"
@@ -2936,6 +2938,7 @@ struct PlanOverviewModuleView: View {
     @SceneStorage("perf3.plan.newCategory") private var newCategory = "other"
     @SceneStorage("perf3.plan.diaryDraft") private var diaryDraft = ""
     @SceneStorage("perf3.plan.diaryDraftDay") private var diaryDraftDay = ""
+    @SceneStorage("perf3.plan.diaryRevision") private var diaryRevision = -1
     @State private var diaryLoadedDay = ""
     @SceneStorage("perf3.plan.diaryDrafts") private var diaryDraftsData: Data = Data()
     @SceneStorage("perf3.plan.newGoalTitle") private var newGoalTitle = ""
@@ -3113,6 +3116,7 @@ struct PlanOverviewModuleView: View {
                     return
                 }
                 diaryDraft = newSaved ?? ""
+                diaryRevision = plan.today?.diaryRevision ?? -1
             }
             .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
                 if !isEmpty { showsKBComposer = false }
@@ -3196,6 +3200,7 @@ struct PlanOverviewModuleView: View {
         }
         diaryDraft = plan.today?.diary ?? ""
         diaryDraftDay = day
+        diaryRevision = plan.today?.diaryRevision ?? -1
     }
 
     private var timelinePanel: some View {
@@ -3323,7 +3328,7 @@ struct PlanOverviewModuleView: View {
                                     Task { await plan.toggle(item) }
                                 } label: {
                                     Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 22))
+                                        .font(.title2)
                                         .foregroundStyle(item.done ? Palette.accent : Palette.dim)
                                         .frame(width: 44, height: 44)
                                         .contentShape(Rectangle())

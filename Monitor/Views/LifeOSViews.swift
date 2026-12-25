@@ -645,7 +645,7 @@ struct LifeOSRing: View {
             if let p = target {
                 AnimatableRing(progress: p, color: color)
             }
-            Image(systemName: icon).font(.system(size: 22, weight: .semibold))
+            Image(systemName: icon).font(.title2.weight(.semibold))
                 .foregroundStyle(Palette.text)
                 .accessibilityHidden(true)
         }
@@ -926,7 +926,7 @@ private struct LifeOSTodoRow: View {
         } label: {
             HStack(alignment: .top, spacing: Space.sm) {
                 Image(systemName: todo.done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .regular))
+                    .font(.title2)
                     .foregroundStyle(todo.done ? Palette.accent : Palette.dim)
                     .frame(width: Space.xl, height: Space.xl)
                     .accessibilityHidden(true)

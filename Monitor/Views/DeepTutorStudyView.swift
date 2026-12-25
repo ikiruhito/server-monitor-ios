@@ -1313,7 +1313,7 @@ struct DTPendingQuestionCard: View {
                                 .tint(Palette.dim)
                         } else {
                             Image(systemName: "lightbulb")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(Typo.ui(14, .medium))
                         }
                         Text(store.isHintLoading ? "提示加载中…" : "提示")
                             .font(Typo.ui(15, .medium))
@@ -1384,7 +1384,7 @@ struct DTPendingQuestionCard: View {
                         ForEach(store.displayedHints.indices, id: \.self) { index in
                             HStack(alignment: .top, spacing: Space.sm) {
                                 Image(systemName: "lightbulb.fill")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(Typo.ui(12, .semibold))
                                     .foregroundStyle(Palette.warn)
                                     .padding(.top, Space.xxs)
                                     .accessibilityHidden(true)
@@ -1429,7 +1429,7 @@ struct DTPendingQuestionCard: View {
                     } label: {
                         HStack(spacing: Space.xs) {
                             Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(Typo.ui(13, .semibold))
                             Text("重试提示")
                                 .font(Typo.ui(13, .semibold))
                         }
@@ -1537,7 +1537,7 @@ struct DTPendingQuestionCard: View {
         return VStack(alignment: .leading, spacing: Space.md) {
             HStack(alignment: .top, spacing: Space.sm) {
                 Image(systemName: state.symbol)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(Typo.ui(20, .semibold))
                     .foregroundStyle(state.color)
                     .accessibilityHidden(true)
 

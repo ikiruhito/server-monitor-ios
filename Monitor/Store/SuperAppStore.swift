@@ -460,8 +460,14 @@ struct SuperAppAPI {
             }
             throw SuperAppAPIError.decoding("ok=false 但缺少 error")
         }
-        guard let data = env.data else {
+        if env.dataDecodeFailed {
+            throw SuperAppAPIError.decoding("data 解析失败")
+        }
+        guard let data = env.usableData else {
             throw SuperAppAPIError.decoding("data 为空")
+        }
+        if let list = data as? SuperAppListPaginationProviding, !list.itemsPresent {
+            throw SuperAppAPIError.decoding("列表未下发或格式异常")
         }
         return (data, env.meta)
     }
@@ -499,6 +505,7 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var error: SuperAppAPIError?
     @Published private(set) var pagination: SuperAppPagination?
+    @Published private(set) var droppedCount = 0
     private var generation = 0
 
     var hasMore: Bool { pagination?.hasMore == true && pagination?.nextCursor != nil }
@@ -507,8 +514,6 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
     func reset(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?)) async {
         generation += 1
         let gen = generation
-        items = []
-        pagination = nil
         error = nil
         await load(limit: limit, cursor: nil, fetch: fetch, replace: true, generation: gen)
     }
@@ -517,6 +522,19 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
         guard hasMore, !isLoading else { return }
         let gen = generation
         await load(limit: limit, cursor: pagination?.nextCursor, fetch: fetch, replace: false, generation: gen)
+    }
+
+    func reset(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> SuperAppList<Item>) async {
+        generation += 1
+        let gen = generation
+        error = nil
+        await loadList(limit: limit, cursor: nil, fetch: fetch, replace: true, generation: gen)
+    }
+
+    func loadMore(limit: Int = 20, fetch: (_ limit: Int, _ cursor: String?) async throws -> SuperAppList<Item>) async {
+        guard hasMore, !isLoading else { return }
+        let gen = generation
+        await loadList(limit: limit, cursor: pagination?.nextCursor, fetch: fetch, replace: false, generation: gen)
     }
 
     private func load(limit: Int, cursor: String?, fetch: (_ limit: Int, _ cursor: String?) async throws -> (items: [Item], meta: SuperAppMeta?), replace: Bool, generation gen: Int) async {
@@ -531,6 +549,37 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
                 items.append(contentsOf: r.items)
             }
             pagination = r.meta?.pagination
+            if replace { droppedCount = 0 }
+            error = nil
+        } catch let e as SuperAppAPIError {
+            guard gen == generation else { return }
+            if case .cancelled = e { return }
+            error = e
+        } catch is CancellationError {
+            return
+        } catch let err {
+            guard gen == generation else { return }
+            error = .transport((err as NSError).localizedDescription)
+        }
+    }
+
+    private func loadList(limit: Int, cursor: String?, fetch: (_ limit: Int, _ cursor: String?) async throws -> SuperAppList<Item>, replace: Bool, generation gen: Int) async {
+        isLoading = true
+        defer { if gen == generation { isLoading = false } }
+        do {
+            let list = try await fetch(limit, cursor)
+            guard gen == generation else { return }
+            guard list.itemsPresent else {
+                throw SuperAppAPIError.decoding("列表未下发或格式异常")
+            }
+            if replace {
+                items = list.items
+                droppedCount = list.droppedCount
+            } else {
+                items.append(contentsOf: list.items)
+                droppedCount += list.droppedCount
+            }
+            pagination = list.pagination
             error = nil
         } catch let e as SuperAppAPIError {
             guard gen == generation else { return }

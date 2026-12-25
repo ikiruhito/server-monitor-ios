@@ -121,8 +121,19 @@ struct InterfacesView: View {
                 }
             }
 
-            if let problems = data?.problems, !problems.isEmpty {
-                V22WriteError(text: problems.joined(separator: "；"))
+            if let data = data {
+                if data.problemsDecoded {
+                    if !data.problems.isEmpty {
+                        V22WriteError(text: data.problems.joined(separator: "；"))
+                    }
+                } else {
+                    ATCard {
+                        Label("问题列表未下发，状态未知", systemImage: "questionmark.circle")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
         .task { await store.loadInterfaces() }
@@ -412,6 +423,21 @@ struct KeyManagementView: View {
                 Spacer(minLength: Space.xs)
                 Text(data?.externalRows == nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
+            if let data = data, data.quotaReportPresent == false {
+                ATCard {
+                    Label("外部服务配额报表未下发，状态未知", systemImage: "questionmark.circle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if let data = data, data.quotaReportKnown == false {
+                ATCard {
+                    Label("外部服务配额报表形状未知，状态未知", systemImage: "questionmark.circle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if !externalRows.isEmpty {
                 if let externalError = data?.externalErrorText {
                     V22WriteError(text: externalError)
@@ -434,12 +460,14 @@ struct KeyManagementView: View {
                                     Spacer(minLength: 0)
                                 }
                             }
-                            HStack(spacing: 0) {
-                                StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)
-                                StatCell(title: "已用", value: row.usedQuota.display, accent: Palette.text)
-                                StatCell(title: "过期", value: row.expiredTime.int == -1 ? "永不过期" : (row.expiredTime.int.map { Fmt.dayTime(Int64($0)) } ?? row.expiredTime.display), accent: Palette.dim)
+                            if data?.quotaReportPresent != false && data?.quotaReportKnown != false {
+                                HStack(spacing: 0) {
+                                    StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)
+                                    StatCell(title: "已用", value: row.usedQuota.display, accent: Palette.text)
+                                    StatCell(title: "过期", value: row.expiredTime.int == -1 ? "永不过期" : (row.expiredTime.int.map { Fmt.dayTime(Int64($0)) } ?? row.expiredTime.display), accent: Palette.dim)
+                                }
+                                .monospacedDigit()
                             }
-                            .monospacedDigit()
                         }
                     }
                 }
@@ -447,7 +475,7 @@ struct KeyManagementView: View {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
-            } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil {
+            } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil, data?.quotaReportPresent != false, data?.quotaReportKnown != false {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 
