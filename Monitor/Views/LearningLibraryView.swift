@@ -890,8 +890,9 @@ struct LearningHomeView: View {
                                 HStack(spacing: Space.sm) {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
-                                    Text(lib.fileCount.map { "\($0) 个文件" }
-                                         ?? lib.files.map { "\($0.count) 个文件" }
+                                    Text(lib.fileCount.map { total in
+                                        "\(max(total, lib.files?.count ?? 0)) 个文件"
+                                    } ?? lib.files.map { "\($0.count) 个文件" }
                                          ?? "文件数没拿到")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)

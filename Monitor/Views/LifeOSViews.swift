@@ -321,6 +321,7 @@ final class LifeOSStore: ObservableObject {
             steps = nil
             activeKcal = nil
             sleepMinutes = nil
+            weekSteps = []
             healthNote = "健康权限申请失败，请在系统设置中允许访问健康数据"
             trendNote = "健康权限申请失败，无法查询近 7 日步数"
             return

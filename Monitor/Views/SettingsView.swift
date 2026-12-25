@@ -440,7 +440,9 @@ struct ConnectionSection: View {
         } catch {
             guard !Task.isCancelled,
                   store.config.baseURLString == originalBaseURL,
-                  store.config.token == originalToken else { return }
+                  store.config.token == originalToken,
+                  ServerConfig.normalize(urlText) == url,
+                  tokenText.components(separatedBy: .whitespacesAndNewlines).joined() == cleanedInput else { return }
             result = .failure(AppStore.apiError(error))
         }
     }

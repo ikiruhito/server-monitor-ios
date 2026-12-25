@@ -2791,8 +2791,6 @@ final class PlanStore: ObservableObject {
         }
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
-        let targetDay = tomorrowKey
-        let startDay = dayKey
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
@@ -2805,7 +2803,7 @@ final class PlanStore: ObservableObject {
             let generatedItems = r.data.generatedItems
             let generated = generatedItems ?? []
             let reportedCount = r.data.generatedCount
-            let generatedDay = r.data.day ?? targetDay
+            let generatedDay = r.data.day ?? tomorrowKey
             await load(force: true)
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
