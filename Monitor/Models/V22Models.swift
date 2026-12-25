@@ -1027,6 +1027,8 @@ struct PriorityTask: Decodable, Identifiable {
         case quotaSnapshotTs = "quota_snapshot_ts"
         case quotaBefore = "quota_before"
         case quotaReport = "quota_report"
+        case quotaReportPresent = "quota_report_present"
+        case quotaReportKnown = "quota_report_known"
     }
 
     init(from decoder: Decoder) throws {
@@ -1072,7 +1074,8 @@ struct PriorityTask: Decodable, Identifiable {
             quotaReport = []
             quotaReportKnown = false
         }
-        quotaReportPresent = reportPresent
+        quotaReportPresent = c.flexOpt(Bool.self, forKey: .quotaReportPresent) ?? reportPresent
+        quotaReportKnown = c.flexOpt(Bool.self, forKey: .quotaReportKnown) ?? quotaReportKnown
         func assignStateOrdinals(_ items: [PriorityStateItem]) -> [PriorityStateItem] {
             var seen: [String: Int] = [:]
             return items.map { item in

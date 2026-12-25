@@ -361,7 +361,7 @@ struct DeepTutorCard: View {
                 ATLoadingRow(text: "正在读取学习助手状态…")
             } else {
                 if store.summary.error != nil {
-                    Text(dt == nil ? "学习助手状态暂未获取，其他总览数据不受影响" : "刷新失败，数据截至上次更新")
+                    Text(dt == nil ? "学习助手状态暂未获取" : "刷新失败，数据截至上次更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -669,7 +669,7 @@ struct ChartCard: View {
         } else if store.history.isLoading || !store.history.hasLoadedOnce {
             ATLoadingRow(text: "读取曲线…")
                 .frame(height: 168, alignment: .center)
-        } else if store.history.value?.range != store.historyRange.rawValue {
+        } else if let current = store.history.value, current.range != store.historyRange.rawValue {
             ATEmptyState(
                 symbol: "chart.xyaxis.line",
                 message: "当前时间范围的曲线尚未更新",

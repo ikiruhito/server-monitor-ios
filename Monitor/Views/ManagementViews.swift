@@ -477,7 +477,7 @@ struct KeyManagementView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "外部服务 Key（只读）", symbol: "key.horizontal.fill")
                 Spacer(minLength: Space.xs)
-                Text(data?.externalRows == nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.externalRows == nil || data?.externalErrorText != nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let data = data, data.quotaReportPresent != true {
                 ATCard {

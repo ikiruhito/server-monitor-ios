@@ -833,7 +833,7 @@ private extension SuperAppLinks {
 private extension SuperAppLearningSection.AnkiBlock {
     func preservingData(from old: SuperAppLearningSection.AnkiBlock?) -> SuperAppLearningSection.AnkiBlock {
         guard let old else { return self }
-        return SuperAppLearningSection.AnkiBlock(review: review.map { $0.preservingData(from: old.review) }, stats: stats.map { $0.preservingData(from: old.stats) }, sync: sync.map { $0.preservingData(from: old.sync) }, links: links.map { $0.preservingData(from: old.links) })
+        return SuperAppLearningSection.AnkiBlock(review: review.map { $0.preservingData(from: old.review) } ?? old.review, stats: stats.map { $0.preservingData(from: old.stats) } ?? old.stats, sync: sync.map { $0.preservingData(from: old.sync) } ?? old.sync, links: links.map { $0.preservingData(from: old.links) } ?? old.links)
     }
 }
 
@@ -913,45 +913,60 @@ final class SuperAppStore: ObservableObject {
                     if lifeos.ok == false {
                         loaded.staleSections.insert("lifeos")
                         allOK = false
-                    } else {
+                    } else if lifeos.ok == true {
                         loaded.sectionLastSuccessAt["lifeos"] = cached.modified
                         loaded.staleSections.remove("lifeos")
+                    } else {
+                        loaded.staleSections.remove("lifeos")
+                        allOK = false
                     }
                 }
                 if let team = loaded.team {
                     if team.ok == false {
                         loaded.staleSections.insert("team")
                         allOK = false
-                    } else {
+                    } else if team.ok == true {
                         loaded.sectionLastSuccessAt["team"] = cached.modified
                         loaded.staleSections.remove("team")
+                    } else {
+                        loaded.staleSections.remove("team")
+                        allOK = false
                     }
                 }
                 if let learning = loaded.learning {
                     if learning.ok == false {
                         loaded.staleSections.insert("learning")
                         allOK = false
-                    } else {
+                    } else if learning.ok == true {
                         loaded.sectionLastSuccessAt["learning"] = cached.modified
                         loaded.staleSections.remove("learning")
+                    } else {
+                        loaded.staleSections.remove("learning")
+                        allOK = false
                     }
                 }
                 if let cloud = loaded.cloud {
                     if cloud.ok == false {
                         loaded.staleSections.insert("cloud")
                         allOK = false
-                    } else {
+                    } else if cloud.ok == true {
                         loaded.sectionLastSuccessAt["cloud"] = cached.modified
                         loaded.staleSections.remove("cloud")
+                    } else {
+                        loaded.staleSections.remove("cloud")
+                        allOK = false
                     }
                 }
                 if let settings = loaded.settings {
                     if settings.ok == false {
                         loaded.staleSections.insert("settings")
                         allOK = false
-                    } else {
+                    } else if settings.ok == true {
                         loaded.sectionLastSuccessAt["settings"] = cached.modified
                         loaded.staleSections.remove("settings")
+                    } else {
+                        loaded.staleSections.remove("settings")
+                        allOK = false
                     }
                 }
                 self.overview = loaded
@@ -967,7 +982,7 @@ final class SuperAppStore: ObservableObject {
               let raw = try? Data(contentsOf: url) else { return nil }
         do {
             let env = try JSONDecoder().decode(SuperAppEnvelope<SuperAppOverview>.self, from: raw)
-            guard env.ok != false, let data = env.data else {
+            guard env.ok == true, let data = env.data else {
                 try? FileManager.default.removeItem(at: url)
                 return nil
             }
@@ -1037,7 +1052,7 @@ final class SuperAppStore: ObservableObject {
             if ok == false {
                 if hasOld { stale.insert(key) } else { stale.remove(key) }
             } else if hasIncoming {
-                last[key] = now
+                if ok == true { last[key] = now }
                 stale.remove(key)
             } else if hasOld {
                 stale.insert(key)
@@ -1085,7 +1100,14 @@ final class SuperAppStore: ObservableObject {
                 let raw = r.raw
                 let rawHasFailure = Self.containsFailedSection(raw)
                 guard gen == generation else { return }
+                let hasUnknownSection =
+                    (r.data.lifeos != nil && r.data.lifeos?.ok == nil) ||
+                    (r.data.team != nil && r.data.team?.ok == nil) ||
+                    (r.data.learning != nil && r.data.learning?.ok == nil) ||
+                    (r.data.cloud != nil && r.data.cloud?.ok == nil) ||
+                    (r.data.settings != nil && r.data.settings?.ok == nil)
                 let partialFailure = rawHasFailure ||
+                    hasUnknownSection ||
                     r.data.lifeos?.ok == false ||
                     r.data.team?.ok == false ||
                     r.data.learning?.ok == false ||
