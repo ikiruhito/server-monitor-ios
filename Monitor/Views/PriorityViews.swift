@@ -103,6 +103,7 @@ struct HighestPrioritySheet: View {
     }
 
     private var runningOptions: [RunningTaskOption] {
+        guard store.company.error == nil else { return [] }
         var latestStatus: [String: String] = [:]
         var firstContent: [String: (title: String, summary: String)] = [:]
         for event in (store.company.value?.events ?? []) {
@@ -151,7 +152,9 @@ struct HighestPrioritySheet: View {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
                                         ATSectionHeader(title: "提升已有任务（\(options.count) 个进行中）", symbol: "arrow.up.forward.circle")
-                                        if options.isEmpty && store.company.value == nil {
+                                        if let error = store.company.error {
+                                            V22WriteError(text: "进行中任务加载失败：\(error)")
+                                        } else if options.isEmpty && store.company.value == nil {
                                             ATLoadingRow(text: "进行中任务加载中…")
                                         } else if options.isEmpty {
                                             ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
@@ -325,6 +328,7 @@ struct PriorityProgressView: View {
     @State private var working = false
     @State private var errorText: String?
     @State private var cancelSubmitted = false
+    @State private var statusUnknown = false
     let onDone: () -> Void
 
     init(task: PriorityTask, onDone: @escaping () -> Void = {}) {
@@ -500,9 +504,18 @@ struct PriorityProgressView: View {
                 try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
                 guard !Task.isCancelled else { break }
                 await store.loadPriority()
-                if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) {
-                    current = updated
+                if let err = store.priority.error {
+                    statusUnknown = true
+                    errorText = "进度刷新失败：\(err)"
+                    continue
                 }
+                guard let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) else {
+                    statusUnknown = true
+                    errorText = "未找到该任务，当前状态未知，请刷新核实。"
+                    break
+                }
+                statusUnknown = false
+                current = updated
                 if !current.isRunning && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
             }
         }
@@ -517,6 +530,7 @@ struct PriorityProgressView: View {
     @Environment(\.superAppTabActive) private var superAppTabActive
 
     private var statusText: String {
+        if statusUnknown { return "状态未知" }
         switch (current.status ?? "").lowercased() {
         case "running", "in_progress": return "集中加速中"
         case "queued": return "排队中"

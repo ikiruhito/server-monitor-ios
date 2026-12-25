@@ -90,9 +90,12 @@ final class NotificationManager: NSObject, ObservableObject {
         if !wasPrimed {
             let currentKeys = keys
             UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
-                let stale = notifications.map { $0.request.identifier }.filter { !currentKeys.contains($0) }
-                guard !stale.isEmpty else { return }
-                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: stale)
+                let deliveredIDs = notifications.map { notification in notification.request.identifier }
+                Task { @MainActor in
+                    let stale = deliveredIDs.filter { id in !currentKeys.contains(id) }
+                    guard !stale.isEmpty else { return }
+                    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: stale)
+                }
             }
             return
         }

@@ -69,7 +69,7 @@ enum APIError: LocalizedError, Equatable {
         case .cancelled:
             return "请求已取消"
         case .unknown:
-            return "操作未完成，请稍后重试"
+            return "请求结果未知，请先刷新确认"
         }
     }
 
@@ -114,7 +114,7 @@ enum APIError: LocalizedError, Equatable {
         case .cancelled:
             return "本次操作已取消，可稍后重新发起。"
         case .unknown:
-            return "重试一次；持续失败请查看后端日志。"
+            return "不要直接重复操作；刷新确认状态后再决定是否重试，持续失败请查看后端日志。"
         }
     }
 
@@ -459,6 +459,114 @@ final class APIClient {
         return url
     }
 
+    private final class LimitedResponseDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        private let limit: Int
+        private let lock = NSLock()
+        private var data = Data()
+        private var response: URLResponse?
+        private var continuation: CheckedContinuation<(Data, URLResponse), Error>?
+        private var session: URLSession?
+        private var task: URLSessionDataTask?
+        private var cancelled = false
+        private var finished = false
+
+        init(limit: Int) {
+            self.limit = limit
+            super.init()
+        }
+
+        func start(_ request: URLRequest, configuration: URLSessionConfiguration) async throws -> (Data, URLResponse) {
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    lock.lock()
+                    self.continuation = continuation
+                    lock.unlock()
+                    let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+                    let task = session.dataTask(with: request)
+                    lock.lock()
+                    self.session = session
+                    self.task = task
+                    let shouldCancel = cancelled || Task.isCancelled
+                    if !shouldCancel { task.resume() }
+                    lock.unlock()
+                    if shouldCancel { finish(.failure(APIError.cancelled)) }
+                }
+            } onCancel: {
+                lock.lock()
+                cancelled = true
+                let task = self.task
+                lock.unlock()
+                task?.cancel()
+            }
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            dataTask: URLSessionDataTask,
+            didReceive response: URLResponse,
+            completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+        ) {
+            lock.lock()
+            self.response = response
+            lock.unlock()
+            if let http = response as? HTTPURLResponse, http.expectedContentLength > Int64(limit) {
+                completionHandler(.cancel)
+                finish(.failure(APIError.badResponse("响应过大")))
+                return
+            }
+            completionHandler(.allow)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
+            lock.lock()
+            let exceeded = finished || data.count + chunk.count > limit
+            if !exceeded { data.append(chunk) }
+            lock.unlock()
+            if exceeded {
+                dataTask.cancel()
+                finish(.failure(APIError.badResponse("响应过大")))
+            }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            if let error {
+                finish(.failure(error))
+                return
+            }
+            lock.lock()
+            let response = self.response
+            let data = self.data
+            lock.unlock()
+            guard let response else {
+                finish(.failure(APIError.badResponse("非 HTTP 响应")))
+                return
+            }
+            finish(.success((data, response)))
+        }
+
+        private func finish(_ result: Result<(Data, URLResponse), Error>) {
+            lock.lock()
+            guard !finished else {
+                lock.unlock()
+                return
+            }
+            finished = true
+            let continuation = self.continuation
+            self.continuation = nil
+            let session = self.session
+            self.session = nil
+            self.task = nil
+            lock.unlock()
+            session?.invalidateAndCancel()
+            continuation?.resume(with: result)
+        }
+    }
+
+    private func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let delegate = LimitedResponseDelegate(limit: 10 * 1024 * 1024)
+        return try await delegate.start(request, configuration: session.configuration)
+    }
+
     private func get<T: Decodable>(
         baseURL: URL,
         path: String,
@@ -495,12 +603,9 @@ final class APIClient {
         let data: Data
         let response: URLResponse
         do {
-            let (payload, resp) = try await session.data(for: req)
-            guard payload.count <= 10 * 1024 * 1024 else {
-                throw APIError.badResponse("响应过大")
-            }
-            data = payload
-            response = resp
+            let result = try await perform(req)
+            data = result.0
+            response = result.1
         } catch let err as URLError {
             throw Self.mapURLError(err)
         } catch is CancellationError {
@@ -580,17 +685,25 @@ final class APIClient {
         let data: Data
         let response: URLResponse
         do {
-            let (payload, resp) = try await session.data(for: req)
-            guard payload.count <= 10 * 1024 * 1024 else {
-                throw APIError.badResponse("响应过大")
-            }
-            data = payload
-            response = resp
+            let result = try await perform(req)
+            data = result.0
+            response = result.1
         } catch let err as URLError {
-            throw Self.mapURLError(err)
+            switch err.code {
+            case .timedOut, .networkConnectionLost, .cancelled:
+                throw APIError.unknown("写操作结果未知，请刷新确认后再决定是否重试")
+            default:
+                throw Self.mapURLError(err)
+            }
         } catch is CancellationError {
-            throw APIError.cancelled
+            throw APIError.unknown("写操作结果未知，请刷新确认后再决定是否重试")
         } catch let err as APIError {
+            if case .cancelled = err {
+                throw APIError.unknown("写操作结果未知，请刷新确认后再决定是否重试")
+            }
+            if case .badResponse(_) = err {
+                throw APIError.unknown("写操作结果未知，请刷新确认后再决定是否重试")
+            }
             throw err
         } catch {
             throw APIError.unknown((error as NSError).localizedDescription)

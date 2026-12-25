@@ -68,13 +68,11 @@ enum DTJSONValue: Decodable {
     /// 计数语义：数字本身 / 数字字符串 / 数组长度 / {count|total|value|items}。
     var countValue: Int? {
         switch self {
-        case .number(let n): return n.isFinite ? Int(exactly: n.rounded()) : nil
+        case .number(let n):
+            guard n.isFinite else { return nil }
+            return Int(exactly: n)
         case .string(let s):
-            if let i = Int(s) { return i }
-            guard let d = Double(s), d.isFinite else { return nil }
-            if d >= Double(Int.max) { return Int.max }
-            if d <= Double(Int.min) { return Int.min }
-            return Int(d)
+            return Int(s)
         case .array(let a): return a.count
         case .object(let o):
             for key in ["count", "total", "value", "items"] {
@@ -326,7 +324,7 @@ struct DTMessagesResponse: Decodable {
     let items: [DTMessage]?
     let messages: [DTMessage]?
     let hasMoreBefore: Bool?
-    let nextBefore: DTFlexibleCount?
+    let nextBefore: DTFlexibleText?
     var list: [DTMessage] {
         if let items, !items.isEmpty { return items }
         if let messages, !messages.isEmpty { return messages }
@@ -683,8 +681,6 @@ final class DeepTutorStore: ObservableObject {
                 error = "读取 DeepTutor 概览失败"
             } else {
                 overview = r.data
-                if courses.isEmpty, let items = r.data.courseItems { courses = items }
-                if sessions.isEmpty, let items = r.data.sessionItems { sessions = items }
                 error = nil
             }
         } catch is CancellationError {
@@ -710,11 +706,14 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadCourses() async {
+        coursesRequestID += 1
+        let token = coursesRequestID
         guard let api else { error = "尚未配置服务器"; return }
         do {
             // 课程列表以本次接口响应为准，空列表也是有效结果。
             let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
+            guard token == coursesRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
             } else if r.data.ok == false {
@@ -727,16 +726,20 @@ final class DeepTutorStore: ObservableObject {
         } catch let e as URLError where e.code == .cancelled {
             return
         } catch {
+            guard token == coursesRequestID else { return }
             if Task.isCancelled { return }
             report(error, "读取课程失败")
         }
     }
 
     func loadSessions() async {
+        sessionsRequestID += 1
+        let token = sessionsRequestID
         guard let api else { error = "尚未配置服务器"; return }
         do {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
+            guard token == sessionsRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 error = message
             } else if r.data.ok == false {
@@ -749,6 +752,7 @@ final class DeepTutorStore: ObservableObject {
         } catch let e as URLError where e.code == .cancelled {
             return
         } catch {
+            guard token == sessionsRequestID else { return }
             if Task.isCancelled { return }
             report(error, "读取对话列表失败")
         }
@@ -843,8 +847,10 @@ final class DeepTutorStore: ObservableObject {
         }
     }
 
+    private var coursesRequestID = 0
+    private var sessionsRequestID = 0
     @Published private(set) var messageHasMoreBefore = false
-    private var messageBeforeCursor: Int?
+    private var messageBeforeCursor: String?
     @Published private(set) var isLoadingEarlierMessages = false
 
     func loadMessages(sessionID: String) async {
@@ -885,8 +891,9 @@ final class DeepTutorStore: ObservableObject {
             } else {
                 let serverMessages = r.data.list
                 messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
-                messageHasMoreBefore = r.data.hasMoreBefore ?? false
-                messageBeforeCursor = r.data.nextBefore?.value
+                let nextCursor = r.data.nextBefore?.value
+                messageBeforeCursor = nextCursor
+                messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
                 error = nil
             }
         } catch is CancellationError {
@@ -949,8 +956,9 @@ final class DeepTutorStore: ObservableObject {
             }
             let older = r.data.list
             messages = mergeMessages(existing: messages, incoming: older, prepend: true)
-            messageHasMoreBefore = r.data.hasMoreBefore ?? false
-            messageBeforeCursor = r.data.nextBefore?.value
+            let nextCursor = r.data.nextBefore?.value
+            messageBeforeCursor = nextCursor
+            messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
             error = nil
         } catch is CancellationError {
             return
@@ -2635,6 +2643,8 @@ struct DTQuestionPracticeView: View {
         questionShownAt = Date()
     }
 
+    @State private var pendingResponseTime: Double? = nil
+
     private func resetQuestionState() {
         selectedKey = nil
         draftAnswer = ""
@@ -2883,6 +2893,7 @@ struct DTQuestionPracticeView: View {
         }
         .buttonStyle(.plain)
         .disabled(!interactive)
+        .opacity(interactive ? 1 : 0.72)
         .accessibilityLabel("\(option.key)，\(option.label)")
         .accessibilityValue(isCorrectOption ? "正确答案" : (isWrongSelected ? "选择错误" : (isSelected ? "已选择" : "未选择")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -3254,8 +3265,9 @@ struct DTQuestionPracticeView: View {
         pendingRequestID = requestID
         pendingAnswer = key
         pendingRating = "good" // choice 由服务端判分，rating 仅为契约占位
-        submitState = .submitting
         let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        pendingResponseTime = elapsed
+        submitState = .submitting
         Task {
             await performSubmit(
                 entryID: entryID,
@@ -3275,8 +3287,9 @@ struct DTQuestionPracticeView: View {
         pendingRequestID = requestID
         pendingAnswer = answer
         pendingRating = rating
-        submitState = .submitting
         let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        pendingResponseTime = elapsed
+        submitState = .submitting
         Task {
             await performSubmit(
                 entryID: entryID,
@@ -3295,7 +3308,7 @@ struct DTQuestionPracticeView: View {
               let answer = pendingAnswer,
               let rating = pendingRating else { return }
         submitState = .submitting
-        let elapsed = max(0, Date().timeIntervalSince(questionShownAt))
+        let elapsed = pendingResponseTime ?? 0
         Task {
             await performSubmit(
                 entryID: entryID,
@@ -3409,7 +3422,7 @@ struct DTChatResponse: Decodable {
 struct DTNewChatView: View {
     @StateObject private var courseStore = DeepTutorStore()
     @State private var messages: [DTChatMessage] = []
-    @SceneStorage("perf3.deeptutor.newchat.draft") private var draft: String = ""
+    @State private var draft: String = ""
     @State private var isSending = false
     @State private var errorText: String?
     @State private var sendTask: Task<Void, Never>?
@@ -3781,6 +3794,10 @@ struct DTNewChatView: View {
     }
 
     private func rollback(text: String, error: String?) {
+        if Task.isCancelled || error == nil || error == "发送失败，请重试" {
+            errorText = "发送结果未知，请核对是否已送达"
+            return
+        }
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let last = messages.last, last.isUser, last.content == text {
                 messages.removeLast()
@@ -3882,7 +3899,7 @@ struct DTBooksResponse: Decodable {
         from c: KeyedDecodingContainer<CodingKeys>,
         key: CodingKeys
     ) -> (items: [DTBook], failed: Bool) {
-        guard c.contains(key) else { return ([], false) }
+        guard c.contains(key) else { return ([], true) }
         if (try? c.decodeNil(forKey: key)) == true { return ([], false) }
         guard let raw = try? c.decode([DTJSONValue].self, forKey: key) else {
             return ([], true)

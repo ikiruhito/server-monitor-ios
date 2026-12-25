@@ -152,13 +152,28 @@ final class AppStore: ObservableObject {
             throw APIError.invalidServerURL(baseURLString)
         }
         let trimmedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previousURL = try Keychain.readString(for: .baseURL)
         let previousToken = try Keychain.readString(for: .token) ?? ""
         let identityChanged = trimmedToken != previousToken || url.absoluteString != config.baseURLString
-        try Keychain.set(url.absoluteString, for: .baseURL)
-        if trimmedToken.isEmpty {
-            Keychain.delete(.token)
-        } else {
-            try Keychain.set(trimmedToken, for: .token)
+        do {
+            try Keychain.set(url.absoluteString, for: .baseURL)
+            if trimmedToken.isEmpty {
+                Keychain.delete(.token)
+            } else {
+                try Keychain.set(trimmedToken, for: .token)
+            }
+        } catch {
+            if let previousURL = previousURL {
+                try? Keychain.set(previousURL, for: .baseURL)
+            } else {
+                Keychain.delete(.baseURL)
+            }
+            if previousToken.isEmpty {
+                Keychain.delete(.token)
+            } else {
+                try? Keychain.set(previousToken, for: .token)
+            }
+            throw error
         }
         if trimmedToken.isEmpty || identityChanged {
             Keychain.delete(.lastReadTs)
@@ -237,7 +252,16 @@ final class AppStore: ObservableObject {
             await running.value
             return
         }
-        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20, summary.value != nil, summary.error == nil {
+        if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < 20,
+           summary.value != nil, summary.error == nil,
+           services.hasLoadedOnce, services.error == nil,
+           history.hasLoadedOnce, history.error == nil,
+           logs.hasLoadedOnce, logs.error == nil,
+           llm.hasLoadedOnce, llm.error == nil,
+           providers.hasLoadedOnce, providers.error == nil,
+           company.hasLoadedOnce, company.error == nil,
+           version.hasLoadedOnce, version.error == nil,
+           priority.hasLoadedOnce, priority.error == nil {
             return
         }
         refreshSeq += 1
@@ -330,8 +354,12 @@ final class AppStore: ObservableObject {
         guard isConfigured else { return }
         let previous = interfaces
         interfacesLoadGen += 1
+        guard !interfaces.isLoading else {
+            interfacesLoadGen -= 1
+            return
+        }
         let gen = interfacesLoadGen
-        if interfaces.value == nil { interfaces = .loading }
+        interfaces = .loading
         do {
             let v = try await client.interfaces(config: config)
             guard gen == interfacesLoadGen else { return }
@@ -347,7 +375,7 @@ final class AppStore: ObservableObject {
                 interfaces = previous
                 return
             }
-            interfaces = .failed(apiError, interfaces.value)
+            interfaces = .failed(apiError, previous.value)
         }
     }
 
@@ -355,8 +383,12 @@ final class AppStore: ObservableObject {
         guard isConfigured else { return }
         let previous = timers
         timersLoadGen += 1
+        guard !timers.isLoading else {
+            timersLoadGen -= 1
+            return
+        }
         let gen = timersLoadGen
-        if timers.value == nil { timers = .loading }
+        timers = .loading
         do {
             let v = try await client.timers(config: config)
             guard gen == timersLoadGen else { return }
@@ -372,7 +404,7 @@ final class AppStore: ObservableObject {
                 timers = previous
                 return
             }
-            timers = .failed(apiError, timers.value)
+            timers = .failed(apiError, previous.value)
         }
     }
 
@@ -380,8 +412,12 @@ final class AppStore: ObservableObject {
         guard isConfigured else { return }
         let previous = keys
         keysLoadGen += 1
+        guard !keys.isLoading else {
+            keysLoadGen -= 1
+            return
+        }
         let gen = keysLoadGen
-        if keys.value == nil { keys = .loading }
+        keys = .loading
         do {
             let v = try await client.keys(config: config)
             guard gen == keysLoadGen else { return }
@@ -397,7 +433,7 @@ final class AppStore: ObservableObject {
                 keys = previous
                 return
             }
-            keys = .failed(apiError, keys.value)
+            keys = .failed(apiError, previous.value)
         }
     }
 
@@ -408,31 +444,53 @@ final class AppStore: ObservableObject {
 
     func loadTeamMessages() async {
         guard isConfigured else { return }
+        guard !teamMessages.isLoading else { return }
+        let previous = teamMessages
         teamMessagesLoadGen += 1
         let gen = teamMessagesLoadGen
-        if teamMessages.value == nil { teamMessages = .loading }
+        teamMessages = .loading
         do {
             let v = try await client.teamMessages(config: config)
             guard gen == teamMessagesLoadGen else { return }
             teamMessages = .loaded(v)
         } catch {
             guard gen == teamMessagesLoadGen else { return }
-            teamMessages = .failed(Self.apiError(error), teamMessages.value)
+            let apiError = Self.apiError(error)
+            if error is CancellationError {
+                teamMessages = previous
+                return
+            }
+            if case .cancelled = apiError {
+                teamMessages = previous
+                return
+            }
+            teamMessages = .failed(apiError, previous.value)
         }
     }
 
     func loadHistoryBatch24h() async {
         guard isConfigured else { return }
+        guard !historyBatch.isLoading else { return }
+        let previous = historyBatch
         historyBatchLoadGen += 1
         let gen = historyBatchLoadGen
-        if historyBatch.value == nil { historyBatch = .loading }
+        historyBatch = .loading
         do {
             let v = try await client.historyBatch24h(config: config)
             guard gen == historyBatchLoadGen else { return }
             historyBatch = .loaded(v)
         } catch {
             guard gen == historyBatchLoadGen else { return }
-            historyBatch = .failed(Self.apiError(error), historyBatch.value)
+            let apiError = Self.apiError(error)
+            if error is CancellationError {
+                historyBatch = previous
+                return
+            }
+            if case .cancelled = apiError {
+                historyBatch = previous
+                return
+            }
+            historyBatch = .failed(apiError, previous.value)
         }
     }
 
@@ -491,15 +549,29 @@ final class AppStore: ObservableObject {
                 if lastReadLogTs == 0, newestTs > 0 {
                     lastReadLogTs = newestTs
                     try? Keychain.set(String(newestTs), for: .lastReadTs)
-                }
-                if lastReadLogTs > 0 {
+                    cachedUnreadLogCount = 0
+                } else if lastReadLogTs > 0 {
                     var unread = 0
-                    for item in response.items where (item.ts ?? 0) > lastReadLogTs {
-                        unread += 1
+                    var sawReadBoundary = false
+                    var hasMissingTs = false
+                    for item in response.items {
+                        guard let ts = item.ts else {
+                            hasMissingTs = true
+                            continue
+                        }
+                        if ts > lastReadLogTs {
+                            unread += 1
+                        } else {
+                            sawReadBoundary = true
+                        }
                     }
-                    cachedUnreadLogCount = unread
+                    if hasMissingTs || (!response.items.isEmpty && !sawReadBoundary) {
+                        cachedUnreadLogCount = -1
+                    } else {
+                        cachedUnreadLogCount = unread
+                    }
                 } else {
-                    cachedUnreadLogCount = response.items.count
+                    cachedUnreadLogCount = response.items.isEmpty ? 0 : -1
                 }
             }
         } catch {

@@ -138,7 +138,7 @@ extension SuperAppErrorPayload {
             if let rawCode = code, !rawCode.isEmpty {
                 return "未知错误（\(rawCode)），请稍后重试"
             }
-            return "服务出现异常，请稍后重试"
+            return "未知错误，请稍后重试"
         }
     }
 }

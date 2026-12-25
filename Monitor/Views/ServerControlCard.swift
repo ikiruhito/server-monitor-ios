@@ -31,7 +31,7 @@ struct ServerControlCard: View {
                             .foregroundStyle(Palette.text)
                         Spacer()
                         if isRebooting {
-                            ATStatusDot(color: Palette.warn, text: "重启中")
+                            ATStatusDot(color: Palette.warn, text: sawOffline ? "重启中" : "等待确认")
                         }
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .accessibilityHidden(true)
@@ -100,7 +100,7 @@ struct ServerControlCard: View {
                 let gotFreshSummary = store.summary.error == nil && store.summary.value != nil &&
                     rebootBaselineTs != nil && freshTs > (rebootBaselineTs ?? 0)
                 let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
-                if gotFreshSummary && sawOffline && elapsed > 12 {
+                if gotFreshSummary && (sawOffline || elapsed > 12) {
                     isRebooting = false
                     note = "已重新连上服务器；收到重启后的新摘要。"
                     break

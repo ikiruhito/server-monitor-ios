@@ -35,6 +35,7 @@ extension AppStore {
             nonce: nonce,
             confirmText: confirmText ?? prepared.confirmTextExpected
         )
+        guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         return result
     }
@@ -130,6 +131,10 @@ extension AppStore {
         try await BiometricAuth.confirm(reason: "给 \(member) 发送消息")
         guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         let result = try await client.sendTeamMessage(config: cfg, to: member, text: text)
+        guard rev == configRevision, isConfigured else {
+            writeInFlight = false
+            throw APIError.cancelled
+        }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         writeInFlight = false
         await loadTeamMessages()
@@ -151,6 +156,10 @@ extension AppStore {
             text: text,
             existingTaskId: existingTaskId
         )
+        guard rev == configRevision, isConfigured else {
+            writeInFlight = false
+            throw APIError.cancelled
+        }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         writeInFlight = false
         await loadPriority()
@@ -168,6 +177,10 @@ extension AppStore {
         try await BiometricAuth.confirm(reason: "取消最高优先级任务")
         guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         let result = try await client.cancelPriority(config: cfg, id: id)
+        guard rev == configRevision, isConfigured else {
+            writeInFlight = false
+            throw APIError.cancelled
+        }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
         writeInFlight = false
         await loadPriority()

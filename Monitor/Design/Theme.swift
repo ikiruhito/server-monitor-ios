@@ -26,14 +26,15 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 // MARK: - 调色板（深/浅双模式，UIColor 动态色随外观切换）
 
 enum Palette {
-    private static func dyn(light: UInt32, dark: UInt32) -> Color {
+    private static func dyn(light: UInt32, dark: UInt32, darkAlpha: CGFloat = 1) -> Color {
         Color(uiColor: UIColor { trait in
-            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            let isDark = trait.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
             return UIColor(
                 red: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255,
-                alpha: 1
+                alpha: isDark ? darkAlpha : 1
             )
         })
     }
@@ -77,17 +78,17 @@ enum Palette {
     static let glowBlue = dyn(light: 0x4C8DF6, dark: 0x8CC4FF)
     static let glowPurple = dyn(light: 0x9B6CF0, dark: 0xD0B0FF)
 
-    /// 高光/描边色，跟随新文字与描边色。
-    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0x2B3530)
-    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x2B3530)
+    /// 高光/玻璃环：深色用极淡白环 white 0.08，结构描边仍走 Palette.stroke。
+    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.08)
+    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.08)
     static let glassFill = dyn(light: 0xFFFFFF, dark: 0x191F1C)
-    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2B3530)
+    static let glassStroke = dyn(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.08)
 
     // MARK: 轻量 Liquid Glass（配合系统 material，不叠加 blur）
     /// 顶部一道高光；底部淡描边可直接用 glassHighlightSoft.opacity(0.45)。
     static let glassHighlightTop = glassHighlight
-    /// 细边缘描边：浅色清晰但克制，深色只微微提亮。
-    static let glassEdge = dyn(light: 0xE3E7E1, dark: 0x2B3530)
+    /// 细边缘描边：浅色清晰但克制，深色用极淡白环 white 0.08。
+    static let glassEdge = dyn(light: 0xE3E7E1, dark: 0xFFFFFF, darkAlpha: 0.08)
     /// 背景淡光晕：品牌绿主光与微冷辅光，建议再以 .opacity(0.5...0.8) 使用。
     static let ambientGlowA = dyn(light: 0xDFECE4, dark: 0x1D2C24)
     static let ambientGlowB = dyn(light: 0xE3ECE9, dark: 0x192628)

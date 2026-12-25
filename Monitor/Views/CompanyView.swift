@@ -84,6 +84,7 @@ struct CompanyView: View {
     @State private var showPriority = false
     @State private var priorityExpanded = false
     @State private var priorityToOpen: PriorityTask?
+    @State private var focusLoadTask: Task<Void, Never>?
 
     private var mode: TeamViewMode { TeamViewMode(rawValue: modeRaw) ?? .cards }
     private var modeBinding: Binding<TeamViewMode> {
@@ -144,6 +145,8 @@ struct CompanyView: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: Space.sm) {
                             ForEach(sortedEmployees) { employee in
                                 Button {
+                                    focusLoadTask?.cancel()
+                                    store.focusAgentName = nil
                                     selected = employee
                                 } label: {
                                     TeamMemberCard(employee: employee)
@@ -224,18 +227,21 @@ struct CompanyView: View {
             }
         }
         .onChange(of: store.focusAgentName) { _, name in
+            focusLoadTask?.cancel()
             guard let name else { return }
             if let emp = employees.first(where: { $0.name?.lowercased() == name.lowercased() }) {
                 selected = emp
                 store.focusAgentName = nil
-            } else {
-                Task { @MainActor in
-                    await store.loadCompany()
-                    if let emp = (store.company.value?.employees ?? []).first(where: { $0.name?.lowercased() == name.lowercased() }) {
-                        selected = emp
-                        store.focusAgentName = nil
-                    }
-                }
+                return
+            }
+            focusLoadTask = Task { @MainActor in
+                await store.loadCompany()
+                guard !Task.isCancelled,
+                      store.focusAgentName?.lowercased() == name.lowercased(),
+                      let emp = (store.company.value?.employees ?? []).first(where: { $0.name?.lowercased() == name.lowercased() })
+                else { return }
+                selected = emp
+                store.focusAgentName = nil
             }
         }
         .onChange(of: employees.count) { _, _ in
@@ -538,22 +544,36 @@ struct AgentCardSummaryView: View {
 
 struct WorkDurationText: View {
     let startTs: Int64?
+    var stale: Bool = false
     @Environment(\.superAppTabActive) private var tabActive
 
     var body: some View {
         if tabActive {
-            TimelineView(.periodic(from: .now, by: 60)) { context in
+            if stale {
                 HStack(spacing: Space.xxs) {
-                    Image(systemName: "clock.fill")
+                    Image(systemName: "clock.badge.exclamationmark")
                         .font(.system(size: 10))
                         .accessibilityHidden(true)
-                    Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
+                    Text("连续工作数据已过期")
                         .font(Typo.auxText)
                 }
-                .foregroundStyle(Palette.ok)
-                .monospacedDigit()
+                .foregroundStyle(Palette.warn)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            } else {
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    HStack(spacing: Space.xxs) {
+                        Image(systemName: "clock.fill")
+                            .font(.system(size: 10))
+                            .accessibilityHidden(true)
+                        Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
+                            .font(Typo.auxText)
+                    }
+                    .foregroundStyle(Palette.ok)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                }
             }
         }
     }
@@ -606,9 +626,13 @@ struct TeamMemberDetailView: View {
         let events = sortedEvents
         let recent = events.filter { ($0.ts ?? 0) >= Int64(Date().timeIntervalSince1970) - 24 * 60 * 60 }
         let older = Array(events.dropFirst(min(3, recent.count)))
+        let stale = store.company.value?.isStale == true
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
+                    if stale, let company = store.company.value {
+                        TeamStaleBanner(company: company)
+                    }
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             HStack(alignment: .top, spacing: Space.sm) {
@@ -627,7 +651,7 @@ struct TeamMemberDetailView: View {
                             }
 
                             if employee.isWorking {
-                                WorkDurationText(startTs: employee.workStartTs)
+                                WorkDurationText(startTs: employee.workStartTs, stale: stale)
                             } else if employee.isResting {
                                 Text("连续工作已清零")
                                     .font(Typo.auxText)

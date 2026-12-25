@@ -28,6 +28,8 @@ struct CollaborationGraphView: View {
     @State private var loading = true
     @State private var loadError: String?
     @State private var loadedOnce = false
+    @State private var loadGeneration = 0
+    @ScaledMetric(relativeTo: .caption) private var edgeLabelFontSize: CGFloat = 10
     @SceneStorage("perf3.collab.mode") private var modeRaw: String = CooperationMode.all.rawValue
     @SceneStorage("perf3.collab.showAllWatch") private var showAllWatch = false
     @SceneStorage("perf3.collab.showAllEdges") private var showAllEdges = false
@@ -175,7 +177,16 @@ struct CollaborationGraphView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .topLeading) {
                             Canvas { context, size in drawEdges(context: &context, size: size) }
-                                .accessibilityHidden(true)
+                                .accessibilityRepresentation {
+                                    VStack(alignment: .leading) {
+                                        if showReal {
+                                            ForEach(aggregatedReal.indices, id: \.self) { index in
+                                                let edge = aggregatedReal[index]
+                                                Text("\(edge.fromName) 到 \(edge.toName)，合作 \(edge.weight) 次" + (isWorking(edge.fromName) && isWorking(edge.toName) ? "，双方都在工作中" : ""))
+                                            }
+                                        }
+                                    }
+                                }
                             ForEach(ordered) { employee in
                                 if let name = employee.name {
                                     Button {
@@ -201,7 +212,7 @@ struct CollaborationGraphView: View {
                             }
                         }
                     }
-                    .frame(height: 424)
+                    .frame(height: max(424, 92 + 100 * CGFloat(max(0, ordered.count - ordered.filter { ["Seraphine Veyr", "Isolde Thorne", "Nyx Valerius", "Aurelia Noctis", "Vesper Kade", "Odette Lumière"].contains($0.name ?? "") }.count - 1))))
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("协作关系图")
                     .accessibilityHint("选择成员可聚焦其合作边，再次选择可查看名片")
@@ -340,18 +351,25 @@ struct CollaborationGraphView: View {
     }
 
     private func load() async {
-        loading = true; defer { loading = false }
+        loadGeneration += 1
+        let generation = loadGeneration
+        loading = true
+        defer { if generation == loadGeneration { loading = false } }
         await agentCards.loadIfNeeded(store)
+        guard generation == loadGeneration, !Task.isCancelled else { return }
         do {
             let resp = try await store.client.v3Cooperation(config: store.config)
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             edges = resp.validEdges
             generatedTs = resp.generatedTs
             await agentCards.ingest(cooperation: resp)
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             loadError = nil
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             loadError = (error as? APIError)?.message ?? "加载失败"
         }
-        loadedOnce = true
+        if generation == loadGeneration { loadedOnce = true }
     }
 
     private func position(for name: String, in size: CGSize) -> CGPoint {
@@ -484,8 +502,9 @@ struct CollaborationGraphView: View {
                             labels: [(text: String, start: CGPoint, end: CGPoint, ux: CGFloat, uy: CGFloat)]) {
         var placed: [CGRect] = []
         for label in labels {
-            let w = CGFloat(20 + label.text.count * 6)
-            let h: CGFloat = 15
+            let scale = edgeLabelFontSize / 10
+            let w = CGFloat(20 + label.text.count * 6) * scale
+            let h: CGFloat = 15 * scale
             var chosen: CGPoint?
             for t in [CGFloat(0.50), 0.38, 0.62, 0.29, 0.71, 0.20, 0.80] {
                 for side in [CGFloat(-13), 13, -24, 24] {
@@ -508,7 +527,7 @@ struct CollaborationGraphView: View {
             context.stroke(Path(roundedRect: rect, cornerRadius: Radius.xs),
                            with: .color(Palette.accent.opacity(0.45)), lineWidth: 0.7)
             let text = Text(label.text)
-                .font(Typo.mono(10, .semibold))
+                .font(Typo.mono(edgeLabelFontSize, .semibold))
                 .foregroundColor(Palette.text)
             context.draw(text, at: center, anchor: .center)
         }
@@ -540,6 +559,7 @@ struct GraphNodeView: View {
     var body: some View {
         VStack(spacing: Space.xxs) {
             TeamAvatarView(name: employee.name, size: 38, resting: employee.isResting, ring: color)
+                .opacity(dimmed ? 0.38 : 1)
             Text(employee.name ?? "—")
                 .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.text)
@@ -565,7 +585,7 @@ struct GraphNodeView: View {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(focused ? Palette.accent : color.opacity(employee.isWorking ? 0.95 : 0.4),
                               lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
+                .opacity(dimmed ? 0.38 : 1)
         )
-        .opacity(dimmed ? 0.38 : 1)
     }
 }

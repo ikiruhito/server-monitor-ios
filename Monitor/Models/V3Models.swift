@@ -576,6 +576,15 @@ struct V3RemainingDetail: Decodable {
         let account: String?; let tier: String?
         let remainCredits: Double?; let sizeCredits: Double?
         let remainPercent: String?; let updatedTs: Int64?
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            account = c.flexOpt(String.self, forKey: .account)
+            tier = c.flexOpt(String.self, forKey: .tier)
+            remainCredits = c.flexOpt(Double.self, forKey: .remainCredits)
+            sizeCredits = c.flexOpt(Double.self, forKey: .sizeCredits)
+            remainPercent = c.flexOpt(String.self, forKey: .remainPercent)
+            updatedTs = c.flexOpt(Flex.self, forKey: .updatedTs)?.int.map { Int64($0) }
+        }
         enum CodingKeys: String, CodingKey {
             case account, tier
             case remainCredits = "remain_credits"; case sizeCredits = "size_credits"
@@ -590,6 +599,23 @@ struct V3RemainingDetail: Decodable {
     let snapshotUpdatedTs: Int64?; let snapshotOldestTs: Int64?
     let perModelRemainReq: [String: Double]?; let perModelLimit: Double?
     let remainIsUpperBound: Bool?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        unit = c.flexOpt(String.self, forKey: .unit)
+        note = c.flexOpt(String.self, forKey: .note)
+        accounts = c.flexOpt([Account].self, forKey: .accounts)
+        accountsCount = c.flexOpt(Flex.self, forKey: .accountsCount)?.int
+        usedCredits = c.flexOpt(Double.self, forKey: .usedCredits)
+        sizeCredits = c.flexOpt(Double.self, forKey: .sizeCredits)
+        creditUsedToday = c.flexOpt(Double.self, forKey: .creditUsedToday)
+        remainCreditsEstNow = c.flexOpt(Double.self, forKey: .remainCreditsEstNow)
+        creditUsedSinceSnapshot = c.flexOpt(Double.self, forKey: .creditUsedSinceSnapshot)
+        snapshotUpdatedTs = c.flexOpt(Flex.self, forKey: .snapshotUpdatedTs)?.int.map { Int64($0) }
+        snapshotOldestTs = c.flexOpt(Flex.self, forKey: .snapshotOldestTs)?.int.map { Int64($0) }
+        perModelRemainReq = c.flexOpt([String: Double].self, forKey: .perModelRemainReq)
+        perModelLimit = c.flexOpt(Double.self, forKey: .perModelLimit)
+        remainIsUpperBound = c.flexOpt(Flex.self, forKey: .remainIsUpperBound)?.bool
+    }
     enum CodingKeys: String, CodingKey {
         case unit, note, accounts
         case accountsCount = "accounts_count"; case usedCredits = "used_credits"
@@ -623,6 +649,16 @@ struct V3ModelRow: Decodable, Identifiable {
     let tokens: Double?; let limitReq: Double?; let remainReq: Double?
     let estimate: Bool?
     var id: String { ((model ?? "").isEmpty ? nil : model) ?? "\(calls ?? 0)-\(failed ?? 0)-\(tokens ?? 0)-\(limitReq ?? 0)-\(remainReq ?? 0)" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        model = c.flexOpt(String.self, forKey: .model)
+        calls = c.flexOpt(Double.self, forKey: .calls)
+        failed = c.flexOpt(Double.self, forKey: .failed)
+        tokens = c.flexOpt(Double.self, forKey: .tokens)
+        limitReq = c.flexOpt(Double.self, forKey: .limitReq)
+        remainReq = c.flexOpt(Double.self, forKey: .remainReq)
+        estimate = c.flexOpt(Flex.self, forKey: .estimate)?.bool
+    }
     enum CodingKeys: String, CodingKey {
         case model, calls, failed, tokens, estimate
         case limitReq = "limit_req"; case remainReq = "remain_req"
@@ -662,6 +698,44 @@ struct V3Provider: Decodable, Identifiable {
     let perModel: Bool?; let perModelLimit: Double?
     let note: String?; let models: [String]?
     var id: String { [providerId, name].compactMap { $0 }.first { !$0.isEmpty } ?? "\(source ?? "")-\(collectedTs ?? 0)-\(updatedTs ?? 0)" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        providerId = c.flexOpt(String.self, forKey: .providerId)
+        name = c.flexOpt(String.self, forKey: .name)
+        source = c.flexOpt(String.self, forKey: .source)
+        collectedTs = c.flexOpt(Flex.self, forKey: .collectedTs)?.int.map { Int64($0) }
+        updatedTs = c.flexOpt(Flex.self, forKey: .updatedTs)?.int.map { Int64($0) }
+        callsToday = c.flexOpt(V3Quality.self, forKey: .callsToday)
+        tokensToday = c.flexOpt(V3Quality.self, forKey: .tokensToday)
+        remaining = c.flexOpt(V3Quality.self, forKey: .remaining)
+        cacheHitRate = c.flexOpt(V3Quality.self, forKey: .cacheHitRate)
+        callsSuccessToday = c.flexOpt(Double.self, forKey: .callsSuccessToday)
+        failedToday = c.flexOpt(Double.self, forKey: .failedToday)
+        tokensInToday = c.flexOpt(FlexibleInt.self, forKey: .tokensInToday)
+        tokensOutToday = c.flexOpt(FlexibleInt.self, forKey: .tokensOutToday)
+        remainingUnit = c.flexOpt(String.self, forKey: .remainingUnit)
+        remainingDetail = c.flexOpt(V3RemainingDetail.self, forKey: .remainingDetail)
+        remainNote = c.flexOpt(String.self, forKey: .remainNote)
+        creditUsedToday = c.flexOpt(Double.self, forKey: .creditUsedToday)
+        cacheHitPct = c.flexOpt(Double.self, forKey: .cacheHitPct)
+        cacheReadTokens = c.flexOpt(Double.self, forKey: .cacheReadTokens)
+        cachePromptTokens = c.flexOpt(Double.self, forKey: .cachePromptTokens)
+        cacheCalls = c.flexOpt(Double.self, forKey: .cacheCalls)
+        cacheCaliber = c.flexOpt(String.self, forKey: .cacheCaliber)
+        cacheNote = c.flexOpt(String.self, forKey: .cacheNote)
+        yesterday = c.flexOpt(V3Yesterday.self, forKey: .yesterday)
+        lastActive = c.flexOpt(V3LastActive.self, forKey: .lastActive)
+        lastActivityTs = c.flexOpt(Flex.self, forKey: .lastActivityTs)?.int.map { Int64($0) }
+        lastLatencyMs = c.flexOpt(Double.self, forKey: .lastLatencyMs)
+        lastLatencyTs = c.flexOpt(Flex.self, forKey: .lastLatencyTs)?.int.map { Int64($0) }
+        lastLatencyModel = c.flexOpt(String.self, forKey: .lastLatencyModel)
+        lastLatencySource = c.flexOpt(String.self, forKey: .lastLatencySource)
+        modelRows = c.flexOpt([V3ModelRow].self, forKey: .modelRows)
+        perModel = c.flexOpt(Flex.self, forKey: .perModel)?.bool
+        perModelLimit = c.flexOpt(Double.self, forKey: .perModelLimit)
+        note = c.flexOpt(String.self, forKey: .note)
+        models = c.flexOpt([String].self, forKey: .models)
+    }
     enum CodingKeys: String, CodingKey {
         case name, source, remaining, note, models, yesterday
         case providerId = "provider_id"
@@ -710,6 +784,39 @@ struct V3Channel: Decodable, Identifiable {
     let lastLatencyMs: Double?; let lastLatencyTs: Int64?; let lastLatencyModel: String?; let lastLatencySource: String?
     let collectedTs: Int64?
     var id: String { "\(channelId ?? 0)-\(name ?? "")" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        channelId = c.flexOpt(Flex.self, forKey: .channelId)?.int
+        name = c.flexOpt(String.self, forKey: .name)
+        baseURL = c.flexOpt(String.self, forKey: .baseURL)
+        models = c.flexOpt([String].self, forKey: .models)
+        enabled = c.flexOpt(Flex.self, forKey: .enabled)?.bool
+        quality = c.flexOpt(String.self, forKey: .quality)
+        status = c.flexOpt(String.self, forKey: .status)
+        source = c.flexOpt(String.self, forKey: .source)
+        note = c.flexOpt(String.self, forKey: .note)
+        callsToday = c.flexOpt(Double.self, forKey: .callsToday)
+        tokensToday = c.flexOpt(Double.self, forKey: .tokensToday)
+        quotaUnitsToday = c.flexOpt(Double.self, forKey: .quotaUnitsToday)
+        callsTotal = c.flexOpt(Double.self, forKey: .callsTotal)
+        tokensTotal = c.flexOpt(Double.self, forKey: .tokensTotal)
+        quotaUnitsTotal = c.flexOpt(Double.self, forKey: .quotaUnitsTotal)
+        lastCallTs = c.flexOpt(Flex.self, forKey: .lastCallTs)?.int.map { Int64($0) }
+        modelUsage = c.flexOpt([ModelUsage].self, forKey: .modelUsage)
+        usedQuota = c.flexOpt(Double.self, forKey: .usedQuota)
+        usedQuotaNote = c.flexOpt(String.self, forKey: .usedQuotaNote)
+        balance = c.flexOpt(Double.self, forKey: .balance)
+        balanceQuality = c.flexOpt(String.self, forKey: .balanceQuality)
+        balanceUpdatedTs = c.flexOpt(Flex.self, forKey: .balanceUpdatedTs)?.int.map { Int64($0) }
+        balanceNote = c.flexOpt(String.self, forKey: .balanceNote)
+        lastTestTs = c.flexOpt(Flex.self, forKey: .lastTestTs)?.int.map { Int64($0) }
+        verification = c.flexOpt(String.self, forKey: .verification)
+        lastLatencyMs = c.flexOpt(Double.self, forKey: .lastLatencyMs)
+        lastLatencyTs = c.flexOpt(Flex.self, forKey: .lastLatencyTs)?.int.map { Int64($0) }
+        lastLatencyModel = c.flexOpt(String.self, forKey: .lastLatencyModel)
+        lastLatencySource = c.flexOpt(String.self, forKey: .lastLatencySource)
+        collectedTs = c.flexOpt(Flex.self, forKey: .collectedTs)?.int.map { Int64($0) }
+    }
     enum CodingKeys: String, CodingKey {
         case name, models, enabled, quality, status, source, note, balance, verification
         case channelId = "channel_id"; case baseURL = "base_url"
@@ -739,6 +846,14 @@ struct V3Resources: Decodable {
     }
     let generatedTs: Int64?; let providers: [V3Provider]?; let channels: [V3Channel]?
     let dataQuality: DataQuality?; let quotaNote: String?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
+        providers = c.flexOpt([V3Provider].self, forKey: .providers)
+        channels = c.flexOpt([V3Channel].self, forKey: .channels)
+        dataQuality = c.flexOpt(DataQuality.self, forKey: .dataQuality)
+        quotaNote = c.flexOpt(String.self, forKey: .quotaNote)
+    }
     enum CodingKeys: String, CodingKey {
         case providers; case generatedTs = "generated_ts"
         case channels = "new_api_channels"
@@ -799,16 +914,27 @@ struct QuotaBarSpec: Equatable {
     }
 
     static func provider(_ p: V3Provider) -> QuotaBarSpec {
-        let quality = (p.remaining?.quality ?? "").lowercased()
-        let unknown = (p.remaining?.isUnknownValue ?? true) || quality == "unknown"
-        let value = unknown ? nil : p.remaining?.value.double
+        let quality = (p.remaining?.quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let knownQuality = ["exact", "local", "estimate", "estimated"].contains(quality)
+        let stale = ["stale", "expired"].contains(quality)
+        let valueUnknown = p.remaining?.isUnknownValue ?? true
+        let hasValue = !valueUnknown
+        let value = hasValue && knownQuality ? p.remaining?.value.double : nil
         let total: Double?
         if p.perModel == true {
             total = p.perModelLimit ?? p.remainingDetail?.perModelLimit
         } else {
             total = p.remainingDetail?.sizeCredits
         }
-        let reason = nonEmpty(p.remaining?.reason) ?? nonEmpty(p.remainNote) ?? nonEmpty(p.remainingDetail?.note)
+        let baseReason = nonEmpty(p.remaining?.reason) ?? nonEmpty(p.remainNote) ?? nonEmpty(p.remainingDetail?.note)
+        let reason: String?
+        if stale {
+            reason = "数据已过期"
+        } else if hasValue && !knownQuality {
+            reason = "质量未知"
+        } else {
+            reason = baseReason
+        }
         let estimate = ["estimate", "estimated"].contains(quality)
         let upper = p.perModel == true || p.remainingDetail?.remainIsUpperBound == true
         // 积分总量（size_credits）是 wb2api 账号快照的官方额度总量，非实时；

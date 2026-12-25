@@ -961,7 +961,10 @@ final class SuperAppStore: ObservableObject {
             do {
                 let r: (data: SuperAppOverview, meta: SuperAppMeta?, raw: Data) = try await api.getWithRaw(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
-                let partialFailure = Self.containsFailedSection(r.raw) ||
+                let raw = r.raw
+                let rawHasFailure = Self.containsFailedSection(raw)
+                guard gen == generation else { return }
+                let partialFailure = rawHasFailure ||
                     r.data.lifeos?.ok == false ||
                     r.data.team?.ok == false ||
                     r.data.learning?.ok == false ||
@@ -982,7 +985,7 @@ final class SuperAppStore: ObservableObject {
                     meta = r.meta
                     return
                 }
-                if !Self.containsFailedSection(r.raw) {
+                if !rawHasFailure {
                     saveCachedOverview(r.raw)
                 }
                 if let old = overview {

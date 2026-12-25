@@ -190,6 +190,7 @@ private struct AllTimeCompactTrailingView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AllTimeActivityStyle.accentColor(for: state.kind))
                     .lineLimit(1)
+                    .accessibilityLabel(serverAccessibilityText)
             } else if let end = state.endDate, end > state.startDate {
                 Text(timerInterval: state.startDate...end, countsDown: true)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -208,16 +209,20 @@ private struct AllTimeCompactTrailingView: View {
         }
     }
 
-    private var shortServerText: String {
+    private var serverAccessibilityText: String {
         let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty { return "待命" }
-        if text.count <= 4 { return text }
-        if text.contains("待命") || text.contains("空闲") { return "待命" }
-        if text.contains("离线") || text.contains("断开") { return "离线" }
-        if text.contains("告警") { return "告警" }
-        if text.contains("故障") || text.contains("异常") { return "异常" }
-        if text.contains("运行") || text.contains("正常") { return "运行" }
+        return text.isEmpty ? "待命" : text
+    }
+
+    private var shortServerText: String {
+        let text = serverAccessibilityText
+        if text.contains("待命") || text.contains("空闲") || text.contains("停止") { return "待命" }
+        if text.contains("离线") || text.contains("断开") || text.contains("掉线") { return "离线" }
+        if text.contains("告警") || text.contains("严重") { return "告警" }
+        if text.contains("故障") || text.contains("异常") || text.contains("失败") || text.contains("错误") { return "异常" }
         if text.contains("同步") || text.contains("加载") { return "同步" }
+        if text.contains("未知") || text.contains("过期") || text.contains("旧数据") { return "未知" }
+        if text == "正常" || text == "运行" || text == "运行中" || text == "服务正常" || text == "正常运行" { return "运行" }
         return "状态"
     }
 }

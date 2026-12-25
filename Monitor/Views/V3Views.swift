@@ -137,6 +137,8 @@ final class V3Store: ObservableObject {
         searchGeneration &+= 1
         let generation = searchGeneration
         guard !query.isEmpty else { searchResults = []; searched = false; searchError = nil; return }
+        searched = false
+        searchError = nil
         do {
             let items = try await store.client.v3Search(config: store.config, q: query).items
             guard generation == searchGeneration else { return }
@@ -460,9 +462,10 @@ struct TasksView: View {
                             }
                             HStack(spacing: 10) {
                                 if t.state == "assigned" || t.state == "queued" {
+                                    let busy = v3Key(t.taskId).map { id in transitioningTaskIds.contains(id) } ?? false
                                     Button { transition(t, "running") } label: {
-                                        Text("开始").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                    }
+                                        Text(busy ? "处理中…" : "开始").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                    }.disabled(busy)
                                 }
                                 if t.state == "awaiting_acceptance" {
                                     let busy = v3Key(t.taskId).map { id in transitioningTaskIds.contains(id) } ?? false
@@ -544,8 +547,10 @@ struct EventsView: View {
                             } else if v3.searched && v3.searchResults.isEmpty {
                                 ATEmptyState(symbol: "magnifyingglass", message: "没找到相关内容，换个关键词试试")
                             }
-                            ForEach(Array(v3.searchResults.enumerated()), id: \.offset) { _, item in
-                                searchRow(item)
+                            if v3.searched {
+                                ForEach(Array(v3.searchResults.enumerated()), id: \.offset) { _, item in
+                                    searchRow(item)
+                                }
                             }
                             Button(analyzing ? "分析中…" : "AI 运维分析（只读）") {
                                 guard !analyzing else { return }
@@ -565,8 +570,11 @@ struct EventsView: View {
                             .buttonStyle(LuxuryButtonStyle())
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
-                            if let a = v3.analysis { Text(a).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true) }
-                            if let ae = v3.analysisError {
+                            if let a = v3.analysis, !analyzing { Text(a).font(Typo.bodyText).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true) }
+                            if analyzing && v3.analysis != nil {
+                                Text("正在重新分析，上次结论暂不显示").font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
+                            if let ae = v3.analysisError, !analyzing {
                                 ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
                             }
                         }
@@ -582,14 +590,20 @@ struct EventsView: View {
                                 ForEach(v3.pendingApprovals) { a in
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
-                                        Button("批准") { decide(a, true) }.foregroundStyle(Palette.ok).disabled(deciding)
+                                        Button("批准") { decide(a, true) }
+                                            .foregroundStyle(v3.error != nil ? Palette.dim : Palette.ok)
+                                            .disabled(deciding || v3.error != nil)
                                             .buttonStyle(.bordered)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                                             .accessibilityLabel("批准 \(a.title ?? "该审批")")
-                                        Button("拒绝") { decide(a, false) }.foregroundStyle(Palette.danger).disabled(deciding)
+                                            .accessibilityHint(v3.error != nil ? "审批数据可能已过期，请刷新后再操作" : "")
+                                        Button("拒绝") { decide(a, false) }
+                                            .foregroundStyle(v3.error != nil ? Palette.dim : Palette.danger)
+                                            .disabled(deciding || v3.error != nil)
                                             .buttonStyle(.bordered)
                                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                            .accessibilityLabel("拒绝 \(a.title ?? "该审批")") }
+                                            .accessibilityLabel("拒绝 \(a.title ?? "该审批")")
+                                            .accessibilityHint(v3.error != nil ? "审批数据可能已过期，请刷新后再操作" : "") }
                                 }
                             }
                         }
@@ -1724,24 +1738,22 @@ struct TaskDetailView: View {
     let allTasks: [V3Task]
     var onTransition: ((String) -> Void)? = nil
 
+    private let taskIndex: [String: V3Task]
+
     init(task: V3Task, allTasks: [V3Task], onTransition: ((String) -> Void)? = nil) {
         self.initialTask = task
         self.allTasks = allTasks
         self.onTransition = onTransition
+        var idx: [String: V3Task] = [:]
+        for t in allTasks {
+            if let id = v3Key(t.taskId), idx[id] == nil { idx[id] = t }
+        }
+        self.taskIndex = idx
     }
 
     private var task: V3Task {
         guard let taskId = v3Key(initialTask.taskId) else { return initialTask }
         return allTasks.first(where: { $0.taskId == taskId }) ?? initialTask
-    }
-
-    /// allTasks 建一次字典索引，依赖查找 O(1)，避免每条依赖线性扫描（原为 O(deps×tasks)）。
-    private var taskIndex: [String: V3Task] {
-        var idx: [String: V3Task] = [:]
-        for t in allTasks {
-            if let id = v3Key(t.taskId), idx[id] == nil { idx[id] = t }
-        }
-        return idx
     }
     private var deps: [V3Task] {
         let index = taskIndex
@@ -1846,8 +1858,14 @@ struct TaskDetailView: View {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
-                                    TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                    if run.endedTs != nil {
                                         Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
+                                    } else if run.state == "completed" || run.state == "failed" {
+                                        Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)
+                                    } else {
+                                        TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                            Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
+                                        }
                                     }
                                 }
                                 Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs.map { Fmt.dayTime($0) } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
@@ -2156,6 +2174,7 @@ struct BackupRestoreView: View {
     }
 
     private func load() async {
+        guard !loading else { return }
         loading = true; defer { loading = false }
         do {
             let r = try await store.client.v3Backups(config: store.config)
