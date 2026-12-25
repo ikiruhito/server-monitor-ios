@@ -190,7 +190,7 @@ struct TimersView: View {
                 }
             }
 
-            if let data = data, data.writeEnabled != true {
+            if let data = data, data.writeEnabled == false {
                 ATCard {
                     Label(data.note ?? "定时任务目前只能查看，不能修改。", systemImage: "info.circle")
                         .font(Typo.auxText)
@@ -479,14 +479,14 @@ struct KeyManagementView: View {
                 Spacer(minLength: Space.xs)
                 Text(data?.externalRows == nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
-            if let data = data, data.quotaReportPresent == false {
+            if let data = data, data.quotaReportPresent != true {
                 ATCard {
                     Label("外部服务配额报表未下发，状态未知", systemImage: "questionmark.circle")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            } else if let data = data, data.quotaReportKnown == false {
+            } else if let data = data, data.quotaReportKnown != true {
                 ATCard {
                     Label("外部服务配额报表形状未知，状态未知", systemImage: "questionmark.circle")
                         .font(Typo.auxText)
@@ -516,7 +516,7 @@ struct KeyManagementView: View {
                                     Spacer(minLength: 0)
                                 }
                             }
-                            if data?.quotaReportPresent != false && data?.quotaReportKnown != false {
+                            if data?.quotaReportPresent == true && data?.quotaReportKnown == true {
                                 HStack(spacing: 0) {
                                     StatCell(title: "剩余", value: row.remainQuota.display, accent: Palette.warn)
                                     StatCell(title: "已用", value: row.usedQuota.display, accent: Palette.text)
@@ -531,7 +531,7 @@ struct KeyManagementView: View {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
-            } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil, data?.quotaReportPresent != false, data?.quotaReportKnown != false {
+            } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil, data?.quotaReportPresent == true, data?.quotaReportKnown == true {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 

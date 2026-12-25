@@ -21,7 +21,13 @@ struct OverviewView: View {
                     .buttonStyle(OverviewPressButtonStyle())
                 if let active = store.priority.value?.activeTask {
                     PriorityStatusCard(task: active) { priorityToOpen = active }
-                } else if store.priority.value == nil, store.priority.error != nil {
+                    if store.priority.error != nil {
+                        Label("刷新失败，数据截至上次更新", systemImage: "exclamationmark.triangle.fill")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else if store.priority.error != nil {
                     Label("优先级数据读取失败，可下拉重试", systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
@@ -228,7 +234,13 @@ struct ServicesSummaryCard: View {
         if items.isEmpty {
             if store.services.error != nil { return "读取失败" }
             if store.services.isLoading { return "读取中" }
-            return store.services.hasLoadedOnce ? "0 项服务" : "状态未知"
+            if store.services.value?.items == nil {
+                if store.summary.error != nil { return "读取失败" }
+                if store.summary.value?.services != nil { return "0 项服务" }
+                if store.summary.isLoading || !store.summary.hasLoadedOnce { return "读取中" }
+                return "状态未知"
+            }
+            return "0 项服务"
         }
         let ok = items.filter { $0.isOK }.count
         return "\(ok)/\(items.count) 正常"
