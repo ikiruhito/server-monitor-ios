@@ -670,6 +670,7 @@ final class CloudDriveStore: ObservableObject {
             path = path + "/" + item.name
         }
         items = []
+        breadcrumb = []
         await loadFiles()
     }
 
@@ -677,6 +678,7 @@ final class CloudDriveStore: ObservableObject {
         guard busyText == nil else { return }
         path = crumb.path ?? ""
         items = []
+        breadcrumb = []
         await loadFiles()
     }
 
@@ -684,6 +686,7 @@ final class CloudDriveStore: ObservableObject {
         guard !path.isEmpty, busyText == nil else { return }
         path = ""
         items = []
+        breadcrumb = []
         await loadFiles()
     }
 
@@ -693,6 +696,7 @@ final class CloudDriveStore: ObservableObject {
         if !comps.isEmpty { comps.removeLast() }
         path = comps.joined(separator: "/")
         items = []
+        breadcrumb = []
         await loadFiles()
     }
 

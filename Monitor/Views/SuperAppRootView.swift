@@ -20,7 +20,6 @@ struct SuperAppRootView: View {
             Palette.bg
                 .ignoresSafeArea()
             selectedModule
-                .padding(.bottom, SuperAppTabBar.height + Space.md)
 
             SuperAppTabBar(selection: $store.selectedTab, hasUpdate: store.hasAppUpdate)
         }
@@ -84,8 +83,8 @@ private struct SuperAppTabBar: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    static let height: CGFloat = 62
-    static let contentInset: CGFloat = height + 64
+    static let height: CGFloat = 68
+    static let contentInset: CGFloat = height + 18 + Space.md
 
     var body: some View {
         HStack(spacing: 0) {
@@ -99,7 +98,7 @@ private struct SuperAppTabBar: View {
         .padding(.horizontal, 3)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
+        .background(Capsule(style: .continuous).fill(.regularMaterial))
         .overlay(
             Capsule(style: .continuous)
                 .strokeBorder(
@@ -107,8 +106,9 @@ private struct SuperAppTabBar: View {
                     lineWidth: 0.5
                 )
         )
-        .padding(.horizontal, Space.pageMargin)
-        .padding(.bottom, Space.sm)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 18)
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     private func item(_ tab: SuperAppTab, badge: Bool) -> some View {
@@ -140,7 +140,7 @@ private struct SuperAppTabBar: View {
             .padding(.horizontal, 0)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(height: 60)
             .background {
                 if selected {
                     Capsule(style: .continuous)
@@ -657,6 +657,8 @@ struct DashboardModuleView: View {
     }
 
     private struct DashboardGlassModifier: ViewModifier {
+        @Environment(\.colorScheme) private var colorScheme
+
         func body(content: Content) -> some View {
             content
                 .background(
@@ -667,7 +669,7 @@ struct DashboardModuleView: View {
                     RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
-                                colors: [Color.white.opacity(0.78), Palette.stroke.opacity(0.55)],
+                                colors: [Color.white.opacity(colorScheme == .dark ? 0.06 : 0.78), Palette.stroke.opacity(0.55)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             ),
@@ -2550,7 +2552,11 @@ final class PlanStore: ObservableObject {
             return await self.post(SuperAppEndpoint.planItemDelete, ["day": day, "id": item.id])
         }
         toggleChainTask = work
-        _ = await work.value
+        let ok = await work.value
+        if ok {
+            lastGeneratedItems.removeAll { $0.id == item.id }
+            if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
+        }
     }
 
     func saveDiary(_ text: String) async {
@@ -3271,6 +3277,7 @@ struct PlanOverviewModuleView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
+                            .disabled(plan.isLoading)
                     }
                 } else if plan.error == nil, let notice = plan.notice {
                     Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.ok)

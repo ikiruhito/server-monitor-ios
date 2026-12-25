@@ -299,7 +299,7 @@ struct ServiceCard: View {
             HStack(spacing: Space.sm) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     HStack(spacing: Space.xs) {
-                        Text(item.label ?? item.serviceId ?? "服务")
+                        Text(item.label ?? "服务")
                             .font(Typo.ui(16, .medium))
                             .foregroundStyle(Palette.text)
                             .lineLimit(2)

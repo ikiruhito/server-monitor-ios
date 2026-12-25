@@ -2502,7 +2502,7 @@ struct DTQuestionPracticeView: View {
             }
             .padding(.horizontal, Space.pageMargin)
             .padding(.top, Space.sm)
-            .padding(.bottom, 92)
+            .padding(.bottom, 100)
         }
         .scrollIndicators(.hidden)
         .background(Palette.bg.ignoresSafeArea())

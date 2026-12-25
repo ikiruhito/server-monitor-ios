@@ -11,6 +11,7 @@ import UIKit
 /// 轻量 Liquid Glass 背景：单层系统材质 + 极淡 tint + 顶部高光描边。
 /// 不使用 shadow、多层 blur 或持续动画，深色与浅色模式均由系统材质自适应。
 struct LiquidGlassBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = Radius.lg
     var tint: Color? = nil
 
@@ -29,7 +30,9 @@ struct LiquidGlassBackground: View {
             .overlay {
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.42), Color.white.opacity(0.06)],
+                        colors: colorScheme == .dark
+                            ? [Color.white.opacity(0.08), Color.white.opacity(0.03)]
+                            : [Color.white.opacity(0.42), Color.white.opacity(0.06)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
@@ -286,7 +289,7 @@ struct ScreenScaffold<Content: View>: View {
                 }
                 .padding(.horizontal, Space.pageMargin)
                 .padding(.top, Space.sm)
-                .padding(.bottom, 92)  // 底部导航不遮挡末尾内容
+                .padding(.bottom, 104)  // 悬浮栏顶距屏幕底 86pt，预留末尾内容完整可见间距
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)

@@ -50,22 +50,33 @@ struct OverviewView: View {
 
 // MARK: 二级入口
 
-private extension View {
-    func lightGlassCard() -> some View {
-        self
+private struct LightGlassCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
             .padding(Space.lg)
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
-                            colors: [Palette.glassHighlight, Palette.stroke.opacity(0.6)],
+                            colors: [
+                                Palette.glassHighlight.opacity(colorScheme == .dark ? 0.08 : 1),
+                                Palette.stroke.opacity(0.6)
+                            ],
                             startPoint: .top,
                             endPoint: .bottom
                         ),
                         lineWidth: 1
                     )
             )
+    }
+}
+
+private extension View {
+    func lightGlassCard() -> some View {
+        modifier(LightGlassCardModifier())
     }
 }
 

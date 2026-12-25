@@ -1122,7 +1122,7 @@ struct LearningHomeView: View {
         let leaf = (raw as NSString).lastPathComponent
         let base = (leaf as NSString).deletingPathExtension
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard base.range(of: "[\\u4e00-\\u9fff]", options: .regularExpression) != nil else {
+        guard !base.isEmpty else {
             return "未命名资料"
         }
         return base

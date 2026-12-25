@@ -78,8 +78,8 @@ enum Palette {
     static let glowPurple = dyn(light: 0x9B6CF0, dark: 0xD0B0FF)
 
     /// 高光/描边色，跟随新文字与描边色。
-    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0xECEFEB)
-    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x9BA59E)
+    static let glassHighlight = dyn(light: 0xFFFFFF, dark: 0x2B3530)
+    static let glassHighlightSoft = dyn(light: 0xFFFFFF, dark: 0x2B3530)
     static let glassFill = dyn(light: 0xFFFFFF, dark: 0x191F1C)
     static let glassStroke = dyn(light: 0xFFFFFF, dark: 0x2B3530)
 

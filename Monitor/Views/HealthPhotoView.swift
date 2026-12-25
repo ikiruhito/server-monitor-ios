@@ -717,7 +717,7 @@ struct HealthPhotoView: View {
                     stageContent
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, Space.xxl)
+                .padding(.bottom, max(Space.xxl, 98))
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
@@ -1995,16 +1995,25 @@ struct HealthPhotoView: View {
     private func allergyReviewMessage(for form: PhotoForm) -> String? {
         guard form.type == "food" else { return nil }
         let raw = form.rawText ?? ""
-        let ingredientSource = raw.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).compactMap { line -> String? in
-            let text = String(line)
+        let lines = raw.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).map(String.init)
+        var ingredientLines: [String] = []
+        var expectsIngredientContinuation = false
+        for text in lines {
             let mark = [text.range(of: "配料"), text.range(of: "成分")].compactMap { $0 }.min(by: { $0.lowerBound < $1.lowerBound })
-            guard let mark else { return nil }
-            return String(text[mark.upperBound...])
-        }.joined(separator: "\n")
+            if let mark {
+                let content = String(text[mark.upperBound...])
+                ingredientLines.append(content)
+                expectsIngredientContinuation = HealthPhotoFormat.clean(content).isEmpty
+            } else if expectsIngredientContinuation {
+                ingredientLines.append(text)
+                expectsIngredientContinuation = false
+            }
+        }
+        let ingredientSource = ingredientLines.joined(separator: "\n")
         let inferredSource = form.foodName + " " + form.note + " " + raw
-        let milkKeys = ["牛奶", "牛乳", "奶粉", "乳粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
-        let beefKeys = ["牛肉", "牛羊肉"]
-        let muttonKeys = ["羊肉", "牛羊肉"]
+        let milkKeys = ["牛奶", "牛乳", "奶粉", "乳粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶", "黄油", "炼乳", "乳清", "酪蛋白", "乳糖"]
+        let beefKeys = ["牛肉", "牛羊肉", "牛腩", "牛柳", "牛腱", "牛杂", "肥牛"]
+        let muttonKeys = ["羊肉", "牛羊肉", "羊排", "羊腿", "羊杂", "羊蝎子", "肥羊"]
         func matches(_ keys: [String], _ text: String) -> Bool {
             !text.isEmpty && keys.contains(where: { text.contains($0) })
         }
