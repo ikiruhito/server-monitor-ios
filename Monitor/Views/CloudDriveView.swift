@@ -185,7 +185,8 @@ struct CDFileListResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         if cdBool(c, .ok) == false {
-            throw CDError.message(cdStr(c, .error) ?? "文件列表加载失败")
+            let message = cdStr(c, .error)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            throw CDError.message(message.isEmpty ? "文件列表加载失败" : message)
         }
         guard c.contains(.items),
               let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items),
@@ -424,9 +425,16 @@ final class CloudDriveStore: ObservableObject {
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
 
     func describeError(_ error: Error) -> String {
-        if let e = error as? SuperAppAPIError { return e.message }
-        if let e = error as? CDError { return e.errorDescription ?? "操作失败" }
-        return error.localizedDescription
+        let raw: String
+        if let e = error as? SuperAppAPIError {
+            raw = e.message
+        } else if let e = error as? CDError {
+            raw = e.errorDescription ?? ""
+        } else {
+            raw = error.localizedDescription
+        }
+        let message = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return message.isEmpty ? "操作失败" : message
     }
 
     func acknowledgeShareVerification() {
@@ -512,9 +520,11 @@ final class CloudDriveStore: ObservableObject {
         guard !loading else { return }
         loading = true
         errorText = nil
+        auxiliaryErrorText = nil
         await loadOverview()
         await loadSources()
         let loadError = errorText
+        auxiliaryErrorText = loadError
         if sourceOffline {
             items = []
             breadcrumb = []
@@ -550,14 +560,15 @@ final class CloudDriveStore: ObservableObject {
         guard let api = api else { return }
         do {
             let res: (data: CDSourcesResponse, meta: SuperAppMeta?) = try await api.get("cloud/sources")
-            if res.data.ok == false || (res.data.ok != true && res.data.error != nil) {
-                if errorText == nil { errorText = res.data.error ?? "云盘来源加载失败" }
+            let sourceError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if res.data.ok == false || (res.data.ok != true && !sourceError.isEmpty) {
+                if errorText == nil { errorText = sourceError.isEmpty ? "云盘来源加载失败" : sourceError }
                 return
             }
             if let list = res.data.sources, !list.isEmpty {
                 sources = list
             } else if res.data.ok != true {
-                if errorText == nil { errorText = res.data.error ?? "云盘来源结果未确认，请稍后重试" }
+                if errorText == nil { errorText = sourceError.isEmpty ? "云盘来源结果未确认，请稍后重试" : sourceError }
             }
         } catch {
             if errorText == nil { errorText = describeError(error) }
@@ -568,6 +579,7 @@ final class CloudDriveStore: ObservableObject {
     private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
+    private var auxiliaryErrorText: String?
 
     @discardableResult
     func loadFiles() async -> Bool {
@@ -607,7 +619,7 @@ final class CloudDriveStore: ObservableObject {
             items = res.data.items
             breadcrumb = res.data.breadcrumb ?? []
             fileListQuota = res.data.quota
-            errorText = nil
+            errorText = auxiliaryErrorText
             return true
         } catch {
             guard gen == loadGeneration else { return false }
@@ -636,8 +648,13 @@ final class CloudDriveStore: ObservableObject {
                 try await api.get("cloud/shares", query: [URLQueryItem(name: "limit", value: "50")])
             guard gen == sharesGeneration else { return false }
             if res.data.ok != true {
+                let shareError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
-                sharesError = res.data.error ?? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
+                if shareError.isEmpty {
+                    sharesError = res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试"
+                } else {
+                    sharesError = shareError
+                }
                 return false
             }
             shares = res.data.items
@@ -662,6 +679,7 @@ final class CloudDriveStore: ObservableObject {
         breadcrumb = []
         fileListQuota = nil
         errorText = nil
+        auxiliaryErrorText = nil
         actionError = nil
         actionInfo = nil
         // 让在途的旧来源请求失效，避免其回写覆盖新来源
@@ -958,8 +976,9 @@ final class CloudDriveStore: ObservableObject {
         guard let env = try? JSONDecoder().decode(CDEnvelope<CDEmpty>.self, from: respData) else {
             throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")
         }
-        if env.ok == false || (env.ok == nil && env.error != nil) {
-            throw CDError.message(env.error ?? "上传被拒绝")
+        let envError = env.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if env.ok == false || (env.ok == nil && !envError.isEmpty) {
+            throw CDError.message(envError.isEmpty ? "上传被拒绝" : envError)
         }
         guard env.ok == true else {
             throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")

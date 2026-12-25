@@ -349,7 +349,7 @@ struct PriorityProgressView: View {
                         Spacer()
                         TagChip(text: current.taskId ?? "无 id", color: Palette.dim)
                     }
-                    if let ts = current.createdTs { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
+                    if let ts = current.createdTs, ts > 0 { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
                         Text("整体进度 \(current.progress.display)").font(Typo.mono(14, .semibold)).foregroundStyle(Palette.accent)
                     }
@@ -594,6 +594,7 @@ struct PriorityProgressView: View {
             if let updated = store.priority.value?.tasks.first(where: { task in task.id == current.id }) {
                 current = updated
                 statusUnknown = false
+                errorText = nil
             } else {
                 statusUnknown = true
                 errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"

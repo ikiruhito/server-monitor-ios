@@ -1517,6 +1517,10 @@ struct SettingsModuleView: View {
                             Text("刷新失败，显示的是上次预算数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
+                        } else if (overview.overview?.staleSections ?? []).contains("settings") {
+                            Text("内容可能不是最新")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
                         }
                         if let used = b.todayUsed, let total = b.teamBudget, total > 0 {
                             let ratio = min(1, max(0, used / Double(total)))
@@ -3081,11 +3085,11 @@ struct PlanOverviewModuleView: View {
         guard let today = plan.today, today.day == todayKey() else {
             return plan.isLoading ? "读取中" : "状态未读取"
         }
-        let saved = today.diary ?? ""
         let day = today.day
-        if diaryDraftDay == day, diaryDraft != saved {
+        if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return diarySaveAttempted ? "保存失败" : "有未保存草稿"
         }
+        guard let saved = today.diary else { return "状态未读取" }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
@@ -3204,7 +3208,11 @@ struct PlanOverviewModuleView: View {
                     persistCurrentDiaryDraft()
                     return
                 }
-                diaryDraft = newSaved ?? ""
+                guard let newSaved else {
+                    persistCurrentDiaryDraft()
+                    return
+                }
+                diaryDraft = newSaved
                 diaryRevision = plan.today?.diaryRevision ?? -1
             }
             .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
@@ -3687,7 +3695,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private func useServerDiary() {
-        let server = plan.today?.diary ?? ""
+        guard let server = plan.today?.diary else { return }
         let day = plan.today?.day ?? todayKey()
         diaryDraft = server
         diaryDraftDay = day
@@ -3719,6 +3727,8 @@ struct PlanOverviewModuleView: View {
                             Text("保存失败，内容已保留")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
+                        } else if plan.today?.diary == nil {
+                            Text("状态未读取")
                         } else if plan.today?.diaryUpdatedAt != nil {
                             Text(diaryTimeText(plan.today?.diaryUpdatedAt).map { "已保存 \($0)" } ?? "已保存")
                         } else if !(plan.today?.diary ?? "").isEmpty {
@@ -3790,6 +3800,7 @@ struct PlanOverviewModuleView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
+                            .disabled(plan.today?.diary == nil)
                         }
                     }
                 } else if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
@@ -3808,7 +3819,7 @@ struct PlanOverviewModuleView: View {
                     }
                     .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())
-                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? "") || plan.diaryConflict)
+                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || plan.today?.diary == nil || diaryDraft == (plan.today?.diary ?? "") || plan.diaryConflict)
                 }
             }
         }
@@ -3909,9 +3920,9 @@ struct PlanOverviewModuleView: View {
                                                     .foregroundStyle(Palette.text)
                                                     .fixedSize(horizontal: false, vertical: true)
                                                 HStack(spacing: Space.sm) {
-                                                    Text(goal.confirmed == true ? "已确认" : "待确认")
+                                                    Text(goal.confirmed == true ? "已确认" : (goal.confirmed == false ? "待确认" : "确认状态未知"))
                                                         .font(Typo.ui(11, .medium))
-                                                        .foregroundStyle(goal.confirmed == true ? Palette.ok : Palette.warn)
+                                                        .foregroundStyle(goal.confirmed == true ? Palette.ok : (goal.confirmed == false ? Palette.warn : Palette.dim))
                                                     if let note = goal.note, !note.isEmpty {
                                                         Text(note)
                                                             .font(Typo.auxText)
@@ -4018,9 +4029,9 @@ struct PlanOverviewModuleView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Capsule().fill(Palette.accent.opacity(0.10)))
-                        Text(goal.confirmed == true ? "已确认" : "待确认")
+                        Text(goal.confirmed == true ? "已确认" : (goal.confirmed == false ? "待确认" : "确认状态未知"))
                             .font(Typo.ui(12, .medium))
-                            .foregroundStyle(goal.confirmed == true ? Palette.ok : Palette.warn)
+                            .foregroundStyle(goal.confirmed == true ? Palette.ok : (goal.confirmed == false ? Palette.warn : Palette.dim))
                     }
                     if let note = goal.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         VStack(alignment: .leading, spacing: Space.xs) {
@@ -4258,14 +4269,18 @@ struct PlanOverviewModuleView: View {
                     }
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("内容").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        if let content = entry.content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(content)
-                                .font(Typo.bodyText)
-                                .foregroundStyle(Palette.text)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
+                        if let content = entry.content {
+                            if content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Text("暂无内容").font(Typo.bodyText).foregroundStyle(Palette.dim)
+                            } else {
+                                Text(content)
+                                    .font(Typo.bodyText)
+                                    .foregroundStyle(Palette.text)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         } else {
-                            Text("暂无内容").font(Typo.bodyText).foregroundStyle(Palette.dim)
+                            Text("内容未上报").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         }
                     }
                 }

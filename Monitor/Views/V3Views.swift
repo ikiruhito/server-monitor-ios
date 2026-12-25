@@ -1920,7 +1920,7 @@ struct TaskDetailView: View {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
-                                    if run.endedTs != nil {
+                                    if (run.endedTs ?? 0) > 0 {
                                         Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
                                     } else if run.state == "completed" || run.state == "failed" {
                                         Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)
@@ -1930,7 +1930,7 @@ struct TaskDetailView: View {
                                         }
                                     }
                                 }
-                                Text("\(Fmt.dayTime(run.startedTs)) → \(run.endedTs.map { Fmt.dayTime($0) } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
+                                Text("\(Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })) → \(run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
                                     Text(sum).font(Typo.auxText).lineLimit(3)
@@ -2000,8 +2000,8 @@ struct TaskDetailView: View {
     }
 
     private func runDuration(_ run: V3Task.Run) -> String {
-        guard let s = run.startedTs else { return "时长未知" }
-        let end: Int64? = run.endedTs ?? ((run.state == "completed" || run.state == "failed") ? nil : Int64(Date().timeIntervalSince1970))
+        guard let s = run.startedTs, s > 0 else { return "时长未知" }
+        let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? ((run.state == "completed" || run.state == "failed") ? nil : Int64(Date().timeIntervalSince1970))
         guard let end = end else { return "时长未知" }
         let mins = max(0, Int(end - s) / 60)
         return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
@@ -2040,7 +2040,7 @@ struct EventDetailView: View {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }
                             Spacer()
-                            Text("\(Fmt.dayTime(event.lastTs ?? event.ts)) · \(Fmt.ago(event.lastTs ?? event.ts))")
+                            Text("\(Fmt.dayTime(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? event.ts)) · \(Fmt.ago(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? event.ts))")
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if let first = event.firstTs, let last = event.lastTs, first != last {
@@ -2427,7 +2427,7 @@ struct AIAskView: View {
         error = nil; answer = nil; showAllEvidence = false
         do {
             let r = try await store.client.v3Ask(config: store.config, q: q)
-            if let text = r.answer, !text.isEmpty {
+            if let text = r.answer, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 answer = r
                 showAllEvidence = false
             } else {

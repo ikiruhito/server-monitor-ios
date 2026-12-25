@@ -454,11 +454,9 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) || generation != statusGeneration { return }
-            status = nil
             lastError = "读取备份状态失败：服务器响应异常，请稍后重试"
         } catch {
             if Self.isCancellation(error) || generation != statusGeneration { return }
-            status = nil
             lastError = "读取备份状态失败：未能连接服务器，请稍后重试"
         }
     }

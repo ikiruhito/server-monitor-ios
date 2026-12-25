@@ -168,7 +168,7 @@ struct DTKnowledgePoint: Decodable {
     var displayName: String { name ?? title ?? "知识点" }
     /// 掌握度归一到 0...1（后端可能是 0-1 或 0-100）。
     var masteryFraction: Double? {
-        guard let m = mastery?.value, m.isFinite else { return nil }
+        guard let m = mastery?.value, m.isFinite, m >= 0 else { return nil }
         let f = m > 1 ? m / 100 : m
         return min(max(f, 0), 1)
     }
@@ -1253,12 +1253,14 @@ enum DTFormat {
         guard let raw, !raw.isEmpty else { return nil }
         let date: Date?
         if let epoch = Double(raw) {
+            guard epoch.isFinite, epoch > 0 else { return nil }
             let seconds = epoch > 10_000_000_000 ? epoch / 1000 : epoch
             date = Date(timeIntervalSince1970: seconds)
         } else {
             date = isoFractionalFormatter.date(from: raw) ?? isoBasicFormatter.date(from: raw)
         }
         if let date {
+            guard date.timeIntervalSince1970 > 0 else { return nil }
             let f = Calendar.current.isDateInToday(date) ? timeTodayFormatter : timeFullFormatter
             return f.string(from: date)
         }
@@ -1596,9 +1598,15 @@ struct DeepTutorNativeView: View {
                 if store.isLoading {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: store.sessionsError != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.sessionsError != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
                 }
             } else {
+                if store.sessionsError != nil {
+                    Text("对话刷新失败，显示的是上次数据")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(store.sessions, id: \.stableID) { session in
                     NavigationLink {
                         DTChatView(session: session, store: store)
@@ -1779,7 +1787,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && !courseID.isEmpty && isLoadingDetail {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : "还没有模块数据", actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
+                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -1861,7 +1869,12 @@ struct DTCourseDetailView: View {
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if module.points.isEmpty {
+                if module.knowledgePoints == nil {
+                    Text("知识点信息暂未获取")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if module.points.isEmpty {
                     ATEmptyState(symbol: "square.stack.3d.up", message: "还没有知识点", actionTitle: nil, action: nil)
                 } else {
                     ForEach(module.points, id: \.stableID) { point in
@@ -3741,7 +3754,8 @@ struct DTNewChatView: View {
                     if canSend,
                        errorText != "消息太长，最多 4000 字",
                        errorText != "尚未配置服务器",
-                       !errorText.hasPrefix("回复已生成但未保存") {
+                       !errorText.hasPrefix("回复已生成但未保存"),
+                       !errorText.hasPrefix("发送结果未知") {
                         Button("重试") {
                             sendTask = Task { await send() }
                         }
@@ -4385,7 +4399,9 @@ struct DTBookReaderView: View {
 
     @ViewBuilder
     private var footer: some View {
-        if isLoadingMore {
+        if isLoading {
+            ATLoadingRow(text: "正在加载资料…")
+        } else if isLoadingMore {
             ATLoadingRow(text: "正在加载下一段…")
         } else if let errorText, !content.isEmpty {
             ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
@@ -4411,7 +4427,7 @@ struct DTBookReaderView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
         }
-        if !content.isEmpty && !isLoadingMore {
+        if !content.isEmpty && !isLoading && !isLoadingMore {
             Text(progressText)
                 .font(Typo.mono(11, .regular))
                 .foregroundStyle(Palette.dim)
@@ -4491,8 +4507,12 @@ struct DTBookReaderView: View {
                 contentChunks = Self.splitChunk(chunk)
             }
             loadedCharCount = content.count
-            if let total = data.totalChars {
-                totalChars = total
+            if append {
+                if let total = data.totalChars {
+                    totalChars = total
+                }
+            } else {
+                totalChars = data.totalChars
             }
             truncated = data.truncated
             nextOffset = data.nextOffset
