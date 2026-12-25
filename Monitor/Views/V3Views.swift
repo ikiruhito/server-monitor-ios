@@ -467,7 +467,7 @@ struct TasksView: View {
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
-                                let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.min()
+                                let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.filter { ts in ts > 0 }.min()
                                 let startedLabel: String = startedTs.map { Fmt.ago($0) } ?? "未知"
                                 let elapsedLabel: String = startedTs.map { ts in
                                     let mins = max(0, Int64(Date().timeIntervalSince1970) - ts) / 60
@@ -587,6 +587,8 @@ struct EventsView: View {
                                     defer { analyzing = false }
                                     do {
                                         v3.analysis = try await store.client.v3Analysis(config: store.config, q: query).answer
+                                        let trimmed = v3.analysis?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                                        v3.analysis = trimmed.isEmpty ? nil : trimmed
                                         v3.analysisError = v3.analysis == nil ? "AI 还没有结论" : nil
                                     } catch {
                                         v3.analysis = nil
@@ -668,7 +670,7 @@ struct EventsView: View {
                                             .foregroundStyle(Palette.dim)
                                             .accessibilityHidden(true)
                                     }
-                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs ?? e.ts))")
+                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs.flatMap { ts in ts > 0 ? ts : nil } ?? e.ts))")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
@@ -868,7 +870,7 @@ struct ProviderQuotaCard: View {
         }
         let src = (p.source?.isEmpty == false) ? p.source! : "v3/resources"
         var line = "口径 \(caliberText) · 来源 \(src)"
-        if p.remainingDetail?.snapshotUpdatedTs != nil { line += " · 剩余为官方快照(非实时)" }
+        if (p.remainingDetail?.snapshotUpdatedTs ?? 0) > 0 { line += " · 剩余为官方快照(非实时)" }
         return line
     }
     /// 指标口径：逐项列出 5 项指标各自的来源口径，未知标未知，响应区分实测值/未记录。
@@ -926,8 +928,8 @@ struct ProviderQuotaCard: View {
         if let since = d?.creditUsedSinceSnapshot { out.append("快照后耗 \(QuotaFmt.plain(since))") }
         if let est = d?.remainCreditsEstNow { out.append("估算现 \(QuotaFmt.plain(est)) 积分") }
         if let upper = d?.remainIsUpperBound { out.append("上限值 \(upper ? "是" : "否")") }
-        if let snap = d?.snapshotUpdatedTs { out.append("快照更新 \(Fmt.dayTime(snap)) · \(Fmt.ago(snap))") }
-        if let oldest = d?.snapshotOldestTs { out.append("快照最旧 \(Fmt.dayTime(oldest))") }
+        if let snap = d?.snapshotUpdatedTs, snap > 0 { out.append("快照更新 \(Fmt.dayTime(snap)) · \(Fmt.ago(snap))") }
+        if let oldest = d?.snapshotOldestTs, oldest > 0 { out.append("快照最旧 \(Fmt.dayTime(oldest))") }
         if let accs = d?.accounts, !accs.isEmpty {
             if let cnt = d?.accountsCount { out.append("账户 \(cnt) 个") }
             for a in accs {
@@ -936,7 +938,7 @@ struct ProviderQuotaCard: View {
                 if let r = a.remainCredits { s += " · 剩 \(QuotaFmt.plain(r))" }
                 if let sz = a.sizeCredits { s += "/\(QuotaFmt.plain(sz))" }
                 if let pct = a.remainPercent, !pct.isEmpty { s += " · \(pct)" }
-                if let ts = a.updatedTs { s += " · \(Fmt.dayTime(ts))" }
+                if let ts = a.updatedTs, ts > 0 { s += " · \(Fmt.dayTime(ts))" }
                 out.append(s)
             }
         }
@@ -1100,7 +1102,7 @@ struct ChannelQuotaCard: View {
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
-        c.lastTestTs == nil || c.verification != "tested"
+        c.verification != "tested"
     }
     private var latencyReason: String {
         if neverTested { return "未测试或未通过，无 response_time 记录" }
@@ -1161,7 +1163,7 @@ struct ChannelQuotaCard: View {
     private var balanceDetail: [String] {
         var out: [String] = []
         if let b = c.balance {
-            if let ts = c.balanceUpdatedTs {
+            if let ts = c.balanceUpdatedTs, ts > 0 {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))")
             } else {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
@@ -1219,7 +1221,7 @@ struct ChannelQuotaCard: View {
                                 detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
                             }
                         }
-                        detailRow("最近测试", c.lastTestTs.map { "\(Fmt.dayTime($0)) · \(Fmt.ago($0))" } ?? "从未")
+                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? (c.verification == "tested" ? "时间未知" : "从未"))
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
                         if let m = modelsLine { detailRow("models", m) }
 
@@ -1423,7 +1425,11 @@ struct ResourceView: View {
                     if loading && res == nil {
                         ATLoadingRow(text: "读取资源…")
                     } else if let e = resError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: res == nil ? "资源读取失败：\(e)" : "部分数据刷新失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
+                        if res == nil {
+                            ATEmptyState(symbol: "exclamationmark.triangle", message: "资源读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
+                        } else {
+                            DataStateView(kind: .stale, text: "部分数据刷新失败：\(e)，显示上次数据")
+                        }
                     }
 
                     SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
@@ -1442,8 +1448,12 @@ struct ResourceView: View {
                     if channels.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
-                        } else {
+                        } else if resError != nil {
+                            ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: res == nil ? "渠道读取失败" : "渠道刷新失败，列表为上次数据")
+                        } else if res == nil {
                             ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没拿到渠道数据")
+                        } else {
+                            ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没有渠道")
                         }
                     }
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
@@ -2143,8 +2153,12 @@ struct BackupRestoreView: View {
             if restoring {
                 ATLoadingRow(text: "正在恢复，请稍候…")
             }
-            if let error {
-                ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+            if let error, !loading, !restoring, !creating {
+                if backups.isEmpty {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                } else {
+                    DataStateView(kind: .stale, text: "\(error)，显示上次数据")
+                }
             }
             Button {
                 Task { await create() }

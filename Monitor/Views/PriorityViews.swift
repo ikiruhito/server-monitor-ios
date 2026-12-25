@@ -525,8 +525,8 @@ struct PriorityProgressView: View {
                     errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"
                     break
                 }
+                if statusUnknown { errorText = nil }
                 statusUnknown = false
-                if errorText?.hasPrefix("进度刷新失败：") == true { errorText = nil }
                 current = updated
                 if !current.isRunning && !(current.status ?? "").isEmpty && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
             }
@@ -587,10 +587,17 @@ struct PriorityProgressView: View {
             cancelSubmitted = true
             await store.loadPriority()
             if let err = store.priority.error {
-                errorText = "取消已提交，但状态没刷新出来：\(err)"
+                statusUnknown = true
+                errorText = "取消已提交，但状态没刷新出来：\(err)。显示上次内容"
                 return
             }
-            if let updated = store.priority.value?.tasks.first(where: { task in task.id == current.id }) { current = updated }
+            if let updated = store.priority.value?.tasks.first(where: { task in task.id == current.id }) {
+                current = updated
+                statusUnknown = false
+            } else {
+                statusUnknown = true
+                errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"
+            }
         } catch { errorText = AppStore.apiError(error).message }
     }
 }

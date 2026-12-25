@@ -514,11 +514,16 @@ final class CloudDriveStore: ObservableObject {
         errorText = nil
         await loadOverview()
         await loadSources()
+        let loadError = errorText
         if sourceOffline {
             items = []
             breadcrumb = []
+            fileListQuota = nil
         } else {
-            await loadFiles()
+            let filesLoaded = await loadFiles()
+            if filesLoaded, let loadError = loadError {
+                errorText = loadError
+            }
         }
         await loadShares()
         if loadFilesActive == 0 {
@@ -545,7 +550,15 @@ final class CloudDriveStore: ObservableObject {
         guard let api = api else { return }
         do {
             let res: (data: CDSourcesResponse, meta: SuperAppMeta?) = try await api.get("cloud/sources")
-            if let list = res.data.sources, !list.isEmpty { sources = list }
+            if res.data.ok == false || (res.data.ok != true && res.data.error != nil) {
+                if errorText == nil { errorText = res.data.error ?? "云盘来源加载失败" }
+                return
+            }
+            if let list = res.data.sources, !list.isEmpty {
+                sources = list
+            } else if res.data.ok != true {
+                if errorText == nil { errorText = res.data.error ?? "云盘来源结果未确认，请稍后重试" }
+            }
         } catch {
             if errorText == nil { errorText = describeError(error) }
         }
@@ -1181,6 +1194,8 @@ struct CloudDriveModuleView: View {
                             await store.uploadPicked(url: url, refresh: false)
                             if let message = store.actionError {
                                 uploadFailures.append(CDUploadFailure(name: url.lastPathComponent, url: url, message: message, source: store.source, path: store.path))
+                            } else {
+                                uploadFailures.removeAll { $0.url == url && $0.source == store.source && $0.path == store.path }
                             }
                         }
                         store.actionError = nil
@@ -1457,7 +1472,7 @@ struct CloudDriveModuleView: View {
                 }
                 if store.loading && store.items.isEmpty {
                     fileSkeleton
-                } else if store.items.isEmpty, store.errorText != nil {
+                } else if store.items.isEmpty, !(store.errorText ?? "").isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
@@ -1730,6 +1745,10 @@ struct CloudDriveModuleView: View {
                         Label(err, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.auxText)
                             .foregroundColor(Palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("当前显示的是上次读取的分享")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             Task { await store.loadShares() }
@@ -2261,7 +2280,7 @@ private struct FileDetailSheet: View {
                 if let image = payload.image {
                     previewState = .image(image)
                 } else {
-                    previewState = .note("该类型暂不支持内联预览，文件大小 \(Fmt.bytes(Int64(data.count)))。")
+                    previewState = .failed("图片预览加载失败，文件大小 \(Fmt.bytes(Int64(data.count)))，可下载后查看。")
                 }
             } else {
                 previewState = .note("该类型暂不支持内联预览，文件大小 \(Fmt.bytes(Int64(data.count)))。")

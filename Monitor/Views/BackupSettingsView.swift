@@ -235,7 +235,11 @@ final class LocalBackupManager: ObservableObject {
             cachedPreRestore = nil
             return nil
         }
-        cachedPreRestore = try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data)
+        if let decoded = try? JSONDecoder().decode(LocalBackupSnapshot.self, from: data) {
+            cachedPreRestore = decoded
+        } else {
+            cachedPreRestore = LocalBackupSnapshot(createdAt: nil, entries: nil)
+        }
         return cachedPreRestore
     }
 
