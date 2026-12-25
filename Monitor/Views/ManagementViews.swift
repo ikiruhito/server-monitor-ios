@@ -9,22 +9,9 @@ struct InterfacesView: View {
 
     var body: some View {
         V22Page(title: "统一接口", subtitle: "") {
-            if let err = store.interfaces.error, data == nil {
-                ATCard { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
-            } else if let err = store.interfaces.error {
-                V22WriteError(text: err.localizedDescription)
-            }
+            errorSection
 
-            if let counts = data?.counts {
-                ATCard {
-                    HStack(spacing: 0) {
-                        StatCell(title: "入口", value: counts.total.display, accent: Palette.accent)
-                        StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.ok : Palette.warn)
-                        StatCell(title: "鉴权未知", value: counts.unknownAuth.display, accent: Palette.warn)
-                    }
-                    .monospacedDigit()
-                }
-            }
+            countsCard
 
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "服务入口", symbol: "point.3.connected.trianglepath.dotted")
@@ -121,22 +108,50 @@ struct InterfacesView: View {
                 }
             }
 
-            if let data = data {
-                if data.problemsDecoded {
-                    if !data.problems.isEmpty {
-                        V22WriteError(text: data.problems.joined(separator: "；"))
-                    }
-                } else {
-                    ATCard {
-                        Label("问题列表未下发，状态未知", systemImage: "questionmark.circle")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            problemsSection
+        }
+        .task { await store.loadInterfaces() }
+    }
+
+    @ViewBuilder
+    private var errorSection: some View {
+        if let err = store.interfaces.error, data == nil {
+            ATCard { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
+        } else if let err = store.interfaces.error {
+            V22WriteError(text: err.localizedDescription)
+        }
+    }
+
+    @ViewBuilder
+    private var countsCard: some View {
+        if let counts = data?.counts {
+            ATCard {
+                HStack(spacing: 0) {
+                    StatCell(title: "入口", value: counts.total.display, accent: Palette.accent)
+                    StatCell(title: "无鉴权", value: counts.noAuth.display, accent: counts.noAuth.int == 0 ? Palette.ok : Palette.warn)
+                    StatCell(title: "鉴权未知", value: counts.unknownAuth.display, accent: Palette.warn)
+                }
+                .monospacedDigit()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var problemsSection: some View {
+        if let data = data {
+            if data.problemsDecoded {
+                if !data.problems.isEmpty {
+                    V22WriteError(text: data.problems.joined(separator: "；"))
+                }
+            } else {
+                ATCard {
+                    Label("问题列表未下发，状态未知", systemImage: "questionmark.circle")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .task { await store.loadInterfaces() }
     }
 
     private func line(_ key: String, _ value: String, _ color: Color = Palette.text) -> some View {
@@ -296,6 +311,35 @@ struct KeyManagementView: View {
 
     var body: some View {
         V22Page(title: "Key 管理", subtitle: "") {
+            headerSection
+            newKeySection
+            tokenSection
+            externalKeySection
+            noteSection
+        }
+        .task { await store.loadKeys() }
+        .alert("新增 Key？", isPresented: $showCreateConfirm) {
+            Button("取消", role: .cancel) {}
+            Button("继续") { Task { await create() } }
+        } message: {
+            Text("目标：\(newName.trimmingCharacters(in: .whitespacesAndNewlines))（scope: \(newScope)）。将写入审计，并要求 Face ID 确认。")
+        }
+        .alert("停用 Key？", isPresented: Binding(get: { pendingDisable != nil }, set: { if !$0 { pendingDisable = nil } }), presenting: pendingDisable) { row in
+            Button("取消", role: .cancel) { pendingDisable = nil }
+            Button("停用", role: .destructive) { Task { await disable(row) } }
+        } message: { row in
+            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。停用后该 Key 不能继续调用；操作写入审计。")
+        }
+        .alert("软删除 Key？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { row in
+            Button("取消", role: .cancel) { pendingDelete = nil }
+            Button("软删除", role: .destructive) { Task { await delete(row) } }
+        } message: { row in
+            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。")
+        }
+    }
+
+    @ViewBuilder private var headerSection: some View {
+        Group {
             if let err = store.keys.error, data == nil {
                 ATCard { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
@@ -334,6 +378,11 @@ struct KeyManagementView: View {
 
             if let errorText { V22WriteError(text: errorText) }
 
+        }
+    }
+
+    @ViewBuilder private var newKeySection: some View {
+        Group {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
@@ -363,6 +412,11 @@ struct KeyManagementView: View {
                 }
             }
 
+        }
+    }
+
+    @ViewBuilder private var tokenSection: some View {
+        Group {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "AllTime 客户端 Token", symbol: "iphone.gen3.radiowaves.left.and.right")
                 Spacer(minLength: Space.xs)
@@ -422,6 +476,11 @@ struct KeyManagementView: View {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
+        }
+    }
+
+    @ViewBuilder private var externalKeySection: some View {
+        Group {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "外部服务 Key（只读）", symbol: "key.horizontal.fill")
                 Spacer(minLength: Space.xs)
@@ -483,6 +542,11 @@ struct KeyManagementView: View {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 
+        }
+    }
+
+    @ViewBuilder private var noteSection: some View {
+        Group {
             if let note = data?.note, !note.isEmpty {
                 Text(note)
                     .font(Typo.auxText)
@@ -490,25 +554,9 @@ struct KeyManagementView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .task { await store.loadKeys() }
-        .alert("新增 Key？", isPresented: $showCreateConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("继续") { Task { await create() } }
-        } message: {
-            Text("目标：\(newName.trimmingCharacters(in: .whitespacesAndNewlines))（scope: \(newScope)）。将写入审计，并要求 Face ID 确认。")
-        }
-        .alert("停用 Key？", isPresented: Binding(get: { pendingDisable != nil }, set: { if !$0 { pendingDisable = nil } }), presenting: pendingDisable) { row in
-            Button("取消", role: .cancel) { pendingDisable = nil }
-            Button("停用", role: .destructive) { Task { await disable(row) } }
-        } message: { row in
-            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。停用后该 Key 不能继续调用；操作写入审计。")
-        }
-        .alert("软删除 Key？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { row in
-            Button("取消", role: .cancel) { pendingDelete = nil }
-            Button("软删除", role: .destructive) { Task { await delete(row) } }
-        } message: { row in
-            Text("目标：\(row.name ?? "未命名")（尾号 \(row.tailDisplay)，scope \(row.scope ?? "未知")）。")
-        }
+
+
+
     }
 
     private func create() async {

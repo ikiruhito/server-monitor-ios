@@ -1090,7 +1090,12 @@ final class SuperAppStore: ObservableObject {
                     r.data.team?.ok == false ||
                     r.data.learning?.ok == false ||
                     r.data.cloud?.ok == false ||
-                    r.data.settings?.ok == false
+                    r.data.settings?.ok == false ||
+                    (r.data.lifeos == nil && overview?.lifeos != nil) ||
+                    (r.data.team == nil && overview?.team != nil) ||
+                    (r.data.learning == nil && overview?.learning != nil) ||
+                    (r.data.cloud == nil && overview?.cloud != nil) ||
+                    (r.data.settings == nil && overview?.settings != nil)
                 let now = Date()
                 if partialFailure {
                     if let old = overview {
