@@ -153,7 +153,7 @@ struct CompanyView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .contentShape(Rectangle())
-                                .accessibilityLabel("打开\(employee.name ?? "成员")详情，\(StatusPalette.teamLabel(for: employee.effectiveStatus))")
+                                .accessibilityLabel("打开\(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")详情，\(StatusPalette.teamLabel(for: employee.effectiveStatus))")
                                 .accessibilityHint("查看状态、想法、任务与对话")
                             }
                         }

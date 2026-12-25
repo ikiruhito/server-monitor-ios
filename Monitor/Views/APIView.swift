@@ -94,7 +94,7 @@ struct APIView: View {
             resError = nil
         } catch {
             if Task.isCancelled || error is CancellationError { return }
-            resError = (error as? APIError)?.message ?? "资源接口加载失败"
+            resError = AppStore.apiError(error).message
         }
     }
 }
