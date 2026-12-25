@@ -908,14 +908,40 @@ final class SuperAppStore: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.generation == expectedGeneration, self.overview == nil, let cached else { return }
                 var loaded = cached.data
-                if loaded.lifeos != nil { loaded.sectionLastSuccessAt["lifeos"] = cached.modified }
-                if loaded.team != nil { loaded.sectionLastSuccessAt["team"] = cached.modified }
-                if loaded.learning != nil { loaded.sectionLastSuccessAt["learning"] = cached.modified }
-                if loaded.cloud != nil { loaded.sectionLastSuccessAt["cloud"] = cached.modified }
-                if loaded.settings != nil { loaded.sectionLastSuccessAt["settings"] = cached.modified }
+                var allOK = true
+                if loaded.lifeos?.ok == true {
+                    loaded.sectionLastSuccessAt["lifeos"] = cached.modified
+                } else {
+                    if loaded.lifeos != nil { loaded.staleSections.insert("lifeos") }
+                    allOK = false
+                }
+                if loaded.team?.ok == true {
+                    loaded.sectionLastSuccessAt["team"] = cached.modified
+                } else {
+                    if loaded.team != nil { loaded.staleSections.insert("team") }
+                    allOK = false
+                }
+                if loaded.learning?.ok == true {
+                    loaded.sectionLastSuccessAt["learning"] = cached.modified
+                } else {
+                    if loaded.learning != nil { loaded.staleSections.insert("learning") }
+                    allOK = false
+                }
+                if loaded.cloud?.ok == true {
+                    loaded.sectionLastSuccessAt["cloud"] = cached.modified
+                } else {
+                    if loaded.cloud != nil { loaded.staleSections.insert("cloud") }
+                    allOK = false
+                }
+                if loaded.settings?.ok == true {
+                    loaded.sectionLastSuccessAt["settings"] = cached.modified
+                } else {
+                    if loaded.settings != nil { loaded.staleSections.insert("settings") }
+                    allOK = false
+                }
                 self.overview = loaded
                 self.meta = cached.meta
-                self.lastLoadedAt = cached.modified
+                self.lastLoadedAt = allOK ? cached.modified : nil
             }
         }
     }
@@ -977,7 +1003,8 @@ final class SuperAppStore: ObservableObject {
 
     private func mergeSection<T>(_ incoming: T?, old: T?, ok: Bool?, preserve: (T, T?) -> T) -> T? {
         guard let incoming else { return old }
-        if ok == true || ok == false { return preserve(incoming, old) }
+        if ok == true { return incoming }
+        if ok == false { return old.map { oldValue in preserve(incoming, oldValue) } ?? incoming }
         return old ?? incoming
     }
 

@@ -208,13 +208,13 @@ struct DashboardModuleView: View {
     }
 
     private var dataIsStale: Bool {
-        if (overview.overview?.staleSections ?? []).isEmpty == false { return true }
+        if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         guard let loadedAt = overview.lastLoadedAt else { return false }
         return Date().timeIntervalSince(loadedAt) > 600
     }
 
     private var updateText: String {
-        guard let loadedAt = overview.lastLoadedAt else { return "暂未更新" }
+        guard let loadedAt = overview.overview?.sectionLastSuccessAt["lifeos"] ?? overview.lastLoadedAt else { return "暂未更新" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "HH:mm"
@@ -223,7 +223,7 @@ struct DashboardModuleView: View {
     }
 
     private var unavailableNote: String {
-        if overview.error != nil || (overview.overview?.staleSections ?? []).isEmpty == false { return "暂未获取" }
+        if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") { return "暂未获取" }
         return overview.overview == nil ? "加载中" : "暂无数据"
     }
 
@@ -308,28 +308,28 @@ struct DashboardModuleView: View {
                     title: "待复习",
                     value: intText(anki?.dueReview),
                     unit: "张",
-                    note: anki?.dueReview == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).isEmpty == false ? "上次结果" : "当前到期"),
+                    note: anki?.dueReview == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "当前到期"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "今日资讯",
                     value: intText(news?.todayCount),
                     unit: "条",
-                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : ((overview.overview?.staleSections ?? []).isEmpty == false ? "上次结果" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")),
+                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")),
                     tab: nil
                 )
                 summaryMetric(
                     title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).isEmpty == false && anki?.todayMinutes != nil ? "上次结果" : "今日已记录"),
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "今日已记录"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "步数",
                     value: intText(rings?.steps),
                     unit: "步",
-                    note: rings?.steps == nil ? unavailableNote : "今日累计",
+                    note: rings?.steps == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "今日累计"),
                     tab: .health
                 )
             }
@@ -2503,9 +2503,10 @@ final class PlanStore: ObservableObject {
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
             await load(force: true)  // 失败后重新校准，避免本地状态与服务器不一致
+            let reloadSucceeded = error == nil && !Task.isCancelled
             if path == SuperAppEndpoint.planDiary, isConflictError(e) {
                 diaryConflict = true
-                diaryConflictRevision = today?.diary_revision
+                diaryConflictRevision = reloadSucceeded ? today?.diary_revision : nil
                 error = nil
             } else {
                 error = e.message
@@ -2573,8 +2574,8 @@ final class PlanStore: ObservableObject {
     @Published var diaryConflictRevision: Int? = nil
 
     private func isConflictError(_ error: SuperAppAPIError) -> Bool {
-        guard let code = error.code?.uppercased() else { return false }
-        return code == "CONFLICT" || code == "HTTP_409"
+        guard case .envelope(_) = error else { return false }
+        return error.code?.uppercased() == "CONFLICT"
     }
 
     @discardableResult
@@ -3604,7 +3605,7 @@ struct PlanOverviewModuleView: View {
             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
             if ok {
                 diarySaveAttempted = false
-                if let rev = plan.today?.diary_revision { diaryRevision = rev }
+                diaryRevision = plan.today?.diary_revision ?? -1
                 var drafts = loadDiaryDrafts()
                 if drafts[submittedDay] == submitted {
                     drafts.removeValue(forKey: submittedDay)
@@ -3620,7 +3621,7 @@ struct PlanOverviewModuleView: View {
         diaryDraft = server
         diaryDraftDay = day
         diarySaveAttempted = false
-        if let rev = plan.today?.diary_revision { diaryRevision = rev }
+        diaryRevision = plan.today?.diary_revision ?? -1
         plan.diaryConflict = false
         plan.diaryConflictRevision = nil
         var drafts = loadDiaryDrafts()
@@ -3740,10 +3741,21 @@ struct PlanOverviewModuleView: View {
                 }
             }
         }
+        .onAppear {
+            diaryRevision = plan.today?.diary_revision ?? -1
+        }
         .onChange(of: plan.today?.day) { _ in
             diarySaveAttempted = false
             plan.diaryConflict = false
             plan.diaryConflictRevision = nil
+            diaryRevision = plan.today?.diary_revision ?? -1
+        }
+        .onChange(of: plan.today?.diary_revision) { rev in
+            if plan.diaryConflict {
+                plan.diaryConflictRevision = rev
+            } else {
+                diaryRevision = rev ?? -1
+            }
         }
     }
 

@@ -1702,7 +1702,7 @@ struct DTCourseDetailView: View {
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
-                                .caption.weight(.semibold)
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(Palette.dim)
                         }
                         .frame(minHeight: 44)
@@ -1734,7 +1734,7 @@ struct DTCourseDetailView: View {
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
-                                .caption.weight(.semibold)
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(Palette.dim)
                         }
                         .frame(minHeight: 44)
