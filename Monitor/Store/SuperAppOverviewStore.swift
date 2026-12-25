@@ -1018,7 +1018,13 @@ final class SuperAppStore: ObservableObject {
         guard let root = try? JSONSerialization.jsonObject(with: raw) else { return true }
         func containsFailure(_ value: Any) -> Bool {
             if let object = value as? [String: Any] {
-                if object["ok"] as? Bool == false { return true }
+                if let rawOK = object["ok"] {
+                    if let ok = rawOK as? Bool {
+                        if !ok { return true }
+                    } else {
+                        return true
+                    }
+                }
                 return object.values.contains(where: containsFailure)
             }
             if let array = value as? [Any] {
@@ -1052,8 +1058,10 @@ final class SuperAppStore: ObservableObject {
             if ok == false {
                 if hasOld { stale.insert(key) } else { stale.remove(key) }
             } else if hasIncoming {
-                if ok == true { last[key] = now }
-                stale.remove(key)
+                if ok == true {
+                    last[key] = now
+                    stale.remove(key)
+                }
             } else if hasOld {
                 stale.insert(key)
             } else {

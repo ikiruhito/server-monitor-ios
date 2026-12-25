@@ -70,7 +70,9 @@ struct PriorityStatusCard: View {
         case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
-        default: return task.status ?? "未知"
+        default:
+            let raw = task.status ?? ""
+            return raw.isEmpty ? "未知" : raw
         }
     }
 }
@@ -448,7 +450,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
+            if current.quotaReportKnown == false || current.quotaReportPresent == true || !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
@@ -461,7 +463,16 @@ struct PriorityProgressView: View {
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            Text(current.isRunning || (current.status ?? "").lowercased() == "queued" ? "结束后会补上消耗差值；当前只有开始前快照。" : "还没有消耗差值；当前只有开始前快照。")
+                            Text(current.quotaReportKnown == false
+                                ? "额度消耗报告状态未知，暂不展示消耗差值。"
+                                : (current.quotaReportPresent == true
+                                    ? "报告已生成，但明细未下发；当前只有开始前快照。"
+                                    : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
+                                        ? "结束后会补上消耗差值；当前只有开始前快照。"
+                                        : "还没有消耗差值；当前只有开始前快照。")))
+                                .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                        } else if current.quotaReportKnown == false {
+                            Text("额度消耗报告状态未知，暂不展示消耗差值。")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(current.quotaReport) { q in
@@ -536,12 +547,14 @@ struct PriorityProgressView: View {
         case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
-        default: return current.status ?? "未知"
+        default:
+            let raw = current.status ?? ""
+            return raw.isEmpty ? "未知" : raw
         }
     }
 
     private var quotaSnapshotText: String {
-        guard let ts = current.quotaSnapshotTs else { return "未下发" }
+        guard let ts = current.quotaSnapshotTs, ts > 0 else { return "未下发" }
         return Fmt.clock(ts)
     }
 

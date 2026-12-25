@@ -454,11 +454,14 @@ struct SuperAppAPI {
         } catch {
             throw SuperAppAPIError.decoding(Self.describe(error))
         }
-        if env.ok == false {
+        if env.ok != true {
             if let err = env.error {
                 throw SuperAppAPIError.envelope(err)
             }
-            throw SuperAppAPIError.decoding("ok=false 但缺少 error")
+            if env.ok == false {
+                throw SuperAppAPIError.decoding("ok=false 但缺少 error")
+            }
+            throw SuperAppAPIError.decoding("ok 缺失")
         }
         if env.dataDecodeFailed {
             throw SuperAppAPIError.decoding("data 解析失败")

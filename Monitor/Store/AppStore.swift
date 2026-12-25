@@ -576,6 +576,7 @@ final class AppStore: ObservableObject {
             }
         } catch {
             guard !Task.isCancelled, gen == logsLoadGen, source == logSource else { return }
+            if source == .all { cachedUnreadLogCount = -1 }
             logs = .failed(Self.apiError(error), logs.value)
         }
     }
@@ -664,6 +665,7 @@ final class AppStore: ObservableObject {
 
     func markLogsRead() {
         guard logSource == .all else { return }
+        guard logs.error == nil else { return }
         guard let items = logs.value?.items, !items.isEmpty else { return }
         var newest: Int64 = 0
         for item in items {

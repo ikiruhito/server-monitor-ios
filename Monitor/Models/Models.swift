@@ -736,13 +736,14 @@ struct HistorySeries: Decodable {
         range = try c.decodeIfPresent(String.self, forKey: .range)
         bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
         let decodedCount = c.flexOpt(Int.self, forKey: .count)
-        let decodedPoints = c.flexOpt([HistoryPoint].self, forKey: .points)
-        if let decodedPoints = decodedPoints {
-            let validPoints = decodedPoints.filter { point in point.ts > 0 }
-            points = validPoints
-            count = validPoints.count
+        let hasPointsValue = c.contains(.points) && (try? c.decodeNil(forKey: .points)) != true
+        let decodedPoints = decodeLossyArray(HistoryPoint.self, c, .points)
+        let validPoints = decodedPoints.values.filter { point in point.ts > 0 }
+        points = validPoints
+        if hasPointsValue {
+            let incomplete = decodedPoints.partial || validPoints.count != decodedPoints.values.count
+            count = incomplete ? nil : validPoints.count
         } else {
-            points = []
             count = decodedCount
         }
     }
@@ -1213,7 +1214,7 @@ struct CompanyResponse: Decodable {
 
     /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
     var ageSeconds: Int? {
-        if let v = dataAgeS.int { return max(0, v) }
+        if let v = dataAgeS.int, v >= 0 { return v }
         guard let g = generatedTs, g > 0 else { return nil }
         let now = Date().timeIntervalSince1970
         guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return nil }
@@ -1511,7 +1512,7 @@ struct EmployeeIdea: Decodable {
 
     /// 想法只在生成后 30 分钟内有效；无时间戳视为过期，不上屏。
     var isFresh: Bool {
-        if let age = ageS.int { return age >= 0 && age <= 30 * 60 }
+        if let age = ageS.int, age >= 0 { return age <= 30 * 60 }
         guard let generatedTs, generatedTs > 0 else { return false }
         let now = Date().timeIntervalSince1970
         guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return false }
