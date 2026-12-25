@@ -207,7 +207,7 @@ enum StatusPalette {
         case "recent":
             return Palette.accent
         default:
-            return Palette.inactive
+            return Palette.warn
         }
     }
 

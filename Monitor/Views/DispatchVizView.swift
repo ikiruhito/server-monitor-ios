@@ -679,7 +679,7 @@ struct DispatchVizView: View {
         if let count = queue?.count, count > 0 {
             return "队列中有 \(count) 项积压，明细还没拿到。"
         }
-        if queue?.count == 0 || (queue?.count == nil && queue?.items != nil) {
+        if queue?.count == 0 {
             return "当前队列为空。"
         }
         return "还没拿到队列数据。"
@@ -721,7 +721,7 @@ struct DispatchVizView: View {
     // MARK: 顶部状态带
 
     private func statusBand(_ p: DispatchPayload) -> some View {
-        let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) } ?? p.queue?.items?.count
+        let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.map { list in list.filter(\.isWorking).count }
         let memberIdle: Int? = p.members.flatMap { list in
@@ -871,8 +871,9 @@ struct DispatchVizView: View {
                     let working = priorityMembers.filter(\.needsAttention) + priorityMembers.filter { !$0.needsAttention }
                     let notWorking = members.filter { !$0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
                     let commonHeartbeat = commonHeartbeatText(notWorking)
+                    let hasUnknownStatus = members.contains { ($0.status ?? "").isEmpty }
                     if working.isEmpty && notWorking.isEmpty {
-                        Text("该筛选下暂无成员")
+                        Text(hasUnknownStatus ? "状态未知" : "该筛选下暂无成员")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1267,9 +1268,11 @@ struct DispatchVizView: View {
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
-        let daily = Array((points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }.suffix(7).filter { $0.used != nil })
+        let sortedDaily = (points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }
+        let recentDaily = Array(sortedDaily.suffix(7))
+        let daily = recentDaily.filter { $0.used != nil }
         let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty)
-        let dailyUnknown = points?.daily == nil || (points?.daily?.isEmpty == false && points?.daily?.allSatisfy { $0.used == nil } == true)
+        let dailyUnknown = points?.daily == nil || (!recentDaily.isEmpty && recentDaily.allSatisfy { $0.used == nil })
         return ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(

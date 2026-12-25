@@ -113,7 +113,7 @@ enum Fmt {
     }
 
     static func bytes(_ count: Int64?) -> String {
-        guard let count else { return "—" }
+        guard let count, count >= 0 else { return "—" }
         if count >= 1024 * 1024 - 51 { return String(format: "%.1f MB", Double(count) / (1024 * 1024)) }
         if count >= 1024 { return String(format: "%.1f KB", Double(count) / 1024) }
         return "\(count) B"

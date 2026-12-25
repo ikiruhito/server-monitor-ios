@@ -1703,7 +1703,11 @@ struct PendingOverviewCard: View {
                         .buttonStyle(.plain)
                     }
                     if loadError != nil {
-                        DataStateView(kind: .stale, text: "刷新失败，显示上次数据")
+                        if cockpit == nil {
+                            DataStateView(kind: .unknown, text: "部分数据读取失败：\(loadError ?? "")")
+                        } else {
+                            DataStateView(kind: .stale, text: "刷新失败，显示上次数据")
+                        }
                     }
                 }
             }

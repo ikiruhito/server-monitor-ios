@@ -738,7 +738,14 @@ final class CloudDriveStore: ObservableObject {
                 target: ["source": source, "path": path, "name": trimmed],
                 params: [:]
             )
-            _ = try await executeAction(plan, typedText: nil)
+            let exec = try await executeAction(plan, typedText: nil)
+            let status = exec.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            let confirmed = ["success", "succeeded", "successful", "completed", "complete", "executed", "done", "ok", "applied"].contains(status)
+            guard confirmed else {
+                actionError = "创建文件夹结果未能确认，请刷新文件列表后核对"
+                await loadFiles()
+                return
+            }
             actionInfo = "已创建文件夹「\(trimmed)」"
             await loadFiles()
         } catch {
@@ -762,7 +769,14 @@ final class CloudDriveStore: ObservableObject {
                 target: ["source": source, "item_id": item.itemId, "path": item.path ?? path, "new_name": trimmed],
                 params: [:]
             )
-            _ = try await executeAction(plan, typedText: nil)
+            let exec = try await executeAction(plan, typedText: nil)
+            let status = exec.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            let confirmed = ["success", "succeeded", "successful", "completed", "complete", "executed", "done", "ok", "applied"].contains(status)
+            guard confirmed else {
+                actionError = "重命名结果未能确认，请刷新文件列表后核对"
+                await loadFiles()
+                return
+            }
             actionInfo = "已重命名为「\(trimmed)」"
             await loadFiles()
         } catch {
@@ -842,7 +856,14 @@ final class CloudDriveStore: ObservableObject {
                 target: ["share_id": share.shareId],
                 params: [:]
             )
-            _ = try await executeAction(plan, typedText: nil)
+            let exec = try await executeAction(plan, typedText: nil)
+            let status = exec.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            let confirmed = ["success", "succeeded", "successful", "completed", "complete", "executed", "done", "ok", "applied"].contains(status)
+            guard confirmed else {
+                actionError = "撤销分享结果未能确认，请刷新分享列表后核对"
+                await loadShares()
+                return
+            }
             actionInfo = "已撤销分享"
             await loadShares()
         } catch {

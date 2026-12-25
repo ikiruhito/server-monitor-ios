@@ -684,6 +684,7 @@ struct ServerAIModuleView: View {
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
         let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, ov.services?.downCount ?? 0) : listedDownCount) : (ov.services?.downCount ?? 0)
+        let downKnown = ov.services?.downCount != nil || (hasServiceList && reportedTotal != nil && !servicesTruncated)
         if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
@@ -691,13 +692,15 @@ struct ServerAIModuleView: View {
            store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
             return .degraded
         }
-        if (activeAlertCount(ov) ?? 0) > 0 {
+        let activeAlerts = activeAlertCount(ov)
+        if (activeAlerts ?? 0) > 0 {
             return .degraded
         }
-        if let coreCounts = coreServiceCounts(ov), coreCounts.ok < coreCounts.total {
+        let coreCounts = coreServiceCounts(ov)
+        if let coreCounts = coreCounts, coreCounts.ok < coreCounts.total {
             return .degraded
         }
-        if downCount > 0 || degradedReminderCount > 0 {
+        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil || !downKnown {
             return .degraded
         }
         if ov.ok == false {
@@ -726,9 +729,10 @@ struct ServerAIModuleView: View {
         if store.errors["services"] == nil, !store.services.isEmpty {
             let reportedTotal = store.servicesStats?.total ?? ov.services?.total
             let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? false
-            let cores = store.services.filter { $0.core == true }
-            if coversAllServices, !cores.isEmpty {
-                return (cores.filter { $0.status == "ok" }.count, cores.count)
+            let cores = store.services.filter { service in service.core == true }
+            let hasUnknownCoreStatus = cores.contains(where: { service in statusLabel(service.status) == "未知" })
+            if coversAllServices, !cores.isEmpty, !hasUnknownCoreStatus {
+                return (cores.filter { service in service.status == "ok" }.count, cores.count)
             }
         }
         guard let ok = ov.coreOk, let total = ov.coreTotal, total > 0 else { return nil }
@@ -746,8 +750,16 @@ struct ServerAIModuleView: View {
     }
 
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
-        if store.errors["services"] == nil, store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
-            return "核心服务未全部正常"
+        if store.errors["services"] == nil {
+            let cores = store.services.filter { service in service.core == true }
+            let hasAbnormal = cores.contains(where: { service in statusLabel(service.status) != "未知" && service.status != "ok" })
+            if hasAbnormal { return "核心服务未全部正常" }
+            if cores.contains(where: { service in statusLabel(service.status) == "未知" }) {
+                if let counts = coreServiceCounts(ov), counts.ok < counts.total {
+                    return "核心服务未全部正常"
+                }
+                return "核心服务状态未知"
+            }
         }
         guard let counts = coreServiceCounts(ov) else { return nil }
         if counts.ok >= counts.total { return "核心服务正常" }
@@ -1043,8 +1055,14 @@ struct ServerAIModuleView: View {
     private var alertsPanel: some View {
         let active = store.activeAlerts
         let overviewActive = store.errors["overview"] == nil ? store.overview?.alerts?.active : nil
-        let reportedActive = max(store.alerts?.active ?? overviewActive ?? 0, active.count)
-        let shouldShow = store.alerts != nil && reportedActive > 0
+        let baseActive = store.alerts?.active ?? overviewActive
+        let reportedActive: Int?
+        if let baseActive {
+            reportedActive = max(baseActive, active.count)
+        } else {
+            reportedActive = active.isEmpty ? nil : active.count
+        }
+        let shouldShow = reportedActive.map { value in value > 0 } ?? (store.alerts != nil)
         return Group {
             if store.errors["alerts"] != nil {
                 luxuryPanel(delay: 0.16) {
@@ -1062,25 +1080,31 @@ struct ServerAIModuleView: View {
                 luxuryPanel(delay: 0.16) {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         SectionHeader(title: "告警",
-                                      trailing: "\(String(reportedActive)) 条活跃",
-                                      trailingColor: Palette.danger,
+                                      trailing: reportedActive.map { value in "\(value) 条活跃" } ?? "活跃数暂未获取",
+                                      trailingColor: reportedActive == nil ? Palette.dim : Palette.danger,
                                       symbol: "bell.badge")
-                        if !active.isEmpty && active.count < reportedActive {
+                        if !active.isEmpty, let reportedActive, active.count < reportedActive {
                             Text("仅显示已返回的 \(active.count) 条明细")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                         if active.isEmpty {
-                            Text(store.alerts?.items == nil ? "有 \(reportedActive) 条活跃告警，活跃明细暂未返回" : "有 \(reportedActive) 条活跃告警，已返回列表中暂无匹配明细")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            if let reportedActive {
+                                Text(store.alerts?.items == nil ? "有 \(reportedActive) 条活跃告警，活跃明细暂未返回" : "有 \(reportedActive) 条活跃告警，已返回列表中暂无匹配明细")
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            } else {
+                                Text(store.alerts?.items == nil ? "活跃告警数与明细暂未获取" : "活跃告警数暂未获取")
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
                         } else {
                             LazyVStack(alignment: .leading, spacing: Space.sm) {
                                 ForEach(Array(active.enumerated()), id: \.offset) { _, alert in
                                     let severity = alert.severity?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                                     let isCritical = severity == "critical" || severity == "fatal" || severity == "error"
+                                    let hasKnownSeverity = !severity.isEmpty && severity != "unknown"
                                     HStack(spacing: Space.sm) {
                                         ATStatusDot(
-                                            color: isCritical ? Palette.danger : Palette.warn,
-                                            text: isCritical ? "严重" : "警告"
+                                            color: isCritical ? Palette.danger : (hasKnownSeverity ? Palette.warn : Palette.dim),
+                                            text: isCritical ? "严重" : (hasKnownSeverity ? "警告" : "未知")
                                         )
                                         Text(alertMessage(alert))
                                             .font(Typo.bodyText).foregroundStyle(Palette.text)
@@ -1122,7 +1146,7 @@ struct ServerAIModuleView: View {
 
     private func alertMessage(_ alert: MonitorAlertItem) -> String {
         let raw = alert.message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let text = raw.isEmpty ? "服务运行异常" : raw
+        let text = raw.isEmpty ? "告警内容暂未提供" : raw
         return text
             .replacingOccurrences(of: "degraded", with: "降级提醒", options: .caseInsensitive)
             .replacingOccurrences(of: "unreachable", with: "无法连接", options: .caseInsensitive)
@@ -1133,7 +1157,7 @@ struct ServerAIModuleView: View {
         luxuryPanel(delay: 0.20) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "进程占用排行", trailing: "按内存", symbol: "memorychip")
-                if store.errors["processes"] != nil || store.processes?.ok == false {
+                if store.errors["processes"] != nil || (store.processes != nil && store.processes?.ok != true) {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
                         Text("进程数据暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)
@@ -1261,7 +1285,7 @@ struct ServerAIModuleView: View {
                         .frame(minHeight: 44, alignment: .center)
                         .accessibilityElement(children: .combine)
                     }
-                } else if store.dispatch?.ok == false || store.errors["dispatch"] != nil {
+                } else if store.dispatch != nil || store.errors["dispatch"] != nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "arrow.triangle.branch")
                             .foregroundStyle(Palette.dim)
@@ -1363,7 +1387,7 @@ struct ServerAIModuleView: View {
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                } else if store.resources?.ok == false || store.errors["resources"] != nil {
+                } else if store.resources != nil || store.errors["resources"] != nil {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
                         Text("AI 资源暂时读不到")

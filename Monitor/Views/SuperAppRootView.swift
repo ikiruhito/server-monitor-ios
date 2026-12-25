@@ -208,6 +208,7 @@ struct DashboardModuleView: View {
     }
 
     private var dataIsStale: Bool {
+        if overview.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return false }
         return Date().timeIntervalSince(updatedAt) > 600
@@ -274,10 +275,16 @@ struct DashboardModuleView: View {
                            overview.overview != nil,
                            overview.error == nil,
                            !(overview.overview?.staleSections ?? []).contains("lifeos"),
+                           !dataIsStale,
                            anki?.ok == true,
                            anki?.error == nil,
+                           anki?.stale != true,
+                           !((anki?.week?.count ?? 0) >= 3 && (anki?.week?.contains(where: { $0.reviews == nil }) ?? false)),
                            news?.ok == true,
                            news?.error == nil,
+                           news?.items != nil,
+                           news?.todayCount != nil,
+                           (news?.items?.isEmpty == false || news?.todayCount == 0),
                            points?.ok == true,
                            points?.error == nil {
                             Text("今天的事项都在这里了")
@@ -536,7 +543,7 @@ struct DashboardModuleView: View {
     private var newsCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ATSectionHeader(title: "今日资讯", symbol: "newspaper")
-            if (news?.ok != true || news?.error != nil), !(news?.items ?? []).isEmpty {
+            if (news?.ok != true || news?.error != nil || dataIsStale), !(news?.items ?? []).isEmpty {
                 Text("内容可能不是最新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
@@ -582,7 +589,7 @@ struct DashboardModuleView: View {
             if hasWeekTrend, let week = anki?.week {
                 VStack(alignment: .leading, spacing: Space.md) {
                     ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
-                    if anki?.ok != true || anki?.error != nil {
+                    if anki?.ok != true || anki?.error != nil || anki?.stale == true || dataIsStale {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -614,7 +621,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(anki?.ok != true || anki?.error != nil ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录")))
+                Text(anki?.ok != true || anki?.error != nil || anki?.stale == true || dataIsStale ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录")))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -630,7 +637,7 @@ struct DashboardModuleView: View {
                         metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
                         metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
                     }
-                    if points?.error != nil || points?.ok != true {
+                    if points?.error != nil || points?.ok != true || dataIsStale {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

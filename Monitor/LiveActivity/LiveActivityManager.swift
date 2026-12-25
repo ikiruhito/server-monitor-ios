@@ -120,6 +120,7 @@ final class LiveActivityManager: ObservableObject {
         currentState = nil
         currentActivityID = nil
         isActive = false
+        lastError = nil
     }
 
     private func endAllActivities() async {

@@ -79,11 +79,11 @@ final class NotificationManager: NSObject, ObservableObject {
     /// 首次刷新只记录基线，不补发历史告警；之后只对新增的 critical 告警发通知。
     func process(summary: Summary) {
         guard let active = summary.alerts?.active else { return }
-        let critical = active.filter { ($0.severity ?? "") == "critical" }
-        let keys = Set(critical.map { $0.alertKey ?? $0.id })
-
         let wasPrimed = primed
         let previous = seenAlertKeys
+        let critical = active.filter { ($0.severity ?? "") == "critical" }
+        let unknownSeverityKeys = Set(active.filter { ($0.severity ?? "").isEmpty }.map { $0.alertKey ?? $0.id })
+        let keys = Set(critical.map { $0.alertKey ?? $0.id }).union(previous.intersection(unknownSeverityKeys))
         seenAlertKeys = keys
         primed = true
 
