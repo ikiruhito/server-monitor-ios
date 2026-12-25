@@ -1468,9 +1468,14 @@ struct ResourceView: View {
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
                     SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
+                    if let e = store.services.error, !services.isEmpty {
+                        DataStateView(kind: .stale, text: "服务数据刷新失败，显示上次数据：\(e.localizedDescription)")
+                    }
                     if services.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载服务…")
+                        } else if let e = store.services.error {
+                            ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "服务数据读取失败：\(e.localizedDescription)" : "服务数据刷新失败，列表为上次数据", actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")
                         }
@@ -1478,6 +1483,7 @@ struct ResourceView: View {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
+                                    let statusText = [s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知"
                                     HStack(spacing: 7) {
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
@@ -1485,8 +1491,8 @@ struct ResourceView: View {
                                         if !s.memoryMb.isUnknown {
                                             Text("\(s.memoryMb.display) MB").font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                         }
-                                        ATStatusDot(color: s.isOK ? Palette.ok : Palette.danger,
-                                                    text: [s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知")
+                                        ATStatusDot(color: statusText == "未知" ? Palette.dim : (s.isOK ? Palette.ok : Palette.danger),
+                                                    text: statusText)
                                     }
                                     .accessibilityElement(children: .combine)
                                 }
@@ -1500,9 +1506,14 @@ struct ResourceView: View {
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
                     SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
+                    if let e = store.timers.error, !sortedTimers.isEmpty {
+                        DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(e.localizedDescription)")
+                    }
                     if sortedTimers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载定时任务…")
+                        } else if let e = store.timers.error {
+                            ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "定时任务读取失败：\(e.localizedDescription)" : "定时任务刷新失败，列表为上次数据", actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")
                         }
@@ -2037,7 +2048,7 @@ struct EventDetailView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(event.title ?? event.message ?? "系统事件").font(Typo.moduleTitle)
+                        Text([event.title, event.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件").font(Typo.moduleTitle)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())

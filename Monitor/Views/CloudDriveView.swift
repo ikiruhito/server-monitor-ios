@@ -184,7 +184,8 @@ struct CDFileListResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if cdBool(c, .ok) == false {
+        let ok = cdBool(c, .ok)
+        if ok == false {
             let message = cdStr(c, .error)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             throw CDError.message(message.isEmpty ? "文件列表加载失败" : message)
         }
@@ -193,7 +194,11 @@ struct CDFileListResponse: Decodable {
               !lossy.contains(where: { $0.value == nil }) else {
             throw CDError.message("文件列表数据不完整，请稍后重试")
         }
-        items = lossy.compactMap(\.value)
+        let decodedItems = lossy.compactMap(\.value)
+        if decodedItems.isEmpty && ok != true {
+            throw CDError.message("文件列表数据不完整，请稍后重试")
+        }
+        items = decodedItems
         path = cdStr(c, .path)
         breadcrumb = try? c.decode([CDCrumb].self, forKey: .breadcrumb)
         quota = try? c.decode(SuperAppCloudQuota.self, forKey: .quota)
@@ -519,7 +524,7 @@ final class CloudDriveStore: ObservableObject {
     func reload() async {
         guard !loading else { return }
         loading = true
-        errorText = nil
+        if items.isEmpty { errorText = nil }
         await loadOverview()
         await loadSources()
         if sourceOffline {
@@ -632,7 +637,7 @@ final class CloudDriveStore: ObservableObject {
         }
         let gen = sharesGeneration
         sharesLoading = true
-        sharesError = nil
+        if shares.isEmpty { sharesError = nil }
         defer {
             if gen == sharesGeneration { sharesLoading = false }
         }
@@ -1426,6 +1431,7 @@ struct CloudDriveModuleView: View {
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44)
+                        .disabled(store.loading)
                     }
                     .frame(minHeight: 44)
                 }
@@ -1771,6 +1777,7 @@ struct CloudDriveModuleView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(store.sharesLoading)
                     }
                 }
                 if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {

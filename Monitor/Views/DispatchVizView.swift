@@ -293,8 +293,7 @@ struct DispatchPayload: Decodable {
                 name = flexString(c, .name)
                 // models 可能是字符串数组，也可能是 {name/id} 对象数组，两种都认
                 let raw = (try? c.decodeIfPresent([SuperAppFlexJSON].self, forKey: .models)) ?? nil
-                modelsKnown = raw != nil
-                models = (raw ?? []).compactMap { item in
+                let parsed = (raw ?? []).compactMap { (item: SuperAppFlexJSON) -> String? in
                     switch item {
                     case .string(let s): return s
                     case .object(let o):
@@ -304,6 +303,8 @@ struct DispatchPayload: Decodable {
                     default: return nil
                     }
                 }
+                modelsKnown = raw != nil && ((raw?.isEmpty ?? true) || !parsed.isEmpty)
+                models = parsed
             }
 
             var rowId: String {

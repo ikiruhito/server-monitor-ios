@@ -128,7 +128,7 @@ final class HealthWeightStore: ObservableObject {
                 return true
             } else {
                 error = "体重数据不可用"
-                return true
+                return false
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -277,7 +277,7 @@ final class HealthGlucoseStore: ObservableObject {
                 return true
             } else {
                 error = "血糖数据不可用"
-                return true
+                return false
             }
         } catch let e as SuperAppAPIError {
             error = e.message

@@ -169,6 +169,12 @@ struct CompanyView: View {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         PriorityEntryButton { showPriority = true }
                         if let active = store.priority.value?.activeTask {
+                            if store.priority.error != nil {
+                                Text("优先级状态刷新失败，以下为上次读取")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             PriorityStatusCard(task: active) { priorityToOpen = active }
                         }
                     }

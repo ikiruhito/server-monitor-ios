@@ -273,6 +273,7 @@ final class LifeOSStore: ObservableObject {
     }
     func restoreTodo(_ todo: LifeOSTodo) {
         refreshDayIfNeeded()
+        guard todo.day == loadedDay else { return }
         guard !todos.contains(where: { $0.id == todo.id }) else { return }
         var item = todo
         item.day = loadedDay
