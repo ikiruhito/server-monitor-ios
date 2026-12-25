@@ -2943,7 +2943,7 @@ final class PlanStore: ObservableObject {
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
-                if let reportedCount, reportedCount > 0 {
+                if let reportedCount, reportedCount > 0, (generatedItems == nil || !generated.isEmpty) {
                     notice = "AI 生成了 \(reportedCount) 条计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条计划"
@@ -2986,7 +2986,7 @@ final class PlanStore: ObservableObject {
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
                 let dayLabel = generatedDay == dayKey ? "今日" : "明日"
-                if let reportedCount, reportedCount > 0 {
+                if let reportedCount, reportedCount > 0, (generatedItems == nil || !generated.isEmpty) {
                     notice = "AI 生成了 \(reportedCount) 条\(dayLabel)计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条\(dayLabel)计划"

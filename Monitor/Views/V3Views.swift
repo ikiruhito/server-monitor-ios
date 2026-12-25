@@ -215,7 +215,8 @@ struct TasksView: View {
         if let cats = v3.failureSummary?.categories {
             for (k, v) in cats where k != "needs_attention" { counts[k] = v }
         }
-        if counts.isEmpty {
+        if counts.values.reduce(0, +) == 0, !v3.archivedFailures.isEmpty {
+            counts = [:]
             for t in v3.archivedFailures {
                 let k = t.classificationKey
                 if !k.isEmpty { counts[k, default: 0] += 1 }

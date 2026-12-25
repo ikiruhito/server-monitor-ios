@@ -1018,7 +1018,7 @@ struct LLMProvider: Decodable, Identifiable {
         remainReq = Flex.decodeOrNone(c, .remainReq)
         limitTok = Flex.decodeOrNone(c, .limitTok)
         errorRate = Flex.decodeOrNone(c, .errorRate)
-        models = c.flexOpt([String].self, forKey: .models) ?? []
+        models = decodeLossyArray(String.self, c, .models).values
         note = c.flexOpt(String.self, forKey: .note)
     }
 }
