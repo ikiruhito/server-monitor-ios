@@ -16,7 +16,7 @@ struct InterfacesView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "服务入口", symbol: "point.3.connected.trianglepath.dotted")
                 Spacer(minLength: Space.xs)
-                Text(data?.interfaces == nil ? "—" : "\(data?.interfaces.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.interfaces == nil || (data?.interfaces.isEmpty == true && (data?.counts?.total.int ?? 1) != 0) ? "—" : "\(data?.interfaces.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let items = data?.interfaces, !items.isEmpty {
                 ForEach(items) { item in
@@ -208,7 +208,7 @@ struct TimersView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "Systemd Timer", symbol: "timer")
                 Spacer(minLength: Space.xs)
-                Text(data?.timers == nil ? "—" : "\(data?.timers.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.timers == nil || (data?.timers.isEmpty == true && (data?.counts?.timers.int ?? 1) != 0) ? "—" : "\(data?.timers.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let timers = data?.timers, !timers.isEmpty {
                 ForEach(timers) { timer in
@@ -254,7 +254,7 @@ struct TimersView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "Cron", symbol: "calendar.badge.clock")
                 Spacer(minLength: Space.xs)
-                Text(data?.cron == nil ? "—" : "\(data?.cron.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.cron == nil || (data?.cron.isEmpty == true && (data?.counts?.cron.int ?? 1) != 0) ? "—" : "\(data?.cron.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let cron = data?.cron, !cron.isEmpty {
                 ForEach(cron) { c in

@@ -556,7 +556,7 @@ final class AppStore: ObservableObject {
                     var sawReadBoundary = false
                     var hasMissingTs = false
                     for item in response.items {
-                        guard let ts = item.ts else {
+                        guard let ts = item.ts, ts > 0 else {
                             hasMissingTs = true
                             continue
                         }

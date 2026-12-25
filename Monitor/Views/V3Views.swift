@@ -923,6 +923,7 @@ struct ProviderQuotaCard: View {
         let d = p.remainingDetail
         if let unit = [d?.unit, p.remainingUnit].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("单位 \(unit)") }
         if let n = [d?.note, p.remainNote].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("说明 \(n)") }
+        if remainUnknown { return out }
         if let used = d?.usedCredits, let size = d?.sizeCredits {
             out.append("已用 \(QuotaFmt.plain(used)) / 总量 \(QuotaFmt.plain(size))")
         }
@@ -1030,10 +1031,10 @@ struct ProviderQuotaCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         detailRow("口径", caliberDetail + " · " + (p.collectedTs == 0 ? "采集时间未知" : "采集 " + Fmt.clock(p.collectedTs) + " · " + Fmt.ago(p.collectedTs)))
 
-                        detailRow("今日调用", "\(callsValue) · \(callsSub)")
-                        detailRow("Token", "\(tokenSub)")
-                        detailRow("缓存", cacheDetail)
-                        detailRow("剩余", "\(remainValue) · \(remainSub)")
+                        detailRow("今日调用", callsUnknown ? "未知" : "\(callsValue) · \(callsSub)")
+                        detailRow("Token", tokensUnknown ? "未知" : tokenSub)
+                        detailRow("缓存", cacheUnknown ? "未知" : cacheDetail)
+                        detailRow("剩余", remainUnknown ? "未知" : "\(remainValue) · \(remainSub)")
                         ForEach(Array(remainDetailLines.enumerated()), id: \.offset) { _, line in
                             detailRow("剩余明细", line)
                         }

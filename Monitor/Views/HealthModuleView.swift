@@ -747,7 +747,7 @@ struct HealthModuleView: View {
                         ATLoadingRow(text: "正在更新…")
                     } else {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            Text(life.trendNote ?? "近 7 日暂无步数数据")
+                            Text(life.trendNote ?? life.healthNote ?? "近 7 日暂无步数数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                             Button("重新更新") { Task { await refreshAll() } }
@@ -764,7 +764,7 @@ struct HealthModuleView: View {
                             ATLoadingRow(text: "正在更新…")
                         } else {
                             VStack(alignment: .leading, spacing: Space.sm) {
-                                Text(life.trendNote ?? "近 7 日暂无步数数据")
+                                Text(life.trendNote ?? life.healthNote ?? "近 7 日暂无步数数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                 Button("重新更新") { Task { await refreshAll() } }

@@ -1123,7 +1123,7 @@ struct LifeOSHealthView: View {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {
-                            ATEmptyState(symbol: "tray", message: "这一周还没有步数记录", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: "近 7 日步数暂未获取", actionTitle: nil, action: nil)
                         }
                     }
                 }

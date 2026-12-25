@@ -550,6 +550,7 @@ final class HealthPhotoStore: ObservableObject {
 private struct PhotoForm {
     var type: String = "other"
     var date: Date = Date()
+    var dateWasProvided: Bool = true
     var includeTime: Bool = false
     var time: Date = Date()
     var valueText: String = ""
@@ -575,7 +576,13 @@ private extension PhotoForm {
         self.init()
         let t = HealthPhotoFormat.normalizeType(draft.type)
         type = t
-        date = draft.date.flatMap { HealthPhotoFormat.parseDay($0) } ?? Date()
+        if let rawDate = draft.date, let parsedDate = HealthPhotoFormat.parseDay(rawDate) {
+            date = parsedDate
+            dateWasProvided = true
+        } else {
+            date = Date()
+            dateWasProvided = false
+        }
         if let ts = draft.time, let parsed = HealthPhotoFormat.parseTime(ts) {
             includeTime = true
             time = parsed
@@ -610,7 +617,9 @@ private extension PhotoForm {
         case "blood_pressure":
             let s = HealthPhotoFormat.clean(systolicText)
             let d = HealthPhotoFormat.clean(diastolicText)
-            if !s.isEmpty || !d.isEmpty { parts.append("\(s)/\(d) mmHg") }
+            let sText = s.isEmpty ? "—" : s
+            let dText = d.isEmpty ? "—" : d
+            if !s.isEmpty || !d.isEmpty { parts.append("\(sText)/\(dText) mmHg") }
             let p = HealthPhotoFormat.clean(pulseText)
             if !p.isEmpty { parts.append("脉搏 \(p) bpm") }
         case "food":
@@ -626,9 +635,15 @@ private extension PhotoForm {
             }
             if type == "glucose", !context.isEmpty { parts.append(HealthPhotoFormat.contextLabel(context)) }
         }
-        var when = HealthPhotoFormat.dayString(date)
-        if includeTime { when += " " + HealthPhotoFormat.timeString(time) }
-        parts.append(when)
+        if dateWasProvided {
+            var when = HealthPhotoFormat.dayString(date)
+            if includeTime { when += " " + HealthPhotoFormat.timeString(time) }
+            parts.append(when)
+        } else {
+            var when = "日期未知"
+            if includeTime { when += " " + HealthPhotoFormat.timeString(time) }
+            parts.append(when)
+        }
         return parts.joined(separator: " · ")
     }
 }
@@ -1417,6 +1432,13 @@ struct HealthPhotoView: View {
                 .accessibilityLabel("日期")
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
+                .onChange(of: form.date) { _, _ in form.dateWasProvided = true }
+        }
+        if !form.dateWasProvided {
+            Text("识别未返回日期，当前为默认日期，请确认或修改。")
+                .font(Typo.auxText)
+                .foregroundStyle(Palette.warn)
+                .fixedSize(horizontal: false, vertical: true)
         }
         Toggle(isOn: $form.includeTime) {
             Text("包含时间")

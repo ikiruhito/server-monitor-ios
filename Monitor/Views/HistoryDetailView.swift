@@ -96,7 +96,7 @@ struct HistoryDetailView: View {
                     ATCard {
                         ATEmptyState(
                             symbol: "chart.line.downtrend.xyaxis",
-                            message: metrics.allSatisfy { data.series[$0.0] != nil } ? "24h 内没有样本。" : "24h 内指标样本不完整，暂无可用趋势。",
+                            message: metrics.allSatisfy { data.series[$0.0] == nil } ? "24h 内指标数据未知" : (metrics.allSatisfy { data.series[$0.0] != nil } ? "24h 内没有样本。" : "24h 内部分指标数据未知，暂无可用趋势。"),
                             actionTitle: nil,
                             action: nil
                         )

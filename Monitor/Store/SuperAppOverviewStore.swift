@@ -903,7 +903,7 @@ private extension SuperAppLinks {
 private extension SuperAppLearningSection.AnkiBlock {
     func preservingData(from old: SuperAppLearningSection.AnkiBlock?) -> SuperAppLearningSection.AnkiBlock {
         guard let old else { return self }
-        return SuperAppLearningSection.AnkiBlock(review: review.map { $0.preservingData(from: old.review) } ?? old.review, stats: stats.map { $0.preservingData(from: old.stats) } ?? old.stats, sync: sync.map { $0.preservingData(from: old.sync) } ?? old.sync, links: links.map { $0.preservingData(from: old.links) } ?? old.links)
+        return SuperAppLearningSection.AnkiBlock(review: review.map { $0.preservingData(from: old.review) } ?? old.review?.markingStale(), stats: stats.map { $0.preservingData(from: old.stats) } ?? old.stats?.markingStale(), sync: sync.map { $0.preservingData(from: old.sync) } ?? old.sync?.markingStale(), links: links.map { $0.preservingData(from: old.links) } ?? old.links?.markingStale())
     }
 }
 

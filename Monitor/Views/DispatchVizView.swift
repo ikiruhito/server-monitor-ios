@@ -583,7 +583,7 @@ struct DispatchVizView: View {
         Group {
             if let payload = store.payload {
                 content(payload)
-            } else if let error = store.error {
+            } else if let error = store.error, !store.loading {
                 ATCard {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.triangle")
@@ -724,7 +724,7 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
             return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in

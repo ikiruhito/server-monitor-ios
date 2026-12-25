@@ -538,7 +538,7 @@ final class CloudDriveStore: ObservableObject {
 
     func loadOverview() async {
         guard let api = api else {
-            errorText = "尚未配置服务器地址"
+            if errorText == nil { errorText = "尚未配置服务器地址" }
             return
         }
         do {
@@ -546,7 +546,7 @@ final class CloudDriveStore: ObservableObject {
             section = res.data
             if let list = res.data.sources, !list.isEmpty { sources = list }
         } catch {
-            errorText = describeError(error)
+            if errorText == nil { errorText = describeError(error) }
         }
     }
 
