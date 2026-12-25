@@ -229,10 +229,12 @@ struct TasksView: View {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil {
             return "失败待处理 — · 历史归档 —"
         }
+        let tasksUnknown = v3.tasksError != nil && v3.tasks.isEmpty
         let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil
         let archivedText = archivedKnown ? "\(archivedCount)" : "—"
-        var parts = ["失败待处理 \(failed.count)", "历史归档 \(archivedText)"]
-        if archivedKnown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
+        let failedText = tasksUnknown ? "—" : "\(failed.count)"
+        var parts = ["失败待处理 \(failedText)", "历史归档 \(archivedText)"]
+        if archivedKnown, !tasksUnknown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
         } else if archivedKnown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 历史需处理 \(na)")
@@ -246,7 +248,7 @@ struct TasksView: View {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取任务…")
                     } else if let e = v3.tasksError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: (v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil) ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     if let ae = v3.actionError {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: ae, actionTitle: "重试", action: { Task { await v3.load(store) } })
@@ -254,11 +256,11 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
-                            Text(failed.isEmpty ? ((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
+                            Text(failed.isEmpty ? (((v3.tasksGeneratedTs != nil && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
                                 .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
-                            Text((v3.tasksGeneratedTs != nil || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text(((v3.tasksGeneratedTs != nil && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
@@ -300,7 +302,7 @@ struct TasksView: View {
                         }
                     }
                     taskSection("执行中", running, Palette.ok)
-                    if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty {
+                    if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty && v3.tasksError == nil {
                         V3Card {
                             ATEmptyState(symbol: "checkmark.circle", message: "当前没有正在执行的任务")
                         }
@@ -387,7 +389,7 @@ struct TasksView: View {
                             }
                         }
                         if v3.archivedFailures.isEmpty {
-                            Text("还没有归档明细")
+                            Text("归档明细未上报")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                         } else {
                             ForEach(v3.archivedFailures) { t in archivedRow(t) }
@@ -654,7 +656,7 @@ struct EventsView: View {
                             V3Card {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        ATStatusDot(color: sevColor(e.severity), text: e.severity == "critical" ? "严重" : e.severity == "error" ? "错误" : e.severity == "warning" ? "警告" : "信息")
+                                        ATStatusDot(color: sevColor(e.severity), text: e.severity == "critical" ? "严重" : e.severity == "error" ? "错误" : e.severity == "warning" ? "警告" : e.severity == "info" ? "信息" : "未知")
                                         Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
@@ -727,7 +729,7 @@ struct EventsView: View {
         }
     }
     func sevColor(_ s: String?) -> Color {
-        switch s { case "critical", "error": return Palette.danger; case "warning": return Palette.warn; default: return Palette.accent }
+        switch s { case "critical", "error": return Palette.danger; case "warning": return Palette.warn; case "info": return Palette.accent; default: return Palette.dim }
     }
     @State private var deciding = false
     @State private var analyzing = false
@@ -1068,7 +1070,8 @@ struct ChannelQuotaCard: View {
         c.enabled == true && c.verification != "tested"
     }
     private var statusText: String {
-        if c.enabled != true { return "停用" }
+        guard let enabled = c.enabled else { return "状态未知" }
+        if !enabled { return "停用" }
         return unverified ? "启用 · 未验证可用" : "启用 · 已测试"
     }
     private var statusColor: Color {
@@ -1364,6 +1367,8 @@ struct QuotaCaliberDisclosure: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let caliber, !caliber.isEmpty {
                     Text(caliber)
+                } else {
+                    Text("未上报口径与来源")
                 }
 
             }
@@ -1425,8 +1430,10 @@ struct ResourceView: View {
                     if providers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
+                        } else if resError != nil {
+                            ATEmptyState(symbol: "cpu.fill", message: res == nil ? "Provider 读取失败" : "Provider 刷新失败，列表为上次数据")
                         } else {
-                            ATEmptyState(symbol: "cpu.fill", message: resError != nil && res == nil ? "Provider 读取失败" : "还没有 Provider")
+                            ATEmptyState(symbol: "cpu.fill", message: "还没有 Provider")
                         }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
@@ -2262,7 +2269,7 @@ struct BackupRestoreView: View {
                 result = (false, "恢复结果未知：\(r.error ?? "服务器未返回结果")。请刷新列表确认当前状态。")
             }
         } catch {
-            result = (false, "恢复失败：\((error as? APIError)?.message ?? "请稍后重试")。不确定是否已恢复时，先下拉刷新看列表。")
+            result = (false, "恢复结果未知：\((error as? APIError)?.message ?? "请稍后重试")。请刷新列表确认当前状态。")
         }
         await load()
     }
@@ -2357,6 +2364,9 @@ struct AIAskView: View {
                 let cited = a.citedEvidence
                 let all = a.evidence ?? []
                 let citedIds = Set(cited.map(\.id))
+                if a.evidence == nil && cited.isEmpty {
+                    Text("证据未上报").font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                }
                 if !cited.isEmpty {
                     Divider().overlay(Palette.stroke)
                     Text("依据").font(Typo.ui(11, .semibold)).foregroundStyle(Palette.dim)

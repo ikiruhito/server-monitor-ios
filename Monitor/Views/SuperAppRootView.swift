@@ -270,7 +270,16 @@ struct DashboardModuleView: View {
                         newsCard
                         weekTrendCard
                         pointsCard
-                        if !hasWeekTrend && !hasPointsData {
+                        if !hasWeekTrend && !hasPointsData,
+                           overview.overview != nil,
+                           overview.error == nil,
+                           !(overview.overview?.staleSections ?? []).contains("lifeos"),
+                           anki?.ok == true,
+                           anki?.error == nil,
+                           news?.ok == true,
+                           news?.error == nil,
+                           points?.ok == true,
+                           points?.error == nil {
                             Text("今天的事项都在这里了")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
@@ -573,6 +582,11 @@ struct DashboardModuleView: View {
             if hasWeekTrend, let week = anki?.week {
                 VStack(alignment: .leading, spacing: Space.md) {
                     ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
+                    if anki?.ok != true || anki?.error != nil {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
                     let maxReviews = max(week.map { $0.reviews ?? 0 }.max() ?? 0, 1)
                     HStack(alignment: .bottom, spacing: Space.sm) {
                         ForEach(week) { day in
@@ -600,7 +614,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录"))
+                Text(anki?.ok != true || anki?.error != nil ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录")))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -616,7 +630,7 @@ struct DashboardModuleView: View {
                         metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
                         metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
                     }
-                    if points?.error != nil || points?.ok == false {
+                    if points?.error != nil || points?.ok != true {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1794,11 +1808,12 @@ final class ClusterStore: ObservableObject {
                 return
             }
             agents = loadedAgents
-            verdict = r.data.verdict
-            workflow = r.data.workflow
-            concurrency = r.data.concurrency
+            if let verdict = r.data.verdict { self.verdict = verdict }
+            if let workflow = r.data.workflow { self.workflow = workflow }
+            if let concurrency = r.data.concurrency { self.concurrency = concurrency }
             fetchedAt = Date()
-            error = nil
+            let missing = r.data.verdict == nil || r.data.workflow == nil || r.data.concurrency == nil
+            error = missing ? "部分集群字段未上报" : nil
         } catch let e as SuperAppAPIError {
             if Task.isCancelled { return }
             if case .cancelled = e { return }
@@ -1981,7 +1996,7 @@ struct ClusterStatusPanel: View {
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
         let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
-        return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -2839,6 +2854,7 @@ final class PlanStore: ObservableObject {
             isGenerating = false
         }
         let day = dayKey
+        let previousToday = today
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
             let generatedItems = today?.generatedItems
@@ -2846,6 +2862,7 @@ final class PlanStore: ObservableObject {
             let generatedDay = today?.day ?? day
             let reportedCount = today?.generatedCount
             await load(force: true)
+            if error != nil { today = previousToday }
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {

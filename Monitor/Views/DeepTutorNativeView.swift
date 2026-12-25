@@ -1003,6 +1003,10 @@ final class DeepTutorStore: ObservableObject {
                 error = "读取更早对话失败"
                 return
             }
+            if r.data.items == nil && r.data.messages == nil {
+                error = "读取更早对话失败"
+                return
+            }
             let older = r.data.list
             messages = mergeMessages(existing: messages, incoming: older, prepend: true)
             let nextCursor = r.data.nextBefore?.value
@@ -2411,20 +2415,22 @@ struct DTChatView: View {
             } else if let reply = r.data.reply, !reply.isEmpty {
                 store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
             } else {
-                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
-                draft = originalDraft
-                sendNotice = "没收到回复，请重试"
+                sendNotice = "发送结果未知，请核对是否已送达"
             }
         } catch {
             if Task.isCancelled {
-                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
-                draft = originalDraft
+                sendNotice = "发送结果未知，请核对是否已送达"
                 isSending = false
                 return
             }
-            store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
-            draft = originalDraft
-            sendNotice = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            let message = (error as? SuperAppAPIError)?.message ?? "发送失败，请重试"
+            if message == "发送失败，请重试" {
+                sendNotice = "发送结果未知，请核对是否已送达"
+            } else {
+                store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
+                draft = originalDraft
+                sendNotice = message
+            }
         }
         isSending = false
     }

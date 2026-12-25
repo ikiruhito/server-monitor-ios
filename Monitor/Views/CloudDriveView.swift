@@ -781,7 +781,14 @@ final class CloudDriveStore: ObservableObject {
                 target: ["source": source, "item_id": item.itemId, "path": item.path ?? path, "name": item.name],
                 params: [:]
             )
-            _ = try await executeAction(plan, typedText: typedText)
+            let exec = try await executeAction(plan, typedText: typedText)
+            let status = exec.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            let confirmed = ["success", "succeeded", "successful", "completed", "complete", "executed", "done", "ok", "applied"].contains(status)
+            guard confirmed else {
+                actionError = "删除结果未能确认，请刷新文件列表后核对"
+                await loadFiles()
+                return
+            }
             actionInfo = "已删除「\(item.name)」"
             await loadFiles()
         } catch {
@@ -1292,14 +1299,16 @@ struct CloudDriveModuleView: View {
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
                 }
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Palette.fieldBackground)
-                        Capsule().fill(Palette.accent)
-                            .frame(width: geo.size.width * (quotaProgress ?? 0))
+                if let progress = quotaProgress {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Palette.fieldBackground)
+                            Capsule().fill(Palette.accent)
+                                .frame(width: geo.size.width * progress)
+                        }
                     }
+                    .frame(height: 4)
                 }
-                .frame(height: 4)
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
@@ -1511,7 +1520,7 @@ struct CloudDriveModuleView: View {
                 return "暂未获取上传权限，请刷新后重试"
             }
             if caps.upload != true {
-                if caps.delete != true {
+                if caps.delete == false {
                     return "该源为只读，无法上传"
                 }
                 return "当前源不支持上传"
@@ -1659,12 +1668,18 @@ struct CloudDriveModuleView: View {
 
     // MARK: 分享列表
 
+    private var shareSummaryText: String {
+        let hasUnknown = store.shares.contains { !$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired) }
+        if store.activeShareCount == 0 && hasUnknown { return "有效状态未知" }
+        return "\(store.activeShareCount) 个有效"
+    }
+
     private var sharesPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "我的分享",
-                    trailing: store.shares.isEmpty ? "" : "\(store.activeShareCount) 个有效",
+                    trailing: store.shares.isEmpty ? "" : shareSummaryText,
                     trailingColor: store.activeShareCount > 0 ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )

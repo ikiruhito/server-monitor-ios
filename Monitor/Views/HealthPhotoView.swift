@@ -1195,6 +1195,11 @@ struct HealthPhotoView: View {
                 Button("手动填写") {
                     form = PhotoForm()
                     localError = nil
+                    batchItems = []
+                    batchProgress = 0
+                    batchTotal = 0
+                    currentBatchIndex = nil
+                    batchSaveMessage = nil
                     stage = .editing
                 }
                 .buttonStyle(.bordered)

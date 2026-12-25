@@ -1042,7 +1042,7 @@ struct LLMResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
-        readable = try c.decodeIfPresent(Bool.self, forKey: .readable)
+        readable = c.flexOpt(Bool.self, forKey: .readable)
         statsDate = try c.decodeIfPresent(String.self, forKey: .statsDate)
         stale = Flex.decodeOrNone(c, .stale)
         quotaSource = try c.decodeIfPresent(String.self, forKey: .quotaSource)
@@ -1199,11 +1199,11 @@ struct CompanyResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
-        available = try c.decodeIfPresent(Bool.self, forKey: .available)
+        available = c.flexOpt(Bool.self, forKey: .available)
         source = try c.decodeIfPresent(String.self, forKey: .source)
         sources = c.flexOpt(CompanySources.self, forKey: .sources)
         dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
-        stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
+        stale = c.flexOpt(Bool.self, forKey: .stale)
         staleReason = c.flexOpt(String.self, forKey: .staleReason)
         employees = c.flexOpt([Employee].self, forKey: .employees) ?? []
         events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
@@ -1665,7 +1665,7 @@ struct VersionResponse: Decodable {
         serverVersion = c.flexOpt(String.self, forKey: .serverVersion)
         latest = c.flexOpt(AppVersionInfo.self, forKey: .latest)
         clientVersion = c.flexOpt(String.self, forKey: .clientVersion)
-        updateAvailable = try c.decodeIfPresent(Bool.self, forKey: .updateAvailable)
+        updateAvailable = c.flexOpt(Bool.self, forKey: .updateAvailable)
         compare = c.flexOpt(String.self, forKey: .compare)
         checkNote = c.flexOpt(String.self, forKey: .checkNote)
     }
