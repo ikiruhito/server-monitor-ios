@@ -909,35 +909,50 @@ final class SuperAppStore: ObservableObject {
                 guard let self, self.generation == expectedGeneration, self.overview == nil, let cached else { return }
                 var loaded = cached.data
                 var allOK = true
-                if loaded.lifeos?.ok == true {
-                    loaded.sectionLastSuccessAt["lifeos"] = cached.modified
-                } else {
-                    if loaded.lifeos != nil { loaded.staleSections.insert("lifeos") }
-                    allOK = false
+                if let lifeos = loaded.lifeos {
+                    if lifeos.ok == false {
+                        loaded.staleSections.insert("lifeos")
+                        allOK = false
+                    } else {
+                        loaded.sectionLastSuccessAt["lifeos"] = cached.modified
+                        loaded.staleSections.remove("lifeos")
+                    }
                 }
-                if loaded.team?.ok == true {
-                    loaded.sectionLastSuccessAt["team"] = cached.modified
-                } else {
-                    if loaded.team != nil { loaded.staleSections.insert("team") }
-                    allOK = false
+                if let team = loaded.team {
+                    if team.ok == false {
+                        loaded.staleSections.insert("team")
+                        allOK = false
+                    } else {
+                        loaded.sectionLastSuccessAt["team"] = cached.modified
+                        loaded.staleSections.remove("team")
+                    }
                 }
-                if loaded.learning?.ok == true {
-                    loaded.sectionLastSuccessAt["learning"] = cached.modified
-                } else {
-                    if loaded.learning != nil { loaded.staleSections.insert("learning") }
-                    allOK = false
+                if let learning = loaded.learning {
+                    if learning.ok == false {
+                        loaded.staleSections.insert("learning")
+                        allOK = false
+                    } else {
+                        loaded.sectionLastSuccessAt["learning"] = cached.modified
+                        loaded.staleSections.remove("learning")
+                    }
                 }
-                if loaded.cloud?.ok == true {
-                    loaded.sectionLastSuccessAt["cloud"] = cached.modified
-                } else {
-                    if loaded.cloud != nil { loaded.staleSections.insert("cloud") }
-                    allOK = false
+                if let cloud = loaded.cloud {
+                    if cloud.ok == false {
+                        loaded.staleSections.insert("cloud")
+                        allOK = false
+                    } else {
+                        loaded.sectionLastSuccessAt["cloud"] = cached.modified
+                        loaded.staleSections.remove("cloud")
+                    }
                 }
-                if loaded.settings?.ok == true {
-                    loaded.sectionLastSuccessAt["settings"] = cached.modified
-                } else {
-                    if loaded.settings != nil { loaded.staleSections.insert("settings") }
-                    allOK = false
+                if let settings = loaded.settings {
+                    if settings.ok == false {
+                        loaded.staleSections.insert("settings")
+                        allOK = false
+                    } else {
+                        loaded.sectionLastSuccessAt["settings"] = cached.modified
+                        loaded.staleSections.remove("settings")
+                    }
                 }
                 self.overview = loaded
                 self.meta = cached.meta
@@ -1005,7 +1020,7 @@ final class SuperAppStore: ObservableObject {
         guard let incoming else { return old }
         if ok == true { return incoming }
         if ok == false { return old.map { oldValue in preserve(incoming, oldValue) } ?? incoming }
-        return old ?? incoming
+        return incoming
     }
 
     private func mergeOverview(_ incoming: SuperAppOverview, old: SuperAppOverview?, now: Date) -> SuperAppOverview {
@@ -1018,8 +1033,10 @@ final class SuperAppStore: ObservableObject {
         )
         var last = old?.sectionLastSuccessAt ?? [:]
         var stale = old?.staleSections ?? []
-        func apply(_ key: String, _ ok: Bool?, _ hasOld: Bool) {
-            if ok == true {
+        func apply(_ key: String, _ ok: Bool?, _ hasIncoming: Bool, _ hasOld: Bool) {
+            if ok == false {
+                if hasOld { stale.insert(key) } else { stale.remove(key) }
+            } else if hasIncoming {
                 last[key] = now
                 stale.remove(key)
             } else if hasOld {
@@ -1028,11 +1045,11 @@ final class SuperAppStore: ObservableObject {
                 stale.remove(key)
             }
         }
-        apply("lifeos", incoming.lifeos?.ok, old?.lifeos != nil)
-        apply("team", incoming.team?.ok, old?.team != nil)
-        apply("learning", incoming.learning?.ok, old?.learning != nil)
-        apply("cloud", incoming.cloud?.ok, old?.cloud != nil)
-        apply("settings", incoming.settings?.ok, old?.settings != nil)
+        apply("lifeos", incoming.lifeos?.ok, incoming.lifeos != nil, old?.lifeos != nil)
+        apply("team", incoming.team?.ok, incoming.team != nil, old?.team != nil)
+        apply("learning", incoming.learning?.ok, incoming.learning != nil, old?.learning != nil)
+        apply("cloud", incoming.cloud?.ok, incoming.cloud != nil, old?.cloud != nil)
+        apply("settings", incoming.settings?.ok, incoming.settings != nil, old?.settings != nil)
         merged.sectionLastSuccessAt = last
         merged.staleSections = stale
         return merged
@@ -1069,11 +1086,11 @@ final class SuperAppStore: ObservableObject {
                 let rawHasFailure = Self.containsFailedSection(raw)
                 guard gen == generation else { return }
                 let partialFailure = rawHasFailure ||
-                    r.data.lifeos?.ok != true ||
-                    r.data.team?.ok != true ||
-                    r.data.learning?.ok != true ||
-                    r.data.cloud?.ok != true ||
-                    r.data.settings?.ok != true
+                    r.data.lifeos?.ok == false ||
+                    r.data.team?.ok == false ||
+                    r.data.learning?.ok == false ||
+                    r.data.cloud?.ok == false ||
+                    r.data.settings?.ok == false
                 let now = Date()
                 if partialFailure {
                     if let old = overview {

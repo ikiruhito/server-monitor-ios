@@ -209,12 +209,12 @@ struct DashboardModuleView: View {
 
     private var dataIsStale: Bool {
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
-        guard let loadedAt = overview.lastLoadedAt else { return false }
-        return Date().timeIntervalSince(loadedAt) > 600
+        guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return false }
+        return Date().timeIntervalSince(updatedAt) > 600
     }
 
     private var updateText: String {
-        guard let loadedAt = overview.overview?.sectionLastSuccessAt["lifeos"] ?? overview.lastLoadedAt else { return "暂未更新" }
+        guard let loadedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return "暂未更新" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "HH:mm"
@@ -240,7 +240,7 @@ struct DashboardModuleView: View {
 
                         if overview.overview == nil {
                             OverviewStatusBanner()
-                        } else if overview.error != nil || (overview.overview?.staleSections ?? []).isEmpty == false {
+                        } else if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(Palette.warn)
@@ -452,17 +452,26 @@ struct DashboardModuleView: View {
 
     private var infrastructureSummary: String {
         var parts: [String] = []
-        if let monitor = overview.overview?.team?.monitor,
+        if overview.overview?.team?.ok == true,
+           let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
-        } else if let services = overview.overview?.team?.monitor?.services,
+        } else if overview.overview?.team?.ok == true,
+                  let services = overview.overview?.team?.monitor?.services,
                   let ok = services.okCount, let total = services.total {
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
         } else {
             parts.append("健康检查暂未获取")
         }
-        if let ok = overview.overview?.team?.ok { parts.append(ok ? "团队正常" : "团队异常") }
-        if let ok = overview.overview?.cloud?.ok { parts.append(ok ? "云盘正常" : "云盘异常") }
+        let teamOk = overview.overview?.team?.ok
+        if let ok = teamOk { parts.append(ok ? "团队正常" : "团队暂未获取") }
+        let cloudOk = overview.overview?.cloud?.ok
+        if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
+        let teamStale = overview.overview?.staleSections.contains("team") == true
+        let cloudStale = overview.overview?.staleSections.contains("cloud") == true
+        if (teamOk == true && teamStale) || (cloudOk == true && cloudStale) {
+            parts.append("数据可能不是最新")
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -2503,7 +2512,7 @@ final class PlanStore: ObservableObject {
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
             await load(force: true)  // 失败后重新校准，避免本地状态与服务器不一致
-            let reloadSucceeded = error == nil && !Task.isCancelled
+            let reloadSucceeded = error == nil && !Task.isCancelled && !isLoading
             if path == SuperAppEndpoint.planDiary, isConflictError(e) {
                 diaryConflict = true
                 diaryConflictRevision = reloadSucceeded ? today?.diary_revision : nil
@@ -3742,19 +3751,31 @@ struct PlanOverviewModuleView: View {
             }
         }
         .onAppear {
-            diaryRevision = plan.today?.diary_revision ?? -1
+            let day = plan.today?.day ?? todayKey()
+            let hasLocalDraft = loadDiaryDrafts()[day] != nil && (plan.today == nil || diaryDraft != (plan.today?.diary ?? ""))
+            if !hasLocalDraft || diaryRevision < 0 {
+                diaryRevision = plan.today?.diary_revision ?? -1
+            }
         }
         .onChange(of: plan.today?.day) { _ in
             diarySaveAttempted = false
             plan.diaryConflict = false
             plan.diaryConflictRevision = nil
-            diaryRevision = plan.today?.diary_revision ?? -1
+            let day = plan.today?.day ?? todayKey()
+            let hasLocalDraft = loadDiaryDrafts()[day] != nil && (plan.today == nil || diaryDraft != (plan.today?.diary ?? ""))
+            if !hasLocalDraft || diaryRevision < 0 {
+                diaryRevision = plan.today?.diary_revision ?? -1
+            }
         }
         .onChange(of: plan.today?.diary_revision) { rev in
             if plan.diaryConflict {
                 plan.diaryConflictRevision = rev
             } else {
-                diaryRevision = rev ?? -1
+                let day = plan.today?.day ?? todayKey()
+                let hasLocalDraft = loadDiaryDrafts()[day] != nil && (plan.today == nil || diaryDraft != (plan.today?.diary ?? ""))
+                if !hasLocalDraft || diaryRevision < 0 {
+                    diaryRevision = rev ?? -1
+                }
             }
         }
     }

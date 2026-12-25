@@ -515,7 +515,14 @@ final class HealthPhotoStore: ObservableObject {
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
                                    body: ["draft": draftBody, "idempotency_key": idempotencyKey])
             if r.data.ok != true {
-                error = r.data.error?.message ?? "保存结果未确认，请核对后重试"
+                let msg = r.data.error?.message ?? "保存结果未确认，请核对后重试"
+                if msg.contains("不同草稿") || msg.contains("idempotency_key") {
+                    photoConfirmIdempotencyKey = nil
+                    photoConfirmDraftBody = nil
+                    error = "保存请求已失效，请核对健康记录后重试"
+                } else {
+                    error = msg
+                }
                 return nil
             }
             photoConfirmIdempotencyKey = nil
@@ -523,7 +530,13 @@ final class HealthPhotoStore: ObservableObject {
             error = nil
             return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten)
         } catch let e as SuperAppAPIError {
-            error = e.message
+            if e.message.contains("不同草稿") || e.message.contains("idempotency_key") {
+                photoConfirmIdempotencyKey = nil
+                photoConfirmDraftBody = nil
+                error = "保存请求已失效，请核对健康记录后重试"
+            } else {
+                error = e.message
+            }
             return nil
         } catch {
             self.error = "网络中断或响应超时，是否写入未确认；请先查看健康记录，确认未写入后再重试"
