@@ -34,7 +34,7 @@ struct APIView: View {
                                 .font(Typo.ui(13))
                                 .foregroundStyle(Palette.warn)
                                 .accessibilityHidden(true)
-                            Text("刷新失败：\(e)")
+                            Text("刷新失败，下面还是上一次的数据：\(e)")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)

@@ -136,7 +136,6 @@ extension AppStore {
             throw APIError.cancelled
         }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
-        writeInFlight = false
         await loadTeamMessages()
         return result
     }
@@ -161,7 +160,6 @@ extension AppStore {
             throw APIError.cancelled
         }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
-        writeInFlight = false
         await loadPriority()
         return result.task
     }
@@ -182,7 +180,6 @@ extension AppStore {
             throw APIError.cancelled
         }
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
-        writeInFlight = false
         await loadPriority()
         return result
     }

@@ -1718,7 +1718,11 @@ struct IPADownload: Decodable {
         url = c.flexOpt(String.self, forKey: .url)
         sha256 = c.flexOpt(String.self, forKey: .sha256)
         sizeBytes = Flex.decodeOrNone(c, .sizeBytes)
-        available = c.flexOpt(Bool.self, forKey: .available) ?? c.flexOpt(Bool.self, forKey: .ok)
+        if c.contains(.available) {
+            available = Flex.decodeOrNone(c, .available).bool
+        } else {
+            available = Flex.decodeOrNone(c, .ok).bool
+        }
         notes = c.flexOpt(String.self, forKey: .notes)
     }
 }

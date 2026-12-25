@@ -1036,7 +1036,7 @@ final class SuperAppStore: ObservableObject {
         guard let incoming else { return old }
         if ok == true { return incoming }
         if ok == false { return old.map { oldValue in preserve(incoming, oldValue) } ?? incoming }
-        return incoming
+        return old ?? incoming
     }
 
     private func mergeOverview(_ incoming: SuperAppOverview, old: SuperAppOverview?, now: Date) -> SuperAppOverview {
@@ -1050,13 +1050,9 @@ final class SuperAppStore: ObservableObject {
         var last = old?.sectionLastSuccessAt ?? [:]
         var stale = old?.staleSections ?? []
         func apply(_ key: String, _ ok: Bool?, _ hasIncoming: Bool, _ hasOld: Bool) {
-            if ok == false {
-                if hasOld { stale.insert(key) } else { stale.remove(key) }
-            } else if hasIncoming {
-                if ok == true {
-                    last[key] = now
-                    stale.remove(key)
-                }
+            if ok == true, hasIncoming {
+                last[key] = now
+                stale.remove(key)
             } else if hasOld {
                 stale.insert(key)
             } else {

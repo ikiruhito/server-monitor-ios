@@ -102,7 +102,11 @@ struct ServerControlCard: View {
                 let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
                 if gotFreshSummary && (sawOffline || elapsed > 12) {
                     isRebooting = false
-                    note = "已重新连上服务器；收到重启后的新摘要。"
+                    if sawOffline {
+                        note = "已重新连上服务器；收到重启后的新摘要。"
+                    } else {
+                        note = "重启结果未知：已收到新摘要，但未确认服务器曾重启，请手动刷新核实服务器状态。"
+                    }
                     break
                 }
                 if elapsed > 300 {
@@ -135,6 +139,12 @@ struct ServerControlCard: View {
             if result.simulated == true || result.rebooted == false || result.rebootEnabled == false {
                 isRebooting = false
                 note = result.rebootEnabled == false ? "服务器未开启重启功能，未执行。" : (result.note ?? "未执行重启")
+                await store.refreshAll(force: true)
+                return
+            }
+            guard result.rebooted == true else {
+                isRebooting = false
+                note = "重启结果未知：服务器未确认是否执行，请手动刷新核实服务器状态。"
                 await store.refreshAll(force: true)
                 return
             }

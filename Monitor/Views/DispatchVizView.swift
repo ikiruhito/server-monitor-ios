@@ -723,7 +723,10 @@ struct DispatchVizView: View {
     private func statusBand(_ p: DispatchPayload) -> some View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
-        let memberWorking = p.members.map { list in list.filter(\.isWorking).count }
+        let memberWorking = p.members.flatMap { list -> Int? in
+            let known = list.filter { !($0.status ?? "").isEmpty }
+            return known.isEmpty ? nil : known.filter(\.isWorking).count
+        }
         let memberIdle: Int? = p.members.flatMap { list in
             list.isEmpty ? nil : list.filter { !$0.isWorking }.count
         }

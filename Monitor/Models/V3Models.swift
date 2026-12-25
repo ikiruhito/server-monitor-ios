@@ -164,7 +164,7 @@ struct V3Task: Decodable, Identifiable {
         case supersededBy = "superseded_by" }
 
     private static func ts(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int64? {
-        guard let v = c.flexOpt(Flex.self, forKey: key), let n = v.int else { return nil }
+        guard let v = c.flexOpt(Flex.self, forKey: key), let n = v.int, n > 0 else { return nil }
         return Int64(n)
     }
     private static func decodeEvidence(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> [String]? {
@@ -973,9 +973,11 @@ struct QuotaBarSpec: Equatable {
     }
 
     static func channel(_ c: V3Channel) -> QuotaBarSpec {
-        let reason = nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
-            ?? (c.balanceUpdatedTs == nil ? "未刷新" : "后端未提供")
-        let remaining = (c.balanceQuality ?? "").lowercased() == "unknown" ? nil : c.balance
+        let quality = (c.balanceQuality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let stale = ["stale", "expired"].contains(quality)
+        let reason = stale ? "数据已过期" : (nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
+            ?? ((c.balanceUpdatedTs ?? 0) > 0 ? "后端未提供" : "未刷新"))
+        let remaining = (quality == "unknown" || stale) ? nil : c.balance
         return make(remaining: remaining, unknownReason: reason, total: nil)
     }
 

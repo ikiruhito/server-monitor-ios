@@ -4001,6 +4001,9 @@ struct PlanOverviewModuleView: View {
             }
             Button("取消", role: .cancel) { pendingDeleteGoal = nil }
         }
+        .sheet(item: $selectedGoal) { goal in
+            goalDetailSheet(goal)
+        }
     }
 
     private func goalSourceText(_ raw: String?) -> String? {
@@ -4246,6 +4249,9 @@ struct PlanOverviewModuleView: View {
                     }
                 }
             }
+        }
+        .sheet(item: $selectedKB) { entry in
+            kbDetailSheet(entry)
         }
     }
 

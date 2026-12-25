@@ -1250,21 +1250,23 @@ enum DTFormat {
 
     /// updated_at / created_at 可能是 epoch 秒、epoch 毫秒或 ISO 文本。
     static func time(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("1970-01-01") else { return nil }
         let date: Date?
-        if let epoch = Double(raw) {
+        if let epoch = Double(trimmed) {
             guard epoch.isFinite, epoch > 0 else { return nil }
             let seconds = epoch > 10_000_000_000 ? epoch / 1000 : epoch
             date = Date(timeIntervalSince1970: seconds)
         } else {
-            date = isoFractionalFormatter.date(from: raw) ?? isoBasicFormatter.date(from: raw)
+            date = isoFractionalFormatter.date(from: trimmed) ?? isoBasicFormatter.date(from: trimmed)
         }
         if let date {
             guard date.timeIntervalSince1970 > 0 else { return nil }
             let f = Calendar.current.isDateInToday(date) ? timeTodayFormatter : timeFullFormatter
             return f.string(from: date)
         }
-        return String(raw.prefix(16))
+        return String(trimmed.prefix(16))
     }
 
     static func percent(_ fraction: Double?) -> String {
@@ -3241,9 +3243,9 @@ struct DTQuestionPracticeView: View {
 
     private func practiceSchedule(_ practice: DTPracticeState) -> some View {
         var items: [SchedulePill] = []
-        if let due = practice.dueAt, !due.isEmpty {
+        if let due = practice.dueAt, !due.isEmpty, let dueText = formatDue(due) {
             items.append(SchedulePill(id: "due",
-                                      text: "下次到期 \(formatDue(due))",
+                                      text: "下次到期 \(dueText)",
                                       color: Palette.accent))
         }
         if let interval = practice.intervalDays {
@@ -3287,11 +3289,19 @@ struct DTQuestionPracticeView: View {
         }
     }
 
-    private func formatDue(_ raw: String) -> String {
-        if let formatted = DTFormat.time(raw) {
+    private func formatDue(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let formatted = DTFormat.time(trimmed) {
             return formatted
         }
-        return raw.count > 20 ? String(raw.prefix(20)) + "…" : raw
+        if let epoch = Double(trimmed), epoch <= 0 {
+            return nil
+        }
+        if trimmed.hasPrefix("1970-01-01") {
+            return nil
+        }
+        return trimmed.count > 20 ? String(trimmed.prefix(20)) + "…" : trimmed
     }
 
     private func formatInterval(_ days: Double) -> String {
@@ -4470,6 +4480,12 @@ struct DTBookReaderView: View {
             isLoadingMore = true
         } else {
             isLoading = true
+            content = ""
+            contentChunks = []
+            loadedCharCount = 0
+            totalChars = nil
+            nextOffset = nil
+            truncated = nil
         }
         errorText = nil
         defer {

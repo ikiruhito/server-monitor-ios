@@ -118,7 +118,7 @@ struct InterfacesView: View {
         if let err = store.interfaces.error, data == nil {
             ATCard { ErrorStateView(error: err) { Task { await store.loadInterfaces() } } }
         } else if let err = store.interfaces.error {
-            V22WriteError(text: err.localizedDescription)
+            V22WriteError(text: "刷新失败，当前显示上次读取的数据：\(err.localizedDescription)")
         }
     }
 
@@ -176,7 +176,7 @@ struct TimersView: View {
             if let err = store.timers.error, data == nil {
                 ATCard { ErrorStateView(error: err) { Task { await store.loadTimers() } } }
             } else if let err = store.timers.error {
-                V22WriteError(text: err.localizedDescription)
+                V22WriteError(text: "刷新失败，当前显示上次读取的数据：\(err.localizedDescription)")
             }
 
             if let counts = data?.counts {
@@ -342,7 +342,7 @@ struct KeyManagementView: View {
             if let err = store.keys.error, data == nil {
                 ATCard { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
-                V22WriteError(text: err.localizedDescription)
+                V22WriteError(text: "刷新失败，当前显示上次读取的数据：\(err.localizedDescription)")
             }
 
             ATCard {
@@ -440,8 +440,12 @@ struct KeyManagementView: View {
                                     Spacer(minLength: 0)
                                 }
                             }
-                            if token.managed != true {
+                            if token.managed == false {
                                 Text("内置客户端 Token，不可经 API 停用或删除（防自锁）。")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            } else if token.managed == nil {
+                                Text("该 Token 是否可管理暂未获取，暂不提供停用或删除。")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }

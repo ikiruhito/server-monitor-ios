@@ -86,7 +86,8 @@ final class V3Store: ObservableObject {
         }
         do {
             let tr = try await store.client.v3Tasks(config: store.config)
-            tasks = tr.items; tasksGeneratedTs = tr.generatedTs
+            let generatedTs = tr.generatedTs
+            tasks = tr.items; tasksGeneratedTs = (generatedTs == 0 ? nil : generatedTs)
             failureSummary = tr.failureSummary
             archivedFailures = tr.archivedFailures ?? []
             tasksError = nil
@@ -95,7 +96,8 @@ final class V3Store: ObservableObject {
         }
         do {
             let er = try await store.client.v3Events(config: store.config)
-            events = er.items; eventsGeneratedTs = er.generatedTs
+            let generatedTs = er.generatedTs
+            events = er.items; eventsGeneratedTs = (generatedTs == 0 ? nil : generatedTs)
             eventsError = nil
         } catch {
             eventsError = (error as? APIError)?.message ?? "事件读取失败"
@@ -670,7 +672,7 @@ struct EventsView: View {
                                             .foregroundStyle(Palette.dim)
                                             .accessibilityHidden(true)
                                     }
-                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs.flatMap { ts in ts > 0 ? ts : nil } ?? e.ts))")
+                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs.flatMap { ts in ts > 0 ? ts : nil } ?? (e.ts == 0 ? nil : e.ts)))")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
@@ -1658,7 +1660,7 @@ struct PendingOverviewCard: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "需处理", symbol: "tray.full.fill")
-                    UpdatedStamp(ts: cockpit?.generatedTs)
+                    UpdatedStamp(ts: cockpit?.generatedTs == 0 ? nil : cockpit?.generatedTs)
                 }
                 if emergencyStop {
                     HStack(spacing: 6) {
@@ -1858,7 +1860,7 @@ struct TaskDetailView: View {
                             }
                             Text("优先级 \(task.priorityLabel)").font(.caption).foregroundStyle(Palette.dim)
                         }
-                        Text("创建 \(Fmt.dayTime(task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs))（\(Fmt.ago(task.updatedTs))）")
+                        Text("创建 \(Fmt.dayTime(task.createdTs == 0 ? nil : task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs == 0 ? nil : task.updatedTs))（\(Fmt.ago(task.updatedTs == 0 ? nil : task.updatedTs))）")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         if let stop = task.stopCondition, !stop.isEmpty {
                             Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.warn)
@@ -1954,7 +1956,7 @@ struct TaskDetailView: View {
                                 Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.accent)
                                 Text(art.display).font(.caption).fixedSize(horizontal: false, vertical: true)
                                 Spacer()
-                                if let ts = art.ts {
+                                if let ts = art.ts, ts > 0 {
                                     Text(Fmt.dayTime(ts)).font(.caption2).foregroundStyle(Palette.dim)
                                 }
                             }
@@ -2040,10 +2042,10 @@ struct EventDetailView: View {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }
                             Spacer()
-                            Text("\(Fmt.dayTime(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? event.ts)) · \(Fmt.ago(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? event.ts))")
+                            Text("\(Fmt.dayTime(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? (event.ts == 0 ? nil : event.ts))) · \(Fmt.ago(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? (event.ts == 0 ? nil : event.ts)))")
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                         }
-                        if let first = event.firstTs, let last = event.lastTs, first != last {
+                        if let first = event.firstTs, let last = event.lastTs, first > 0, last > 0, first != last {
                             Text("首次 \(Fmt.dayTime(first))，最近 \(Fmt.dayTime(last))")
                                 .font(.caption2).foregroundStyle(Palette.dim)
                         }
@@ -2144,7 +2146,7 @@ struct BackupRestoreView: View {
                     Text(conclusion).font(Typo.bodyText).fontWeight(.semibold).foregroundStyle(Palette.text)
                     Text("备份不含 Token 和密钥，恢复前会自动备份当前状态。")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
-                    UpdatedStamp(ts: generatedTs)
+                    UpdatedStamp(ts: generatedTs == 0 ? nil : generatedTs)
                 }
             }
             if let result {
@@ -2372,7 +2374,7 @@ struct AIAskView: View {
                     Text(a.modeLabel).font(Typo.ui(12, .semibold))
                         .foregroundStyle(a.isFallback ? Palette.warn : Palette.accent)
                     Spacer()
-                    UpdatedStamp(ts: a.generatedTs)
+                    UpdatedStamp(ts: a.generatedTs == 0 ? nil : a.generatedTs)
                 }
                 if let fb = a.fallbackLabel {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)

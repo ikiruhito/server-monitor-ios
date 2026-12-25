@@ -518,6 +518,7 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
         generation += 1
         let gen = generation
         error = nil
+        pagination = nil
         await load(limit: limit, cursor: nil, fetch: fetch, replace: true, generation: gen)
     }
 
@@ -531,6 +532,7 @@ final class CursorPaginator<Item: Decodable>: ObservableObject {
         generation += 1
         let gen = generation
         error = nil
+        pagination = nil
         await loadList(limit: limit, cursor: nil, fetch: fetch, replace: true, generation: gen)
     }
 
