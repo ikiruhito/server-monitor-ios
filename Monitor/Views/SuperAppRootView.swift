@@ -3169,9 +3169,11 @@ struct PlanOverviewModuleView: View {
     }
 
     private var displayDayText: String {
-        let raw = plan.today?.day ?? todayKey()
+        guard let raw = plan.today?.day else {
+            return "状态未读取"
+        }
         guard let date = Self.dayFormatter.date(from: raw) else {
-            return "今日"
+            return "状态未读取"
         }
         return Self.displayDayFormatter.string(from: date)
     }

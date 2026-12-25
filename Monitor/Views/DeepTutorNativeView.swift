@@ -2234,6 +2234,13 @@ struct DTChatView: View {
                             .padding(.top, Space.lg)
                         }
                     }
+                    if !messages.isEmpty, !store.isLoadingEarlierMessages, let error = store.error {
+                        let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
+                        Text("加载更早消息失败：" + (trimmedError.isEmpty ? "请稍后重试" : trimmedError))
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ForEach(messages, id: \.stableID) { message in
                         bubble(message)
                     }

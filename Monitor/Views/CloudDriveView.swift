@@ -1387,6 +1387,11 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
+                if store.errorText != nil {
+                    Text("容量为上次读取")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.dim)
+                }
             } else if store.loading {
                 Text("正在读取容量…")
                     .font(Typo.auxText)
@@ -1746,7 +1751,9 @@ struct CloudDriveModuleView: View {
 
     private var shareSummaryText: String {
         let hasUnknown = store.shares.contains { !$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired) }
-        if store.activeShareCount == 0 && hasUnknown { return "有效状态未知" }
+        if hasUnknown {
+            return store.activeShareCount == 0 ? "有效状态未知" : "\(store.activeShareCount) 个有效 · 含状态未知"
+        }
         return "\(store.activeShareCount) 个有效"
     }
 
@@ -1812,7 +1819,7 @@ struct CloudDriveModuleView: View {
                 } else if store.sharesLoading && store.shares.isEmpty {
                     ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty {
-                    ATEmptyState(symbol: "link", message: "暂无分享")
+                    ATEmptyState(symbol: "link", message: store.shareNeedsVerification ? "分享结果待核对" : "暂无分享")
                 } else {
                     LazyVStack(spacing: Space.sm) {
                         ForEach(store.shares) { share in

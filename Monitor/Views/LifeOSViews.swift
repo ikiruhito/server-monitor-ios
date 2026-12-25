@@ -1427,7 +1427,7 @@ struct LifeOSMeView: View {
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "积分数据加载中…")
                     } else {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "积分数据加载失败，请稍后重试" : (store.summary?.points?.ok == false ? "积分数据暂时不可用，请稍后再试" : "积分数据暂未获取"), actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "积分数据加载失败，请稍后重试" : (store.summary?.points?.ok == false ? "积分数据暂时不可用，请稍后再试" : (store.summary?.points?.stale == true ? "积分数据可能已过期" : "积分数据暂未获取")), actionTitle: nil, action: nil)
                     }
                 }
             }

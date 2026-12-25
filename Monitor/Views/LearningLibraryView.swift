@@ -439,6 +439,9 @@ final class LearningLibraryStore: ObservableObject {
     private func applyKBListFallback(message: String, preserveExisting: Bool = true) {
         if preserveExisting, !kbLibraries.isEmpty {
             kbListNotice = message
+            if selectedKBFiles != nil, selectedKBFilesError == nil {
+                selectedKBFilesError = "知识库清单暂未刷新，文件列表可能不是最新"
+            }
             return
         }
         kbLibraries = []
@@ -503,9 +506,19 @@ final class LearningLibraryStore: ObservableObject {
                             ?? (lib.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                         files = nil
                     } else if let libFiles = lib.files {
-                        files = libFiles
+                        if libFiles.isEmpty, let total = lib.fileCount, total > 0 {
+                            libraryError = "知识库文件响应缺少文件列表"
+                            files = nil
+                        } else {
+                            files = libFiles
+                        }
                     } else if let directFiles = r.data.files {
-                        files = directFiles
+                        if directFiles.isEmpty, let total = lib.fileCount, total > 0 {
+                            libraryError = "知识库文件响应缺少文件列表"
+                            files = nil
+                        } else {
+                            files = directFiles
+                        }
                     } else if lib.fileCount == 0 {
                         files = []
                     } else {
@@ -525,7 +538,12 @@ final class LearningLibraryStore: ObservableObject {
                         ?? (single.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                     files = nil
                 } else if let singleFiles = single.files {
-                    files = singleFiles
+                    if singleFiles.isEmpty, let total = single.fileCount, total > 0 {
+                        libraryError = "知识库文件响应缺少文件列表"
+                        files = nil
+                    } else {
+                        files = singleFiles
+                    }
                 } else if single.fileCount == 0 {
                     files = []
                 } else {
