@@ -889,6 +889,8 @@ struct LifeOSHomeView: View {
                         } else {
                             LifeOSCard { ATEmptyState(symbol: "tray", message: "新闻状态暂未获取", actionTitle: nil, action: nil) }
                         }
+                    } else if store.summary != nil {
+                        LifeOSCard { ATEmptyState(symbol: "tray", message: "新闻状态暂未获取", actionTitle: nil, action: nil) }
                     }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

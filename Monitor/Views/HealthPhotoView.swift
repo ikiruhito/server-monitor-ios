@@ -580,8 +580,7 @@ private extension PhotoForm {
             includeTime = true
             time = parsed
         } else {
-            includeTime = true
-            time = Date()
+            includeTime = false
         }
         valueText = HealthPhotoFormat.numberText(draft.value)
         let unit = HealthPhotoFormat.clean(draft.unit ?? "")
@@ -1275,7 +1274,7 @@ struct HealthPhotoView: View {
             }
             .buttonStyle(LuxuryButtonStyle())
             .controlSize(.large)
-            .disabled(store.isConfirming || store.isExtracting)
+            .disabled(store.isConfirming || store.isExtracting || isBatchSaving)
 
             HStack(spacing: Space.sm) {
                 Button {
@@ -1483,11 +1482,13 @@ struct HealthPhotoView: View {
         batchProgress = 0
         batchTotal = items.count
         currentBatchIndex = nil
+        form = PhotoForm()
         preview = nil
         pendingBase64 = nil
         pendingMime = "image/jpeg"
         result = nil
         localError = nil
+        batchSaveMessage = nil
         stage = .extracting
         for (index, item) in items.enumerated() {
             batchProgress = index
@@ -1625,6 +1626,7 @@ struct HealthPhotoView: View {
         batchProgress = 0
         batchTotal = 1
         cancelRequested = false
+        batchSaveMessage = nil
         stage = .extracting
         let generation = queueGeneration
         recognitionTask = Task { @MainActor in
@@ -1673,7 +1675,7 @@ struct HealthPhotoView: View {
     // MARK: - 表单校验 → confirm
 
     private func startConfirm() {
-        guard case .editing = stage, !store.isConfirming, !store.isExtracting else { return }
+        guard case .editing = stage, !store.isConfirming, !store.isExtracting, !isBatchSaving else { return }
         if !batchItems.isEmpty && currentBatchIndex == nil {
             localError = "请先在批量结果中选择要确认的图片"
             return
@@ -1960,6 +1962,8 @@ struct HealthPhotoView: View {
         batchTotal = pending.count
         batchProgress = 0
         currentBatchIndex = nil
+        form = PhotoForm()
+        preview = nil
         localError = nil
         queueNotice = nil
         result = nil
@@ -2146,6 +2150,7 @@ struct HealthPhotoView: View {
         batchSaveMessage = nil
         localError = nil
         Task { @MainActor in
+            var savedCount = 0
             var failedCount = 0
             var kbFailedCount = 0
             for id in ids {
@@ -2164,6 +2169,7 @@ struct HealthPhotoView: View {
                 let summary = batchItems[index].form.summaryText
                 if let confirmResult = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
+                    savedCount += 1
                     sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : ""))
                     if confirmResult.kbWritten == false { kbFailedCount += 1 }
                 } else {
@@ -2177,7 +2183,6 @@ struct HealthPhotoView: View {
             currentBatchIndex = nil
             localError = nil
             isBatchSaving = false
-            let savedCount = ids.count - failedCount
             if savedCount > 0 { onConfirmed?() }
             let kbNote = kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : ""
             batchSaveMessage = (failedCount == 0

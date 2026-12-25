@@ -81,7 +81,10 @@ private func dtMasteryRaw(_ value: DTJSONValue?) -> Double? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.hasSuffix("%") {
             let numberString = String(trimmed.dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
-            return Double(numberString).map { min(max($0 / 100.0, 0), 1) }
+            return Double(numberString).flatMap { value in
+                guard value >= 0, value <= 100 else { return nil }
+                return value / 100.0
+            }
         }
         return Double(trimmed)
     }
@@ -91,7 +94,8 @@ private func dtMasteryRaw(_ value: DTJSONValue?) -> Double? {
 private func dtNormalizeMastery(_ raw: Double?) -> Double? {
     guard let raw, raw.isFinite else { return nil }
     let fraction = raw > 1 ? raw / 100.0 : raw
-    return min(max(fraction, 0), 1)
+    guard fraction >= 0, fraction <= 1 else { return nil }
+    return fraction
 }
 
 private let dtOptionLetters: [String] = [
@@ -707,7 +711,11 @@ final class DTPendingStore: ObservableObject {
             }
 
             submittedAnswer = trimmedAnswer
-            lastKnownMastery = response.masteryFraction ?? lastKnownMastery
+            if let mastery = response.masteryFraction {
+                lastKnownMastery = mastery
+            } else if response.isCorrect != nil && (response.graded == true || response.graded == nil) {
+                lastKnownMastery = nil
+            }
             phase = .graded(response)
         } catch {
             guard seq == requestSeq else { return }
@@ -775,7 +783,7 @@ final class DTPendingStore: ObservableObject {
                 phase = .ready
             } else {
                 pending = nil
-                masteryBefore = response.masteryFraction ?? lastKnownMastery ?? masteryBefore
+                masteryBefore = response.masteryFraction ?? lastKnownMastery
                 lastKnownMastery = masteryBefore ?? lastKnownMastery
                 emptyHint = "这会儿没有新题，稍后再来看看。"
                 phase = .empty
@@ -852,9 +860,7 @@ final class DTPendingStore: ObservableObject {
             }
 
             if let hint = dtClean(response.hint) {
-                if let used = response.hintsUsed {
-                    hintsUsed = used
-                }
+                hintsUsed = response.hintsUsed
                 displayedHints.append(hint)
                 hintQuestionID = questionID
             } else {
@@ -1610,7 +1616,7 @@ struct DTPendingQuestionCard: View {
                     .foregroundStyle(Palette.accent)
             }
 
-            if let fraction = masteryAfter ?? store.masteryBefore {
+            if let fraction = masteryAfter {
                 MeterBar(fraction: fraction, color: Palette.accent, height: 8, showTicks: false)
             }
 
@@ -1710,8 +1716,6 @@ struct DTPendingQuestionCard: View {
         switch (beforeText, afterText) {
         case let (before?, after?):
             return "掌握度 \(before) → \(after)"
-        case let (before?, nil):
-            return "掌握度 \(before)"
         case let (nil, after?):
             return "掌握度 \(after)"
         default:

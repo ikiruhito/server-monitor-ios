@@ -318,7 +318,7 @@ final class LearningLibraryStore: ObservableObject {
             let c: (data: LearningCourses, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
             if c.data.ok != true || c.data.error != nil {
-                let msg = c.data.error?.displayText ?? "读取课程失败"
+                let msg = c.data.error?.displayText ?? (c.data.ok == nil ? "状态未知" : "读取课程失败")
                 error = msg
                 coursesError = msg
             } else {
@@ -336,7 +336,7 @@ final class LearningLibraryStore: ObservableObject {
             let k: (data: LearningKBFiles, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningKBFiles)
             if k.data.ok != true || k.data.error != nil {
-                let msg = k.data.error?.displayText ?? "读取知识库文件失败"
+                let msg = k.data.error?.displayText ?? (k.data.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                 error = msg
                 kbError = msg
             } else {
@@ -459,7 +459,7 @@ final class LearningLibraryStore: ObservableObject {
                 )
             guard token == kbFilesToken, selectedKB == kb else { return }
             if r.data.ok != true || r.data.error != nil {
-                let msg = r.data.error?.displayText ?? "读取知识库文件失败"
+                let msg = r.data.error?.displayText ?? (r.data.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                 selectedKBFilesError = msg
                 return
             }
@@ -545,7 +545,7 @@ final class LearningLibraryStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.learningKBSearch, query: queryItems)
             guard token == kbSearchToken else { return }
             if r.data.ok != true || r.data.error != nil {
-                kbSearchError = r.data.error?.displayText ?? "搜索知识库失败"
+                kbSearchError = r.data.error?.displayText ?? (r.data.ok == nil ? "状态未知" : "搜索知识库失败")
                 return
             }
             let arrays = [r.data.items, r.data.results, r.data.hits].compactMap { $0 }

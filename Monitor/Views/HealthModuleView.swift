@@ -72,9 +72,11 @@ final class HealthWeightStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.healthWeight)
             if r.data.ok != true {
                 error = r.data.error?.message ?? "体重数据不可用"
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+            } else {
+                error = "体重数据不可用"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -223,9 +225,11 @@ final class HealthGlucoseStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.healthGlucose)
             if r.data.ok != true {
                 error = r.data.error?.message ?? "血糖数据不可用"
-            } else {
+            } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
+            } else {
+                error = "血糖数据不可用"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -455,8 +459,8 @@ struct HealthModuleView: View {
                 try await api.get(SuperAppEndpoint.healthRecords)
             if r.data.ok != true {
                 healthRecordsFailed = true
-            } else {
-                let otherRecords = (r.data.items ?? []).filter { $0.type != "weight" && $0.type != "glucose" }
+            } else if let items = r.data.items {
+                let otherRecords = items.filter { $0.type != "weight" && $0.type != "glucose" }
                 healthRecords = Array(otherRecords.sorted { lhs, rhs in
                     let leftDate = lhs.date ?? ""
                     let rightDate = rhs.date ?? ""
@@ -466,6 +470,8 @@ struct HealthModuleView: View {
                     return leftTime == rightTime ? lhs.id > rhs.id : leftTime > rightTime
                 }.prefix(10))
                 healthRecordsFailed = false
+            } else {
+                healthRecordsFailed = true
             }
         } catch {
             healthRecordsFailed = true
@@ -744,14 +750,18 @@ struct HealthModuleView: View {
                     let items = life.weekSteps
                     let recorded = items.compactMap { $0.value }
                     if recorded.isEmpty {
-                        VStack(alignment: .leading, spacing: Space.sm) {
-                            Text("近 7 日暂无步数数据")
-                                .font(Typo.auxText)
-                                .foregroundStyle(Palette.dim)
-                            Button("重新更新") { Task { await refreshAll() } }
-                                .font(Typo.ui(14, .medium))
-                                .foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
+                        if life.healthLoading {
+                            ATLoadingRow(text: "正在更新…")
+                        } else {
+                            VStack(alignment: .leading, spacing: Space.sm) {
+                                Text(life.trendNote ?? "近 7 日暂无步数数据")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                                Button("重新更新") { Task { await refreshAll() } }
+                                    .font(Typo.ui(14, .medium))
+                                    .foregroundStyle(Palette.accent)
+                                    .frame(minHeight: 44)
+                            }
                         }
                     } else {
                         let selected = items.first(where: { $0.date == selectedTrendDate })
