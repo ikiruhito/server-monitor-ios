@@ -1941,7 +1941,7 @@ struct ClusterStatusPanel: View {
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? missing)
-        let note = (!failed && (c?.wb2apiEstablished ?? 0) == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
+        let note = (!failed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
             callsPart = "近 5 分钟调用读取失败"
@@ -3004,6 +3004,8 @@ struct PlanOverviewModuleView: View {
                     }
                     .pickerStyle(.segmented)
                     .tint(Palette.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
 
                     switch planSection {
                     case 1:

@@ -1995,14 +1995,12 @@ struct HealthPhotoView: View {
     private func allergyReviewMessage(for form: PhotoForm) -> String? {
         guard form.type == "food" else { return nil }
         let raw = form.rawText ?? ""
-        let ingredientSource: String
-        let ingredientMark = [raw.range(of: "配料"), raw.range(of: "成分")].compactMap { $0 }.min(by: { (lhs, rhs) in lhs.lowerBound < rhs.lowerBound })
-        if let mark = ingredientMark {
-            let tail = raw[mark.upperBound...]
-            ingredientSource = String(tail.prefix { $0 != "\n" && $0 != "\r" })
-        } else {
-            ingredientSource = ""
-        }
+        let ingredientSource = raw.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).compactMap { line -> String? in
+            let text = String(line)
+            let mark = [text.range(of: "配料"), text.range(of: "成分")].compactMap { $0 }.min(by: { $0.lowerBound < $1.lowerBound })
+            guard let mark else { return nil }
+            return String(text[mark.upperBound...])
+        }.joined(separator: "\n")
         let inferredSource = form.foodName + " " + form.note + " " + raw
         let milkKeys = ["牛奶", "牛乳", "奶粉", "乳粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
         let beefKeys = ["牛肉"]
