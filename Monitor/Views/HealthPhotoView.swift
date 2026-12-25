@@ -1999,14 +1999,22 @@ struct HealthPhotoView: View {
         var ingredientLines: [String] = []
         var expectsIngredientContinuation = false
         for text in lines {
+            let cleanLine = HealthPhotoFormat.clean(text)
+            if cleanLine.hasPrefix("营养成分") {
+                expectsIngredientContinuation = false
+                continue
+            }
             let mark = [text.range(of: "配料"), text.range(of: "成分")].compactMap { $0 }.min(by: { $0.lowerBound < $1.lowerBound })
             if let mark {
                 let content = String(text[mark.upperBound...])
                 ingredientLines.append(content)
-                expectsIngredientContinuation = HealthPhotoFormat.clean(content).isEmpty
+                expectsIngredientContinuation = true
             } else if expectsIngredientContinuation {
-                ingredientLines.append(text)
-                expectsIngredientContinuation = false
+                if cleanLine.isEmpty || text.contains("：") || text.contains(":") {
+                    expectsIngredientContinuation = false
+                } else {
+                    ingredientLines.append(text)
+                }
             }
         }
         let ingredientSource = ingredientLines.joined(separator: "\n")
