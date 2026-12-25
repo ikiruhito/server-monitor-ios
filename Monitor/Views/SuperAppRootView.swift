@@ -1884,12 +1884,11 @@ final class ClusterStore: ObservableObject {
                 return
             }
             agents = loadedAgents
-            if let verdict = r.data.verdict { self.verdict = verdict }
-            if let workflow = r.data.workflow { self.workflow = workflow }
-            if let concurrency = r.data.concurrency { self.concurrency = concurrency }
+            verdict = r.data.verdict
+            workflow = r.data.workflow
+            concurrency = r.data.concurrency
             fetchedAt = Date()
-            let missing = r.data.verdict == nil || r.data.workflow == nil || r.data.concurrency == nil
-            error = missing ? "部分集群字段未上报" : nil
+            error = nil
         } catch let e as SuperAppAPIError {
             if Task.isCancelled { return }
             if case .cancelled = e { return }
@@ -2218,7 +2217,7 @@ struct ClusterStatusPanel: View {
         let items = cluster.workflow?.queueItems ?? []
         let reportedCount = cluster.workflow?.queueCount
         let q = max(reportedCount ?? 0, items.count)
-        let countUnknown = cluster.workflow != nil && reportedCount == nil
+        let countUnknown = reportedCount == nil
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         if q > 0 || countUnknown {
             VStack(alignment: .leading, spacing: Space.xs) {

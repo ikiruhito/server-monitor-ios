@@ -730,7 +730,11 @@ struct DispatchVizView: View {
     // MARK: 顶部状态带
 
     private func statusBand(_ p: DispatchPayload) -> some View {
-        let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
+        let queueCount: Int? = p.queue.flatMap { queue -> Int? in
+            if let reported = queue.count { return max(reported, queue.items?.count ?? 0) }
+            guard let items = queue.items, !items.isEmpty else { return nil }
+            return items.count
+        }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
             guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }

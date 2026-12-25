@@ -64,6 +64,7 @@ struct LifeOSSummary: Decodable {
     struct PointsPart: Decodable {
         var ok: Bool?
         var error: String?
+        var stale: Bool?
         var todayUsed: Double?
         var teamBudget: Int?
         var babyBudget: Int?
@@ -74,7 +75,7 @@ struct LifeOSSummary: Decodable {
         var balanceError: String?
         var note: String?
         enum CodingKeys: String, CodingKey {
-            case ok, error, note, balance
+            case ok, error, note, balance, stale
             case todayUsed = "today_used", teamBudget = "team_budget"
             case babyBudget = "baby_budget", babyUsed = "baby_used"
             case babyNote = "baby_note", balanceNote = "balance_note"

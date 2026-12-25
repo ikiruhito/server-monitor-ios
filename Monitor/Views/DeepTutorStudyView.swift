@@ -330,7 +330,7 @@ struct DTPendingResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
@@ -353,7 +353,7 @@ struct DTHintResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         hint = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .hint)))
         hintsUsed = (try container.decodeIfPresent(DTJSONValue.self, forKey: .hintsUsed))?.countValue
     }
@@ -375,7 +375,7 @@ struct DTSkipResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         skipped = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .skipped))
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
     }
@@ -413,7 +413,7 @@ struct DTAnswerResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         graded = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .graded))
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
@@ -447,7 +447,7 @@ struct DTNextQuestionResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))

@@ -1106,6 +1106,15 @@ struct ChannelQuotaCard: View {
         let q = (c.balanceQuality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return q.isEmpty || q == "unknown"
     }
+    private var balanceStale: Bool {
+        guard c.balance != nil else { return false }
+        let q = (c.balanceQuality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q == "stale" || q == "expired"
+    }
+    private var qualityStale: Bool {
+        let q = (c.quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q == "stale" || q == "expired"
+    }
     private var latencyUnknown: Bool { c.lastLatencyMs == nil }
     /// 3.0.12/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期（规则同 Provider）。
     private var channelLatencyStale: Bool {
@@ -1132,11 +1141,12 @@ struct ChannelQuotaCard: View {
         if let src = c.lastLatencySource, !src.isEmpty { return src }
         return "后端未提供该项数据"
     }
-    /// 非结构性未知：缓存无字段属结构性未知，不触发 amber。
+    /// 非结构性未知或过期：缓存无字段属结构性未知，不触发 amber。
     private var anyUnknown: Bool {
-        callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown
+        callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown || balanceStale || qualityStale
     }
     private var balanceShortReason: String {
+        if balanceStale { return "已过期" }
         if c.balanceUpdatedTs == nil {
             return "未刷新"
         }
@@ -1150,9 +1160,10 @@ struct ChannelQuotaCard: View {
     /// 一句短说明：结构性缓存未知写“渠道无缓存字段”，其余给短因；完整原因在详情。
     private var summaryLine: String {
         var parts: [String] = ["渠道无缓存字段"]
+        if qualityStale { parts.append("口径(过期)") }
         if callsUnknown { parts.append("调用(后端未提供)") }
         if tokensUnknown { parts.append("Token(后端未提供)") }
-        if balanceUnknown { parts.append("剩余(\(balanceShortReason))") }
+        if balanceUnknown || balanceStale { parts.append("剩余(\(balanceShortReason))") }
         if latencyUnknown { parts.append("上次响应(\(latencyShortReason))") }
         let src = (c.source?.isEmpty == false) ? c.source! : "v3/resources"
         return parts.joined(separator: "；") + " · 来源 \(src)"
@@ -1215,7 +1226,7 @@ struct ChannelQuotaCard: View {
                         QuotaMetric(title: "缓存", value: "未知", unknown: true)
                     }
                     HStack(spacing: Space.xs) {
-                        QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown)
+                        QuotaMetric(title: "剩余", value: remainValue, unknown: balanceUnknown || balanceStale)
                         QuotaMetric(title: "上次响应", value: latencyValue, sub: latencySub,
                             unknown: latencyUnknown, subAmber: latencyUnknown || channelLatencyStale)
                     }
@@ -1245,7 +1256,7 @@ struct ChannelQuotaCard: View {
                                 detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
                             }
                         }
-                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? (c.verification == "tested" ? "时间未知" : "从未"))
+                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? (c.verification == "tested" ? "时间未知" : "未测试或未通过"))
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
                         if let m = modelsLine { detailRow("models", m) }
 
@@ -1643,16 +1654,20 @@ struct PendingOverviewCard: View {
                 (awaitingCount ?? 0) > 0 ||
                 (unackedCount ?? 0) > 0 ||
                 !topItems.isEmpty
-            if t == 0 && hasPositiveDetail {
-                guard let d = decisionCount, let f = failedCount, let u = unackedCount,
-                      d + f + u > 0 else { return nil }
-                return d + f + u
+            if t == 0 {
+                guard let d = decisionCount, let f = failedCount, let u = unackedCount
+                else { return nil }
+                let sum = d + f + u
+                if hasPositiveDetail && sum == 0 { return nil }
+                return sum
             }
             return t
         }
         guard let d = decisionCount, let f = failedCount, let u = unackedCount
         else { return nil }
-        return d + f + u
+        let sum = d + f + u
+        if sum == 0 && !topItems.isEmpty { return nil }
+        return sum
     }
     private var emergencyStop: Bool { cockpit?.emergencyStop == true }
 
@@ -2061,7 +2076,8 @@ struct TaskDetailView: View {
         guard let s = run.startedTs, s > 0 else { return "时长未知" }
         let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? ((run.state == "completed" || run.state == "failed") ? nil : Int64(Date().timeIntervalSince1970))
         guard let end = end else { return "时长未知" }
-        let mins = max(0, Int(end - s) / 60)
+        guard end >= s else { return "时长未知" }
+        let mins = Int(end - s) / 60
         return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
     }
 }
