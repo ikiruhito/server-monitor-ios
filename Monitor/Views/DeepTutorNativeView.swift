@@ -1276,8 +1276,12 @@ final class DeepTutorStore: ObservableObject {
     func refreshOverviewAndQuestions(filter: String, course: String?) async {
         await loadOverview()
         await loadQuestions(filter: filter, course: course)
+        let questionsError = error
         if let course, !course.isEmpty {
             await loadCourse(id: course)
+        }
+        if let questionsError, error == nil {
+            error = questionsError
         }
     }
 }

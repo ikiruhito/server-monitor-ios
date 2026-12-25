@@ -354,7 +354,7 @@ struct TasksView: View {
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
-                    if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.tasksError == nil {
+                    if v3.tasks.isEmpty && archivedCount == 0 && v3.failureSummary?.historicalArchivedCount == 0 && v3.loadedOnce && v3.tasksError == nil {
                         ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 104)
@@ -2334,6 +2334,7 @@ struct BackupRestoreView: View {
 
     private func create() async {
         guard !creating, !restoring else { return }
+        result = nil
         creating = true; defer { creating = false }
         do {
             let r = try await store.client.v3BackupCreate(config: store.config)

@@ -696,7 +696,9 @@ struct DashboardModuleView: View {
 
     private func weekdayText(_ raw: String?) -> String {
         guard let raw else { return "—" }
-        let parts = raw.split(separator: "-")
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("1970-01-01") else { return "—" }
+        let parts = trimmed.split(separator: "-")
         return parts.last.flatMap { Int($0) }.map { "\($0)日" } ?? "—"
     }
 
@@ -1281,13 +1283,15 @@ struct LearningModuleView: View {
                         if let week = r.week, !week.isEmpty {
                             HStack(alignment: .bottom, spacing: 8) {
                                 ForEach(week) { d in
+                                    let rawDate = (d.date ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                                    let dateLabel = rawDate.isEmpty || rawDate.hasPrefix("1970-01-01") ? "—" : String(rawDate.suffix(5))
                                     VStack(spacing: 3) {
                                         Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                         RoundedRectangle(cornerRadius: Radius.xs)
                                             .fill(Palette.accent.opacity(0.75))
                                             .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
-                                        Text(String((d.date ?? "").suffix(5)))
+                                        Text(dateLabel)
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                     }
                                 }
