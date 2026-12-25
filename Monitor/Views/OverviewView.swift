@@ -217,7 +217,7 @@ struct ServicesSummaryCard: View {
                         .font(Typo.auxText)
                         .foregroundStyle(attentionDown.contains(where: { $0.core == true }) ? Palette.danger : Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !down.isEmpty {
+                } else if !secondaryDownText.isEmpty {
                     Text(secondaryDownText)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)

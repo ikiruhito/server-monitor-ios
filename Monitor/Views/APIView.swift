@@ -23,7 +23,7 @@ struct APIView: View {
             } else {
                 APIManagementCard()
 
-                SectionHeader(title: "平台额度", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
+                SectionHeader(title: "平台额度", trailing: (res == nil || resError != nil) ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     .padding(.top, Space.xxs)
                     .accessibilityAddTraits(.isHeader)
 
@@ -49,7 +49,7 @@ struct APIView: View {
                     ATCard {
                         ATEmptyState(symbol: "server.rack", message: "额度读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                     }
-                } else if providers.isEmpty {
+                } else if providers.isEmpty && resError == nil {
                     ATCard {
                         ATEmptyState(symbol: "server.rack", message: "没有平台数据", actionTitle: nil, action: nil)
                     }
@@ -57,7 +57,7 @@ struct APIView: View {
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
                 }
 
-                SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                SectionHeader(title: "New API 渠道", trailing: (res == nil || resError != nil) ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     .padding(.top, Space.sm)
                     .accessibilityAddTraits(.isHeader)
                 if res == nil {
@@ -68,7 +68,7 @@ struct APIView: View {
                             ATEmptyState(symbol: "server.rack", message: "渠道读取失败：\(e)", actionTitle: "重试", action: { Task { await load() } })
                         }
                     }
-                } else if channels.isEmpty {
+                } else if channels.isEmpty && resError == nil {
                     ATCard {
                         ATEmptyState(symbol: "link.badge.plus", message: "还没有渠道数据", actionTitle: nil, action: nil)
                     }
@@ -88,7 +88,6 @@ struct APIView: View {
         }
         guard !loading else { return }
         loading = true; defer { loading = false }
-        resError = nil
         do {
             res = try await store.client.v3Resources(config: store.config)
             resError = nil

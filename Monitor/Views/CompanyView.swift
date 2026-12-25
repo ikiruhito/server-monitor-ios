@@ -746,6 +746,13 @@ struct TeamMemberDetailView: View {
                                     actionTitle: nil,
                                     action: nil
                                 )
+                            } else if conv.isEmpty {
+                                ATEmptyState(
+                                    symbol: "bubble.left.and.bubble.right",
+                                    message: "对话状态暂未获取",
+                                    actionTitle: nil,
+                                    action: nil
+                                )
                             }
                             if !conv.isEmpty, store.teamMessages.error != nil {
                                 Text("对话刷新失败，以下为上次成功读取的记录")

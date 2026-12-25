@@ -23,7 +23,7 @@ struct InterfacesView: View {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             HStack(spacing: Space.xs) {
-                                Text(item.service ?? item.serviceId ?? "服务")
+                                Text(item.service?.isEmpty == false ? (item.service ?? "服务") : (item.serviceId?.isEmpty == false ? (item.serviceId ?? "服务") : "服务"))
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 if item.core == true { TagChip(text: "CORE", color: Palette.accent) }

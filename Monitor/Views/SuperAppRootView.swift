@@ -1435,6 +1435,8 @@ struct LearningModuleView: View {
                 }
                 if overview.error != nil, learning?.languageChannel?.available == true {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
+                } else if overview.error == nil, learning?.languageChannel != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                    Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }
         }
@@ -1490,8 +1492,12 @@ struct CloudModuleView: View {
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.dim)
                                 }
-                                if overview.error != nil {
+                                if overview.error != nil || overview.overview?.cloud?.ok == false {
                                     Text("刷新失败，显示的是上次云盘状态")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.warn)
+                                } else if (overview.overview?.staleSections ?? []).contains("cloud") {
+                                    Text("内容可能不是最新")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.warn)
                                 }
@@ -1753,6 +1759,7 @@ struct ClusterAgent: Decodable, Identifiable {
         case hasTask = "has_task"
     }
     var statusLabel: String {
+        if stale == true { return "⚠ 已过期/无响应" }
         switch status {
         case "working": return "干活中"
         case "waiting_human": return "等人工"

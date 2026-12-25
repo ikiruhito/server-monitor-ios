@@ -733,7 +733,7 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
             return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in
@@ -1343,7 +1343,8 @@ struct DispatchVizView: View {
                 return CumulativePoint(hour: r.hour, cumulative: cumulative)
             }
         }
-        // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」
+        // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」；任一小时用量未知则不累加，避免把未知当 0
+        guard uniqueRaw.allSatisfy({ r in r.used != nil }) else { return [] }
         var running = 0.0
         return uniqueRaw.compactMap { r -> CumulativePoint? in
             guard let used = r.used else { return nil }

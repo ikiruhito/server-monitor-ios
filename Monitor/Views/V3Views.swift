@@ -1673,13 +1673,15 @@ struct PendingOverviewCard: View {
                 let kind = (it.kind ?? "").lowercased()
                 let isFail = kind.contains("fail")
                 let isAlert = kind.contains("alert")
+                let rawTaskId = it.taskId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
                 items.append(LaneItem(
                     id: it.id,
                     lane: isFail ? "失败" : (isAlert ? "告警" : "拍板"),
                     title: it.title ?? "待处理事项",
                     color: isFail ? Palette.danger : Palette.warn,
-                    taskId: it.taskId,
-                    tab: (it.taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
+                    taskId: taskId,
+                    tab: (taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
             }
             return items
         }
@@ -1688,15 +1690,21 @@ struct PendingOverviewCard: View {
                                   title: a.title ?? "等待审批",
                                   color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
-        for t in tasks.filter({ $0.archived != true && $0.state == "failed" }) {
-            items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
+        for (index, t) in tasks.filter({ $0.archived != true && $0.state == "failed" }).enumerated() {
+            let rawTaskId = t.taskId.trimmingCharacters(in: .whitespacesAndNewlines)
+            let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
+            let itemId = taskId ?? "unknown-\(index)"
+            items.append(LaneItem(id: "ft-\(itemId)", lane: "失败",
                                   title: t.title, color: Palette.danger,
-                                  taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
+                                  taskId: taskId, tab: SuperAppTab.serverAI.rawValue))
         }
-        for t in tasks.filter({ $0.archived != true && $0.state == "awaiting_acceptance" }) {
-            items.append(LaneItem(id: "at-\(t.taskId)", lane: "待验收",
+        for (index, t) in tasks.filter({ $0.archived != true && $0.state == "awaiting_acceptance" }).enumerated() {
+            let rawTaskId = t.taskId.trimmingCharacters(in: .whitespacesAndNewlines)
+            let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
+            let itemId = taskId ?? "unknown-\(index)"
+            items.append(LaneItem(id: "at-\(itemId)", lane: "待验收",
                                   title: t.title, color: Palette.warn,
-                                  taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
+                                  taskId: taskId, tab: SuperAppTab.serverAI.rawValue))
         }
         return Array(items.prefix(3))
     }
@@ -1926,7 +1934,7 @@ struct TaskDetailView: View {
                             ATEmptyState(symbol: "questionmark.circle", message: "还没拿到依赖信息")
                         }
                         if unresolvedDepCount > 0 {
-                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.warn)
+                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.map { id in id.trimmingCharacters(in: .whitespacesAndNewlines) }.map { id in id.isEmpty ? "未知" : id }.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.warn)
                         }
                         ForEach(deps) { dep in
                             NavigationLink {
@@ -1966,7 +1974,7 @@ struct TaskDetailView: View {
                                     Text(run.stateLabel).font(.caption.bold())
                                         .foregroundStyle(run.state == "failed" ? Palette.danger
                                                          : run.state == "completed" ? Palette.ok : Palette.accent)
-                                    if let a = run.agentId, !a.isEmpty {
+                                    if let a = run.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
@@ -2114,7 +2122,7 @@ struct EventDetailView: View {
                             relatedRow(icon: "checklist", label: "任务",
                                        value: "关联任务不在当前列表，详情未知", showChevron: false)
                         }
-                        if let a = event.agentId, !a.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        if let a = event.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
                             Button {
                                 store.focusAgentName = a
                                 store.selectedTab = SuperAppTab.serverAI.rawValue

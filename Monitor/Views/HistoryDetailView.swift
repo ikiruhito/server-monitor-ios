@@ -24,7 +24,9 @@ struct HistoryDetailView: View {
             if let err = store.historyBatch.error, data != nil {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        Text("刷新失败，以下为上次读取的数据：\(err.message)")
+                        Text(err.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? "刷新失败，以下为上次读取的数据。"
+                            : "刷新失败，以下为上次读取的数据：\(err.message)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,7 +67,7 @@ struct HistoryDetailView: View {
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if let age = coverage.ageS.double, age.isFinite {
+                        if store.historyBatch.error == nil, let age = coverage.ageS.double, age.isFinite {
                             let clamped = max(0, age)
                             let seconds = clamped >= Double(Int.max) ? Int.max : Int(clamped)
                             Text("最新样本 \(Fmt.ago(Int64(Date().timeIntervalSince1970) - Int64(seconds)))")
@@ -96,7 +98,7 @@ struct HistoryDetailView: View {
                     ATCard {
                         ATEmptyState(
                             symbol: "chart.line.downtrend.xyaxis",
-                            message: metrics.allSatisfy { data.series[$0.0] == nil } ? "24h 内指标数据未知" : (metrics.allSatisfy { data.series[$0.0] != nil } ? (metrics.allSatisfy { (data.series[$0.0] ?? []).isEmpty } ? "24h 内没有样本。" : "24h 内指标数据未知") : "24h 内部分指标数据未知，暂无可用趋势。"),
+                            message: metrics.allSatisfy { data.series[$0.0] == nil } ? "24h 内指标数据未知" : (metrics.allSatisfy { data.series[$0.0] != nil } ? (metrics.allSatisfy { (data.series[$0.0] ?? []).isEmpty } ? (store.historyBatch.error == nil ? "24h 内没有样本。" : "上次数据中没有样本。") : "24h 内指标数据未知") : "24h 内部分指标数据未知，暂无可用趋势。"),
                             actionTitle: nil,
                             action: nil
                         )

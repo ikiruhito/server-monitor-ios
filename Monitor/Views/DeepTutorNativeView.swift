@@ -2221,7 +2221,7 @@ struct DTChatView: View {
                         .disabled(store.isLoadingEarlierMessages)
                     }
                     if messages.isEmpty {
-                        if store.isLoadingMessages || (loadedSessionID != sessionID && (store.error == nil || store.activeSessionID != sessionID)) {
+                        if store.isLoadingMessages || store.activeSessionID != sessionID || (loadedSessionID != sessionID && store.error == nil) {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
@@ -2331,11 +2331,12 @@ struct DTChatView: View {
                         Button("重试") {
                             Task {
                                 if loadedSessionID == sessionID,
+                                   store.activeSessionID == sessionID,
                                    store.error == nil || !messages.isEmpty {
                                     await send()
                                 } else if !sessionID.isEmpty, !store.isLoading {
                                     await store.loadMessages(sessionID: sessionID)
-                                    if store.error == nil {
+                                    if store.error == nil, store.activeSessionID == sessionID {
                                         loadedSessionID = sessionID
                                         sendNotice = nil
                                         await send()
@@ -2435,7 +2436,7 @@ struct DTChatView: View {
             sendNotice = "消息加载中，请稍候"
             return
         }
-        guard loadedSessionID == sessionID, store.error == nil || !messages.isEmpty else {
+        guard loadedSessionID == sessionID, store.activeSessionID == sessionID, store.error == nil || !messages.isEmpty else {
             sendNotice = "消息尚未加载，请先重试"
             return
         }
@@ -3383,14 +3384,14 @@ struct DTQuestionPracticeView: View {
     private func formatDue(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        if let formatted = DTFormat.time(trimmed) {
-            return formatted
-        }
         if let epoch = Double(trimmed), epoch <= 0 {
             return nil
         }
         if trimmed.hasPrefix("1970-01-01") {
             return nil
+        }
+        if let formatted = DTFormat.time(trimmed) {
+            return formatted
         }
         return trimmed.count > 20 ? String(trimmed.prefix(20)) + "…" : trimmed
     }

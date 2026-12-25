@@ -153,7 +153,7 @@ struct HighestPrioritySheet: View {
                             } else {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
-                                        ATSectionHeader(title: (store.company.error == nil && store.company.value?.isStale == false) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
+                                        ATSectionHeader(title: (store.company.error == nil && store.company.value?.isStale == false && store.company.value?.events != nil) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
                                         if let company = store.company.value, company.isStale, store.company.error == nil {
                                             TeamStaleBanner(company: company)
                                         }
@@ -162,6 +162,11 @@ struct HighestPrioritySheet: View {
                                             V22WriteError(text: "进行中任务加载失败：\(raw.isEmpty ? "未知错误" : raw)")
                                         } else if options.isEmpty && store.company.value == nil {
                                             ATLoadingRow(text: "进行中任务加载中…")
+                                        } else if options.isEmpty && store.company.value?.isStale == false && store.company.value?.events == nil {
+                                            Text("进行中任务列表未下发，暂时无法确认是否有进行中的任务。")
+                                                .font(Typo.auxText)
+                                                .foregroundStyle(Palette.dim)
+                                                .fixedSize(horizontal: false, vertical: true)
                                         } else if options.isEmpty && store.company.value?.isStale == false {
                                             ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
                                         } else if options.isEmpty {
@@ -357,7 +362,7 @@ struct PriorityProgressView: View {
                             .font(Typo.moduleTitle)
                             .foregroundStyle(Palette.text)
                         Spacer()
-                        TagChip(text: current.taskId ?? "无 id", color: Palette.dim)
+                        TagChip(text: current.taskId?.isEmpty == false ? (current.taskId ?? "无 id") : "无 id", color: Palette.dim)
                     }
                     if let ts = current.createdTs, ts > 0 { Text("创建 \(Fmt.ago(ts))").font(Typo.auxText).foregroundStyle(Palette.dim) }
                     if !current.progress.isUnknown {
@@ -460,7 +465,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.quotaReportKnown != true || current.quotaReportPresent == true || !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
+            if current.quotaReportKnown != true || current.quotaReportPresent != false || !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
