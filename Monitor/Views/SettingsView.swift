@@ -318,7 +318,10 @@ struct ConnectionSection: View {
                     case .success(let msg):
                         ResultBanner(symbol: "checkmark.seal.fill", color: Palette.ok, title: "连通性校验通过", detail: msg)
                     case .failure(let err):
-                        ResultBanner(symbol: err.symbol, color: Palette.danger, title: err.message, detail: err.hint)
+                        let message = err.message.trimmingCharacters(in: .whitespacesAndNewlines)
+                        ResultBanner(symbol: err.symbol, color: Palette.danger,
+                                     title: message.isEmpty ? "连接失败" : err.message,
+                                     detail: err.hint)
                     }
                 }
 
@@ -946,7 +949,10 @@ struct AboutSection: View {
     private var inlineStatus: String {
         if isChecking { return "正在检查" }
         if updateAvailable { return "有新版本 \(latest?.latestVersion ?? "—")" }
-        if let error = store.version.error { return "检查失败：\(error.message)" }
+        if let error = store.version.error {
+            let trimmed = error.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return "检查失败：\(trimmed.isEmpty ? "稍后重试" : error.message)"
+        }
         if let checkResult {
             if checkResult.contains("已是最新") { return "已是最新" }
             return checkResult
@@ -1078,7 +1084,9 @@ struct AboutSection: View {
 
         guard !Task.isCancelled, checkGeneration == generation else { return }
         guard store.version.error == nil, let v = store.version.value else {
-            checkResult = "版本检查失败：\(store.version.error?.message ?? "稍后重试")"
+            let message = store.version.error?.message ?? ""
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            checkResult = "版本检查失败：\(trimmed.isEmpty ? "稍后重试" : message)"
             downloadURL = nil
             return
         }
