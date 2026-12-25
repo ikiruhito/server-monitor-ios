@@ -216,9 +216,13 @@ struct CDSourcesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sources = (try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources))?.compactMap(\.value)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
+        let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
+        if ok == true, let lossy, lossy.contains(where: { $0.value == nil }) {
+            throw CDError.message("云盘来源数据不完整，请稍后重试")
+        }
+        sources = lossy?.compactMap(\.value)
     }
 }
 
@@ -568,7 +572,7 @@ final class CloudDriveStore: ObservableObject {
                 }
                 return
             }
-            if let list = res.data.sources, !list.isEmpty {
+            if let list = res.data.sources {
                 sources = list
             }
         } catch {

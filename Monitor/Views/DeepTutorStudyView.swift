@@ -147,7 +147,7 @@ private func dtOption(from value: DTJSONValue, index: Int) -> DTPendingOption {
 
 private func dtAPIMessage(_ error: Error) -> String {
     if let apiError = error as? SuperAppAPIError {
-        return apiError.message
+        return dtClean(apiError.message) ?? "服务端未返回错误信息"
     }
     if error is DecodingError {
         return "题目数据格式异常，请稍后重试"
@@ -615,7 +615,7 @@ final class DTPendingStore: ObservableObject {
 
             let response = result.data
             if response.ok != true || response.error != nil {
-                let message = response.error?.displayText ?? "服务端未确认题目加载成功"
+                let message = dtClean(response.error?.displayText) ?? "服务端未确认题目加载成功"
                 phase = .failed("当前题目加载失败：\(message)。请重试。", .load)
                 return
             }
@@ -703,7 +703,7 @@ final class DTPendingStore: ObservableObject {
 
             let response = result.data
             if response.ok != true || response.error != nil {
-                let message = response.error?.displayText ?? "服务端未确认提交"
+                let message = dtClean(response.error?.displayText) ?? "服务端未确认提交"
                 phase = .failed("答案提交失败：\(message)。本次作答结果未确认，请重试。", .submit)
                 return
             }
@@ -762,7 +762,7 @@ final class DTPendingStore: ObservableObject {
 
             let response = result.data
             if response.ok != true || response.error != nil {
-                let message = response.error?.displayText ?? "服务端未确认出题成功"
+                let message = dtClean(response.error?.displayText) ?? "服务端未确认出题成功"
                 phase = .failed("出题失败：\(message)。请重试。", .nextQuestion)
                 return
             }
@@ -852,7 +852,7 @@ final class DTPendingStore: ObservableObject {
 
             let response = result.data
             if response.ok != true || response.error != nil {
-                let message = response.error?.displayText ?? "服务端未确认提示返回"
+                let message = dtClean(response.error?.displayText) ?? "服务端未确认提示返回"
                 hintError = "获取提示失败：\(message)。请重试。"
                 return
             }
@@ -923,8 +923,8 @@ final class DTPendingStore: ObservableObject {
             }
 
             let response = result.data
-            if response.ok != true {
-                let message = response.error?.displayText ?? "服务端未确认跳过"
+            if response.ok != true || response.error != nil {
+                let message = dtClean(response.error?.displayText) ?? "服务端未确认跳过"
                 skipNotice = "跳过失败：\(message)。请重试。"
                 return
             }

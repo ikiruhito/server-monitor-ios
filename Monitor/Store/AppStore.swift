@@ -241,7 +241,7 @@ final class AppStore: ObservableObject {
         priority = .idle
         teamMessages = .idle
         historyBatch = .idle
-        cachedUnreadLogCount = 0
+        cachedUnreadLogCount = -1
     }
 
     // MARK: 刷新
@@ -659,7 +659,7 @@ final class AppStore: ObservableObject {
 
     // MARK: 未读
 
-    private var cachedUnreadLogCount = 0
+    private var cachedUnreadLogCount = -1
 
     /// 未读 = 时间戳晚于「上次打开日志页」的日志条数。
     var unreadLogCount: Int { cachedUnreadLogCount }

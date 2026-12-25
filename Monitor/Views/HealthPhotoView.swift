@@ -481,7 +481,8 @@ final class HealthPhotoStore: ObservableObject {
             error = nil
             return draft
         } catch let e as SuperAppAPIError {
-            error = "识别请求失败：\(e.message)"
+            let msg = HealthPhotoFormat.clean(e.message)
+            error = msg.isEmpty ? "识别请求失败：请重试" : "识别请求失败：\(msg)"
             retryTitle = "重试"
             return nil
         } catch {
@@ -1063,7 +1064,7 @@ struct HealthPhotoView: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 if let error = item.error {
-                                    Text(error.isEmpty ? "未识别到可录入数据" : error)
+                                    Text(HealthPhotoFormat.clean(error).isEmpty ? "识别失败，请重试" : error)
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.warn)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -1338,6 +1339,8 @@ struct HealthPhotoView: View {
                 if let kb = result?.kbWritten {
                     ATStatusDot(color: kb ? Palette.ok : Palette.warn,
                                 text: kb ? "已写入个人知识库" : "健康记录已写入，但知识库写入失败")
+                } else {
+                    ATStatusDot(color: Palette.dim, text: "个人知识库写入状态未返回")
                 }
                 Button {
                     dismiss()
@@ -1718,7 +1721,7 @@ struct HealthPhotoView: View {
                 result = res
                 localError = nil
                 batchSaveMessage = nil
-                sessionSaved.append(form.summaryText + (res.kbWritten == false ? "（个人知识库未写入）" : ""))
+                sessionSaved.append(form.summaryText + (res.kbWritten == false ? "（个人知识库未写入）" : (res.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
                 onConfirmed?()
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
@@ -2182,6 +2185,7 @@ struct HealthPhotoView: View {
             var savedCount = 0
             var failedCount = 0
             var kbFailedCount = 0
+            var kbUnknownCount = 0
             for id in ids {
                 guard let index = batchItems.firstIndex(where: { $0.id == id }) else {
                     batchSaveProgress += 1
@@ -2199,8 +2203,12 @@ struct HealthPhotoView: View {
                 if let confirmResult = await store.confirm(draftBody: body) {
                     batchItems.remove(at: index)
                     savedCount += 1
-                    sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : ""))
-                    if confirmResult.kbWritten == false { kbFailedCount += 1 }
+                    sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : (confirmResult.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
+                    if confirmResult.kbWritten == false {
+                        kbFailedCount += 1
+                    } else if confirmResult.kbWritten == nil {
+                        kbUnknownCount += 1
+                    }
                 } else {
                     batchItems[index].saveError = store.error ?? "保存未成功，请核对后重试"
                     failedCount += 1
@@ -2213,7 +2221,8 @@ struct HealthPhotoView: View {
             localError = nil
             isBatchSaving = false
             if savedCount > 0 { onConfirmed?() }
-            let kbNote = kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : ""
+            let kbNote = (kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : "") +
+                (kbUnknownCount > 0 ? "；其中 \(kbUnknownCount) 条未返回个人知识库写入状态" : "")
             batchSaveMessage = (failedCount == 0
                 ? "已保存 \(savedCount) 条记录"
                 : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试") + kbNote

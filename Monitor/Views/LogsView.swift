@@ -69,6 +69,11 @@ struct LogsView: View {
         return base.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
     }
 
+    private var errorMessage: String {
+        let message = store.logs.error?.message.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return message.isEmpty ? "读取日志失败" : message
+    }
+
     var body: some View {
         ScreenScaffold(title: "日志") {
             await store.loadLogs()
@@ -88,17 +93,17 @@ struct LogsView: View {
 
                 ATCard {
                     let visible = items
-                    if let err = store.logs.error, !allItems.isEmpty {
-                        Text("刷新失败，下面还是上一次的数据：\(err.message)")
+                    if store.logs.error != nil, !allItems.isEmpty {
+                        Text("刷新失败，下面还是上一次的数据：\(errorMessage)")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if let err = store.logs.error, allItems.isEmpty {
+                    if store.logs.error != nil, allItems.isEmpty {
                         ATEmptyState(
                             symbol: "exclamationmark.triangle",
-                            message: err.message,
+                            message: errorMessage,
                             actionTitle: "重试",
                             action: { Task { await store.loadLogs() } }
                         )

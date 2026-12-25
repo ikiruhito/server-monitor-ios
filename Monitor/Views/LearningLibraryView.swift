@@ -330,8 +330,10 @@ final class LearningLibraryStore: ObservableObject {
                 coursesError = nil
             }
         } catch let e as SuperAppAPIError {
-            error = e.message
-            coursesError = e.message
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            let fallback = msg.isEmpty ? "读取课程失败" : msg
+            error = fallback
+            coursesError = fallback
         } catch {
             self.error = "读取课程失败"
             coursesError = "读取课程失败"
@@ -352,8 +354,10 @@ final class LearningLibraryStore: ObservableObject {
                 kbError = nil
             }
         } catch let e as SuperAppAPIError {
-            error = e.message
-            kbError = e.message
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            let fallback = msg.isEmpty ? "读取知识库文件失败" : msg
+            error = fallback
+            kbError = fallback
         } catch {
             self.error = "读取知识库文件失败"
             kbError = "读取知识库文件失败"
@@ -410,7 +414,9 @@ final class LearningLibraryStore: ObservableObject {
                 await loadKBFiles(for: selected, api: api)
             }
         } catch let e as SuperAppAPIError {
-            applyKBListFallback(message: "知识库清单不可用（\(e.message)），已降级为全库文件列表")
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            let reason = msg.isEmpty ? "读取知识库清单失败" : msg
+            applyKBListFallback(message: "知识库清单不可用（\(reason)），已降级为全库文件列表")
         } catch {
             applyKBListFallback(message: "知识库清单不可用，已降级为全库文件列表")
         }
@@ -516,7 +522,8 @@ final class LearningLibraryStore: ObservableObject {
             selectedKBFilesError = libraryError
         } catch let e as SuperAppAPIError {
             guard token == kbFilesToken, selectedKB == kb else { return }
-            selectedKBFilesError = e.message
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            selectedKBFilesError = msg.isEmpty ? "读取知识库文件失败" : msg
         } catch {
             guard token == kbFilesToken, selectedKB == kb else { return }
             selectedKBFilesError = "读取知识库文件失败"
@@ -1626,7 +1633,8 @@ struct LearningKBFileViewer: View {
             }
             content = r.data
         } catch let e as SuperAppAPIError {
-            errorMessage = e.message
+            let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            errorMessage = msg.isEmpty ? "读取文件失败" : msg
         } catch {
             errorMessage = "读取文件失败"
         }
