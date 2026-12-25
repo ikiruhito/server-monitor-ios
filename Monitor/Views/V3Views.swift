@@ -1084,7 +1084,11 @@ struct ChannelQuotaCard: View {
     }
     private var callsUnknown: Bool { c.callsToday == nil }
     private var tokensUnknown: Bool { c.tokensToday == nil }
-    private var balanceUnknown: Bool { c.balance == nil }
+    private var balanceUnknown: Bool {
+        guard c.balance != nil else { return true }
+        let q = (c.balanceQuality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty || q == "unknown"
+    }
     private var latencyUnknown: Bool { c.lastLatencyMs == nil }
     /// 3.0.12/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期（规则同 Provider）。
     private var channelLatencyStale: Bool {
@@ -1100,7 +1104,7 @@ struct ChannelQuotaCard: View {
         c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
     private var tokensValue: String { QuotaFmt.num(c.tokensToday) }
-    private var remainValue: String { c.balance.map(QuotaFmt.plain) ?? "未知" }
+    private var remainValue: String { balanceUnknown ? "未知" : (c.balance.map(QuotaFmt.plain) ?? "未知") }
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
@@ -1119,6 +1123,7 @@ struct ChannelQuotaCard: View {
         if c.balanceUpdatedTs == nil {
             return "未刷新"
         }
+        if c.balance != nil { return "质量未知" }
         return "后端未提供"
     }
     private var latencyShortReason: String {
@@ -1164,14 +1169,14 @@ struct ChannelQuotaCard: View {
     }
     private var balanceDetail: [String] {
         var out: [String] = []
-        if let b = c.balance {
+        if !balanceUnknown, let b = c.balance {
             if let ts = c.balanceUpdatedTs, ts > 0 {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))")
             } else {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
             }
         } else {
-            out.append("剩余未知：\(c.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "渠道未提供可用余额快照")")
+            out.append("剩余未知：\(c.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? (c.balance != nil ? "质量未知" : "渠道未提供可用余额快照"))")
         }
         if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }

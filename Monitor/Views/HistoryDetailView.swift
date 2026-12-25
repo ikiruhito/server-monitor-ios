@@ -109,7 +109,8 @@ struct HistoryDetailView: View {
                             unit: unit,
                             color: color,
                             points: data.series[key] ?? [],
-                            meta: data.seriesMeta[key]
+                            meta: data.seriesMeta[key],
+                            seriesMissing: data.series[key] == nil
                         )
                     }
                 }
@@ -126,6 +127,7 @@ struct MetricChartCard: View {
     let color: Color
     let points: [HistoryPoint]
     let meta: HistorySeriesMeta?
+    var seriesMissing: Bool = false
 
     private var segments: [[HistoryPoint]] {
         var out: [[HistoryPoint]] = []
@@ -174,7 +176,7 @@ struct MetricChartCard: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("最新值 \(String(format: "%.1f", v))\(unit)，最新样本时间 \(latest.date.formatted(.dateTime.month().day().hour().minute()))")
                     } else {
-                        Text("无样本")
+                        Text(seriesMissing ? "数据未知" : "无样本")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -183,7 +185,7 @@ struct MetricChartCard: View {
                 if segs.isEmpty {
                     ATEmptyState(
                         symbol: "chart.line.downtrend.xyaxis",
-                        message: "该指标暂无样本",
+                        message: seriesMissing ? "该指标数据未知" : "该指标暂无样本",
                         actionTitle: nil,
                         action: nil
                     )

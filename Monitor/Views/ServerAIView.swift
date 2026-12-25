@@ -943,6 +943,8 @@ struct ServerAIModuleView: View {
                 } else if store.services.isEmpty {
                     if let total = reportedTotal, total > 0 {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
+                    } else if reportedTotal == nil {
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: "服务列表为空，服务总数暂未获取", actionTitle: nil, action: nil)
                     } else {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     }
@@ -1327,7 +1329,8 @@ struct ServerAIModuleView: View {
         if let reported = queue.count {
             return max(reported, queue.items?.count ?? 0)
         }
-        return queue.items?.count
+        guard let items = queue.items, !items.isEmpty else { return nil }
+        return items.count
     }
 
     private func balanceText(_ wb: Wb2apiBalance?) -> String {

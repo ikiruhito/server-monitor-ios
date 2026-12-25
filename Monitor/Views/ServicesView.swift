@@ -68,7 +68,7 @@ struct ServicesView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(Palette.warn)
-                        Text((items.isEmpty && (response?.unregistered.isEmpty ?? true) && (response?.registry?.problems.isEmpty ?? true))
+                        Text(response == nil
                             ? "服务列表暂时读不到"
                             : "刷新失败，以下为上次成功读取的数据。")
                             .font(Typo.auxText)

@@ -932,7 +932,7 @@ private extension SuperAppVersion {
     func preservingData(from old: SuperAppVersion?) -> SuperAppVersion {
         guard let old else { return self }
         if ok == false {
-            return SuperAppVersion(ok: ok, error: error, currentVersion: old.currentVersion, latestVersion: old.latestVersion, build: old.build, updateAvailable: old.updateAvailable, checkedAt: old.checkedAt, ipa: old.ipa)
+            return SuperAppVersion(ok: ok, error: error, currentVersion: old.currentVersion, latestVersion: old.latestVersion, build: old.build, updateAvailable: old.updateAvailable, checkedAt: old.checkedAt, ipa: old.ipa?.markingStale())
         }
         return SuperAppVersion(ok: ok, error: error, currentVersion: currentVersion, latestVersion: latestVersion, build: build, updateAvailable: updateAvailable, checkedAt: checkedAt, ipa: ipa.map { $0.preservingData(from: old.ipa) })
     }
@@ -1104,7 +1104,9 @@ final class SuperAppStore: ObservableObject {
 
     private func mergeSection<T>(_ incoming: T?, old: T?, ok: Bool?, preserve: (T, T?) -> T) -> T? {
         guard let incoming else { return old }
-        if ok == true { return incoming }
+        if ok == true {
+            return old.map { oldValue in preserve(incoming, oldValue) } ?? incoming
+        }
         if ok == false { return old.map { oldValue in preserve(incoming, oldValue) } ?? incoming }
         return old ?? incoming
     }

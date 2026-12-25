@@ -1446,7 +1446,7 @@ struct DeepTutorNativeView: View {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
-                if store.overview == nil && store.isLoading {
+                if store.overview == nil && (store.isLoading || store.overviewError == nil) {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
                     if let overview = store.overview {
@@ -1487,7 +1487,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                if store.isLoading {
+                if store.isLoading || (store.coursesError == nil && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
                     ATEmptyState(symbol: store.coursesError != nil ? "exclamationmark.triangle" : "graduationcap", message: store.coursesError != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
@@ -1597,7 +1597,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                if store.isLoading {
+                if store.isLoading || (store.sessionsError == nil && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
                     ATEmptyState(symbol: store.sessionsError != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.sessionsError != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
@@ -1786,7 +1786,7 @@ struct DTCourseDetailView: View {
                     ForEach(modules, id: \.stableID) { module in
                         modulePanel(module)
                     }
-                } else if detail == nil && !courseID.isEmpty && isLoadingDetail {
+                } else if detail == nil && !courseID.isEmpty && !detailLoadFailed {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
                     ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
@@ -1836,7 +1836,7 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(courseID.isEmpty ? "课程信息不完整" : (isLoadingDetail ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : "课程信息暂未获取")))
+                        Text(courseID.isEmpty ? "课程信息不完整" : (detailLoadFailed ? "课程信息加载失败" : "课程信息加载中…"))
                             .font(Typo.auxText)
                             .foregroundStyle(detailLoadFailed && !isLoadingDetail ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2666,6 +2666,7 @@ struct DTQuestionPracticeView: View {
             resetQuestionState()
         }
         if finished {
+            didInitialPracticeLoad = true
             questionShownAt = Date()
             return
         }
@@ -2699,6 +2700,7 @@ struct DTQuestionPracticeView: View {
                 }
             }
         }
+        didInitialPracticeLoad = true
         questionShownAt = Date()
     }
 
@@ -2808,7 +2810,7 @@ struct DTQuestionPracticeView: View {
 
     @ViewBuilder
     private var emptyPanel: some View {
-        if store.isLoading {
+        if store.isLoading || !didInitialPracticeLoad {
             ATLoadingRow(text: "题卡加载中…")
         } else {
             ATEmptyState(symbol: store.error == nil ? "rectangle.stack" : "exclamationmark.triangle", message: store.error ?? "这个范围暂时没有题卡。", actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? { Task { await loadInitial() } } : nil)

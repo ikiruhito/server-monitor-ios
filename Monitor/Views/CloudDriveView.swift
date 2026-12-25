@@ -520,20 +520,14 @@ final class CloudDriveStore: ObservableObject {
         guard !loading else { return }
         loading = true
         errorText = nil
-        auxiliaryErrorText = nil
         await loadOverview()
         await loadSources()
-        let loadError = errorText
-        auxiliaryErrorText = loadError
         if sourceOffline {
             items = []
             breadcrumb = []
             fileListQuota = nil
         } else {
-            let filesLoaded = await loadFiles()
-            if filesLoaded, let loadError = loadError {
-                errorText = loadError
-            }
+            await loadFiles()
         }
         await loadShares()
         if loadFilesActive == 0 {
@@ -579,7 +573,6 @@ final class CloudDriveStore: ObservableObject {
     private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
-    private var auxiliaryErrorText: String?
 
     @discardableResult
     func loadFiles() async -> Bool {
@@ -619,7 +612,7 @@ final class CloudDriveStore: ObservableObject {
             items = res.data.items
             breadcrumb = res.data.breadcrumb ?? []
             fileListQuota = res.data.quota
-            errorText = auxiliaryErrorText
+            errorText = nil
             return true
         } catch {
             guard gen == loadGeneration else { return false }
@@ -679,7 +672,6 @@ final class CloudDriveStore: ObservableObject {
         breadcrumb = []
         fileListQuota = nil
         errorText = nil
-        auxiliaryErrorText = nil
         actionError = nil
         actionInfo = nil
         // 让在途的旧来源请求失效，避免其回写覆盖新来源

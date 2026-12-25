@@ -606,7 +606,11 @@ struct V3Quality: Decodable {
         ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
          "unknown":"未知","stale":"过期","expired":"过期"][(quality ?? "").lowercased()] ?? ((quality ?? "").isEmpty ? "未知" : (quality ?? "未知"))
     }
-    var isUnknownValue: Bool { value.isUnknown }
+    var isUnknownValue: Bool {
+        if value.isUnknown { return true }
+        let q = (quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty || q == "unknown"
+    }
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
     var severity: Int {
         if isUnknownValue { return 4 }
@@ -979,7 +983,7 @@ struct QuotaBarSpec: Equatable {
         let reason: String?
         if stale {
             reason = "数据已过期"
-        } else if hasValue && !knownQuality {
+        } else if p.remaining != nil && !knownQuality {
             reason = "质量未知"
         } else {
             reason = baseReason

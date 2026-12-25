@@ -869,6 +869,9 @@ final class LocalBackupManager: ObservableObject {
     }
 
     private func clearFailure() {
+        if lastError?.hasPrefix("读取备份状态失败") == true || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true {
+            return
+        }
         lastError = nil
         UserDefaults.standard.removeObject(forKey: lastErrorKey)
         UserDefaults.standard.removeObject(forKey: lastErrorAtKey)

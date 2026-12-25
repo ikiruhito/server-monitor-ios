@@ -114,7 +114,7 @@ struct CollaborationGraphView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "协作关系",
-                                  trailing: loadedOnce && loadError == nil
+                                  trailing: loadedOnce && loadError == nil && !ordered.isEmpty
                                       ? "真实 \(realEdges.count) 条/\(aggregatedReal.count) 对 · 触发 \(dedupedWatch.count)" : nil,
                                   symbol: "arrow.triangle.branch")
                     Spacer()
@@ -160,7 +160,7 @@ struct CollaborationGraphView: View {
                 }
                 .padding(.horizontal, Space.xs)
 
-                if let focusedEdgeSummary, loadedOnce, !loading, loadError == nil {
+                if let focusedEdgeSummary, loadedOnce, !loading, loadError == nil, !ordered.isEmpty {
                     Text(focusedEdgeSummary)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)

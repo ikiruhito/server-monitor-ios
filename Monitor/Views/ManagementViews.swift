@@ -41,7 +41,13 @@ struct InterfacesView: View {
             } else if store.interfaces.isLoading {
                 ATCard { ATLoadingRow(text: "读取接口清单…") }
             } else if let items = data?.interfaces, items.isEmpty, store.interfaces.error == nil {
-                ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "暂无服务入口", actionTitle: nil, action: nil)
+                if let total = data?.counts?.total.int, total > 0 {
+                    ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "有 \(total) 个服务入口，但没拿到列表", actionTitle: nil, action: nil)
+                } else if data?.counts?.total.int == nil {
+                    ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务入口列表为空，总数暂未获取", actionTitle: nil, action: nil)
+                } else {
+                    ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "暂无服务入口", actionTitle: nil, action: nil)
+                }
             }
 
             if let bark = data?.bark {
@@ -236,7 +242,13 @@ struct TimersView: View {
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取定时任务…") }
             } else if let timers = data?.timers, timers.isEmpty, store.timers.error == nil {
-                ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
+                if let total = data?.counts?.timers.int, total > 0 {
+                    ATEmptyState(symbol: "timer", message: "有 \(total) 个 Timer，但没拿到列表", actionTitle: nil, action: nil)
+                } else if data?.counts?.timers.int == nil {
+                    ATEmptyState(symbol: "timer", message: "Timer 列表为空，总数暂未获取", actionTitle: nil, action: nil)
+                } else {
+                    ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
+                }
             }
 
             HStack(alignment: .firstTextBaseline) {
@@ -267,7 +279,13 @@ struct TimersView: View {
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Cron 任务…") }
             } else if let cron = data?.cron, cron.isEmpty, store.timers.error == nil {
-                ATEmptyState(symbol: "calendar.badge.clock", message: "暂无 Cron 任务", actionTitle: nil, action: nil)
+                if let total = data?.counts?.cron.int, total > 0 {
+                    ATEmptyState(symbol: "calendar.badge.clock", message: "有 \(total) 个 Cron 任务，但没拿到列表", actionTitle: nil, action: nil)
+                } else if data?.counts?.cron.int == nil {
+                    ATEmptyState(symbol: "calendar.badge.clock", message: "Cron 列表为空，总数暂未获取", actionTitle: nil, action: nil)
+                } else {
+                    ATEmptyState(symbol: "calendar.badge.clock", message: "暂无 Cron 任务", actionTitle: nil, action: nil)
+                }
             }
 
             if let external = data?.external, !external.isEmpty {

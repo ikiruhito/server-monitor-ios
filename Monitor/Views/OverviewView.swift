@@ -982,7 +982,11 @@ struct ServicesCard: View {
                 title: "服务",
                 trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
                 trailingColor: attentionBadCount > 0
-                    ? (items.contains { !$0.isOK && $0.core == true && !["inactive", "disabled"].contains(($0.activeState ?? "").lowercased()) } ? Palette.danger : Palette.warn)
+                    ? (items.contains(where: { item in
+                        guard !item.isOK, item.core == true else { return false }
+                        let state = (item.activeState ?? "").lowercased()
+                        return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled"
+                    }) ? Palette.danger : Palette.warn)
                     : (badCount > 0 ? Palette.dim : Palette.ok),
                 symbol: "square.stack.3d.up.fill"
             )
