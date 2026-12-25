@@ -339,7 +339,6 @@ struct KeyManagementView: View {
     }
 
     @ViewBuilder private var headerSection: some View {
-        Group {
             if let err = store.keys.error, data == nil {
                 ATCard { ErrorStateView(error: err) { Task { await store.loadKeys() } } }
             } else if let err = store.keys.error {
@@ -378,11 +377,9 @@ struct KeyManagementView: View {
 
             if let errorText { V22WriteError(text: errorText) }
 
-        }
     }
 
     @ViewBuilder private var newKeySection: some View {
-        Group {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "新增 Key", symbol: "plus.circle.fill")
@@ -412,11 +409,9 @@ struct KeyManagementView: View {
                 }
             }
 
-        }
     }
 
     @ViewBuilder private var tokenSection: some View {
-        Group {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "AllTime 客户端 Token", symbol: "iphone.gen3.radiowaves.left.and.right")
                 Spacer(minLength: Space.xs)
@@ -476,11 +471,9 @@ struct KeyManagementView: View {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
-        }
     }
 
     @ViewBuilder private var externalKeySection: some View {
-        Group {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "外部服务 Key（只读）", symbol: "key.horizontal.fill")
                 Spacer(minLength: Space.xs)
@@ -542,18 +535,15 @@ struct KeyManagementView: View {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 
-        }
     }
 
     @ViewBuilder private var noteSection: some View {
-        Group {
             if let note = data?.note, !note.isEmpty {
                 Text(note)
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
 
 
 
