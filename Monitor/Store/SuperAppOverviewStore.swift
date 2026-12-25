@@ -701,7 +701,15 @@ private extension SuperAppNews {
 private extension SuperAppAnkiReview {
     func preservingData(from old: SuperAppAnkiReview?) -> SuperAppAnkiReview {
         guard ok == false, let old else { return self }
-        return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: true, ageSeconds: old.ageSeconds, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
+        let age: Int?
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let generatedAt = old.generatedAt, let date = formatter.date(from: generatedAt) ?? ISO8601DateFormatter().date(from: generatedAt) {
+            age = max(0, Int(Date().timeIntervalSince(date)))
+        } else {
+            age = nil
+        }
+        return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: true, ageSeconds: age, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
     }
 }
 
@@ -716,7 +724,7 @@ private extension SuperAppMonitorSummary {
     func preservingData(from old: SuperAppMonitorSummary?) -> SuperAppMonitorSummary {
         guard let old else { return self }
         if ok == false {
-            return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: true, sampleAgeSeconds: old.sampleAgeSeconds, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
+            return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: true, sampleAgeSeconds: nil, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
         }
         return SuperAppMonitorSummary(ok: ok, error: error, status: status, version: version, coreOk: coreOk, coreTotal: coreTotal, reasons: reasons, stale: stale, sampleAgeSeconds: sampleAgeSeconds, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, vitals: vitals, services: services.map { $0.preservingData(from: old.services) }, alerts: alerts.map { $0.preservingData(from: old.alerts) })
     }
@@ -983,6 +991,7 @@ final class SuperAppStore: ObservableObject {
                         overview = r.data
                     }
                     meta = r.meta
+                    lastLoadedAt = nil
                     return
                 }
                 if !rawHasFailure {

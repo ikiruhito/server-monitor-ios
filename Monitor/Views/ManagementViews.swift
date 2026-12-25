@@ -53,7 +53,7 @@ struct InterfacesView: View {
                 }
             } else if store.interfaces.isLoading {
                 ATCard { ATLoadingRow(text: "读取接口清单…") }
-            } else if data != nil {
+            } else if let items = data?.interfaces, items.isEmpty, store.interfaces.error == nil {
                 ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务器还没下发接口清单", actionTitle: nil, action: nil)
             }
 
@@ -205,7 +205,7 @@ struct TimersView: View {
                 }
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取定时任务…") }
-            } else if data != nil {
+            } else if let timers = data?.timers, timers.isEmpty, store.timers.error == nil {
                 ATEmptyState(symbol: "timer", message: "暂无 Systemd Timer", actionTitle: nil, action: nil)
             }
 
@@ -236,7 +236,7 @@ struct TimersView: View {
                 }
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Cron 任务…") }
-            } else if data != nil {
+            } else if let cron = data?.cron, cron.isEmpty, store.timers.error == nil {
                 ATEmptyState(symbol: "calendar.badge.clock", message: "暂无 Cron 任务", actionTitle: nil, action: nil)
             }
 
@@ -399,7 +399,7 @@ struct KeyManagementView: View {
                 }
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Key 列表…") }
-            } else if let rows = data?.monitorTokens, rows.isEmpty {
+            } else if let rows = data?.monitorTokens, rows.isEmpty, store.keys.error == nil {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
@@ -440,7 +440,7 @@ struct KeyManagementView: View {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
-            } else if let rows = data?.externalRows, rows.isEmpty {
+            } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 

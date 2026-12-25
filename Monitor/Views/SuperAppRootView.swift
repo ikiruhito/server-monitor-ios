@@ -84,7 +84,8 @@ private struct SuperAppTabBar: View {
     @Environment(\.colorScheme) private var colorScheme
 
     static let height: CGFloat = 68
-    static let contentInset: CGFloat = height + 18 + Space.md
+    static let bottomMargin: CGFloat = 18
+    static let contentInset: CGFloat = height + bottomMargin + Space.md
 
     var body: some View {
         HStack(spacing: 0) {
@@ -107,7 +108,7 @@ private struct SuperAppTabBar: View {
                 )
         )
         .padding(.horizontal, 18)
-        .padding(.bottom, 18)
+        .padding(.bottom, Self.bottomMargin)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
@@ -132,9 +133,9 @@ private struct SuperAppTabBar: View {
                     }
                 }
                 Text(tab.shortTitle)
-                    .font(Typo.ui(11, selected ? .semibold : .medium))
+                    .font(.caption.weight(selected ? .semibold : .medium))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(selected ? Palette.accent : (colorScheme == .dark ? Palette.text.opacity(0.82) : Palette.text.opacity(0.68)))
             .padding(.horizontal, 0)

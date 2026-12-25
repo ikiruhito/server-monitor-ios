@@ -871,11 +871,12 @@ struct PriorityAllocation: Decodable, Identifiable {
     var status: String?
     var note: String?
 
-    private let fallbackID = UUID().uuidString
+    fileprivate var ordinal: Int = 0
     var id: String {
-        if let member = member.flatMap({ $0.isEmpty ? nil : $0 }) { return member }
-        let parts = [model, provider, subtask].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
-        return parts.isEmpty ? fallbackID : parts.joined(separator: "-")
+        let parts = [member, model, provider, subtask, reason, status, note]
+            .compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
+        let base = parts.isEmpty ? "allocation" : parts.joined(separator: "|")
+        return "\(base)#\(ordinal)"
     }
 
     enum CodingKeys: String, CodingKey {
@@ -951,9 +952,13 @@ struct PriorityStateItem: Decodable, Identifiable {
     var title: String?
     var note: String?
     var text: String?
-    private let fallbackID = UUID().uuidString
+    fileprivate var ordinal: Int = 0
 
-    var id: String { [itemId, title, note, text].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? fallbackID }
+    var id: String {
+        let parts = [kind, itemId, title, note, text].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
+        let base = parts.isEmpty ? "state-item" : parts.joined(separator: "|")
+        return "\(base)#\(ordinal)"
+    }
 
     var display: String {
         let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
@@ -994,6 +999,8 @@ struct PriorityTask: Decodable, Identifiable {
     var quotaSnapshotTs: Int64?
     var quotaBefore: [String: Flex]
     var quotaReport: [QuotaDelta]
+    var quotaReportPresent: Bool = false
+    var quotaReportKnown: Bool = false
     var paused: [PriorityStateItem]
     var resumed: [PriorityStateItem]
     var result: String?
@@ -1022,23 +1029,44 @@ struct PriorityTask: Decodable, Identifiable {
         status = c.flexOpt(String.self, forKey: .status)
         createdTs = c.flexOpt(Int64.self, forKey: .createdTs)
         endedTs = c.flexOpt(Int64.self, forKey: .endedTs)
-        allocation = c.flexOpt([PriorityAllocation].self, forKey: .allocation) ?? []
+        allocation = (c.flexOpt([PriorityAllocation].self, forKey: .allocation) ?? []).enumerated().map { index, item in
+            var copy = item
+            copy.ordinal = index
+            return copy
+        }
         progress = Flex.decodeOrNone(c, .progress)
         members = c.flexOpt([String: PriorityMemberState].self, forKey: .members) ?? [:]
         quotaSnapshotTs = c.flexOpt(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
+        let reportPresent = c.contains(.quotaReport)
         if let arrayReport = c.flexOpt([QuotaDelta].self, forKey: .quotaReport) {
             quotaReport = arrayReport.sorted { a, b in a.key < b.key }
-        } else {
-            let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
-                ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
-                ?? [:]
-            quotaReport = rawReport.map { key, value in
+            quotaReportKnown = true
+        } else if let envelopeReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport) {
+            quotaReport = envelopeReport.entries.map { key, value in
                 QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
             }.sorted { a, b in a.key < b.key }
+            quotaReportKnown = true
+        } else if let dictReport = c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport) {
+            quotaReport = dictReport.map { key, value in
+                QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
+            }.sorted { a, b in a.key < b.key }
+            quotaReportKnown = true
+        } else {
+            quotaReport = []
+            quotaReportKnown = false
         }
-        paused = c.flexOpt([PriorityStateItem].self, forKey: .paused) ?? []
-        resumed = c.flexOpt([PriorityStateItem].self, forKey: .resumed) ?? []
+        quotaReportPresent = reportPresent
+        paused = (c.flexOpt([PriorityStateItem].self, forKey: .paused) ?? []).enumerated().map { index, item in
+            var copy = item
+            copy.ordinal = index
+            return copy
+        }
+        resumed = (c.flexOpt([PriorityStateItem].self, forKey: .resumed) ?? []).enumerated().map { index, item in
+            var copy = item
+            copy.ordinal = index
+            return copy
+        }
         result = c.flexOpt(String.self, forKey: .result)
     }
 
@@ -1114,9 +1142,13 @@ struct PriorityResponse: Decodable {
 struct CooperationNode: Decodable, Identifiable {
     var name: String?
     var role: String?
-    private let fallbackID = UUID().uuidString
+    fileprivate var ordinal: Int = 0
 
-    var id: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackID }
+    var id: String {
+        let parts = [name, role].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
+        let base = parts.isEmpty ? "node" : parts.joined(separator: "|")
+        return "\(base)#\(ordinal)"
+    }
 
     enum CodingKeys: String, CodingKey { case name, role }
 
@@ -1172,7 +1204,11 @@ struct Cooperation: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         edges = c.flexOpt([CooperationEdge].self, forKey: .edges) ?? []
-        nodes = c.flexOpt([CooperationNode].self, forKey: .nodes) ?? []
+        nodes = (c.flexOpt([CooperationNode].self, forKey: .nodes) ?? []).enumerated().map { index, item in
+            var copy = item
+            copy.ordinal = index
+            return copy
+        }
     }
 }
 

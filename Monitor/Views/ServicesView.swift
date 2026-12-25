@@ -1,5 +1,14 @@
 import SwiftUI
 
+private func serviceDisplayName(_ item: ServiceItem, fallback: String = "服务") -> String {
+    for candidate in [item.label, item.serviceId, item.unit] {
+        if let value = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
+            return value
+        }
+    }
+    return fallback
+}
+
 // MARK: - 服务注册表（/api/v1/services 动态驱动）
 
 struct ServicesView: View {
@@ -27,7 +36,7 @@ struct ServicesView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
             let matchesFilter = filter == "all" || servicePrimaryStatus(item) == filter
-            let name = item.label ?? item.serviceId ?? item.unit ?? "服务"
+            let name = serviceDisplayName(item)
             let matchesSearch = query.isEmpty || name.localizedCaseInsensitiveContains(query) || (item.purpose?.localizedCaseInsensitiveContains(query) ?? false)
             return matchesFilter && matchesSearch
         }
@@ -35,7 +44,7 @@ struct ServicesView: View {
             let l = serviceSortRank(lhs)
             let r = serviceSortRank(rhs)
             if l != r { return l < r }
-            return (lhs.label ?? lhs.serviceId ?? "") .localizedCompare(rhs.label ?? rhs.serviceId ?? "") == .orderedAscending
+            return serviceDisplayName(lhs, fallback: "").localizedCompare(serviceDisplayName(rhs, fallback: "")) == .orderedAscending
         }
     }
 
@@ -299,7 +308,7 @@ struct ServiceCard: View {
             HStack(spacing: Space.sm) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     HStack(spacing: Space.xs) {
-                        Text(item.label ?? "服务")
+                        Text(serviceDisplayName(item))
                             .font(Typo.ui(16, .medium))
                             .foregroundStyle(Palette.text)
                             .lineLimit(2)
@@ -370,7 +379,7 @@ struct ServiceActionRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(action.title)\(item.label ?? item.serviceId ?? item.unit ?? "服务")")
+                .accessibilityLabel("\(action.title)\(serviceDisplayName(item))")
                 .accessibilityHint(supported ? "打开二次确认弹窗" : "当前服务或写操作策略不允许此操作")
                 .disabled(!supported)
             }
@@ -436,7 +445,7 @@ struct ServiceDetailView: View {
 
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
-        V22Page(title: item.label ?? item.serviceId ?? item.unit ?? "服务详情", subtitle: item.purpose) {
+        V22Page(title: serviceDisplayName(item, fallback: "服务详情"), subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
                 ATCard {
                     HStack(alignment: .top, spacing: Space.sm) {
@@ -626,8 +635,7 @@ struct ServiceActionSheet: View {
     }
 
     private var confirmName: String {
-        let candidates = [currentItem.label, currentItem.serviceId, currentItem.unit]
-        return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? "服务"
+        serviceDisplayName(currentItem)
     }
 
     private var confirmTextSatisfied: Bool {
@@ -654,7 +662,7 @@ struct ServiceActionSheet: View {
                 VStack(alignment: .leading, spacing: Space.lg) {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            Text("\(actionTitle) \(currentItem.label ?? currentItem.serviceId ?? currentItem.unit ?? "服务")")
+                            Text("\(actionTitle) \(serviceDisplayName(currentItem))")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(2)

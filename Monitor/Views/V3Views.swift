@@ -46,7 +46,16 @@ final class V3Store: ObservableObject {
     @Published var searched = false
     @Published var tasksGeneratedTs: Int64?
     @Published var eventsGeneratedTs: Int64?
-    @Published var error: String?
+    @Published private(set) var actionError: String?
+    @Published var cockpitError: String?
+    @Published var tasksError: String?
+    @Published var eventsError: String?
+    @Published var approvalsError: String?
+    /// 兼容旧调用：读=操作错误优先，否则审批加载错误；写=操作错误。
+    var error: String? {
+        get { actionError ?? approvalsError }
+        set { actionError = newValue }
+    }
     @Published var loading = false
     @Published var loadedOnce = false
     // 派生缓存：仅数据变化后重建一次，body 直接读取，避免重复过滤 / 排序 / 查找。
@@ -68,21 +77,34 @@ final class V3Store: ObservableObject {
             }
         }
         defer { rebuildDerived() }
+        actionError = nil
         do {
             cockpit = try await store.client.v3Cockpit(config: store.config)
+            cockpitError = nil
+        } catch {
+            cockpitError = (error as? APIError)?.message ?? "总览读取失败"
+        }
+        do {
             let tr = try await store.client.v3Tasks(config: store.config)
             tasks = tr.items; tasksGeneratedTs = tr.generatedTs
             failureSummary = tr.failureSummary
             archivedFailures = tr.archivedFailures ?? []
-            rebuildDerived()
+            tasksError = nil
+        } catch {
+            tasksError = (error as? APIError)?.message ?? "任务读取失败"
+        }
+        do {
             let er = try await store.client.v3Events(config: store.config)
             events = er.items; eventsGeneratedTs = er.generatedTs
-            rebuildDerived()
-            approvals = try await store.client.v3Approvals(config: store.config).items
-            error = nil
+            eventsError = nil
         } catch {
-            // 错误拆分/查询绑定：拆分各资源错误、改查询状态模型均需扩展状态与视图，暂不做结构性大改。
-            self.error = (error as? APIError)?.message ?? "加载失败，保留上次数据"
+            eventsError = (error as? APIError)?.message ?? "事件读取失败"
+        }
+        do {
+            approvals = try await store.client.v3Approvals(config: store.config).items
+            approvalsError = nil
+        } catch {
+            approvalsError = (error as? APIError)?.message ?? "审批读取失败"
         }
         loadedOnce = true
     }
@@ -223,8 +245,11 @@ struct TasksView: View {
                 LazyVStack(spacing: Space.md) {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取任务…")
-                    } else if let e = v3.error {
+                    } else if let e = v3.tasksError {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                    }
+                    if let ae = v3.actionError {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
@@ -321,6 +346,7 @@ struct TasksView: View {
             .refreshable { await v3.load(store) }
             .task { await v3.load(store); openFocused() }
             .onChange(of: store.focusTaskId) { _, _ in openFocused() }
+            .onChange(of: v3.tasksGeneratedTs) { _, _ in if v3.loadedOnce { openFocused() } }
             .sheet(item: $focusedTask) { t in
                 NavigationStack {
                     TaskDetailView(task: t, allTasks: v3.tasks) { transition(t, $0) }
@@ -610,10 +636,13 @@ struct EventsView: View {
                     }
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取事件…")
-                    } else if let e = v3.error {
+                    } else if let e = v3.eventsError {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     } else if visibleEvents.isEmpty && v3.loadedOnce {
                         ATEmptyState(symbol: "tray", message: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件")
+                    }
+                    if let ae = v3.actionError {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
                     }
                     ForEach(visibleEvents) { e in
                         NavigationLink {
@@ -1356,6 +1385,7 @@ struct ResourceView: View {
     @State private var res: V3Resources?
     @State private var resError: String?
     @State private var loading = true
+    @State private var loadGeneration = 0
 
     private var providers: [V3Provider] { res?.providers ?? [] }
     private var channels: [V3Channel] { res?.channels ?? [] }
@@ -1489,15 +1519,23 @@ struct ResourceView: View {
         return "下次 " + Self.nextDateFormatter.string(from: d)
     }
     private func load() async {
-        loading = true; defer { loading = false }
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        loading = true
+        defer { if generation == loadGeneration { loading = false } }
         async let a: Void = store.loadServices()
         async let b: Void = store.loadTimers()
         async let c: Void = store.loadProviders()
         do {
-            res = try await store.client.v3Resources(config: store.config)
-            resError = nil
+            let r = try await store.client.v3Resources(config: store.config)
+            if generation == loadGeneration {
+                res = r
+                resError = nil
+            }
         } catch {
-            resError = (error as? APIError)?.message ?? "基础设施数据加载失败"
+            if generation == loadGeneration {
+                resError = (error as? APIError)?.message ?? "基础设施数据加载失败"
+            }
         }
         _ = await (a, b, c)
     }

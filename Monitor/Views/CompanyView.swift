@@ -1047,7 +1047,8 @@ enum TeamTextClean {
     }
 
     static func messageStatus(_ status: String?) -> String {
-        switch (status ?? "").lowercased() {
+        guard let status else { return "状态未提供" }
+        switch status.lowercased() {
         case "queued", "pending": return "已排队"
         case "running", "working": return "执行中"
         case "replied", "completed", "done": return "已回复"

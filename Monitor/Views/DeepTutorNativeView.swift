@@ -650,9 +650,24 @@ final class DeepTutorStore: ObservableObject {
     @Published private(set) var courseDetail: DTCourseDetail?
     @Published private(set) var messages: [DTMessage] = []
     @Published private(set) var questions: [DTQuestion] = []
-    @Published private(set) var isLoading = false
+    @Published private(set) var isHomeLoading = false
+    @Published private(set) var isLoadingCourseDetail = false
+    @Published private(set) var isLoadingMessages = false
+    @Published private(set) var isLoadingQuestions = false
+    var isLoading: Bool {
+        isHomeLoading || isLoadingCourseDetail || isLoadingMessages || isLoadingQuestions
+    }
     @Published private(set) var isCreatingCourse = false
     @Published private(set) var activeSessionID: String?
+    @Published private(set) var overviewError: String? {
+        didSet { if let overviewError { error = overviewError } }
+    }
+    @Published private(set) var coursesError: String? {
+        didSet { if let coursesError { error = coursesError } }
+    }
+    @Published private(set) var sessionsError: String? {
+        didSet { if let sessionsError { error = sessionsError } }
+    }
     @Published var error: String?
     @Published var createCourseError: String?
 
@@ -660,28 +675,30 @@ final class DeepTutorStore: ObservableObject {
     private var courseRequestID = 0
     private var messageRequestID = 0
     private var questionRequestID = 0
-    private var isHomeLoading = false
 
     private func report(_ e: Error, _ fallback: String) {
-        if let apiError = e as? SuperAppAPIError {
-            error = apiError.message
-        } else {
-            error = fallback
+        let message = (e as? SuperAppAPIError)?.message ?? fallback
+        switch fallback {
+        case "读取 DeepTutor 概览失败": overviewError = message
+        case "读取课程失败": coursesError = message
+        case "读取对话列表失败": sessionsError = message
+        default: error = message
         }
     }
 
     func loadOverview() async {
-        guard let api else { error = "尚未配置服务器"; return }
+        overviewError = nil
+        guard let api else { overviewError = "尚未配置服务器"; return }
         do {
             let r: (data: DTOverview, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtOverview)
             if let message = r.data.error?.displayText, !message.isEmpty {
-                error = message
+                overviewError = message
             } else if r.data.ok == false {
-                error = "读取 DeepTutor 概览失败"
+                overviewError = "读取 DeepTutor 概览失败"
             } else {
                 overview = r.data
-                error = nil
+                overviewError = nil
             }
         } catch is CancellationError {
             return
@@ -698,8 +715,6 @@ final class DeepTutorStore: ObservableObject {
         isHomeLoading = true
         defer { isHomeLoading = false }
         error = nil
-        isLoading = true
-        defer { isLoading = false }
         await loadOverview()
         await loadCourses()
         await loadSessions()
@@ -708,18 +723,20 @@ final class DeepTutorStore: ObservableObject {
     func loadCourses() async {
         coursesRequestID += 1
         let token = coursesRequestID
-        guard let api else { error = "尚未配置服务器"; return }
+        coursesError = nil
+        guard let api else { coursesError = "尚未配置服务器"; return }
         do {
             // 课程列表以本次接口响应为准，空列表也是有效结果。
             let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
             guard token == coursesRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
-                error = message
+                coursesError = message
             } else if r.data.ok == false {
-                error = "读取课程失败"
+                coursesError = "读取课程失败"
             } else {
                 courses = r.data.list
+                coursesError = nil
             }
         } catch is CancellationError {
             return
@@ -735,17 +752,19 @@ final class DeepTutorStore: ObservableObject {
     func loadSessions() async {
         sessionsRequestID += 1
         let token = sessionsRequestID
-        guard let api else { error = "尚未配置服务器"; return }
+        sessionsError = nil
+        guard let api else { sessionsError = "尚未配置服务器"; return }
         do {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
             guard token == sessionsRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
-                error = message
+                sessionsError = message
             } else if r.data.ok == false {
-                error = "读取对话列表失败"
+                sessionsError = "读取对话列表失败"
             } else {
                 sessions = r.data.list
+                sessionsError = nil
             }
         } catch is CancellationError {
             return
@@ -806,8 +825,8 @@ final class DeepTutorStore: ObservableObject {
         courseRequestID += 1
         let token = courseRequestID
         courseDetail = nil
-        isLoading = true
-        defer { if token == courseRequestID { isLoading = false } }
+        isLoadingCourseDetail = true
+        defer { if token == courseRequestID { isLoadingCourseDetail = false } }
         guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         do {
@@ -861,8 +880,8 @@ final class DeepTutorStore: ObservableObject {
         messageHasMoreBefore = false
         isLoadingEarlierMessages = false
         messages = []
-        isLoading = true
-        defer { if token == messageRequestID { isLoading = false } }
+        isLoadingMessages = true
+        defer { if token == messageRequestID { isLoadingMessages = false } }
         guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else {
             let localMessages = await loadLocalDTMessages(sessionID)
@@ -1072,8 +1091,8 @@ final class DeepTutorStore: ObservableObject {
         let token = questionRequestID
         questions = []
         questionsKPFiltered = nil
-        isLoading = true
-        defer { if token == questionRequestID { isLoading = false } }
+        isLoadingQuestions = true
+        defer { if token == questionRequestID { isLoadingQuestions = false } }
         guard let api else { error = "尚未配置服务器"; return }
         do {
             var query: [URLQueryItem] = [URLQueryItem(name: "filter", value: filter)]
@@ -3815,12 +3834,25 @@ struct DTBook: Decodable {
     let title: String?
     let kind: String?
     let ext: String?
+    let occurrence: Int
 
-    init(name: String?, title: String?, kind: String?, ext: String?) {
+    init(name: String?, title: String?, kind: String?, ext: String?, occurrence: Int = 0) {
         self.name = name
         self.title = title
         self.kind = kind
         self.ext = ext
+        self.occurrence = occurrence
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, title, kind, ext }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        title = try c.decodeIfPresent(String.self, forKey: .title)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind)
+        ext = try c.decodeIfPresent(String.self, forKey: .ext)
+        occurrence = 0
     }
 
     var displayTitle: String {
@@ -3853,13 +3885,14 @@ struct DTBook: Decodable {
 
 extension DTBook: Identifiable {
     var id: String {
+        let occurrenceSuffix = occurrence > 0 ? "#\(occurrence)" : ""
         if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty {
-            return "name:\(n)"
+            return "name:\(n)\(occurrenceSuffix)"
         }
         if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
-            return "title:\(t)"
+            return "title:\(t)\(occurrenceSuffix)"
         }
-        return "fallback:\(kind ?? String())-\(ext ?? String())-\(displayTitle)"
+        return "fallback:\(kind ?? String())-\(ext ?? String())-\(displayTitle)\(occurrenceSuffix)"
     }
 }
 
@@ -3905,7 +3938,7 @@ struct DTBooksResponse: Decodable {
             return ([], true)
         }
         var skipped = false
-        let items = raw.compactMap { value -> DTBook? in
+        let items = raw.enumerated().compactMap { (index, value) -> DTBook? in
             guard case .object(let o) = value else {
                 skipped = true
                 return nil
@@ -3914,7 +3947,8 @@ struct DTBooksResponse: Decodable {
                 name: o["name"]?.stringValue,
                 title: o["title"]?.stringValue,
                 kind: o["kind"]?.stringValue,
-                ext: o["ext"]?.stringValue
+                ext: o["ext"]?.stringValue,
+                occurrence: index
             )
         }
         return (items, skipped)
@@ -4173,6 +4207,7 @@ struct DTBookReaderView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var content: String = ""
+    @State private var contentChunks: [String] = []
     @State private var loadedCharCount = 0
     @State private var totalChars: Int?
     @State private var nextOffset: Int?
@@ -4219,13 +4254,17 @@ struct DTBookReaderView: View {
                         emptyView
                     } else {
                         if !content.isEmpty {
-                            Text(content)
-                                .font(Typo.bodyText)
-                                .foregroundStyle(Palette.text)
-                                .lineSpacing(Space.xxs)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            LazyVStack(alignment: .leading, spacing: Space.sm) {
+                                ForEach(contentChunks.indices, id: \.self) { index in
+                                    Text(contentChunks[index])
+                                        .font(Typo.bodyText)
+                                        .foregroundStyle(Palette.text)
+                                        .lineSpacing(Space.xxs)
+                                        .textSelection(.enabled)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
                         }
                         footer
                     }
@@ -4299,6 +4338,23 @@ struct DTBookReaderView: View {
         }
     }
 
+    private static func splitChunk(_ text: String, limit: Int = 2000) -> [String] {
+        guard !text.isEmpty else { return [] }
+        var result: [String] = []
+        var start = text.startIndex
+        while start < text.endIndex {
+            let end = text.index(start, offsetBy: limit, limitedBy: text.endIndex) ?? text.endIndex
+            var cut = end
+            if end < text.endIndex, let newline = text[start..<end].lastIndex(of: "\n") {
+                cut = text.index(after: newline)
+            }
+            if cut == start { cut = end }
+            result.append(String(text[start..<cut]))
+            start = cut
+        }
+        return result
+    }
+
     private func load(offset: Int, append: Bool) async {
         if isLoading || isLoadingMore { return }
         pendingOffset = offset
@@ -4345,8 +4401,10 @@ struct DTBookReaderView: View {
             let chunk = data.content ?? ""
             if append {
                 content += chunk
+                contentChunks.append(contentsOf: Self.splitChunk(chunk))
             } else {
                 content = chunk
+                contentChunks = Self.splitChunk(chunk)
             }
             loadedCharCount = content.count
             if let total = data.totalChars {

@@ -435,7 +435,20 @@ struct SummaryAlerts: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        active = c.flexOpt([AlertStateRow].self, forKey: .active) ?? []
+        let rawActive = c.flexOpt([AlertStateRow].self, forKey: .active) ?? []
+        var seenActiveIDs = Set<String>()
+        active = rawActive.enumerated().map { index, row in
+            var row = row
+            if seenActiveIDs.insert(row.id).inserted { return row }
+            var suffix = index
+            var candidate = row.id
+            repeat {
+                candidate = "\(row.id)#\(suffix)"
+                suffix += 1
+            } while !seenActiveIDs.insert(candidate).inserted
+            row.id = candidate
+            return row
+        }
         recent = c.flexOpt([AlertRecordRow].self, forKey: .recent) ?? []
         pushed24h = Flex.decodeOrNone(c, .pushed24h)
         silenced24h = Flex.decodeOrNone(c, .silenced24h)
@@ -444,7 +457,7 @@ struct SummaryAlerts: Decodable {
 }
 
 struct AlertStateRow: Decodable, Identifiable {
-    let id: String
+    var id: String
     var alertKey: String?
     var state: String?
     var severity: String?
