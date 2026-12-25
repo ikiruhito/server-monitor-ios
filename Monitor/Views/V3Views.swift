@@ -134,12 +134,13 @@ final class V3Store: ObservableObject {
         b.inputAuthCount = b.otherNeeds.filter { $0.state != "awaiting_acceptance" }.count
         b.archivedInTasksCount = tasks.filter { $0.archived == true }.count
         buckets = b
-        if let n = failureSummary?.historicalArchivedCount, n >= archivedFailures.count {
+        let localArchivedCount = max(archivedFailures.count, b.archivedInTasksCount)
+        if let n = failureSummary?.historicalArchivedCount, n >= localArchivedCount {
             archivedCount = n
-        } else if !archivedFailures.isEmpty {
-            archivedCount = archivedFailures.count
+        } else if localArchivedCount > 0 {
+            archivedCount = localArchivedCount
         } else {
-            archivedCount = b.archivedInTasksCount
+            archivedCount = 0
         }
         pendingApprovals = approvals.filter { $0.state == "pending" }
         var tIdx: [String: V3Task] = [:]
@@ -934,7 +935,7 @@ struct ProviderQuotaCard: View {
         if let snap = d?.snapshotUpdatedTs, snap > 0 { out.append("快照更新 \(Fmt.dayTime(snap)) · \(Fmt.ago(snap))") }
         if let oldest = d?.snapshotOldestTs, oldest > 0 { out.append("快照最旧 \(Fmt.dayTime(oldest))") }
         if let accs = d?.accounts, !accs.isEmpty {
-            if let cnt = d?.accountsCount { out.append("账户 \(cnt) 个") }
+            if let cnt = d?.accountsCount { out.append("账户 \(max(cnt, accs.count)) 个") }
             for a in accs {
                 var s = "账户 \(a.account ?? "—")"
                 if let t = a.tier, !t.isEmpty { s += " · \(t)" }
@@ -1620,7 +1621,19 @@ struct PendingOverviewCard: View {
         return a + b
     }
     private var total: Int? {
-        if let t = needsYou?.total { return t }
+        if let t = needsYou?.total {
+            let hasPositiveDetail = (approvalsCount ?? 0) > 0 ||
+                (failedCount ?? 0) > 0 ||
+                (awaitingCount ?? 0) > 0 ||
+                (unackedCount ?? 0) > 0 ||
+                !topItems.isEmpty
+            if t == 0 && hasPositiveDetail {
+                guard let d = decisionCount, let f = failedCount, let u = unackedCount,
+                      d + f + u > 0 else { return nil }
+                return d + f + u
+            }
+            return t
+        }
         guard let d = decisionCount, let f = failedCount, let u = unackedCount
         else { return nil }
         return d + f + u

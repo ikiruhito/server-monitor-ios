@@ -872,13 +872,13 @@ struct ServerAIModuleView: View {
     @State private var serviceSearchText = ""
 
     private var servicesPanel: some View {
-        let stats = store.servicesStats ?? store.overview?.services
+        let liveOverviewServices = store.errors["overview"] == nil ? store.overview?.services : nil
         let sorted = store.sortedServices
         let query = serviceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let searching = !query.isEmpty
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
-        let reportedTotal = stats?.total ?? store.overview?.services?.total
+        let reportedTotal = store.servicesStats?.total ?? liveOverviewServices?.total
         let servicesTruncated = (reportedTotal ?? 0) > sorted.count
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {

@@ -648,7 +648,7 @@ struct TeamMemberDetailView: View {
                             HStack(alignment: .top, spacing: Space.sm) {
                                 TeamAvatarView(name: employee.name, size: 52, resting: employee.isResting, ring: StatusPalette.color(for: status))
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(employee.name ?? "—")
+                                    Text(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")
                                         .font(Typo.moduleTitle)
                                         .foregroundStyle(Palette.text)
                                     Text(employee.roleDisplay)
@@ -697,7 +697,7 @@ struct TeamMemberDetailView: View {
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {
                             SectionHeader(title: "直接对话", trailing: employee.isResting ? "空闲" : nil, symbol: "bubble.left.and.bubble.right.fill")
-                            LuxuryTextField("给 \(employee.name ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
+                            LuxuryTextField("给 \(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员") 下指令…", text: $messageText, icon: "bubble.left.and.bubble.right.fill")
                             HStack(spacing: Space.sm) {
                                 Spacer()
                                 Button {
@@ -875,7 +875,7 @@ struct TeamMemberDetailView: View {
                 .padding(Space.md)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle(employee.name ?? "成员")
+            .navigationTitle(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

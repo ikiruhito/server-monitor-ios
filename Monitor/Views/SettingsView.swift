@@ -856,7 +856,9 @@ struct AboutSection: View {
     private var ipa: IPADownload? { latest?.ipa }
 
     private var currentDownloadURL: URL? {
-        guard updateAvailable, ipa?.available == true, let path = ipa?.url else { return nil }
+        guard updateAvailable, ipa?.available == true,
+              let path = ipa?.url?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !path.isEmpty else { return nil }
         return store.client.downloadURL(config: store.config, path: path)
     }
 

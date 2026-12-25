@@ -2949,6 +2949,8 @@ final class PlanStore: ObservableObject {
                     notice = "AI 生成了 \(generated.count) 条计划"
                 } else if let reportedCount {
                     notice = "AI 没有生成新条目（可能与已有重复）"
+                } else if generatedItems != nil {
+                    notice = "AI 没有生成新条目（可能与已有重复）"
                 } else {
                     notice = "生成已完成，但未返回新增明细"
                 }
@@ -2989,6 +2991,8 @@ final class PlanStore: ObservableObject {
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条\(dayLabel)计划"
                 } else if let reportedCount {
+                    notice = "AI 没有生成新条目（可能与已有重复）"
+                } else if generatedItems != nil {
                     notice = "AI 没有生成新条目（可能与已有重复）"
                 } else {
                     notice = "生成已完成，但未返回新增明细"
@@ -3448,7 +3452,7 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if plan.error != nil, !items.isEmpty {
+                if plan.error != nil, plan.today?.day == todayKey(), plan.today?.items != nil {
                     HStack(spacing: Space.sm) {
                         Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
@@ -3473,7 +3477,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil {
+                    if plan.error != nil, (plan.today?.day != todayKey() || plan.today?.items == nil) {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))

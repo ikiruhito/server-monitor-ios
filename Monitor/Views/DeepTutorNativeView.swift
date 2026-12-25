@@ -2429,11 +2429,15 @@ struct DTChatView: View {
             if !r.data.ok {
                 if let reply = r.data.reply, !reply.isEmpty {
                     store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
-                    sendNotice = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                    let rawError = (r.data.error?.displayText ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    sendNotice = "回复已生成但未保存：" + (rawError.isEmpty ? "会话落库失败" : rawError)
                 } else {
                     store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
                     draft = originalDraft
-                    sendNotice = r.data.error?.displayText ?? "对话失败，请重试"
+                    let rawError = (r.data.error?.displayText ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    sendNotice = rawError.isEmpty ? "对话失败，请重试" : rawError
                 }
             } else if let reply = r.data.reply, !reply.isEmpty {
                 store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
@@ -3458,8 +3462,11 @@ struct DTQuestionPracticeView: View {
             )
             guard pendingRequestID == requestID else { return }
             if response.ok != true || response.error != nil {
-                let message = response.error?.displayText
-                    ?? "服务端未接受这次提交，请稍后重试。"
+                let rawError = (response.error?.displayText ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let message = rawError.isEmpty
+                    ? "服务端未接受这次提交，请稍后重试。"
+                    : rawError
                 submitState = .failed(message)
                 return
             }
@@ -3894,9 +3901,13 @@ struct DTNewChatView: View {
                 if let reply = r.data.reply, !reply.isEmpty {
                     if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                     messages.append(DTChatMessage(role: "assistant", content: reply))
-                    errorText = "回复已生成但未保存：" + (r.data.error?.displayText ?? "会话落库失败")
+                    let rawError = (r.data.error?.displayText ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    errorText = "回复已生成但未保存：" + (rawError.isEmpty ? "会话落库失败" : rawError)
                 } else {
-                    rollback(text: text, error: r.data.error?.displayText ?? "对话失败，请重试")
+                    let rawError = (r.data.error?.displayText ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    rollback(text: text, error: rawError.isEmpty ? "对话失败，请重试" : rawError)
                 }
             } else if let reply = r.data.reply, !reply.isEmpty {
                 if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }

@@ -407,11 +407,11 @@ struct ServiceItem: Decodable, Identifiable {
         sampleAgeS = Flex.decodeOrNone(c, .sampleAgeS)
         ok = Flex.decodeOrNone(c, .ok).bool
         healthOk = Flex.decodeOrNone(c, .healthOk).bool
-        ports = c.flexOpt([ServicePort].self, forKey: .ports) ?? []
-        deps = c.flexOpt([String].self, forKey: .deps) ?? []
-        probes = c.flexOpt([ServiceProbe].self, forKey: .probes) ?? []
-        interfaces = c.flexOpt([ServiceInterface].self, forKey: .interfaces) ?? []
-        ops = c.flexOpt([String].self, forKey: .ops) ?? []
+        ports = decodeLossyArray(ServicePort.self, c, .ports).values
+        deps = decodeLossyArray(String.self, c, .deps).values
+        probes = decodeLossyArray(ServiceProbe.self, c, .probes).values
+        interfaces = decodeLossyArray(ServiceInterface.self, c, .interfaces).values
+        ops = decodeLossyArray(String.self, c, .ops).values
         opsNote = c.flexOpt(String.self, forKey: .opsNote)
         note = c.flexOpt(String.self, forKey: .note)
         registered = c.flexOpt(Bool.self, forKey: .registered)
@@ -459,7 +459,7 @@ struct SummaryAlerts: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let rawActive = c.flexOpt([AlertStateRow].self, forKey: .active) ?? []
+        let rawActive = decodeLossyArray(AlertStateRow.self, c, .active).values
         var reservedActiveIDs = Set(rawActive.map { item in item.id })
         var seenActiveIDs = Set<String>()
         active = rawActive.map { row in
@@ -476,7 +476,7 @@ struct SummaryAlerts: Decodable {
             row.id = candidate
             return row
         }
-        let rawRecent = c.flexOpt([AlertRecordRow].self, forKey: .recent) ?? []
+        let rawRecent = decodeLossyArray(AlertRecordRow.self, c, .recent).values
         var reservedRecentIDs = Set(rawRecent.map { item in item.id })
         var seenRecentIDs = Set<String>()
         recent = rawRecent.map { row in
@@ -583,7 +583,7 @@ struct SummaryLLM: Decodable {
         summary = try c.decodeIfPresent(String.self, forKey: .summary)
         statsDate = try c.decodeIfPresent(String.self, forKey: .statsDate)
         stale = Flex.decodeOrNone(c, .stale)
-        providers = c.flexOpt([LLMProvider].self, forKey: .providers) ?? []
+        providers = decodeLossyArray(LLMProvider.self, c, .providers).values
     }
 }
 
@@ -796,8 +796,8 @@ struct ServicesResponse: Decodable {
         collectedTs = c.flexOpt(Int64.self, forKey: .collectedTs)
         healthTs = c.flexOpt(Int64.self, forKey: .healthTs)
         registry = c.flexOpt(ServiceRegistryInfo.self, forKey: .registry)
-        items = c.flexOpt([ServiceItem].self, forKey: .items) ?? []
-        unregistered = c.flexOpt([UnregisteredService].self, forKey: .unregistered) ?? []
+        items = decodeLossyArray(ServiceItem.self, c, .items).values
+        unregistered = decodeLossyArray(UnregisteredService.self, c, .unregistered).values
         health = c.flexOpt([String: ProbeHealth].self, forKey: .health) ?? [:]
     }
 }
@@ -825,7 +825,7 @@ struct LogsResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
         count = c.flexOpt(Int.self, forKey: .count)
-        items = c.flexOpt([LogItem].self, forKey: .items) ?? []
+        items = decodeLossyArray(LogItem.self, c, .items).values
         source = c.flexOpt(String.self, forKey: .source)
         deduped = Flex.decodeOrNone(c, .deduped)
         companyEvents = Flex.decodeOrNone(c, .companyEvents)
@@ -1046,8 +1046,8 @@ struct LLMResponse: Decodable {
         statsDate = try c.decodeIfPresent(String.self, forKey: .statsDate)
         stale = Flex.decodeOrNone(c, .stale)
         quotaSource = try c.decodeIfPresent(String.self, forKey: .quotaSource)
-        providers = c.flexOpt([LLMProvider].self, forKey: .providers) ?? []
-        notes = c.flexOpt([String].self, forKey: .notes) ?? []
+        providers = decodeLossyArray(LLMProvider.self, c, .providers).values
+        notes = decodeLossyArray(String.self, c, .notes).values
     }
 }
 
@@ -1163,8 +1163,8 @@ struct ProvidersResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
-        providers = c.flexOpt([ApiProvider].self, forKey: .providers) ?? []
-        notes = c.flexOpt([String].self, forKey: .notes) ?? []
+        providers = decodeLossyArray(ApiProvider.self, c, .providers).values
+        notes = decodeLossyArray(String.self, c, .notes).values
         let s = c.flexOpt(Sources.self, forKey: .sources)
         newAPIReadable = s?.newapiDb?.readable
         llmStatsDate = s?.llmStats?.statsDate
@@ -1205,9 +1205,9 @@ struct CompanyResponse: Decodable {
         dataAgeS = Flex.decodeOrNone(c, .dataAgeS)
         stale = c.flexOpt(Bool.self, forKey: .stale)
         staleReason = c.flexOpt(String.self, forKey: .staleReason)
-        employees = c.flexOpt([Employee].self, forKey: .employees) ?? []
-        events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
-        unknown = c.flexOpt([String].self, forKey: .unknown) ?? []
+        employees = decodeLossyArray(Employee.self, c, .employees).values
+        events = decodeLossyArray(CompanyEvent.self, c, .events).values
+        unknown = decodeLossyArray(String.self, c, .unknown).values
         summary = c.flexOpt(CompanySummary.self, forKey: .summary)
         cooperation = c.flexOpt(Cooperation.self, forKey: .cooperation)
     }
@@ -1344,14 +1344,14 @@ struct Employee: Decodable, Identifiable {
         lastActivitySource = c.flexOpt(String.self, forKey: .lastActivitySource)
         task = c.flexOpt(String.self, forKey: .task)
         taskSource = c.flexOpt(String.self, forKey: .taskSource)
-        outputs = c.flexOpt([EmployeeOutput].self, forKey: .outputs) ?? []
+        outputs = decodeLossyArray(EmployeeOutput.self, c, .outputs).values
         outputsTotal = Flex.decodeOrNone(c, .outputsTotal)
         workSeconds = Flex.decodeOrNone(c, .workSeconds)
         resting = c.flexOpt(Bool.self, forKey: .resting)
-        statusSources = c.flexOpt([String].self, forKey: .statusSources) ?? []
+        statusSources = decodeLossyArray(String.self, c, .statusSources).values
         ideaText = c.flexOpt(String.self, forKey: .ideaText)
         idea = c.flexOpt(EmployeeIdea.self, forKey: .idea)
-        events = c.flexOpt([CompanyEvent].self, forKey: .events) ?? []
+        events = decodeLossyArray(CompanyEvent.self, c, .events).values
     }
 
     /// 统一状态：state_canonical（后端真值四态）优先，其次 state，再回退 status。

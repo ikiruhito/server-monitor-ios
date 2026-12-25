@@ -740,7 +740,7 @@ struct LifeOSHomeView: View {
         if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
         guard let a = store.summary?.anki else { return "暂未获取" }
         if a.ok == false { return "暂不可用" }
-        if a.ok == true, a.stale == true { return "数据已过期" }
+        if a.stale == true { return "数据已过期" }
         return "暂未获取"
     }
     private var doneTodoCount: Int {
@@ -1024,7 +1024,7 @@ struct LifeOSStudyView: View {
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "正在加载学习数据…")
                     } else {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "学习数据加载失败，请稍后重试" : (store.summary?.anki?.ok == false ? "学习数据暂时不可用，请稍后再试" : "学习数据暂未获取"), actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "学习数据加载失败，请稍后重试" : (store.summary?.anki?.ok == false ? "学习数据暂时不可用，请稍后再试" : (store.summary?.anki?.stale == true ? "学习数据可能已过期，请稍后重试" : "学习数据暂未获取")), actionTitle: nil, action: nil)
                     }
                 }
             }
@@ -1356,7 +1356,7 @@ struct LifeOSLifeView: View {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")
                         } else {
-                            ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "本周学习数据加载失败，请稍后重试" : (store.summary?.anki?.ok == false ? "本周学习数据暂时不可用" : "本周学习数据暂未获取"), actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "本周学习数据加载失败，请稍后重试" : (store.summary?.anki?.ok == false ? "本周学习数据暂时不可用" : (store.summary?.anki?.stale == true ? "本周学习数据可能已过期" : "本周学习数据暂未获取")), actionTitle: nil, action: nil)
                         }
                     }
                 }
