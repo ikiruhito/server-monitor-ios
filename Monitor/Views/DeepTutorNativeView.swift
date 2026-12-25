@@ -2440,7 +2440,8 @@ struct DTChatView: View {
                 timeout: 180
             )
             if !r.data.ok {
-                if let reply = r.data.reply, !reply.isEmpty {
+                if let reply = r.data.reply,
+                   !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
                     let rawError = (r.data.error?.displayText ?? "")
                         .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2452,7 +2453,8 @@ struct DTChatView: View {
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     sendNotice = rawError.isEmpty ? "对话失败，请重试" : rawError
                 }
-            } else if let reply = r.data.reply, !reply.isEmpty {
+            } else if let reply = r.data.reply,
+                      !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 store.appendLocalMessage(sessionID: sessionID, role: "assistant", content: reply)
             } else {
                 sendNotice = "发送结果未知，请核对是否已送达"
@@ -2951,6 +2953,7 @@ struct DTQuestionPracticeView: View {
     private func sourceLine(_ question: DTQuestion) -> some View {
         let parts = [question.materialTitle, question.sectionTitle]
             .compactMap { $0 }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         return Group {
             if !parts.isEmpty {
@@ -3917,7 +3920,8 @@ struct DTNewChatView: View {
                 return
             }
             if !r.data.ok {
-                if let reply = r.data.reply, !reply.isEmpty {
+                if let reply = r.data.reply,
+                   !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                     messages.append(DTChatMessage(role: "assistant", content: reply))
                     let rawError = (r.data.error?.displayText ?? "")
@@ -3928,7 +3932,8 @@ struct DTNewChatView: View {
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     rollback(text: text, error: rawError.isEmpty ? "对话失败，请重试" : rawError)
                 }
-            } else if let reply = r.data.reply, !reply.isEmpty {
+            } else if let reply = r.data.reply,
+                      !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {

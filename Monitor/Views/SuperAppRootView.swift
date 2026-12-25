@@ -999,7 +999,9 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日新闻", symbol: "newspaper")
-                    if let news = section?.news, news.ok == true {
+                    if let news = section?.news, news.ok == true, news.error == nil,
+                       section?.error == nil, overview.error == nil,
+                       !(overview.overview?.staleSections ?? []).contains("lifeos") {
                         if let items = news.items {
                             if items.isEmpty {
                                 ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
@@ -1261,8 +1263,8 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil ? (overview.error == nil ? "未配置" : "读取失败") : (review?.ok == false || review?.error != nil ? "服务异常" : "状态未知"))), symbol: "book.fill")
-                    if let r = review, r.ok == true {
+                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true && review?.error == nil ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil ? (overview.error == nil ? "未配置" : "读取失败") : (review?.ok == false || review?.error != nil ? "服务异常" : "状态未知"))), symbol: "book.fill")
+                    if let r = review, r.ok == true, r.error == nil {
                         MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
                         MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
@@ -2275,7 +2277,7 @@ struct ClusterStatusPanel: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
-                } else if let task = agent.task, !task.isEmpty {
+                } else if let task = agent.task, !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(task).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                 }
             }
@@ -2292,7 +2294,7 @@ struct ClusterStatusPanel: View {
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
-            if let err = agent.lastError, !err.isEmpty {
+            if let err = agent.lastError, !err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("最近上报过错误，详情请在服务端查看")
                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                     .lineLimit(2)
@@ -2302,14 +2304,14 @@ struct ClusterStatusPanel: View {
     }
 
     private func taskText(_ agent: ClusterAgent) -> String {
-        if let task = agent.task, !task.isEmpty { return task }
+        if let task = agent.task, !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return task }
         return "未上报任务"
     }
 
     private func displayStatus(_ agent: ClusterAgent, _ stage: String) -> String {
         if stage == "stale" { return "⚠ 超时无响应" }
         if stage == "idle" { return "待命 · 没干活" }
-        if let label = agent.stageLabel, !label.isEmpty { return label }
+        if let label = agent.stageLabel, !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return label }
         return stageDefaultLabel(stage)
     }
 

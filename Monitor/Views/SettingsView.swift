@@ -657,8 +657,10 @@ struct QuietHoursSection: View {
                               value: q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知"),
                               valueColor: q.inQuiet == true ? Palette.accent : Palette.dim)
                     MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知"))
-                    if q.inMaintenance == true, let window = store.summary.value?.policy?.maintenanceWindow {
-                        MetricRow(label: "维护时段", value: window)
+                    if q.inMaintenance == true,
+                       let rawWindow = store.summary.value?.policy?.maintenanceWindow,
+                       !rawWindow.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        MetricRow(label: "维护时段", value: rawWindow.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
 
                     Divider().overlay(Palette.stroke.opacity(0.6))
@@ -805,7 +807,11 @@ struct AlertPolicySection: View {
                         }
                     } ?? "暂未获取")
                     MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { $0 ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")
-                    MetricRow(label: "维护窗口", value: policy?.maintenanceWindow ?? "暂未获取").monospacedDigit()
+                    MetricRow(label: "维护窗口", value: {
+                        let raw = policy?.maintenanceWindow ?? ""
+                        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                        return text.isEmpty ? "暂未获取" : text
+                    }()).monospacedDigit()
                 }
                 .padding(.top, Space.sm)
             } label: {
@@ -1023,8 +1029,9 @@ struct AboutSection: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if let note = ipa?.notes, ipa?.available == false, !note.isEmpty {
-                    Text("还不能下载：\(note)")
+                } else if let rawNote = ipa?.notes, ipa?.available == false,
+                          !rawNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("还不能下载：\(rawNote.trimmingCharacters(in: .whitespacesAndNewlines))")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)

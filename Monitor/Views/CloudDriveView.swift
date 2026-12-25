@@ -219,8 +219,10 @@ struct CDSourcesResponse: Decodable {
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
         let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
-        if ok == true, let lossy, lossy.contains(where: { $0.value == nil }) {
-            throw CDError.message("云盘来源数据不完整，请稍后重试")
+        if ok == true {
+            guard let lossy, !lossy.contains(where: { $0.value == nil }) else {
+                throw CDError.message("云盘来源数据不完整，请稍后重试")
+            }
         }
         sources = lossy?.compactMap(\.value)
     }
@@ -262,7 +264,10 @@ struct CDShareItem: Decodable, Identifiable, Sendable {
         return "\(itemId ?? "item")|\(createdAt ?? "")|\(downloadCount ?? 0)"
     }
 
-    var isRevoked: Bool { revokedAt?.isEmpty == false }
+    var isRevoked: Bool {
+        guard let raw = revokedAt?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+        return !raw.isEmpty
+    }
     var isExpired: Bool {
         guard let raw = expiresAt?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return false }
         let parser = ISO8601DateFormatter()
@@ -750,7 +755,7 @@ final class CloudDriveStore: ObservableObject {
         var body: [String: Any] = ["action_id": plan.actionId, "confirm_token": plan.confirmToken]
         if let t = typedText, !t.isEmpty { body["typed_text"] = t }
         let res: (data: CDActionExecute, meta: SuperAppMeta?) = try await api.post("actions/execute", body: body)
-        if let status = res.data.status?.lowercased(),
+        if let status = res.data.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
            ["failed", "failure", "error", "rejected", "cancelled", "canceled"].contains(status) {
             throw CDError.message("操作未完成，请刷新后核对结果")
         }

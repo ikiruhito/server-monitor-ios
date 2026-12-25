@@ -54,7 +54,14 @@ final class V3Store: ObservableObject {
     /// 兼容旧调用：读=操作错误优先，否则审批加载错误；写=操作错误。
     var error: String? {
         get { actionError ?? approvalsError }
-        set { actionError = newValue }
+        set {
+            let msg = (newValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if newValue == nil {
+                actionError = nil
+            } else {
+                actionError = msg.isEmpty ? "操作失败，请重试" : msg
+            }
+        }
     }
     @Published var loading = false
     @Published var loadedOnce = false
@@ -82,7 +89,8 @@ final class V3Store: ObservableObject {
             cockpit = try await store.client.v3Cockpit(config: store.config)
             cockpitError = nil
         } catch {
-            cockpitError = (error as? APIError)?.message ?? "总览读取失败"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            cockpitError = msg.isEmpty ? "总览读取失败" : msg
         }
         do {
             let tr = try await store.client.v3Tasks(config: store.config)
@@ -92,7 +100,8 @@ final class V3Store: ObservableObject {
             archivedFailures = tr.archivedFailures ?? []
             tasksError = nil
         } catch {
-            tasksError = (error as? APIError)?.message ?? "任务读取失败"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            tasksError = msg.isEmpty ? "任务读取失败" : msg
         }
         do {
             let er = try await store.client.v3Events(config: store.config)
@@ -100,13 +109,15 @@ final class V3Store: ObservableObject {
             events = er.items; eventsGeneratedTs = (generatedTs == 0 ? nil : generatedTs)
             eventsError = nil
         } catch {
-            eventsError = (error as? APIError)?.message ?? "事件读取失败"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            eventsError = msg.isEmpty ? "事件读取失败" : msg
         }
         do {
             approvals = try await store.client.v3Approvals(config: store.config).items
             approvalsError = nil
         } catch {
-            approvalsError = (error as? APIError)?.message ?? "审批读取失败"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            approvalsError = msg.isEmpty ? "审批读取失败" : msg
         }
         loadedOnce = true
     }
@@ -172,7 +183,8 @@ final class V3Store: ObservableObject {
         } catch {
             guard generation == searchGeneration else { return }
             searchResults = []
-            searchError = (error as? APIError)?.message ?? "搜索失败"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            searchError = msg.isEmpty ? "搜索失败" : msg
         }
         searched = true
     }
@@ -776,8 +788,9 @@ enum QuotaFmt {
         return String(format: "%.2f%%", v * 100)
     }
     static func qualityLabel(_ q: String?) -> String {
-        ["exact": "精确", "local": "本地", "estimate": "估算", "estimated": "估算",
-         "unknown": "未知", "stale": "过期", "expired": "过期"][q ?? ""] ?? (q.flatMap { $0.isEmpty ? nil : $0 } ?? "未知")
+        let raw = (q ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return ["exact": "精确", "local": "本地", "estimate": "估算", "estimated": "估算",
+                "unknown": "未知", "stale": "过期", "expired": "过期"][raw] ?? (raw.isEmpty ? "未知" : raw)
     }
 }
 
@@ -1486,9 +1499,9 @@ struct ResourceView: View {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
-                                    let statusText = [s.activeState, s.status].compactMap { $0 }.first { !$0.isEmpty } ?? "未知"
+                                    let statusText = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "未知"
                                     HStack(spacing: 7) {
-                                        Text([s.label, s.unit, s.serviceId].compactMap { $0 }.first { !$0.isEmpty } ?? "—")
+                                        Text([s.label, s.unit, s.serviceId].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
                                         Spacer()
                                         if !s.memoryMb.isUnknown {
@@ -1576,7 +1589,8 @@ struct ResourceView: View {
             }
         } catch {
             if generation == loadGeneration {
-                resError = (error as? APIError)?.message ?? "基础设施数据加载失败"
+                let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                resError = msg.isEmpty ? "基础设施数据加载失败" : msg
             }
         }
         _ = await (a, b, c)
@@ -1812,14 +1826,16 @@ struct PendingOverviewCard: View {
             tasks = try await store.client.v3Tasks(config: store.config).items
         } catch {
             if firstError == nil {
-                firstError = (error as? APIError)?.message ?? "任务读取失败"
+                let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                firstError = msg.isEmpty ? "任务读取失败" : msg
             }
         }
         do {
             approvals = try await store.client.v3Approvals(config: store.config).items
         } catch {
             if firstError == nil {
-                firstError = (error as? APIError)?.message ?? "审批读取失败"
+                let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                firstError = msg.isEmpty ? "审批读取失败" : msg
             }
         }
         loadError = firstError
@@ -2280,7 +2296,8 @@ struct BackupRestoreView: View {
             let r = try await store.client.v3Backups(config: store.config)
             backups = r.items; generatedTs = r.generatedTs; error = nil
         } catch {
-            self.error = "备份列表读取失败：\((error as? APIError)?.message ?? "请稍后重试")"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            self.error = "备份列表读取失败：\(msg.isEmpty ? "请稍后重试" : msg)"
         }
         loadedOnce = true
     }
@@ -2470,7 +2487,8 @@ struct AIAskView: View {
             }
         } catch {
             answer = nil
-            self.error = "问答失败：\((error as? APIError)?.message ?? "请稍后重试")。"
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            self.error = "问答失败：\(msg.isEmpty ? "请稍后重试" : msg)。"
         }
     }
 }

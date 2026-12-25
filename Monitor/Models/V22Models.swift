@@ -980,7 +980,9 @@ struct PriorityStateItem: Decodable, Identifiable {
     var id: String { ordinal == 0 ? baseID : "\(baseID)#\(ordinal)" }
 
     var display: String {
-        let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
+        let label = [title, text, note, itemId]
+            .compactMap { item in item?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first(where: { item in !item.isEmpty }) ?? "未命名条目"
         return label
     }
 

@@ -162,7 +162,7 @@ struct ServicesSummaryCard: View {
     private var down: [ServiceItem] { items.filter { !$0.isOK } }
     private var attentionDown: [ServiceItem] {
         down.filter { item in
-            let state = (item.activeState ?? "").lowercased()
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if state.isEmpty || state == "unknown" { return false }
             return state != "inactive" && state != "disabled"
         }
@@ -247,7 +247,7 @@ struct ServicesSummaryCard: View {
         let ok = items.filter { $0.isOK }.count
         let unknown = items.filter { item in
             guard !item.isOK else { return false }
-            let state = (item.activeState ?? "").lowercased()
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state.isEmpty || state == "unknown"
         }.count
         if unknown > 0 { return "\(ok)/\(items.count) 正常，\(unknown) 项未知" }
@@ -963,7 +963,7 @@ struct ServicesCard: View {
     private var attentionBadCount: Int {
         items.filter { item in
             guard !item.isOK else { return false }
-            let state = (item.activeState ?? "").lowercased()
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if state.isEmpty || state == "unknown" { return false }
             return state != "inactive" && state != "disabled"
         }.count
@@ -990,7 +990,7 @@ struct ServicesCard: View {
                 trailingColor: attentionBadCount > 0
                     ? (items.contains(where: { item in
                         guard !item.isOK, item.core == true else { return false }
-                        let state = (item.activeState ?? "").lowercased()
+                        let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                         return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled"
                     }) ? Palette.danger : Palette.warn)
                     : (badCount > 0 ? Palette.dim : Palette.ok),
@@ -1076,20 +1076,20 @@ struct ServiceRowView: View {
 
     private var status: String {
         if item.isOK { return "active" }
-        let raw = (item.activeState ?? "").lowercased()
+        let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if raw.isEmpty || raw == "unknown" { return "unknown" }
         return raw == "disabled" ? "inactive" : raw
     }
 
     private var isSecondaryStopped: Bool {
         guard !item.isOK else { return false }
-        let raw = (item.activeState ?? "").lowercased()
+        let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return raw == "inactive" || raw == "disabled"
     }
 
     private var statusText: String {
         if !item.isOK {
-            let raw = (item.activeState ?? "").lowercased()
+            let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if raw == "disabled" { return "已停用" }
             if raw == "inactive" { return "已停" }
         }
@@ -1147,7 +1147,10 @@ struct QuotaSummaryCard: View {
 
     private var summaryText: String? {
         let s = store.summary.value?.llm?.summary
-        if let s, !s.isEmpty, s.lowercased() != "unknown" { return s }
+        if let s {
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, trimmed.lowercased() != "unknown" { return trimmed }
+        }
         return nil
     }
 

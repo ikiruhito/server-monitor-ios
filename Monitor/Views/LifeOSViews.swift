@@ -1063,9 +1063,10 @@ struct LifeOSStudyView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "DeepTutor", symbol: "sparkles")
                 if let dt = store.summary?.deeptutor {
-                    if dt.ok == true, (dt.error ?? "").isEmpty {
+                    let dtError = (dt.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if dt.ok == true, dtError.isEmpty {
                         row("可用性", "可用")
-                    } else if dt.ok == false || !(dt.error ?? "").isEmpty {
+                    } else if dt.ok == false || !dtError.isEmpty {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
                     } else {
                         ATEmptyState(symbol: "tray", message: "DeepTutor 状态暂未获取", actionTitle: nil, action: nil)
@@ -1505,12 +1506,12 @@ struct LifeOSMeView: View {
                         Text(String(format: "%.2f", bal))
                             .font(Typo.ui(16, .semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     } else {
-                        Text(p.balanceError != nil ? "获取失败" : "暂未获取")
+                        Text((p.balanceError ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "暂未获取" : "获取失败")
                             .font(Typo.ui(14, .semibold)).foregroundStyle(Palette.dim)
                     }
                 }
                 if p.balance != nil {
-                    Text(p.balanceError != nil
+                    Text(!(p.balanceError ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                          ? "账户余额更新失败，以上数值可能不是最新"
                          : (p.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? "账户余额与今日预算分开计算"))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

@@ -137,8 +137,9 @@ struct V3Task: Decodable, Identifiable {
             agentId = c.flexOpt(String.self, forKey: .agentId)
         }
         var stateLabel: String {
-            ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
-             "queued":"排队中","awaiting_acceptance":"待验收","unknown":"未知"][state ?? ""] ?? ((state ?? "").isEmpty ? "未知" : (state ?? "未知"))
+            let key = (state ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return ["running":"执行中","completed":"已完成","failed":"失败","cancelled":"已取消",
+                    "queued":"排队中","awaiting_acceptance":"待验收","unknown":"未知"][key] ?? (key.isEmpty ? "未知" : key)
         } }
     let taskId: String; let title: String; let goal: String?; let priority: String?; let state: String
     let assignee: String?; let dependsOn: [String]?; let createdTs: Int64?; let updatedTs: Int64?; let acceptance: String?; let stopCondition: String?
@@ -236,12 +237,14 @@ struct V3Task: Decodable, Identifiable {
         }
     }
     var priorityLabel: String {
-        ["highest":"最高","high":"高","normal":"普通","low":"低"][priority ?? ""] ?? ((priority ?? "").isEmpty ? "—" : (priority ?? "—"))
+        let key = (priority ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return ["highest":"最高","high":"高","normal":"普通","low":"低"][key] ?? (key.isEmpty ? "—" : key)
     }
     var stateLabel: String {
-        ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中",
-         "waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成",
-         "failed":"失败","cancelled":"已取消","unknown":"未知"][state] ?? (state.isEmpty ? "未知" : state)
+        let key = state.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中",
+                "waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成",
+                "failed":"失败","cancelled":"已取消","unknown":"未知"][key] ?? (key.isEmpty ? "未知" : key)
     }
 }
 
@@ -1176,7 +1179,8 @@ struct V3CooperationResponse: Decodable {
         triggerEdges = (triggerResult.partial && triggerResult.values.isEmpty) ? nil : triggerResult.values
         let cardResult = decodeLossyArray(V3AgentCard.self, c, .agentCards)
         let validCards = cardResult.values.filter(\.isValid)
-        agentCards = (cardResult.partial && validCards.isEmpty) ? nil : validCards
+        let hadCards = !cardResult.values.isEmpty
+        agentCards = (validCards.isEmpty && (cardResult.partial || hadCards)) ? nil : validCards
     }
     var validEdges: [V3CooperationEdge] { (edges ?? []).filter(\.isValid) }
     /// 真实合作边（不含 Watch 触发边）。
