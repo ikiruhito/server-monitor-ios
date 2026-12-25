@@ -113,7 +113,7 @@ struct CompanyView: View {
             if !store.isConfigured {
                 NotConfiguredView()
             } else {
-                if let err = store.company.error, employees.isEmpty {
+                if let err = store.company.error, employees.isEmpty, !store.company.isLoading {
                     ATCard {
                         ErrorStateView(error: err) { Task { await store.loadCompany() } }
                     }
@@ -125,7 +125,7 @@ struct CompanyView: View {
                     }
                 }
 
-                if let company, company.isStale, !employees.isEmpty {
+                if let company, company.isStale, (!employees.isEmpty || store.company.error == nil) {
                     TeamStaleBanner(company: company)
                 }
 
@@ -149,7 +149,7 @@ struct CompanyView: View {
                                     store.focusAgentName = nil
                                     selected = employee
                                 } label: {
-                                    TeamMemberCard(employee: employee)
+                                    TeamMemberCard(employee: employee, stale: company?.isStale == true)
                                 }
                                 .buttonStyle(.plain)
                                 .contentShape(Rectangle())
@@ -181,7 +181,7 @@ struct CompanyView: View {
                 }
                 .tint(Palette.accent)
 
-                if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil {
+                if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil, !store.company.isLoading, company?.isStale == false {
                     ATCard {
                         ATEmptyState(
                             symbol: "person.3",
@@ -321,6 +321,7 @@ struct TeamAvatarView: View {
 
 struct TeamMemberCard: View {
     let employee: Employee
+    var stale: Bool = false
     @ObservedObject private var agentCards = AgentCardStore.shared
 
     private var status: String { employee.effectiveStatus }
@@ -398,7 +399,7 @@ struct TeamMemberCard: View {
                     ATStatusDot(color: StatusPalette.color(for: status), text: "\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                     Spacer(minLength: Space.xxs)
                     if employee.isWorking {
-                        WorkDurationText(startTs: employee.workStartTs)
+                        WorkDurationText(startTs: employee.workStartTs, stale: stale)
                     } else if let hb = heartbeatText {
                         Text(hb)
                             .font(Typo.mono(11))
@@ -446,7 +447,9 @@ struct TeamConclusionStrip: View {
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(working.isEmpty ? "现在没人在工作" : "\(working.count) 人工作中")
+                Text(working.isEmpty
+                     ? (attention.isEmpty ? "现在没人在工作" : "需关注 \(attention.count) 人")
+                     : "\(working.count) 人工作中")
                     .font(Typo.moduleTitle)
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
@@ -468,10 +471,8 @@ struct TeamConclusionStrip: View {
         if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
         // 与卡片同一 isWorking 口径：有工作成员时不把任何人算进「空闲 N 人」造成自相矛盾。
         let idleCount = employees.filter { !$0.isWorking && $0.isResting }.count
-        if working.isEmpty {
-            parts.append("空闲 \(idleCount) 人")
-        } else if idleCount > 0 {
-            parts.append("其余空闲 \(idleCount) 人")
+        if idleCount > 0 {
+            parts.append(working.isEmpty ? "空闲 \(idleCount) 人" : "其余空闲 \(idleCount) 人")
         }
         return parts.joined(separator: " · ")
     }
@@ -653,9 +654,9 @@ struct TeamMemberDetailView: View {
                             if employee.isWorking {
                                 WorkDurationText(startTs: employee.workStartTs, stale: stale)
                             } else if employee.isResting {
-                                Text("连续工作已清零")
+                                Text(stale ? "连续工作数据已过期" : "连续工作已清零")
                                     .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
+                                    .foregroundStyle(stale ? Palette.warn : Palette.dim)
                             }
 
                         }
@@ -715,7 +716,7 @@ struct TeamMemberDetailView: View {
                                     actionTitle: "重试",
                                     action: { Task { await store.loadTeamMessages() } }
                                 )
-                            } else if conv.isEmpty {
+                            } else if conv.isEmpty, store.teamMessages.value != nil {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",
                                     message: "还没有对话记录",

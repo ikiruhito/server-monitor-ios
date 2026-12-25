@@ -41,7 +41,7 @@ struct InterfacesView: View {
             } else if store.interfaces.isLoading {
                 ATCard { ATLoadingRow(text: "读取接口清单…") }
             } else if let items = data?.interfaces, items.isEmpty, store.interfaces.error == nil {
-                ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务器还没下发接口清单", actionTitle: nil, action: nil)
+                ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "暂无服务入口", actionTitle: nil, action: nil)
             }
 
             if let bark = data?.bark {

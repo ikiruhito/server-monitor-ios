@@ -917,7 +917,6 @@ final class SuperAppStore: ObservableObject {
                         loaded.sectionLastSuccessAt["lifeos"] = cached.modified
                         loaded.staleSections.remove("lifeos")
                     } else {
-                        loaded.staleSections.remove("lifeos")
                         allOK = false
                     }
                 }
@@ -929,7 +928,6 @@ final class SuperAppStore: ObservableObject {
                         loaded.sectionLastSuccessAt["team"] = cached.modified
                         loaded.staleSections.remove("team")
                     } else {
-                        loaded.staleSections.remove("team")
                         allOK = false
                     }
                 }
@@ -941,7 +939,6 @@ final class SuperAppStore: ObservableObject {
                         loaded.sectionLastSuccessAt["learning"] = cached.modified
                         loaded.staleSections.remove("learning")
                     } else {
-                        loaded.staleSections.remove("learning")
                         allOK = false
                     }
                 }
@@ -953,7 +950,6 @@ final class SuperAppStore: ObservableObject {
                         loaded.sectionLastSuccessAt["cloud"] = cached.modified
                         loaded.staleSections.remove("cloud")
                     } else {
-                        loaded.staleSections.remove("cloud")
                         allOK = false
                     }
                 }
@@ -965,7 +961,6 @@ final class SuperAppStore: ObservableObject {
                         loaded.sectionLastSuccessAt["settings"] = cached.modified
                         loaded.staleSections.remove("settings")
                     } else {
-                        loaded.staleSections.remove("settings")
                         allOK = false
                     }
                 }

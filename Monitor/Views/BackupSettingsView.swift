@@ -104,7 +104,7 @@ struct LocalBackupStatus: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        latest = try? c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
+        latest = try c.decodeIfPresent(LocalBackupVersionInfo.self, forKey: .latest)
         if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
             versions = list
             versionCount = list.count
@@ -433,6 +433,7 @@ final class LocalBackupManager: ObservableObject {
     private func performStatusRefresh(generation: Int) async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             if generation == statusGeneration {
+                status = nil
                 lastError = "还没配置服务器，读不了备份状态"
             }
             return
@@ -449,9 +450,11 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) || generation != statusGeneration { return }
+            status = nil
             lastError = "读取备份状态失败：服务器响应异常，请稍后重试"
         } catch {
             if Self.isCancellation(error) || generation != statusGeneration { return }
+            status = nil
             lastError = "读取备份状态失败：未能连接服务器，请稍后重试"
         }
     }
@@ -598,6 +601,10 @@ final class LocalBackupManager: ObservableObject {
         do {
             let r: (data: LocalBackupLatest, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupLatest)
+            guard r.data.payload?.entries != nil || r.data.entries != nil else {
+                recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
+                return
+            }
             guard !r.data.resolvedEntries.isEmpty else {
                 recordFailure("服务器上的最新备份是空的，没有恢复任何数据")
                 return
@@ -713,7 +720,7 @@ final class LocalBackupManager: ObservableObject {
         if skipped > 0 { notice += "，跳过 \(skipped) 项（快照中该项损坏或类型不支持，已不保留恢复后的值）" }
         notice += "。待办/健康等数据可能需要重启 App 后生效"
         lastNotice = notice
-        lastNoticeIsWarning = false
+        lastNoticeIsWarning = skipped > 0
         objectWillChange.send()
     }
 

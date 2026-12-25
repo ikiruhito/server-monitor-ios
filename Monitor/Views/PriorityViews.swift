@@ -463,7 +463,7 @@ struct PriorityProgressView: View {
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            Text(current.quotaReportKnown == false
+                            Text(current.quotaReportKnown != true
                                 ? "额度消耗报告状态未知，暂不展示消耗差值。"
                                 : (current.quotaReportPresent == true
                                     ? "报告已生成，但明细未下发；当前只有开始前快照。"

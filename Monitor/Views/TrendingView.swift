@@ -61,7 +61,7 @@ struct TrendingSection: Decodable, Identifiable {
         platform = try c.decode(String.self, forKey: .platform)
         let decodedItems = try c.decodeIfPresent([TrendingItem].self, forKey: .items) ?? []
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? platform
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? !decodedItems.isEmpty
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
         error = try c.decodeIfPresent(String.self, forKey: .error)
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
@@ -83,7 +83,7 @@ struct TrendingPayload: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedAt = try c.decodeIfPresent(Double.self, forKey: .generatedAt)
         sourceNote = try c.decodeIfPresent(String.self, forKey: .sourceNote)
-        sections = try c.decodeIfPresent([TrendingSection].self, forKey: .sections) ?? []
+        sections = try c.decode([TrendingSection].self, forKey: .sections)
     }
 }
 
@@ -255,7 +255,7 @@ struct TrendingPanel: View {
                     }
                     if let s = current {
                         HStack(spacing: Space.xs) {
-                            if let updatedAt = s.updatedAt {
+                            if let updatedAt = s.updatedAt, updatedAt > 0 {
                                 Text("\(s.platform == "intl" ? "新闻社热点" : s.label) · 更新于 \(timeText(updatedAt))")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)

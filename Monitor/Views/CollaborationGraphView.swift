@@ -227,13 +227,13 @@ struct CollaborationGraphView: View {
                                  actionTitle: "重试",
                                  action: { Task { await load() } })
                         .padding(.horizontal, Space.xs)
-                } else if !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
+                } else if loadedOnce && !loading && !ordered.isEmpty && showReal && realEdges.isEmpty && mode == .real {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无真实协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
-                } else if !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
+                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .all && realEdges.isEmpty && dedupedWatch.isEmpty {
                     ATEmptyState(symbol: "arrow.triangle.branch", message: "暂无协作记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
-                } else if !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
+                } else if loadedOnce && !loading && !ordered.isEmpty && mode == .watch && dedupedWatch.isEmpty {
                     ATEmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath", message: "暂无触发链记录", actionTitle: nil, action: nil)
                         .padding(.horizontal, Space.xs)
                 }
