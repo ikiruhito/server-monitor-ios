@@ -419,7 +419,8 @@ struct ServiceDetailView: View {
     @State private var request: ServiceActionRequest?
 
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
-    private var writeEnabled: Bool { store.services.error == nil && policy?.writeGatewayEnabled == true }
+    private var itemInLatestList: Bool { store.services.value?.items.contains(where: { $0.id == item.id }) == true }
+    private var writeEnabled: Bool { itemInLatestList && store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     private func statusColor(for item: ServiceItem) -> Color {
         if (item.status ?? item.activeState ?? "").lowercased() == "degraded" {
@@ -545,7 +546,7 @@ struct ServiceDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if !writeEnabled {
-                            Text(store.services.error != nil ? "状态刷新失败，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知"))
+                            Text(!itemInLatestList ? "该服务已不在最新列表中，暂不可操作" : (store.services.error != nil ? "状态刷新失败，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")))
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                         }
@@ -720,7 +721,7 @@ struct ServiceActionSheet: View {
     }
 
     private func execute() async {
-        guard !working else { return }
+        guard !working, actionAllowed else { return }
         working = true
         errorText = nil
         defer { working = false }

@@ -1592,9 +1592,9 @@ struct DTCourseDetailView: View {
         }
         await store.loadCourse(id: courseID)
         guard requestID == detailRequestID, !Task.isCancelled else { return }
-        detailLoadFailed = store.error != nil
-        if !detailLoadFailed {
-            loadedDetail = store.courseDetail
+        detailLoadFailed = store.error != nil || store.courseDetail == nil
+        if !detailLoadFailed, let detail = store.courseDetail {
+            loadedDetail = detail
             loadedCourseID = courseID
         }
     }

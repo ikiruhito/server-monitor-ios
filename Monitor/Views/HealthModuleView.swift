@@ -458,9 +458,12 @@ struct HealthModuleView: View {
             } else {
                 let otherRecords = (r.data.items ?? []).filter { $0.type != "weight" && $0.type != "glucose" }
                 healthRecords = Array(otherRecords.sorted { lhs, rhs in
-                    let left = "\(lhs.date ?? "")T\(lhs.time ?? "")"
-                    let right = "\(rhs.date ?? "")T\(rhs.time ?? "")"
-                    return left == right ? lhs.id > rhs.id : left > right
+                    let leftDate = lhs.date ?? ""
+                    let rightDate = rhs.date ?? ""
+                    if leftDate != rightDate { return leftDate > rightDate }
+                    let leftTime = lhs.time ?? ""
+                    let rightTime = rhs.time ?? ""
+                    return leftTime == rightTime ? lhs.id > rhs.id : leftTime > rightTime
                 }.prefix(10))
                 healthRecordsFailed = false
             }

@@ -582,9 +582,10 @@ struct ServerAIModuleView: View {
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
                     let servicesTruncated = (store.servicesStats?.total ?? ov.services?.total ?? 0) > store.services.count
+                    let servicesTotalUnknown = (store.servicesStats?.total ?? ov.services?.total) == nil
                     let auxParts = [
-                        nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项") : nil,
-                        degradedReminderCount > 0 ? ((servicesTruncated && store.errors["services"] == nil) ? "服务健康提醒至少 \(degradedReminderCount) 项" : "服务健康提醒 \(degradedReminderCount) 项") : nil,
+                        nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : (servicesTotalUnknown ? "已返回服务中非核心失败 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项")) : nil,
+                        degradedReminderCount > 0 ? (servicesTruncated ? "服务健康提醒至少 \(degradedReminderCount) 项" : (servicesTotalUnknown ? "已返回服务中健康提醒 \(degradedReminderCount) 项" : "服务健康提醒 \(degradedReminderCount) 项")) : nil,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
                     ].compactMap { $0 }
@@ -679,8 +680,8 @@ struct ServerAIModuleView: View {
         let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
-        let downCount = hasServiceList ? (servicesTruncated ? max(listedDownCount, ov.services?.downCount ?? 0) : listedDownCount) : (ov.services?.downCount ?? 0)
-        if serviceTotal > 0 && downCount > 0 && downCount * 2 >= serviceTotal {
+        let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, ov.services?.downCount ?? 0) : listedDownCount) : (ov.services?.downCount ?? 0)
+        if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
         if (activeAlertCount(ov) ?? 0) > 0 {
