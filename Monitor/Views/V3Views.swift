@@ -262,7 +262,7 @@ struct TasksView: View {
                                 .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
-                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)

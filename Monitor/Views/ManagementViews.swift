@@ -226,8 +226,16 @@ struct TimersView: View {
                                 Text("触发 \(activates)").font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text("下次 \(timer.nextTs.int.map { Fmt.dayTime(Int64($0)) } ?? timer.nextAt ?? "—")")
-                                Text("上次 \(timer.lastTs.int != nil ? Fmt.ago(timer.lastTs.int.map { Int64($0) }) : (timer.lastAt ?? "—"))")
+                                if let ts = timer.nextTs.int, ts > 0 {
+                                    Text("下次 \(Fmt.dayTime(Int64(ts)))")
+                                } else {
+                                    Text("下次 \(timer.nextAt ?? "—")")
+                                }
+                                if let ts = timer.lastTs.int, ts > 0 {
+                                    Text("上次 \(Fmt.ago(Int64(ts)))")
+                                } else {
+                                    Text("上次 \(timer.lastAt ?? "—")")
+                                }
                             }
                             .font(Typo.mono(11))
                             .monospacedDigit()

@@ -110,7 +110,7 @@ struct HistoryDetailView: View {
                             color: color,
                             points: data.series[key] ?? [],
                             meta: data.seriesMeta[key],
-                            seriesMissing: data.series[key] == nil
+                            seriesMissing: data.series[key] == nil || ((data.series[key]?.isEmpty == false) && (data.series[key]?.allSatisfy { $0.value == nil } ?? false))
                         )
                     }
                 }
