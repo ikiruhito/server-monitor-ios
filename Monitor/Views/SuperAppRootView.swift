@@ -4024,6 +4024,8 @@ struct PlanOverviewModuleView: View {
                         }
                         .pickerStyle(.menu)
                         .font(Typo.ui(12.5))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                         Spacer()
                         Button("加入知识库") { submitKB() }
                             .buttonStyle(LuxuryButtonStyle())
@@ -4087,6 +4089,7 @@ struct PlanOverviewModuleView: View {
         let t = newKBTitle
         let c = newKBContent
         Task { @MainActor in
+            guard !plan.isAddingKB else { return }
             if await plan.addKB(title: t, content: c, category: newKBCategory) {
                 if newKBTitle == t { newKBTitle = "" }
                 if newKBContent == c { newKBContent = "" }

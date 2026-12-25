@@ -1996,7 +1996,8 @@ struct HealthPhotoView: View {
         guard form.type == "food" else { return nil }
         let raw = form.rawText ?? ""
         let ingredientSource: String
-        if let mark = raw.range(of: "配料") ?? raw.range(of: "成分") {
+        let ingredientMark = [raw.range(of: "配料"), raw.range(of: "成分")].compactMap { $0 }.min(by: { (lhs, rhs) in lhs.lowerBound < rhs.lowerBound })
+        if let mark = ingredientMark {
             let tail = raw[mark.upperBound...]
             ingredientSource = String(tail.prefix { $0 != "\n" && $0 != "\r" })
         } else {

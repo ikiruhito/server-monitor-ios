@@ -583,9 +583,12 @@ struct ServerAIModuleView: View {
                     let nonCoreDown = nonCoreFailureCount(ov)
                     let servicesTruncated = (store.servicesStats?.total ?? ov.services?.total ?? 0) > store.services.count
                     let servicesTotalUnknown = (store.servicesStats?.total ?? ov.services?.total) == nil
+                    let listedCoreDown = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : 0
+                    let overviewOnlyDownNote: String? = (health != .healthy && nonCoreDown == 0 && listedCoreDown == 0 && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
                     let auxParts = [
                         nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : (servicesTotalUnknown ? "已返回服务中非核心失败 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项")) : nil,
                         degradedReminderCount > 0 ? (servicesTruncated ? "服务健康提醒至少 \(degradedReminderCount) 项" : (servicesTotalUnknown ? "已返回服务中健康提醒 \(degradedReminderCount) 项" : "服务健康提醒 \(degradedReminderCount) 项")) : nil,
+                        overviewOnlyDownNote,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
                     ].compactMap { $0 }
@@ -729,11 +732,19 @@ struct ServerAIModuleView: View {
     }
 
     private func coreServiceCountText(_ ov: MonitorOverviewData) -> String {
+        if store.errors["services"] == nil,
+           store.services.contains(where: { $0.core == true && $0.status != "ok" }),
+           let counts = coreServiceCounts(ov), counts.ok >= counts.total {
+            return "—/—"
+        }
         guard let counts = coreServiceCounts(ov) else { return "—/—" }
         return "\(counts.ok)/\(counts.total)"
     }
 
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
+        if store.errors["services"] == nil, store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
+            return "核心服务未全部正常"
+        }
         guard let counts = coreServiceCounts(ov) else { return nil }
         if counts.ok >= counts.total { return "核心服务正常" }
         return "核心服务未全部正常"
