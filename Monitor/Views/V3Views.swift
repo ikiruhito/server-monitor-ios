@@ -2066,7 +2066,7 @@ struct EventDetailView: View {
     let tasks: [V3Task]
 
     private var relatedTask: V3Task? {
-        guard let id = event.taskId else { return nil }
+        guard let id = event.taskId?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty else { return nil }
         return tasks.first(where: { $0.taskId == id })
     }
     private var severityLabel: String {
@@ -2110,11 +2110,11 @@ struct EventDetailView: View {
                                 relatedRow(icon: "checklist", label: "任务",
                                            value: "\(t.title)（\(t.stateLabel)）")
                             }.buttonStyle(.plain)
-                        } else if event.taskId != nil {
+                        } else if !(event.taskId ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             relatedRow(icon: "checklist", label: "任务",
                                        value: "关联任务不在当前列表，详情未知", showChevron: false)
                         }
-                        if let a = event.agentId, !a.isEmpty {
+                        if let a = event.agentId, !a.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Button {
                                 store.focusAgentName = a
                                 store.selectedTab = SuperAppTab.serverAI.rawValue
@@ -2136,9 +2136,15 @@ struct EventDetailView: View {
                         }
                         Button { store.selectedTab = SuperAppTab.serverAI.rawValue } label: {
                             relatedRow(icon: "server.rack", label: "服务 / 来源",
-                                       value: event.serviceId ?? event.sourceLabel ?? event.source ?? "未知")
+                                       value: [event.serviceId, event.sourceLabel, event.source]
+                                           .compactMap { (s: String?) -> String? in
+                                               s?.trimmingCharacters(in: .whitespacesAndNewlines)
+                                           }
+                                           .first { !$0.isEmpty } ?? "未知")
                         }.buttonStyle(.plain)
-                        if relatedTask == nil && event.taskId == nil && (event.agentId ?? "").isEmpty {
+                        if relatedTask == nil
+                            && (event.taskId ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && (event.agentId ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text("无关联任务或成员").font(.caption).foregroundStyle(Palette.dim)
                         }
                     }

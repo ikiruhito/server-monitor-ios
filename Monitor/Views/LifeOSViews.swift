@@ -976,14 +976,14 @@ struct LifeOSStudyView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                         if let week = a.week {
                             if week.isEmpty {
-                                ATEmptyState(symbol: "tray", message: "这一周还没有学习记录", actionTitle: nil, action: nil)
+                                ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "这一周还没有学习记录", actionTitle: nil, action: nil)
                             } else if week.allSatisfy({ $0.minutes == nil }) {
-                                ATEmptyState(symbol: "tray", message: "本周学习时长明细暂未获取", actionTitle: nil, action: nil)
+                                ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习时长明细暂未获取", actionTitle: nil, action: nil)
                             } else {
                                 weekChart(week)
                             }
                         } else {
-                            ATEmptyState(symbol: "tray", message: "本周学习记录暂未获取", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习记录暂未获取", actionTitle: nil, action: nil)
                         }
                         if let age = a.ageS {
                             Text("Anki 数据 \(age >= 60 ? "\(age / 60) 分钟" : "\(max(age, 0)) 秒")前更新")

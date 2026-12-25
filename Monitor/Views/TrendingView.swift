@@ -300,7 +300,7 @@ struct TrendingPanel: View {
                                 compactRetryRow(message: "该来源暂时没有热榜内容")
                             }
                         } else {
-                            if !s.ok && s.stale != true {
+                            if !s.ok {
                                 ATStatusDot(color: Palette.warn, text: "该平台暂不可用，以下为其缓存内容")
                             }
                             let visibleItems = Array(s.items.prefix(expanded ? s.items.count : 5))
@@ -367,7 +367,7 @@ struct TrendingPanel: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        if s.stale == true, !s.items.isEmpty {
+                        if s.ok, s.stale == true, !s.items.isEmpty {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }

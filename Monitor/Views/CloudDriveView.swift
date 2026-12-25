@@ -2361,8 +2361,9 @@ private struct FileDetailSheet: View {
         if let r = result {
             shareResult = r
             shareNeedsCheck = (r.link ?? "").isEmpty
-        } else if let e = store.actionError, !e.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            localError = e
+        } else if let e = store.actionError {
+            let trimmed = e.trimmingCharacters(in: .whitespacesAndNewlines)
+            localError = trimmed.isEmpty ? "操作失败" : e
             shareNeedsCheck = store.shareNeedsVerification
         } else {
             shareNeedsCheck = true

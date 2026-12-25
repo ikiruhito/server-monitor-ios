@@ -238,8 +238,8 @@ struct ServicesSummaryCard: View {
             if store.services.isLoading { return "读取中" }
             if store.services.value?.items == nil {
                 if store.summary.error != nil { return "读取失败" }
-                if store.summary.value?.services != nil { return "0 项服务" }
                 if store.summary.isLoading || !store.summary.hasLoadedOnce { return "读取中" }
+                if store.summary.value?.services != nil { return "0 项服务" }
                 return "状态未知"
             }
             return "0 项服务"
@@ -960,6 +960,14 @@ struct ServicesCard: View {
 
     private var badCount: Int { items.filter { !$0.isOK }.count }
 
+    private var unknownCount: Int {
+        items.filter { item in
+            guard !item.isOK else { return false }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state.isEmpty || state == "unknown"
+        }.count
+    }
+
     private var attentionBadCount: Int {
         items.filter { item in
             guard !item.isOK else { return false }
@@ -986,7 +994,7 @@ struct ServicesCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "服务",
-                trailing: items.isEmpty ? nil : "\(items.count - badCount)/\(items.count) 正常",
+                trailing: items.isEmpty ? nil : (unknownCount > 0 ? "\(items.count - badCount)/\(items.count) 正常，\(unknownCount) 项未知" : "\(items.count - badCount)/\(items.count) 正常"),
                 trailingColor: attentionBadCount > 0
                     ? (items.contains(where: { item in
                         guard !item.isOK, item.core == true else { return false }
