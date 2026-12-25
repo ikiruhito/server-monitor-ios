@@ -13,6 +13,7 @@ final class LiveActivityManager: ObservableObject {
     private var currentState: AllTimeActivityAttributes.ContentState?
     private var currentActivityID: String?
     private var requestGeneration = 0
+    private var activityStateObservationTask: Task<Void, Never>? = nil
 
     private init() {
         // 冷启动时与系统里仍然存在的活动对齐，避免界面状态失真。
@@ -20,6 +21,7 @@ final class LiveActivityManager: ObservableObject {
         if let existing = Activity<AllTimeActivityAttributes>.activities.first {
             currentActivityID = existing.id
             currentState = existing.content.state
+            observeActivity(existing)
         }
     }
 
@@ -79,7 +81,8 @@ final class LiveActivityManager: ObservableObject {
         if let newSubtitle = subtitle {
             newState.subtitle = newSubtitle
         }
-        currentState = newState
+        requestGeneration += 1
+        let generation = requestGeneration
 
         guard let activity = currentActivity() else {
             currentState = nil
@@ -92,11 +95,11 @@ final class LiveActivityManager: ObservableObject {
         let staleDate = newState.endDate ?? newState.startDate.addingTimeInterval(8 * 3600)
         let content = ActivityContent(state: newState, staleDate: staleDate)
 
-        let generation = requestGeneration
         let activityID = activity.id
         do {
             await activity.update(content)
             guard generation == requestGeneration, currentActivityID == activityID else { return }
+            currentState = newState
             isActive = true
             lastError = nil
         } catch {
@@ -110,6 +113,8 @@ final class LiveActivityManager: ObservableObject {
     func endAll() async {
         requestGeneration += 1
         let generation = requestGeneration
+        activityStateObservationTask?.cancel()
+        activityStateObservationTask = nil
         await endAllActivities()
         guard generation == requestGeneration else { return }
         currentState = nil
@@ -131,6 +136,8 @@ final class LiveActivityManager: ObservableObject {
         lastError = nil
         requestGeneration += 1
         let generation = requestGeneration
+        activityStateObservationTask?.cancel()
+        activityStateObservationTask = nil
 
         await endAllActivities()
         guard generation == requestGeneration else { return }
@@ -154,11 +161,36 @@ final class LiveActivityManager: ObservableObject {
             currentActivityID = activity.id
             isActive = true
             lastError = nil
+            observeActivity(activity)
         } catch {
             currentState = nil
             currentActivityID = nil
             isActive = false
             lastError = "启动灵动岛失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func observeActivity(_ activity: Activity<AllTimeActivityAttributes>) {
+        activityStateObservationTask?.cancel()
+        let activityID = activity.id
+        activityStateObservationTask = Task { [weak self] in
+            for await state in activity.activityStateUpdates {
+                if Task.isCancelled {
+                    return
+                }
+                guard let self = self else { return }
+                guard self.currentActivityID == activityID else { continue }
+                switch state {
+                case .ended, .dismissed:
+                    self.requestGeneration += 1
+                    self.currentState = nil
+                    self.currentActivityID = nil
+                    self.isActive = false
+                    return
+                default:
+                    continue
+                }
+            }
         }
     }
 

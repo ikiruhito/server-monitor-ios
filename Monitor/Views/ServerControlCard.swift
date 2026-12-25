@@ -44,12 +44,12 @@ struct ServerControlCard: View {
                 .contentShape(Rectangle())
                 .accessibilityLabel("服务器操作")
                 .accessibilityHint(expanded ? "收起服务器操作" : "展开服务器操作")
-                .accessibilityValue(isRebooting ? "重启中，\(expanded ? "已展开" : "已收起")" : (expanded ? "已展开" : "已收起"))
+                .accessibilityValue(isRebooting ? (sawOffline ? "重启中，" : "已提交，等待确认，") + (expanded ? "已展开" : "已收起") : (expanded ? "已展开" : "已收起"))
 
                 if expanded {
                     Divider().overlay(Palette.stroke)
                     if isRebooting {
-                        ATLoadingRow(text: tabActive ? reconnectText : "重启中…")
+                        ATLoadingRow(text: sawOffline ? (tabActive ? reconnectText : "重启中…") : "已提交，等待确认执行…")
                     } else {
                         Button {
                             confirmText = ""
@@ -98,16 +98,16 @@ struct ServerControlCard: View {
                 if store.summary.error != nil { sawOffline = true }
                 let freshTs = store.summary.value?.generatedTs ?? 0
                 let gotFreshSummary = store.summary.error == nil && store.summary.value != nil &&
-                    (rebootBaselineTs == nil || freshTs > (rebootBaselineTs ?? 0))
+                    rebootBaselineTs != nil && freshTs > (rebootBaselineTs ?? 0)
                 let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
-                if gotFreshSummary, (sawOffline || elapsed > 60), elapsed > 12 {
+                if gotFreshSummary && sawOffline && elapsed > 12 {
                     isRebooting = false
                     note = "已重新连上服务器；收到重启后的新摘要。"
                     break
                 }
                 if elapsed > 300 {
                     isRebooting = false
-                    note = "等待服务器恢复超时，请稍后手动刷新确认服务器状态。"
+                    note = "重启结果未知：尚未确认执行及恢复结果，请手动刷新核实服务器状态。"
                     break
                 }
             }
@@ -142,7 +142,7 @@ struct ServerControlCard: View {
             rebootStartedAt = Date()
             sawOffline = false
             isRebooting = true
-            note = "已提交重启；等待服务恢复。"
+            note = nil
         } catch {
             errorText = AppStore.apiError(error).message
         }

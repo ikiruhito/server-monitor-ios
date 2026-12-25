@@ -397,6 +397,18 @@ struct ServiceItem: Decodable, Identifiable {
         id = trimmedId ?? "\(purpose ?? "")-\(kind ?? "")-\(UUID().uuidString)"
     }
 
+    enum HealthState: Equatable {
+        case healthy
+        case unhealthy
+        case unknown
+    }
+
+    /// 健康三态只反映 healthOk；运行状态继续由旧 isOK 口径承载。
+    var healthState: HealthState {
+        guard let value = healthOk else { return .unknown }
+        return value ? .healthy : .unhealthy
+    }
+
     var isOK: Bool { healthOk == false ? false : (ok ?? (activeState == "active")) }
     var isDangerous: Bool {
         let d = (danger ?? "").lowercased()
@@ -666,8 +678,10 @@ struct HistorySeries: Decodable {
         metric = try c.decodeIfPresent(String.self, forKey: .metric)
         range = try c.decodeIfPresent(String.self, forKey: .range)
         bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
-        count = c.flexOpt(Int.self, forKey: .count)
-        points = (c.flexOpt([HistoryPoint].self, forKey: .points) ?? []).filter { $0.ts > 0 }
+        let decodedPoints = c.flexOpt([HistoryPoint].self, forKey: .points) ?? []
+        let validPoints = decodedPoints.filter { point in point.ts > 0 }
+        points = validPoints
+        count = validPoints.count
     }
 }
 
@@ -1145,7 +1159,21 @@ struct CompanyResponse: Decodable {
         return max(0, Int(clamping: diff))
     }
 
-    var isStale: Bool { stale == true || (ageSeconds ?? 0) > 30 }
+    enum Staleness: Equatable {
+        case fresh
+        case stale
+        case unknown
+    }
+
+    /// 新鲜度三态：只有明确通过阈值判定才为 fresh，年龄缺失时为 unknown。
+    var staleness: Staleness {
+        if stale == true { return .stale }
+        guard let age = ageSeconds else { return .unknown }
+        return age > 30 ? .stale : .fresh
+    }
+
+    var isStale: Bool { staleness == .stale }
+    var isFresh: Bool { staleness == .fresh }
 }
 
 struct CompanySources: Decodable {

@@ -453,6 +453,8 @@ struct InterfacesResponse: Decodable {
     var secrets: SecretMaskState?
     var problems: [String]
     var degraded: Bool?
+    var interfacesDecoded: Bool
+    var problemsDecoded: Bool
 
     enum CodingKeys: String, CodingKey {
         case interfaces, counts, bark, secrets, problems, degraded
@@ -462,11 +464,15 @@ struct InterfacesResponse: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? (try? c.decodeIfPresent(String.self, forKey: .generatedTs)).flatMap { Int64($0) }
-        interfaces = c.flexOpt([InterfaceItem].self, forKey: .interfaces) ?? []
+        let decodedInterfaces = c.flexOpt([InterfaceItem].self, forKey: .interfaces)
+        interfaces = decodedInterfaces ?? []
+        interfacesDecoded = decodedInterfaces != nil
         counts = c.flexOpt(InterfacesCounts.self, forKey: .counts)
         bark = c.flexOpt(BarkInfo.self, forKey: .bark)
         secrets = c.flexOpt(SecretMaskState.self, forKey: .secrets)
-        problems = c.flexOpt([String].self, forKey: .problems) ?? []
+        let decodedProblems = c.flexOpt([String].self, forKey: .problems)
+        problems = decodedProblems ?? []
+        problemsDecoded = decodedProblems != nil
         degraded = c.flexOpt(Bool.self, forKey: .degraded)
     }
 }
@@ -474,13 +480,16 @@ struct InterfacesResponse: Decodable {
 struct SecretMaskState: Decodable {
     var readable: Bool?
     var clients: [SecretMaskClient]
+    var clientsDecoded: Bool
 
     enum CodingKeys: String, CodingKey { case readable, clients }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         readable = c.flexOpt(Bool.self, forKey: .readable)
-        clients = c.flexOpt([SecretMaskClient].self, forKey: .clients) ?? []
+        let decodedClients = c.flexOpt([SecretMaskClient].self, forKey: .clients)
+        clients = decodedClients ?? []
+        clientsDecoded = decodedClients != nil
     }
 }
 
@@ -499,6 +508,7 @@ struct SecretMaskClient: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         client = c.flexOpt(String.self, forKey: .client)
+            ?? c.flexOpt(Int64.self, forKey: .client).map { value in String(value) }
         scope = c.flexOpt(String.self, forKey: .scope)
         configured = c.flexOpt(Bool.self, forKey: .configured)
         masked = c.flexOpt(String.self, forKey: .masked)
@@ -1004,9 +1014,11 @@ struct PriorityTask: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         taskId = c.flexOpt(String.self, forKey: .id)
+            ?? c.flexOpt(Int64.self, forKey: .id).map { value in String(value) }
         title = c.flexOpt(String.self, forKey: .title)
         text = c.flexOpt(String.self, forKey: .text)
         existingTaskId = c.flexOpt(String.self, forKey: .existingTaskId)
+            ?? c.flexOpt(Int64.self, forKey: .existingTaskId).map { value in String(value) }
         status = c.flexOpt(String.self, forKey: .status)
         createdTs = c.flexOpt(Int64.self, forKey: .createdTs)
         endedTs = c.flexOpt(Int64.self, forKey: .endedTs)
@@ -1015,12 +1027,16 @@ struct PriorityTask: Decodable, Identifiable {
         members = c.flexOpt([String: PriorityMemberState].self, forKey: .members) ?? [:]
         quotaSnapshotTs = c.flexOpt(Int64.self, forKey: .quotaSnapshotTs)
         quotaBefore = c.flexOpt([String: Flex].self, forKey: .quotaBefore) ?? [:]
-        let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
-            ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
-            ?? [:]
-        quotaReport = rawReport.map { key, value in
-            QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
-        }.sorted { $0.key < $1.key }
+        if let arrayReport = c.flexOpt([QuotaDelta].self, forKey: .quotaReport) {
+            quotaReport = arrayReport.sorted { a, b in a.key < b.key }
+        } else {
+            let rawReport = c.flexOpt(QuotaReportEnvelope.self, forKey: .quotaReport)?.entries
+                ?? c.flexOpt([String: QuotaDelta].self, forKey: .quotaReport)
+                ?? [:]
+            quotaReport = rawReport.map { key, value in
+                QuotaDelta(key: key, before: value.before, after: value.after, delta: value.delta)
+            }.sorted { a, b in a.key < b.key }
+        }
         paused = c.flexOpt([PriorityStateItem].self, forKey: .paused) ?? []
         resumed = c.flexOpt([PriorityStateItem].self, forKey: .resumed) ?? []
         result = c.flexOpt(String.self, forKey: .result)

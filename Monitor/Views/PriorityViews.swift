@@ -89,6 +89,7 @@ struct HighestPrioritySheet: View {
     @State private var working = false
     @State private var errorText: String?
     @State private var created: PriorityTask?
+    @State private var creationUnconfirmed = false
 
     private var mode: Mode { Mode(rawValue: modeRaw) ?? .newTask }
     private var modeBinding: Binding<Mode> {
@@ -122,9 +123,9 @@ struct HighestPrioritySheet: View {
 
     var body: some View {
         let options = runningOptions
-        let canSubmitNow = mode == .newTask
+        let canSubmitNow = !creationUnconfirmed && (mode == .newTask
             ? !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            : (!selectedTaskID.isEmpty && options.contains { $0.id == selectedTaskID })
+            : (!selectedTaskID.isEmpty && options.contains { task in task.id == selectedTaskID }))
         NavigationStack {
             Group {
                 if let created {
@@ -136,6 +137,7 @@ struct HighestPrioritySheet: View {
                                 ForEach(Mode.allCases) { m in Text(m.rawValue).tag(m) }
                             }
                             .pickerStyle(.segmented)
+                            .frame(minHeight: 44)
 
                             if mode == .newTask {
                                 ATCard {
@@ -197,6 +199,23 @@ struct HighestPrioritySheet: View {
 
                             if let errorText { V22WriteError(text: errorText) }
 
+                            if creationUnconfirmed {
+                                Button {
+                                    Task {
+                                        await store.loadPriority()
+                                        await store.loadCompany()
+                                        errorText = "已尝试刷新任务与公司状态，请核对是否已出现同一任务；未核对清楚前不要重复提交。"
+                                    }
+                                } label: {
+                                    Label("刷新对账", systemImage: "arrow.clockwise")
+                                        .font(Typo.ui(15, .semibold))
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(working)
+                            }
+
                             Button {
                                 showConfirm = true
                             } label: {
@@ -237,6 +256,8 @@ struct HighestPrioritySheet: View {
             title = ""
             text = ""
             selectedTaskID = ""
+            creationUnconfirmed = false
+            errorText = nil
         }
         .alert("启动全系统最高优先级？", isPresented: $showConfirm) {
             Button("取消", role: .cancel) {}
@@ -278,10 +299,13 @@ struct HighestPrioritySheet: View {
             if let task {
                 created = task
                 await store.loadPriority()
+            } else {
+                creationUnconfirmed = true
+                errorText = "创建结果未确认，请先刷新对账，不要重复提交"
             }
-            else { errorText = "没拿到任务详情，请重试" }
         } catch {
-            errorText = AppStore.apiError(error).message
+            creationUnconfirmed = true
+            errorText = "创建结果未能确认：\(AppStore.apiError(error).message)。请先刷新对账，不要重复提交"
         }
     }
 }
@@ -449,11 +473,11 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if !cancelSubmitted && (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
+            if current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) {
                 Button {
                     showCancelConfirm = true
                 } label: {
-                    Label(working ? "取消中…" : "取消最高优先级", systemImage: "xmark.octagon.fill")
+                    Label(cancelSubmitted ? "取消已提交，等待确认…" : (working ? "取消中…" : "取消最高优先级"), systemImage: "xmark.octagon.fill")
                         .font(Typo.bodyText)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
@@ -527,18 +551,18 @@ struct PriorityProgressView: View {
     }
 
     private func cancel() async {
-        guard !working else { return }
+        guard !working, !cancelSubmitted else { return }
         working = true; errorText = nil
-        defer { working = false }
+        defer { working = false; cancelSubmitted = false }
         do {
             _ = try await store.cancelPriority(current)
+            cancelSubmitted = true
             await store.loadPriority()
             if let err = store.priority.error {
                 errorText = "取消已提交，但状态没刷新出来：\(err)"
                 return
             }
-            if let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) { current = updated }
-            cancelSubmitted = true
+            if let updated = store.priority.value?.tasks.first(where: { task in task.id == current.id }) { current = updated }
         } catch { errorText = AppStore.apiError(error).message }
     }
 }
