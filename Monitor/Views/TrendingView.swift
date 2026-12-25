@@ -1,10 +1,10 @@
 import SwiftUI
 
-// MARK: - AllTime 步骤6/6b Trending 聚合（国内热榜 + 国际大事 + X热门）
+// MARK: - AllTime 步骤6/6b Trending 聚合（百度热搜 + X + 微博热搜 + 新闻社热点）
 //
-// 归属合理默认：总览区块（她可改）。国内 11 平台经后端 lifeos/trending
-// （newsnow 公开 API，服务端 30 分钟缓存，stale 如实标注）；国际大事吃
-// news-radar clusters；X热门主源 FxTwitter 第三方公开 API、备源 getdaytrends 美国区，服务端 30 分钟缓存。
+// 归属合理默认：总览区块（她可改）。四来源固定顺序：百度热搜、X、微博热搜、
+// 新闻社热点（news-radar clusters）；其他平台一律过滤。服务端 30 分钟缓存，
+// stale 如实标注；X热门主源 FxTwitter 第三方公开 API、备源 getdaytrends 美国区。
 
 extension SuperAppEndpoint {
     static let lifeosTrending = base + "/lifeos/trending"
@@ -124,11 +124,15 @@ final class TrendingStore: ObservableObject {
 
 struct TrendingPanel: View {
     @StateObject private var store = TrendingStore.shared
-    @SceneStorage("perf3.trending.selected") private var selected = "weibo"
+    @SceneStorage("perf3.trending.selected") private var selected = "baidu"
     @State private var expanded = false
     @Environment(\.openURL) private var openURL
 
-    private var sections: [TrendingSection] { store.payload?.sections ?? [] }
+    private var sections: [TrendingSection] {
+        let order = ["baidu", "x", "weibo", "intl"]
+        let raw = store.payload?.sections ?? []
+        return order.compactMap { platform in raw.first { $0.platform == platform } }
+    }
     private var current: TrendingSection? {
         sections.first { $0.platform == selected } ?? sections.first
     }
@@ -215,11 +219,12 @@ struct TrendingPanel: View {
                             HStack(spacing: Space.xs) {
                                 ForEach(sections) { s in
                                     let isSelected = s.platform == current?.platform
+                                    let displayLabel = s.platform == "intl" ? "新闻社热点" : s.label
                                     Button {
                                         selected = s.platform
                                         expanded = false
                                     } label: {
-                                        Text(s.ok ? s.label : (s.items.isEmpty ? "\(s.label) · 不可用" : "\(s.label) · 缓存"))
+                                        Text(s.ok ? displayLabel : (s.items.isEmpty ? "\(displayLabel) · 不可用" : "\(displayLabel) · 缓存"))
                                             .font(Typo.ui(13, isSelected ? .semibold : .regular))
                                             .fixedSize(horizontal: true, vertical: false)
                                             .padding(.horizontal, Space.md)
@@ -242,6 +247,7 @@ struct TrendingPanel: View {
                             }
                         }
                         .onChange(of: selected) { newValue in
+                            expanded = false
                             withAnimation(.easeOut(duration: 0.18)) {
                                 proxy.scrollTo(newValue, anchor: .center)
                             }
@@ -250,7 +256,7 @@ struct TrendingPanel: View {
                     if let s = current {
                         HStack(spacing: Space.xs) {
                             if let updatedAt = s.updatedAt {
-                                Text("\(s.label) · 更新于 \(timeText(updatedAt))")
+                                Text("\(s.platform == "intl" ? "新闻社热点" : s.label) · 更新于 \(timeText(updatedAt))")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }
@@ -284,7 +290,7 @@ struct TrendingPanel: View {
                             if !s.ok {
                                 ATStatusDot(color: Palette.warn, text: "该平台暂不可用，以下为其缓存内容")
                             }
-                            let visibleItems = Array(s.items.prefix(expanded ? s.items.count : 3))
+                            let visibleItems = Array(s.items.prefix(expanded ? s.items.count : 5))
                             VStack(spacing: 0) {
                                 ForEach(Array(visibleItems.enumerated()), id: \.offset) { index, item in
                                     let itemURL = link(for: item)
@@ -336,7 +342,7 @@ struct TrendingPanel: View {
                                     }
                                 }
                             }
-                            if s.items.count > 3 {
+                            if s.items.count > 5 {
                                 Button {
                                     expanded.toggle()
                                 } label: {
@@ -361,6 +367,18 @@ struct TrendingPanel: View {
         .task {
             if !store.hasLoadedOnce {
                 await store.load()
+            }
+        }
+        .onAppear {
+            if !sections.isEmpty, !sections.contains(where: { $0.platform == selected }) {
+                selected = sections.first?.platform ?? "baidu"
+                expanded = false
+            }
+        }
+        .onChange(of: sections.map(\.platform)) { platforms in
+            if !platforms.contains(selected), let first = platforms.first {
+                selected = first
+                expanded = false
             }
         }
     }
