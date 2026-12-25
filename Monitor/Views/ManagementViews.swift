@@ -71,9 +71,9 @@ struct InterfacesView: View {
                                 Text(summary.window ?? "—").font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
                             HStack(spacing: 0) {
-                                StatCell(title: "成功", value: summary.ok.display, accent: Palette.ok)
+                                StatCell(title: "成功", value: summary.ok.display, accent: summary.ok.int == nil ? Palette.dim : Palette.ok)
                                 StatCell(title: "跳过", value: summary.skip.display, accent: Palette.dim)
-                                StatCell(title: "失败", value: summary.fail.display, accent: summary.fail.int == 0 ? Palette.ok : Palette.danger)
+                                StatCell(title: "失败", value: summary.fail.display, accent: summary.fail.int == nil ? Palette.dim : (summary.fail.int == 0 ? Palette.ok : Palette.danger))
                             }
                             if !bark.failures.isEmpty {
                                 ForEach(bark.failures.prefix(5)) { f in

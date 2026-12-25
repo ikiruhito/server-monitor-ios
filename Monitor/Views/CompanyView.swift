@@ -727,6 +727,12 @@ struct TeamMemberDetailView: View {
                                     action: nil
                                 )
                             }
+                            if !conv.isEmpty, store.teamMessages.error != nil {
+                                Text("对话刷新失败，以下为上次成功读取的记录")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             if !conv.isEmpty {
                                 Divider().overlay(Palette.stroke)
                                 ForEach(Array(conv.suffix(5).enumerated()), id: \.offset) { _, msg in
@@ -757,6 +763,12 @@ struct TeamMemberDetailView: View {
                         ATCard {
                             DisclosureGroup {
                                 VStack(alignment: .leading, spacing: Space.xs) {
+                                    if store.teamMessages.error != nil {
+                                        Text("对话刷新失败，以下为上次成功读取的记录")
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.warn)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                     ForEach(Array(conv.dropLast(5).suffix(10).enumerated()), id: \.offset) { _, msg in
                                         HStack(spacing: Space.xs) {
                                             Text(msg.from ?? "—")

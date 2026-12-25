@@ -710,7 +710,11 @@ struct ServerAIModuleView: View {
         let hasUnknownService = (reportedUnknownServices ?? 0) > 0
             || (store.errors["services"] == nil && store.services.contains(where: { statusLabel($0.status) == "未知" }))
             || !unknownCountKnown
-        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil || !downKnown || hasUnknownService || store.errors["services"] != nil {
+        let serviceListMissing = store.errors["services"] == nil
+            && store.services.isEmpty
+            && ((reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
+        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil
+            || !downKnown || hasUnknownService || serviceListMissing || store.errors["services"] != nil {
             return .degraded
         }
         if ov.ok == false {

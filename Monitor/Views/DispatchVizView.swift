@@ -724,11 +724,12 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            let known = list.filter { !($0.status ?? "").isEmpty }
-            return known.isEmpty ? nil : known.filter(\.isWorking).count
+            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in
-            list.isEmpty ? nil : list.filter { !$0.isWorking }.count
+            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            return list.filter { !$0.isWorking }.count
         }
         let attention = p.members?.filter(\.needsAttention).count ?? 0
         return ATCard {
@@ -931,16 +932,18 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let count = members.filter { matchesMemberFilter($0, filter) }.count
-        let color: Color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))
+        let statusesKnown = members.allSatisfy { member in !(member.status ?? "").isEmpty }
+        let count: Int? = statusesKnown ? members.filter { matchesMemberFilter($0, filter) }.count : nil
+        let countText = count.map { String($0) } ?? "—"
+        let color: Color = (count ?? 0) == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))
         let selected = selectedMemberFilter == filter
         return Button {
             selectedMemberFilter = selected ? nil : filter
         } label: {
             VStack(spacing: Space.xxs) {
-                Text("\(count)")
+                Text(countText)
                     .font(Typo.ui(16, .semibold))
-                    .foregroundStyle(count == 0 ? Palette.dim : color)
+                    .foregroundStyle(color)
                 Text(filter.title)
                     .font(Typo.ui(11))
                     .foregroundStyle(Palette.dim)
@@ -950,7 +953,7 @@ struct DispatchVizView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(filter.title) \(count) 人")
+        .accessibilityLabel("\(filter.title) \(countText) 人")
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 

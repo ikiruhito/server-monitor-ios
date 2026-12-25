@@ -209,6 +209,7 @@ final class AppStore: ObservableObject {
         refreshTask?.cancel()
         refreshTask = nil
         isRefreshing = false
+        writeInFlight = false
         lastRefreshAt = nil
         focusTaskId = nil
         focusAgentName = nil

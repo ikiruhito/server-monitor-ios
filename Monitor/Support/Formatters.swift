@@ -77,7 +77,8 @@ enum Fmt {
     static func workDuration(since startTs: Int64?, now: Date = Date()) -> String {
         guard let startTs, startTs > 0 else { return "—" }
         let nowTs = Int64(now.timeIntervalSince1970)
-        let seconds = startTs >= nowTs ? 0 : Int(nowTs - startTs)
+        guard startTs <= nowTs else { return "—" }
+        let seconds = Int(nowTs - startTs)
         let hours = seconds / 3600
         let minutes = (seconds % 3600) / 60
         if hours > 0 { return "\(hours)小时\(minutes)分钟" }

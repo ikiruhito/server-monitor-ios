@@ -381,6 +381,8 @@ final class LifeOSStore: ObservableObject {
         weekSteps = trendRes.value
         if trendRes.error != nil {
             trendNote = "近 7 日步数读取失败，请检查健康权限后重试"
+        } else if trendRes.value.isEmpty {
+            trendNote = "近 7 日步数暂未获取"
         } else if trendRes.value.allSatisfy({ $0.value == nil }) {
             trendNote = "最近 7 天没有步数记录，允许读取健康 App 后再刷新试试。"
         } else {

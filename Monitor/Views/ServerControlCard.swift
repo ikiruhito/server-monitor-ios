@@ -148,7 +148,11 @@ struct ServerControlCard: View {
                 await store.refreshAll(force: true)
                 return
             }
-            rebootBaselineTs = store.summary.value?.generatedTs
+            if let baseline = store.summary.value?.generatedTs, baseline > 0 {
+                rebootBaselineTs = baseline
+            } else {
+                rebootBaselineTs = nil
+            }
             rebootStartedAt = Date()
             sawOffline = false
             isRebooting = true

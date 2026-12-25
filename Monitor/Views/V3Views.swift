@@ -1028,7 +1028,7 @@ struct ProviderQuotaCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup(isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {
-                        detailRow("口径", "\(caliberDetail) · 采集 \(Fmt.clock(p.collectedTs)) · \(Fmt.ago(p.collectedTs))")
+                        detailRow("口径", caliberDetail + " · " + (p.collectedTs == 0 ? "采集时间未知" : "采集 " + Fmt.clock(p.collectedTs) + " · " + Fmt.ago(p.collectedTs)))
 
                         detailRow("今日调用", "\(callsValue) · \(callsSub)")
                         detailRow("Token", "\(tokenSub)")
@@ -1209,7 +1209,7 @@ struct ChannelQuotaCard: View {
                         detailRow("口径", "\(QuotaFmt.qualityLabel(c.quality)) · \(caliberDetail)")
 
                         detailRow("状态", statusText + (unverified ? " · 从未测试成功" : ""))
-                        detailRow("采集时间", "\(Fmt.clock(c.collectedTs)) · \(Fmt.ago(c.collectedTs))")
+                        detailRow("采集时间", c.collectedTs == 0 ? "未知" : Fmt.clock(c.collectedTs) + " · " + Fmt.ago(c.collectedTs))
                         detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
                         detailRow("今日 Token", tokensValue)
                         detailRow("累计调用", c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知")
@@ -2416,7 +2416,7 @@ struct AIAskView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)
-                Text("\(Fmt.ago(ev.ts))\((ev.count ?? 1) > 1 ? " · 发生 \(ev.count ?? 1) 次" : "")")
+                Text("\(Fmt.ago(ev.ts == 0 ? nil : ev.ts))\((ev.count ?? 1) > 1 ? " · 发生 \(ev.count ?? 1) 次" : "")")
                     .font(Typo.mono(11)).foregroundStyle(Palette.dim)
             }
         }

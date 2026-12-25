@@ -721,7 +721,7 @@ final class APIClient {
                 return try JSONDecoder().decode(T.self, from: data)
             } catch {
                 if (200...299).contains(http.statusCode) {
-                    if acceptClientErrors && path != "/api/v1/v3/analysis" {
+                    if path != "/api/v1/v3/analysis" {
                         throw APIError.unknown("写操作结果未知，请刷新确认")
                     }
                     throw APIError.decoding(Self.describeDecoding(error))
