@@ -1125,11 +1125,11 @@ struct CloudDriveModuleView: View {
             }
             .onChange(of: store.source) { _, newValue in
                 savedSource = newValue
-                uploadFailures.removeAll()
+                uploadFailures.removeAll { !$0.message.contains("上传结果未能确认") }
             }
             .onChange(of: store.path) { _, newValue in
                 savedPath = newValue
-                uploadFailures.removeAll()
+                uploadFailures.removeAll { !$0.message.contains("上传结果未能确认") }
             }
             .sheet(item: $detailItem) { item in
                 FileDetailSheet(item: item, store: store)

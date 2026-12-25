@@ -195,6 +195,7 @@ final class LifeOSStore: ObservableObject {
             steps = nil
             activeKcal = nil
             sleepMinutes = nil
+            weekSteps = []
             healthDay = todayKey
         }
     }

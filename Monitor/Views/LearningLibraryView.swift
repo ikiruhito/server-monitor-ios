@@ -1547,13 +1547,13 @@ struct LearningKBFileViewer: View {
 
     @ViewBuilder
     private func contentBody(_ content: LearningKBFileContent) -> some View {
-        if content.ok == false || content.error != nil {
+        if content.ok != true || content.error != nil {
             ATEmptyState(
                 symbol: content.error?.code == "UNSUPPORTED_TYPE" ? "doc.badge.gearshape" : "exclamationmark.triangle",
                 message: content.error?.code == "UNSUPPORTED_TYPE"
                     ? "这种文件不能预览"
-                    : (content.error?.message ?? "读取文件失败"),
-                actionTitle: content.error?.retryable == true ? "重试" : nil,
+                    : (content.error?.message ?? (content.ok == nil ? "文件读取状态未确认" : "读取文件失败")),
+                actionTitle: content.error?.retryable == true || (content.ok != true && content.error == nil) ? "重试" : nil,
                 action: { Task { await load() } }
             )
         } else {

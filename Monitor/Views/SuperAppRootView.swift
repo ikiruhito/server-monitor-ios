@@ -3587,7 +3587,7 @@ struct PlanOverviewModuleView: View {
                                 diarySaveAttempted = false
                             }
                             var drafts = loadDiaryDrafts()
-                            if newValue.isEmpty || newValue == (plan.today?.diary ?? "") {
+                            if !plan.isSavingDiary && (newValue.isEmpty || newValue == (plan.today?.diary ?? "")) {
                                 drafts.removeValue(forKey: currentDay)
                             } else {
                                 drafts[currentDay] = newValue

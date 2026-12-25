@@ -2003,8 +2003,8 @@ struct HealthPhotoView: View {
         }.joined(separator: "\n")
         let inferredSource = form.foodName + " " + form.note + " " + raw
         let milkKeys = ["牛奶", "牛乳", "奶粉", "乳粉", "奶油", "奶酪", "芝士", "乳制品", "酸奶"]
-        let beefKeys = ["牛肉"]
-        let muttonKeys = ["羊肉"]
+        let beefKeys = ["牛肉", "牛羊肉"]
+        let muttonKeys = ["羊肉", "牛羊肉"]
         func matches(_ keys: [String], _ text: String) -> Bool {
             !text.isEmpty && keys.contains(where: { text.contains($0) })
         }
