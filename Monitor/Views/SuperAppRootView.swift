@@ -857,7 +857,7 @@ struct LifeOSModuleView: View {
                         }
                     }
                     .padding(.horizontal, Space.pageMargin)
-                    .padding(.bottom, 92)
+                    .padding(.bottom, 104)
                 }
                 .scrollIndicators(.hidden)
             }
@@ -1605,7 +1605,7 @@ struct HealthPlaceholderModuleView: View {
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
-                .padding(.bottom, 92)
+                .padding(.bottom, 104)
             }
             .scrollIndicators(.hidden)
             .background(Palette.bg.ignoresSafeArea())
