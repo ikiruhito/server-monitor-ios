@@ -617,6 +617,8 @@ final class LocalBackupManager: ObservableObject {
                 return
             }
             pendingRestore = r.data
+            lastNotice = nil
+            lastNoticeIsWarning = false
             clearFailure()
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
@@ -880,9 +882,18 @@ final class LocalBackupManager: ObservableObject {
     }
 
     private func recordFailure(_ reason: String) {
-        lastError = reason
-        lastNotice = nil
-        lastNoticeIsWarning = false
+        let keepStatusError = status != nil && (
+            lastError?.hasPrefix("读取备份状态失败") == true
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
+        )
+        if keepStatusError {
+            lastNotice = reason
+            lastNoticeIsWarning = true
+        } else {
+            lastError = reason
+            lastNotice = nil
+            lastNoticeIsWarning = false
+        }
         UserDefaults.standard.set(reason, forKey: lastErrorKey)
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastErrorAtKey)
         if isAutoBackupRunning {

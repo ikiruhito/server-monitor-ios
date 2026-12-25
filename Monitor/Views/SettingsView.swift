@@ -427,8 +427,10 @@ struct ConnectionSection: View {
             guard !Task.isCancelled,
                   store.config.baseURLString == originalBaseURL,
                   store.config.token == originalToken else { return }
+            let configChanged = url.absoluteString != originalBaseURL || token != originalToken
             validatedURL = url.absoluteString
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
+            if configChanged { LocalBackupManager.shared.resetForLogout() }
             if urlText != url.absoluteString { urlText = url.absoluteString }
             let versionText = (v.version.map { "\($0)" } ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let version = versionText.isEmpty ? "版本未知" : "v\(versionText)"

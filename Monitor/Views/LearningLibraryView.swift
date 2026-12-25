@@ -155,7 +155,7 @@ struct LearningKBFilesByKB: Decodable {
         error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
         libraries = try? c.decode([LearningKBLibrary].self, forKey: .libraries)
         files = try? c.decode([LearningKBFile].self, forKey: .files)
-        if (libraries?.isEmpty ?? true) && files == nil {
+        if (libraries?.isEmpty ?? true) {
             singleLibrary = try? LearningKBLibrary(from: decoder)
         } else {
             singleLibrary = nil
@@ -529,7 +529,7 @@ final class LearningLibraryStore: ObservableObject {
                     libraryError = "响应中未找到知识库「\(kb)」的文件列表"
                     files = nil
                 }
-            } else if let directFiles = r.data.files {
+            } else if r.data.singleLibrary == nil, let directFiles = r.data.files {
                 files = directFiles
             } else if let single = r.data.singleLibrary {
                 if single.ok != true || single.error != nil {

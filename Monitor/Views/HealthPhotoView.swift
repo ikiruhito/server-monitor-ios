@@ -493,7 +493,7 @@ final class HealthPhotoStore: ObservableObject {
     }
 
     /// 用户确认后才写库
-    func confirm(draftBody: [String: Any]) async -> PhotoConfirmResult? {
+    func confirm(draftBody: [String: Any], idempotencyKey suppliedKey: String? = nil) async -> PhotoConfirmResult? {
         guard !isConfirming, !isExtracting else { return nil }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "还没配置服务器，请先去「基础设施」填好"
@@ -504,7 +504,10 @@ final class HealthPhotoStore: ObservableObject {
         let currentBody = draftBody as NSDictionary
         let sameBody = photoConfirmDraftBody?.isEqual(currentBody) ?? true
         let idempotencyKey: String
-        if let existing = photoConfirmIdempotencyKey, sameBody {
+        if let suppliedKey {
+            idempotencyKey = suppliedKey
+            photoConfirmIdempotencyKey = suppliedKey
+        } else if let existing = photoConfirmIdempotencyKey, sameBody {
             idempotencyKey = existing
         } else {
             idempotencyKey = UUID().uuidString
@@ -717,6 +720,8 @@ struct HealthPhotoView: View {
         var error: String? = nil
         var base64: String? = nil
         var saveError: String? = nil
+        var confirmKey: String? = nil
+        var confirmBody: NSDictionary? = nil
     }
 
     @State private var stage: Stage = .pick
@@ -1714,9 +1719,20 @@ struct HealthPhotoView: View {
         }
         localError = nil
         guard let body = buildDraftBody() else { return }
+        let currentBody = body as NSDictionary
+        let confirmKey: String?
+        if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+            if batchItems[idx].confirmKey == nil || !(batchItems[idx].confirmBody?.isEqual(currentBody) ?? false) {
+                batchItems[idx].confirmKey = UUID().uuidString
+                batchItems[idx].confirmBody = currentBody
+            }
+            confirmKey = batchItems[idx].confirmKey
+        } else {
+            confirmKey = nil
+        }
         stage = .confirming
         Task { @MainActor in
-            let res = await store.confirm(draftBody: body)
+            let res = await store.confirm(draftBody: body, idempotencyKey: confirmKey)
             if let res {
                 result = res
                 localError = nil
@@ -1740,6 +1756,10 @@ struct HealthPhotoView: View {
                 let message = store.error ?? "保存失败"
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems[idx].saveError = message
+                    if message.contains("保存请求已失效") {
+                        batchItems[idx].confirmKey = nil
+                        batchItems[idx].confirmBody = nil
+                    }
                 }
                 localError = message
                 stage = .editing
@@ -2199,8 +2219,14 @@ struct HealthPhotoView: View {
                     batchSaveProgress += 1
                     continue
                 }
+                let currentBody = body as NSDictionary
+                if batchItems[index].confirmKey == nil || !(batchItems[index].confirmBody?.isEqual(currentBody) ?? false) {
+                    batchItems[index].confirmKey = UUID().uuidString
+                    batchItems[index].confirmBody = currentBody
+                }
+                let confirmKey = batchItems[index].confirmKey
                 let summary = batchItems[index].form.summaryText
-                if let confirmResult = await store.confirm(draftBody: body) {
+                if let confirmResult = await store.confirm(draftBody: body, idempotencyKey: confirmKey) {
                     batchItems.remove(at: index)
                     savedCount += 1
                     sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : (confirmResult.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
@@ -2210,7 +2236,12 @@ struct HealthPhotoView: View {
                         kbUnknownCount += 1
                     }
                 } else {
-                    batchItems[index].saveError = store.error ?? "保存未成功，请核对后重试"
+                    let message = store.error ?? "保存未成功，请核对后重试"
+                    batchItems[index].saveError = message
+                    if message.contains("保存请求已失效") {
+                        batchItems[index].confirmKey = nil
+                        batchItems[index].confirmBody = nil
+                    }
                     failedCount += 1
                 }
                 batchSaveProgress += 1
