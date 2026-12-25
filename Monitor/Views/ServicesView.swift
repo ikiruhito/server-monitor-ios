@@ -458,6 +458,17 @@ struct ServiceDetailView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
+                    if !itemInLatestList {
+                        Text("该服务已不在最新列表，以下为上次读取信息")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if store.services.error != nil {
+                        Text("刷新失败，以下状态来自上次成功读取")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack(spacing: Space.sm) {
                         Text("状态")
                             .font(Typo.auxText)

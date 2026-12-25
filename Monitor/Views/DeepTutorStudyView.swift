@@ -1027,21 +1027,9 @@ struct DTPendingQuestionCard: View {
         .onChange(of: store.attemptToken) { _, _ in
             retainedGrade = nil
             let qid = dtClean(store.pending?.questionID) ?? ""
-            let draftKey = qid.isEmpty ? "" : "\(trimmedCourseID)|\(qid)"
-            if draftQuestionID != draftKey {
-                selectedOptionIndex = nil
-                textAnswer = ""
-            }
-            draftQuestionID = draftKey
-        }
-        .onChange(of: dtClean(store.pending?.questionID)) { _, newID in
-            guard let newID else { return }
-            let draftKey = "\(trimmedCourseID)|\(newID)"
-            if draftQuestionID != draftKey {
-                selectedOptionIndex = nil
-                textAnswer = ""
-            }
-            draftQuestionID = draftKey
+            selectedOptionIndex = nil
+            textAnswer = ""
+            draftQuestionID = qid.isEmpty ? "" : "\(trimmedCourseID)|\(qid)"
         }
     }
 

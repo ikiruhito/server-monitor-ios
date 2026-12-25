@@ -318,6 +318,9 @@ final class LifeOSStore: ObservableObject {
         do {
             try await healthStore.requestAuthorization(toShare: [], read: [stepType, energyType, sleepType])
         } catch {
+            steps = nil
+            activeKcal = nil
+            sleepMinutes = nil
             healthNote = "健康权限申请失败，请在系统设置中允许访问健康数据"
             trendNote = "健康权限申请失败，无法查询近 7 日步数"
             return
