@@ -2515,7 +2515,7 @@ final class PlanStore: ObservableObject {
             let reloadSucceeded = error == nil && !Task.isCancelled && !isLoading
             if path == SuperAppEndpoint.planDiary, isConflictError(e) {
                 diaryConflict = true
-                diaryConflictRevision = reloadSucceeded ? today?.diary_revision : nil
+                diaryConflictRevision = reloadSucceeded ? today?.diaryRevision : nil
                 error = nil
             } else {
                 error = e.message
@@ -3614,7 +3614,7 @@ struct PlanOverviewModuleView: View {
             guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
             if ok {
                 diarySaveAttempted = false
-                diaryRevision = plan.today?.diary_revision ?? -1
+                diaryRevision = plan.today?.diaryRevision ?? -1
                 var drafts = loadDiaryDrafts()
                 if drafts[submittedDay] == submitted {
                     drafts.removeValue(forKey: submittedDay)
@@ -3630,7 +3630,7 @@ struct PlanOverviewModuleView: View {
         diaryDraft = server
         diaryDraftDay = day
         diarySaveAttempted = false
-        diaryRevision = plan.today?.diary_revision ?? -1
+        diaryRevision = plan.today?.diaryRevision ?? -1
         plan.diaryConflict = false
         plan.diaryConflictRevision = nil
         var drafts = loadDiaryDrafts()
@@ -3754,7 +3754,7 @@ struct PlanOverviewModuleView: View {
             let day = plan.today?.day ?? todayKey()
             let hasLocalDraft = loadDiaryDrafts()[day] != nil && (plan.today == nil || diaryDraft != (plan.today?.diary ?? ""))
             if !hasLocalDraft || diaryRevision < 0 {
-                diaryRevision = plan.today?.diary_revision ?? -1
+                diaryRevision = plan.today?.diaryRevision ?? -1
             }
         }
         .onChange(of: plan.today?.day) { _ in
@@ -3764,10 +3764,10 @@ struct PlanOverviewModuleView: View {
             let day = plan.today?.day ?? todayKey()
             let hasLocalDraft = loadDiaryDrafts()[day] != nil && (plan.today == nil || diaryDraft != (plan.today?.diary ?? ""))
             if !hasLocalDraft || diaryRevision < 0 {
-                diaryRevision = plan.today?.diary_revision ?? -1
+                diaryRevision = plan.today?.diaryRevision ?? -1
             }
         }
-        .onChange(of: plan.today?.diary_revision) { rev in
+        .onChange(of: plan.today?.diaryRevision) { rev in
             if plan.diaryConflict {
                 plan.diaryConflictRevision = rev
             } else {

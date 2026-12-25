@@ -370,20 +370,24 @@ struct KeyManagementView: View {
             }
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
+                    let tokenName: String = token.name ?? "未命名"
+                    let tokenScope: String = token.scope ?? "scope 未知"
+                    let tokenActive: Bool = token.deleted == false && token.disabled == false
+                    let tokenStatusColor: Color = tokenActive ? Palette.ok : Palette.dim
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             VStack(alignment: .leading, spacing: Space.xs) {
                                 HStack(spacing: Space.xs) {
-                                    Text(token.name ?? "未命名")
+                                    Text(tokenName)
                                         .font(Typo.bodyText)
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(1)
                                     Spacer(minLength: Space.xs)
-                                    TagChip(text: statusText(token), color: token.deleted == false && token.disabled == false ? Palette.ok : Palette.dim)
+                                    TagChip(text: statusText(token), color: tokenStatusColor)
                                 }
                                 HStack(spacing: Space.xs) {
                                     TagChip(text: token.tailDisplay, color: Palette.accent)
-                                    TagChip(text: token.scope ?? "scope 未知", color: Palette.dim)
+                                    TagChip(text: tokenScope, color: Palette.dim)
                                     Spacer(minLength: 0)
                                 }
                             }
@@ -395,13 +399,13 @@ struct KeyManagementView: View {
                             if token.managed == true {
                                 HStack(spacing: Space.xs) {
                                     Button("停用") { pendingDisable = token }
-                                        .accessibilityLabel("停用 \(token.name ?? "未命名")")
+                                        .accessibilityLabel("停用 \(tokenName)")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.warn)
                                         .frame(maxWidth: .infinity, minHeight: 44)
                                         .disabled(working || token.disabled == true || token.deleted == true)
                                     Button("软删除") { pendingDelete = token }
-                                        .accessibilityLabel("软删除 \(token.name ?? "未命名")")
+                                        .accessibilityLabel("软删除 \(tokenName)")
                                         .buttonStyle(.bordered)
                                         .tint(Palette.danger)
                                         .frame(maxWidth: .infinity, minHeight: 44)
