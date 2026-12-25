@@ -207,12 +207,25 @@ struct DashboardModuleView: View {
         points?.todayUsed != nil || points?.balance != nil
     }
 
-    private var dataIsStale: Bool {
+    private var lifeosStale: Bool {
         if overview.error != nil { return true }
-        if anki?.stale == true { return true }
+        if lifeos?.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return false }
         return Date().timeIntervalSince(updatedAt) > 600
+    }
+
+    private var ankiFailed: Bool {
+        guard let anki = anki else { return false }
+        return anki.ok != true || anki.error != nil
+    }
+
+    private var ankiOld: Bool {
+        anki?.stale == true || ankiFailed
+    }
+
+    private var dataIsStale: Bool {
+        ankiOld || lifeosStale
     }
 
     private var updateText: String {
@@ -326,28 +339,28 @@ struct DashboardModuleView: View {
                     title: "待复习",
                     value: intText(anki?.dueReview),
                     unit: "张",
-                    note: anki?.dueReview == nil ? unavailableNote : ((overview.error != nil || anki?.stale == true || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "当前到期"),
+                    note: anki?.dueReview == nil ? unavailableNote : (dataIsStale ? "上次结果" : "当前到期"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "今日资讯",
                     value: (news?.ok == true || news?.ok == false || news?.error != nil) ? intText(news?.todayCount) : "—",
                     unit: "条",
-                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : ((overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
+                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : (lifeosStale ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
                     tab: nil
                 )
                 summaryMetric(
                     title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.error != nil || (anki?.todayMinutes != nil && anki?.stale == true) || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "今日已记录"),
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((anki?.todayMinutes != nil ? dataIsStale : lifeosStale) ? "上次结果" : "今日已记录"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "步数",
                     value: intText(rings?.steps),
                     unit: "步",
-                    note: rings?.steps == nil ? unavailableNote : ((overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "今日累计"),
+                    note: rings?.steps == nil ? unavailableNote : (lifeosStale ? "上次结果" : "今日累计"),
                     tab: .health
                 )
             }
@@ -545,7 +558,7 @@ struct DashboardModuleView: View {
     private var newsCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ATSectionHeader(title: "今日资讯", symbol: "newspaper")
-            if (news?.ok != true || news?.error != nil || dataIsStale), !(news?.items ?? []).isEmpty {
+            if (news?.ok != true || news?.error != nil || lifeosStale), !(news?.items ?? []).isEmpty {
                 Text("内容可能不是最新")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
@@ -582,7 +595,7 @@ struct DashboardModuleView: View {
         if news?.error != nil || news?.ok == false { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
-        if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") { return "资讯列表暂未加载" }
+        if lifeosStale { return "资讯列表暂未加载" }
         if news?.todayCount == 0 { return "今日暂无新资讯" }
         return "资讯列表暂未加载"
     }
@@ -640,7 +653,7 @@ struct DashboardModuleView: View {
                         metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
                         metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
                     }
-                    if points?.error != nil || points?.ok != true || dataIsStale {
+                    if points?.error != nil || points?.ok != true || lifeosStale {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

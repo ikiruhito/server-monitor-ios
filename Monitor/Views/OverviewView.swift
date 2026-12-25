@@ -310,7 +310,7 @@ struct StatusHeroCard: View {
                 ATLoadingRow(text: "正在读取整体状态…")
             } else {
                 if store.summary.error != nil {
-                    Text("刷新失败，数据截至上次更新")
+                    Text(status == "unknown" ? "整体状态暂未获取" : "刷新失败，数据截至上次更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
@@ -369,7 +369,7 @@ struct DeepTutorCard: View {
                 ATLoadingRow(text: "正在读取学习助手状态…")
             } else {
                 if store.summary.error != nil {
-                    Text(dt == nil ? "学习助手状态暂未获取" : "刷新失败，数据截至上次更新")
+                    Text((dt?.overall != nil || dt?.frontend != nil || dt?.backend != nil) ? "刷新失败，数据截至上次更新" : "学习助手状态暂未获取")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
