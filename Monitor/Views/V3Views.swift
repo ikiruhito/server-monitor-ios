@@ -223,7 +223,7 @@ struct TasksView: View {
                 if !k.isEmpty { counts[k, default: 0] += 1 }
             }
         }
-        let rows = order.compactMap { key in
+        let rows: [ArchiveCategoryRow] = order.compactMap { (key: String) -> ArchiveCategoryRow? in
             guard let count = counts[key] else { return nil }
             return ArchiveCategoryRow(key: key, label: V3Task.label(forClassification: key), count: count)
         }
