@@ -2638,9 +2638,13 @@ final class PlanStore: ObservableObject {
                     self.error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                     return false
                 }
-                self.goals = r.data.goals ?? []
-                self.goalsLoaded = true
-                self.goalsError = nil
+                if let goals = r.data.goals {
+                    self.goals = goals
+                    self.goalsLoaded = true
+                    self.goalsError = nil
+                } else {
+                    await self.loadGoalsAndKB()
+                }
                 self.error = nil
                 return true
             } catch let e as SuperAppAPIError {
@@ -2695,9 +2699,13 @@ final class PlanStore: ObservableObject {
                 error = r.data.ok == nil ? "操作结果未确认，请刷新后核对" : "操作失败"
                 return false
             }
-            kbEntries = r.data.entries ?? []
-            kbLoaded = true
-            kbError = nil
+            if let entries = r.data.entries {
+                kbEntries = entries
+                kbLoaded = true
+                kbError = nil
+            } else {
+                await loadGoalsAndKB()
+            }
             error = nil
             return true
         } catch let e as SuperAppAPIError {
@@ -3093,14 +3101,21 @@ struct PlanOverviewModuleView: View {
                 let day = plan.today?.day ?? todayKey()
                 let shouldFollowServer = diaryDraftDay == day && diaryDraft == (oldSaved ?? "") && !diaryDraftEditedDuringSave
                 diaryDraftEditedDuringSave = false
-                guard shouldFollowServer else { return }
+                guard shouldFollowServer else {
+                    persistCurrentDiaryDraft()
+                    return
+                }
                 diaryDraft = newSaved ?? ""
             }
             .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
                 if !isEmpty { showsKBComposer = false }
             }
             .onChange(of: plan.isSavingDiary) { _, saving in
-                if saving { diaryDraftEditedDuringSave = false }
+                if saving {
+                    diaryDraftEditedDuringSave = false
+                } else {
+                    persistCurrentDiaryDraft()
+                }
             }
             .onChange(of: diaryDraft) { _, _ in
                 if plan.isSavingDiary {

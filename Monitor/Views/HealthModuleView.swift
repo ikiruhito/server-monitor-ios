@@ -771,6 +771,19 @@ struct HealthModuleView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                         }
+                        if let note = life.trendNote, !note.isEmpty, !life.healthLoading {
+                            HStack(spacing: Space.sm) {
+                                Label(note, systemImage: "exclamationmark.circle")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: Space.xs)
+                                Button("重新更新") { Task { await refreshAll() } }
+                                    .font(Typo.ui(13, .medium))
+                                    .foregroundStyle(Palette.accent)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                        }
                         HStack(alignment: .bottom, spacing: 0) {
                             ForEach(items) { day in
                                 Button {
@@ -986,6 +999,7 @@ struct HealthModuleView: View {
     private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "MM-dd EEE"
+        f.timeZone = shanghaiTimeZone
         f.locale = Locale(identifier: "zh_CN")
         return f
     }()

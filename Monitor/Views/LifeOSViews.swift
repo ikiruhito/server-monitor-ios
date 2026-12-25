@@ -1110,7 +1110,8 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
-                        ATEmptyState(symbol: "tray", message: trendNote, actionTitle: "重试", action: { Task { await store.requestHealthAuthorization() } })
+                        let trendFailed = trendNote == "近 7 日步数读取失败，请检查健康权限后重试"
+                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed ? "重试" : nil, action: trendFailed ? { Task { await store.refreshHealth() } } : nil)
                     }
                     if (store.trendNote ?? "").isEmpty, !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
