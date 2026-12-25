@@ -256,7 +256,7 @@ struct DashboardModuleView: View {
 
                         if overview.overview == nil {
                             OverviewStatusBanner()
-                        } else if overview.error != nil || anki?.stale == true || (overview.overview?.staleSections ?? []).contains("lifeos") {
+                        } else if overview.error != nil || dataIsStale {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(Palette.warn)

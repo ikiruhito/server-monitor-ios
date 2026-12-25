@@ -176,6 +176,13 @@ struct CompanyView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             PriorityStatusCard(task: active) { priorityToOpen = active }
+                        } else if store.priority.error != nil {
+                            Text(store.priority.value == nil
+                                 ? "优先级状态读取失败，当前状态未知"
+                                 : "优先级状态刷新失败，上次读取无活跃任务")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.top, Space.sm)

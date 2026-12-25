@@ -479,11 +479,13 @@ struct PriorityProgressView: View {
                                     ? (current.quotaBefore.isEmpty
                                         ? "报告已生成，但明细未下发；开始前快照数据也未下发。"
                                         : "报告已生成，但明细未下发；当前只有开始前快照。")
-                                    : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
-                                        ? "结束后会补上消耗差值；当前只有开始前快照。"
-                                        : "还没有消耗差值；当前只有开始前快照。")))
+                                    : (current.quotaReportPresent == false
+                                        ? (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
+                                            ? "结束后会补上消耗差值；当前只有开始前快照。"
+                                            : "还没有消耗差值；当前只有开始前快照。")
+                                        : "额度消耗报告状态未知，暂不展示消耗差值。")))
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
-                        } else if current.quotaReportKnown == false {
+                        } else if current.quotaReportKnown != true {
                             Text("额度消耗报告状态未知，暂不展示消耗差值。")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else {
