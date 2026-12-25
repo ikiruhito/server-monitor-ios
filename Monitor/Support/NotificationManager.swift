@@ -67,7 +67,7 @@ final class NotificationManager: NSObject, ObservableObject {
     func requestAuthorization() async -> PermissionState {
         do {
             _ = try await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound])
+                .requestAuthorization(options: [.alert, .sound, .timeSensitive])
         } catch {
             await refreshPermission()
             return permission
@@ -78,8 +78,7 @@ final class NotificationManager: NSObject, ObservableObject {
 
     /// 首次刷新只记录基线，不补发历史告警；之后只对新增的 critical 告警发通知。
     func process(summary: Summary) {
-        guard summary.alerts != nil else { return }
-        let active = summary.alerts?.active ?? []
+        guard let active = summary.alerts?.active else { return }
         let critical = active.filter { ($0.severity ?? "") == "critical" }
         let keys = Set(critical.map { $0.alertKey ?? $0.id })
 
@@ -115,16 +114,20 @@ final class NotificationManager: NSObject, ObservableObject {
     }
 
     private func deliver(identifier: String, title: String, body: String) {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = .timeSensitive
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request) { [weak self] error in
-            guard error == nil else { return }
-            Task { @MainActor in
-                self?.lastDeliveredTitle = title
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let status = settings.authorizationStatus
+            guard status == .authorized || status == .provisional else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            content.interruptionLevel = settings.timeSensitiveSetting == .enabled ? .timeSensitive : .active
+            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+            UNUserNotificationCenter.current().add(request) { [weak self] error in
+                guard error == nil else { return }
+                Task { @MainActor in
+                    self?.lastDeliveredTitle = title
+                }
             }
         }
     }

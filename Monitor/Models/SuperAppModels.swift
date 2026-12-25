@@ -11,8 +11,11 @@ struct SuperAppEnvelope<T: Decodable>: Decodable {
     let apiVersion: String?
     let ok: Bool?
     let data: T?
+    let dataDecodeFailed: Bool
     let error: SuperAppErrorPayload?
     let meta: SuperAppMeta?
+
+    var usableData: T? { dataDecodeFailed ? nil : data }
 
     enum CodingKeys: String, CodingKey {
         case apiVersion = "api_version"
@@ -25,13 +28,21 @@ struct SuperAppEnvelope<T: Decodable>: Decodable {
         ok = try? c.decodeIfPresent(Bool.self, forKey: .ok)
         let decodedMeta = (try? c.decodeIfPresent(SuperAppMeta.self, forKey: .meta)) ?? nil
         meta = decodedMeta
-        let decodedData = (try? c.decodeIfPresent(T.self, forKey: .data)) ?? nil
+        var decodedData: T?
+        var decodedDataFailed = false
+        do {
+            decodedData = try c.decodeIfPresent(T.self, forKey: .data)
+        } catch {
+            decodedData = nil
+            decodedDataFailed = true
+        }
         if var list = decodedData as? SuperAppListPaginationProviding {
             if let pagination = decodedMeta?.pagination { list.pagination = pagination }
             data = list as? T
         } else {
             data = decodedData
         }
+        dataDecodeFailed = decodedDataFailed
         error = (try? c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)) ?? nil
     }
 }
@@ -122,7 +133,12 @@ extension SuperAppErrorPayload {
         case .upstreamUnavailable: return "上游服务暂时不可用，请稍后重试"
         case .sourceDegraded: return "数据源部分降级，展示结果可能不完整"
         case .shareGone: return "分享内容已失效"
-        case .internalError, nil: return "服务出现异常，请稍后重试"
+        case .internalError: return "服务出现异常，请稍后重试"
+        case nil:
+            if let rawCode = code, !rawCode.isEmpty {
+                return "未知错误（\(rawCode)），请稍后重试"
+            }
+            return "服务出现异常，请稍后重试"
         }
     }
 }
@@ -208,6 +224,8 @@ enum SuperAppFlexJSON: Decodable, Equatable {
 // MARK: RFC 3339 UTC 时间解码
 
 enum SuperAppTime {
+    private static let formatterLock = NSLock()
+
     // 静态复用：ISO8601DateFormatter 构造昂贵，避免视图 body / 列表解析时每次新建。
     private static let internetFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -224,6 +242,8 @@ enum SuperAppTime {
     /// 严格解析 RFC 3339 UTC（带 Z 或偏移）。失败返回 nil，绝不回退成本地时间或 0。
     static func date(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
         if let d = internetFormatter.date(from: raw) { return d }
         // 仅带小数秒时归一化到 3 位，避免无小数时白跑解析。
         let normalized: String
@@ -256,18 +276,24 @@ protocol SuperAppListPaginationProviding {
 
 struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
     let items: [T]
+    let itemsPresent: Bool
+    let droppedCount: Int
     var pagination: SuperAppPagination?
 
     enum CodingKeys: String, CodingKey { case items, pagination }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        itemsPresent = c.contains(.items)
         if var arr = try? c.nestedUnkeyedContainer(forKey: .items) {
             var decoded: [T] = []
+            var dropped = 0
             while !arr.isAtEnd {
                 let idx = arr.currentIndex
                 if let item = try? arr.decode(T.self) {
                     decoded.append(item)
+                } else {
+                    dropped += 1
                 }
                 if arr.currentIndex == idx {
                     _ = try? arr.decode(SuperAppFlexJSON.self)
@@ -275,8 +301,10 @@ struct SuperAppList<T: Decodable>: Decodable, SuperAppListPaginationProviding {
                 }
             }
             items = decoded
+            droppedCount = dropped
         } else {
             items = []
+            droppedCount = 0
         }
         pagination = (try? c.decodeIfPresent(SuperAppPagination.self, forKey: .pagination)) ?? nil
     }

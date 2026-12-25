@@ -1,4 +1,32 @@
 import SwiftUI
+
+private struct LogDetailCopyButton: View {
+    let onCopy: () -> Void
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            onCopy()
+            copied = true
+        } label: {
+            Label(copied ? "已复制" : "复制详情", systemImage: "doc.on.doc")
+                .font(Typo.ui(12.5, .semibold))
+                .foregroundStyle(Palette.accent)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(copied ? "已复制日志详情" : "复制日志详情")
+        .accessibilityHint("将标题、详情和输出内容复制到剪贴板")
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if !Task.isCancelled {
+                copied = false
+            }
+        }
+    }
+}
 import UIKit
 
 // MARK: - 日志筛选
@@ -255,18 +283,11 @@ struct TimelineEntry: View {
                 }
             }
 
-            Button {
-                UIPasteboard.general.string = copyText
-            } label: {
-                Label("复制详情", systemImage: "doc.on.doc")
-                    .font(Typo.ui(12.5, .semibold))
-                    .foregroundStyle(Palette.accent)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("复制日志详情")
-            .accessibilityHint("将标题、详情和输出内容复制到剪贴板")
+            LogDetailCopyButton(
+                onCopy: {
+                    UIPasteboard.general.string = copyText
+                }
+            )
         }
         .padding(Space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)

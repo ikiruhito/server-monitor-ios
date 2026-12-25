@@ -25,7 +25,7 @@ struct V22Page<Content: View>: View {
             }
             .padding(.horizontal, Space.pageMargin)
             .padding(.top, Space.xs)
-            .padding(.bottom, 92)
+            .padding(.bottom, 104)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)

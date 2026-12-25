@@ -77,11 +77,20 @@ struct HistoryDetailView: View {
                 }
             }
 
-            if store.historyBatch.isLoading && data == nil {
+            if store.historyBatch.isLoading, data == nil, store.historyBatch.error == nil {
                 ATCard { ATLoadingRow(text: "读取 24h 曲线…") }
-            }
-
-            if let data {
+            } else if data == nil, store.historyBatch.error == nil {
+                ATCard {
+                    ATEmptyState(
+                        symbol: "chart.line.downtrend.xyaxis",
+                        message: "24h 内没有可用趋势。",
+                        actionTitle: "重试",
+                        action: {
+                            Task { await store.loadHistoryBatch24h() }
+                        }
+                    )
+                }
+            } else if let data {
                 if metrics.allSatisfy({ (data.series[$0.0] ?? []).allSatisfy { $0.value == nil } }) {
                     ATCard {
                         ATEmptyState(
@@ -222,10 +231,10 @@ struct MetricChartCard: View {
 
                 if let meta {
                     HStack(spacing: Space.sm) {
-                        Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 桶有数据")
+                        Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 个时段有数据")
                         if !meta.gaps.isEmpty {
                             let counts = meta.gaps.compactMap { $0.missingBuckets.int }
-                            Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 桶" : "缺口 — 桶")
+                            Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 个时段" : "缺口时段未知")
                         }
                     }
                     .font(Typo.mono(11))

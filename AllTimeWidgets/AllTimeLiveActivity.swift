@@ -212,6 +212,12 @@ private struct AllTimeCompactTrailingView: View {
         let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return "待命" }
         if text.count <= 4 { return text }
-        return String(text.prefix(4))
+        if text.contains("待命") || text.contains("空闲") { return "待命" }
+        if text.contains("离线") || text.contains("断开") { return "离线" }
+        if text.contains("告警") { return "告警" }
+        if text.contains("故障") || text.contains("异常") { return "异常" }
+        if text.contains("运行") || text.contains("正常") { return "运行" }
+        if text.contains("同步") || text.contains("加载") { return "同步" }
+        return "状态"
     }
 }

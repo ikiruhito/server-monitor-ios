@@ -712,7 +712,7 @@ final class DeepTutorStore: ObservableObject {
     func loadCourses() async {
         guard let api else { error = "尚未配置服务器"; return }
         do {
-            // 复用步骤3 已通的课程列表接口；概览若带课程数组则以它为准补位。
+            // 课程列表以本次接口响应为准，空列表也是有效结果。
             let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
             if let message = r.data.error?.displayText, !message.isEmpty {
@@ -720,7 +720,7 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 error = "读取课程失败"
             } else {
-                courses = r.data.list.isEmpty ? (overview?.courseItems ?? []) : r.data.list
+                courses = r.data.list
             }
         } catch is CancellationError {
             return
@@ -742,7 +742,7 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 error = "读取对话列表失败"
             } else {
-                sessions = r.data.list.isEmpty ? (overview?.sessionItems ?? []) : r.data.list
+                sessions = r.data.list
             }
         } catch is CancellationError {
             return
@@ -818,9 +818,19 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.ok == false {
                 courseDetail = nil
                 error = "读取课程详情失败"
+            } else if let course = r.data.course {
+                let title: String? = course.title
+                if let title = title,
+                   !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    courseDetail = course
+                    error = nil
+                } else {
+                    courseDetail = nil
+                    error = "课程详情缺失或为空"
+                }
             } else {
-                courseDetail = r.data.course
-                error = nil
+                courseDetail = nil
+                error = "课程详情缺失或为空"
             }
         } catch is CancellationError {
             return

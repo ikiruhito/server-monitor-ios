@@ -316,6 +316,7 @@ final class AppStore: ObservableObject {
 
     func loadInterfaces() async {
         guard isConfigured else { return }
+        let previous = interfaces
         interfacesLoadGen += 1
         let gen = interfacesLoadGen
         if interfaces.value == nil { interfaces = .loading }
@@ -325,12 +326,22 @@ final class AppStore: ObservableObject {
             interfaces = .loaded(v)
         } catch {
             guard gen == interfacesLoadGen else { return }
-            interfaces = .failed(Self.apiError(error), interfaces.value)
+            let apiError = Self.apiError(error)
+            if error is CancellationError {
+                interfaces = previous
+                return
+            }
+            if case .cancelled = apiError {
+                interfaces = previous
+                return
+            }
+            interfaces = .failed(apiError, interfaces.value)
         }
     }
 
     func loadTimers() async {
         guard isConfigured else { return }
+        let previous = timers
         timersLoadGen += 1
         let gen = timersLoadGen
         if timers.value == nil { timers = .loading }
@@ -340,12 +351,22 @@ final class AppStore: ObservableObject {
             timers = .loaded(v)
         } catch {
             guard gen == timersLoadGen else { return }
-            timers = .failed(Self.apiError(error), timers.value)
+            let apiError = Self.apiError(error)
+            if error is CancellationError {
+                timers = previous
+                return
+            }
+            if case .cancelled = apiError {
+                timers = previous
+                return
+            }
+            timers = .failed(apiError, timers.value)
         }
     }
 
     func loadKeys() async {
         guard isConfigured else { return }
+        let previous = keys
         keysLoadGen += 1
         let gen = keysLoadGen
         if keys.value == nil { keys = .loading }
@@ -355,7 +376,16 @@ final class AppStore: ObservableObject {
             keys = .loaded(v)
         } catch {
             guard gen == keysLoadGen else { return }
-            keys = .failed(Self.apiError(error), keys.value)
+            let apiError = Self.apiError(error)
+            if error is CancellationError {
+                keys = previous
+                return
+            }
+            if case .cancelled = apiError {
+                keys = previous
+                return
+            }
+            keys = .failed(apiError, keys.value)
         }
     }
 

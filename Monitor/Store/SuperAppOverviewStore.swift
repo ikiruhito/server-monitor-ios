@@ -21,11 +21,11 @@ extension SuperAppOverview {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        lifeos = try? c.decodeIfPresent(SuperAppLifeOSSection.self, forKey: .lifeos)
-        team = try? c.decodeIfPresent(SuperAppTeamSection.self, forKey: .team)
-        learning = try? c.decodeIfPresent(SuperAppLearningSection.self, forKey: .learning)
-        cloud = try? c.decodeIfPresent(SuperAppCloudSection.self, forKey: .cloud)
-        settings = try? c.decodeIfPresent(SuperAppSettingsSection.self, forKey: .settings)
+        lifeos = (try? c.decodeIfPresent(SuperAppLifeOSSection.self, forKey: .lifeos)) ?? SuperAppLifeOSSection(ok: false, error: nil, todayDate: nil, rings: nil, points: nil, news: nil, anki: nil, deeptutor: nil, health: nil)
+        team = (try? c.decodeIfPresent(SuperAppTeamSection.self, forKey: .team)) ?? SuperAppTeamSection(ok: false, error: nil, monitor: nil, company: nil, tasks: nil, resources: nil, events: nil, links: nil)
+        learning = (try? c.decodeIfPresent(SuperAppLearningSection.self, forKey: .learning)) ?? SuperAppLearningSection(ok: false, error: nil, anki: nil, deeptutor: nil, languageChannel: nil, links: nil)
+        cloud = (try? c.decodeIfPresent(SuperAppCloudSection.self, forKey: .cloud)) ?? SuperAppCloudSection(ok: false, error: nil, quota: nil, sources: nil, pcError: nil)
+        settings = (try? c.decodeIfPresent(SuperAppSettingsSection.self, forKey: .settings)) ?? SuperAppSettingsSection(ok: false, error: nil, version: nil, budget: nil, notifications: nil)
     }
 }
 
@@ -668,7 +668,7 @@ private extension SuperAppLearningSection {
 private extension SuperAppCloudSection {
     func preservingData(from old: SuperAppCloudSection?) -> SuperAppCloudSection {
         guard ok == false, let old else { return self }
-        return SuperAppCloudSection(ok: ok, error: error, quota: old.quota, sources: old.sources, pcError: old.pcError)
+        return SuperAppCloudSection(ok: ok, error: error, quota: old.quota, sources: old.sources, pcError: pcError)
     }
 }
 
@@ -701,7 +701,7 @@ private extension SuperAppNews {
 private extension SuperAppAnkiReview {
     func preservingData(from old: SuperAppAnkiReview?) -> SuperAppAnkiReview {
         guard ok == false, let old else { return self }
-        return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: old.stale, ageSeconds: old.ageSeconds, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
+        return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: true, ageSeconds: old.ageSeconds, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
     }
 }
 
@@ -716,7 +716,7 @@ private extension SuperAppMonitorSummary {
     func preservingData(from old: SuperAppMonitorSummary?) -> SuperAppMonitorSummary {
         guard let old else { return self }
         if ok == false {
-            return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: old.stale, sampleAgeSeconds: old.sampleAgeSeconds, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
+            return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: true, sampleAgeSeconds: old.sampleAgeSeconds, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
         }
         return SuperAppMonitorSummary(ok: ok, error: error, status: status, version: version, coreOk: coreOk, coreTotal: coreTotal, reasons: reasons, stale: stale, sampleAgeSeconds: sampleAgeSeconds, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, vitals: vitals, services: services.map { $0.preservingData(from: old.services) }, alerts: alerts.map { $0.preservingData(from: old.alerts) })
     }
@@ -746,7 +746,7 @@ private extension SuperAppServicesCounts {
 private extension SuperAppCompanySummary {
     func preservingData(from old: SuperAppCompanySummary?) -> SuperAppCompanySummary {
         guard ok == false, let old else { return self }
-        return SuperAppCompanySummary(ok: ok, error: error, online: old.online, working: old.working, total: old.total, stale: old.stale, unknownCount: old.unknownCount, generatedAt: old.generatedAt, members: old.members)
+        return SuperAppCompanySummary(ok: ok, error: error, online: old.online, working: old.working, total: old.total, stale: true, unknownCount: old.unknownCount, generatedAt: old.generatedAt, members: old.members)
     }
 }
 
@@ -868,9 +868,9 @@ final class SuperAppStore: ObservableObject {
     private func loadCachedOverview() {
         guard let url = cacheFileURL else { return }
         let expectedGeneration = generation
-        Task.detached {
+        Self.cacheQueue.async {
             let cached = Self.readCachedOverview(url)
-            await MainActor.run { [weak self] in
+            Task { @MainActor [weak self] in
                 guard let self, self.generation == expectedGeneration, self.overview == nil, let cached else { return }
                 self.overview = cached.data
                 self.meta = cached.meta
@@ -896,9 +896,11 @@ final class SuperAppStore: ObservableObject {
         }
     }
 
+    private static let cacheQueue = DispatchQueue(label: "AllTime.superapp.overview.cache")
+
     private func saveCachedOverview(_ raw: Data) {
         guard let url = cacheFileURL else { return }
-        Task.detached {
+        Self.cacheQueue.async {
             do {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try raw.write(to: url, options: .atomic)
@@ -909,7 +911,7 @@ final class SuperAppStore: ObservableObject {
 
     private func deleteCachedOverview() {
         guard let url = cacheFileURL else { return }
-        Task.detached {
+        Self.cacheQueue.async {
             try? FileManager.default.removeItem(at: url)
         }
     }
@@ -959,6 +961,27 @@ final class SuperAppStore: ObservableObject {
             do {
                 let r: (data: SuperAppOverview, meta: SuperAppMeta?, raw: Data) = try await api.getWithRaw(SuperAppEndpoint.overview)
                 guard gen == generation else { return }
+                let partialFailure = Self.containsFailedSection(r.raw) ||
+                    r.data.lifeos?.ok == false ||
+                    r.data.team?.ok == false ||
+                    r.data.learning?.ok == false ||
+                    r.data.cloud?.ok == false ||
+                    r.data.settings?.ok == false
+                if partialFailure {
+                    if let old = overview {
+                        overview = SuperAppOverview(
+                            lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,
+                            team: r.data.team?.preservingData(from: old.team) ?? old.team,
+                            learning: r.data.learning?.preservingData(from: old.learning) ?? old.learning,
+                            cloud: r.data.cloud?.preservingData(from: old.cloud) ?? old.cloud,
+                            settings: r.data.settings?.preservingData(from: old.settings) ?? old.settings
+                        )
+                    } else {
+                        overview = r.data
+                    }
+                    meta = r.meta
+                    return
+                }
                 if !Self.containsFailedSection(r.raw) {
                     saveCachedOverview(r.raw)
                 }

@@ -158,7 +158,7 @@ struct CollaborationGraphView: View {
                 }
                 .padding(.horizontal, Space.xs)
 
-                if let focusedEdgeSummary {
+                if let focusedEdgeSummary, loadedOnce, !loading, loadError == nil {
                     Text(focusedEdgeSummary)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -305,6 +305,7 @@ struct CollaborationGraphView: View {
                 }
                 .frame(minHeight: 44, alignment: .leading)
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(edge.fromName)触发\(edge.toName)")
             }
         }
     }
@@ -328,11 +329,11 @@ struct CollaborationGraphView: View {
 
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
-        if ordered.isEmpty { return "成员数据未知，无法判断触发链" }
-        if liveChains.isEmpty { return "暂无正在触发的链" }
-        return "活链 " + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
+        if ordered.isEmpty { return "成员数据未知，无法判断下游成员是否工作中" }
+        if liveChains.isEmpty { return "暂无下游成员工作中的触发链" }
+        return "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }
-    /// 下游工作中=触发链活着，排前面；默认只露 6 条，信息减法。
+    /// 仅按下游成员工作中排序，不代表触发已发生；默认只露 6 条，信息减法。
     private var visibleWatchEdges: [V3CooperationEdge] {
         let sorted = dedupedWatch.sorted { isWorking($0.toName) && !isWorking($1.toName) }
         return showAllWatch ? sorted : Array(sorted.prefix(6))

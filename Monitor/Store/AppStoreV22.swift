@@ -131,6 +131,7 @@ extension AppStore {
         guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         let result = try await client.sendTeamMessage(config: cfg, to: member, text: text)
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
+        writeInFlight = false
         await loadTeamMessages()
         return result
     }
@@ -151,8 +152,9 @@ extension AppStore {
             existingTaskId: existingTaskId
         )
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
+        writeInFlight = false
         await loadPriority()
-        return result.task ?? priority.value?.activeTask
+        return result.task
     }
 
     @discardableResult
@@ -167,6 +169,7 @@ extension AppStore {
         guard rev == configRevision, isConfigured else { throw APIError.cancelled }
         let result = try await client.cancelPriority(config: cfg, id: id)
         guard result.ok == true else { throw APIError.badResponse(result.humanError) }
+        writeInFlight = false
         await loadPriority()
         return result
     }

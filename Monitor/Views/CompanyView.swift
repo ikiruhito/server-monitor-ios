@@ -37,8 +37,8 @@ final class AgentCardStore: ObservableObject {
 
     /// 合作接口顺带下发的 Card/触发边直接入账，不再多打一枪。
     func ingest(cooperation resp: V3CooperationResponse) {
-        if let cards = resp.agentCards?.filter(\.isValid), !cards.isEmpty {
-            backendCards = cards
+        if let cards = resp.agentCards {
+            backendCards = cards.filter(\.isValid)
         }
         if let edges = resp.backendWatchEdges {
             let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
@@ -511,7 +511,7 @@ struct AgentCardSummaryView: View {
                         summaryRow(label: "约束", value: card.constraintsLine)
                     }
                     if !watchLine.isEmpty {
-                        summaryRow(label: "Watch", value: watchLine)
+                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? watchLine : "静态定义 · \(watchLine)")
                     }
                 }
             }
@@ -1028,14 +1028,23 @@ enum TeamTextClean {
         case "running", "working": return "执行中"
         case "replied", "completed", "done": return "已回复"
         case "failed", "error": return "未完成"
-        default: return ""
+        default: return "未知状态"
         }
     }
 
-    static func messageText(_ text: String?, multiline: Bool = false) -> String {
+    static func messageText(_ text: String?, status: String? = nil, multiline: Bool = false) -> String {
         guard let text, !text.isEmpty else { return "—" }
-        if text.contains("TimeoutExpired") { return "这次没跑完（超时），可重新发送。" }
-        if text.contains("退出码") { return "这次没跑完，可重新发送。" }
+        let normalizedStatus = (status ?? "").lowercased()
+        let explicitlyFailed = normalizedStatus == "failed" || normalizedStatus == "error"
+        let exitCodeEvidence = text.range(
+            of: #"(?m)^\s*(退出码|exit code)\s*[:：=]\s*[1-9][0-9]*\s*$"#,
+            options: .regularExpression) != nil
+        if explicitlyFailed, text.contains("TimeoutExpired") {
+            return "这次没跑完（超时），可重新发送。"
+        }
+        if explicitlyFailed, exitCodeEvidence {
+            return "这次没跑完，可重新发送。"
+        }
         // 最高优先级派活模板只留任务本身
         var cleaned = text
         if cleaned.hasPrefix("【最高优先级】") {

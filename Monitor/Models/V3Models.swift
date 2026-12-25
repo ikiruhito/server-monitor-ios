@@ -506,7 +506,7 @@ struct V3Backup: Decodable, Identifiable {
         case filename, size, mtime, sha256
         case restoreSupported = "restore_supported"
     }
-    var canRestore: Bool { restoreSupported != false }
+    var canRestore: Bool { restoreSupported == true }
 }
 struct V3BackupsResponse: Decodable {
     let generatedTs: Int64?; let count: Int?; let items: [V3Backup]
