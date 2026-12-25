@@ -892,6 +892,15 @@ struct LifeOSModuleView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.groupGap) {
                         OverviewStatusBanner()
+                        if overview.error != nil, overview.overview != nil {
+                            Text("刷新失败，显示的是上次数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        } else if overview.overview != nil, (overview.overview?.staleSections ?? []).contains("lifeos") {
+                            Text("内容可能不是最新")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                        }
                         switch sub {
                         case "health": lifeHealthPage
                         case "life": lifeLifePage
@@ -926,11 +935,11 @@ struct LifeOSModuleView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日圆环", symbol: "circle.dashed")
                     MetricRow(label: "学习时长（Anki）",
-                              value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂无")
+                              value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂未获取")
                     MetricRow(label: "步数（HealthKit · 设备端）",
-                              value: life.steps.map { "\($0) 步" } ?? "暂无")
+                              value: life.steps.map { "\($0) 步" } ?? "暂未获取")
                     MetricRow(label: "活动消耗（HealthKit · 设备端）",
-                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
+                              value: life.activeKcal.map { "\($0) kcal" } ?? "暂未获取")
                     if let note = life.healthNote {
                         Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
@@ -957,9 +966,9 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "HealthKit（仅设备端读取）", symbol: "heart.fill")
-                    MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂无")
-                    MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂无")
-                    MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂无")
+                    MetricRow(label: "步数", value: life.steps.map { "\($0)" } ?? "暂未获取")
+                    MetricRow(label: "活动消耗", value: life.activeKcal.map { "\($0) kcal" } ?? "暂未获取")
+                    MetricRow(label: "睡眠", value: life.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? "暂未获取")
                     if let note = life.healthNote {
                         Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
@@ -987,6 +996,13 @@ struct LifeOSModuleView: View {
                             }
                         } else {
                             ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
+                        }
+                    } else if let items = section?.news?.items, !items.isEmpty {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        ForEach(items.prefix(5)) { item in
+                            Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
                         }
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
@@ -1029,6 +1045,15 @@ struct TeamModuleView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Space.groupGap) {
                             OverviewStatusBanner()
+                            if overview.error != nil, overview.overview != nil {
+                                Text("刷新失败，显示的是上次数据")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.warn)
+                            } else if overview.overview != nil, (overview.overview?.staleSections ?? []).contains("team") {
+                                Text("内容可能不是最新")
+                                    .font(Typo.auxText)
+                                    .foregroundStyle(Palette.dim)
+                            }
                             switch sub {
                             case "monitor": teamMonitorPage
                             case "quota": teamQuotaPage
@@ -1072,10 +1097,10 @@ struct TeamModuleView: View {
                         }
                     }
                 }
-            } else if overview.overview != nil {
-                ATCard { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
             } else if overview.error != nil {
                 ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "监控总览没加载出来") }
+            } else if overview.overview != nil {
+                ATCard { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
             } else {
                 ATCard { ATLoadingRow(text: "读取监控总览…") }
             }
@@ -1231,6 +1256,8 @@ struct LearningModuleView: View {
                         MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "—")
                         if overview.error != nil {
                             Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        } else if r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
+                            Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                         Text("今日学习时长为自动统计；「张」与「次」口径不同，不与学习计划互相换算。")
                             .font(Typo.auxText)
@@ -1265,6 +1292,8 @@ struct LearningModuleView: View {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : "Anki 尚未配置") : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                         if overview.error != nil, review != nil {
                             Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        } else if let r = review, r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
+                            Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
                     if let urlString = learning?.links?.anki, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
@@ -2296,7 +2325,13 @@ struct ClusterStatusPanel: View {
         let unknown = cluster.agents.filter { !known.contains(normalizedStage($0)) }.count
         var parts: [String] = []
         parts.append(working > 0 ? "\(working)人干活中" : (unknown > 0 ? "干活人数待确认" : "现在没人干活"))
-        parts.append("\(idle)人待命(没干活)")
+        if idle > 0 {
+            parts.append("\(idle)人待命(没干活)")
+        } else if unknown > 0 {
+            parts.append("待命人数待确认")
+        } else {
+            parts.append("0人待命(没干活)")
+        }
         if stale > 0 { parts.append("\(stale)人过期无响应") }
         if error > 0 { parts.append("\(error)人出错") }
         if waiting > 0 { parts.append("\(waiting)人等人工") }
@@ -3045,7 +3080,10 @@ struct PlanOverviewModuleView: View {
     @SceneStorage("perf3.plan.newKBContent") private var newKBContent = ""
     @SceneStorage("perf3.plan.newKBCategory") private var newKBCategory = "other"
 
-    private var items: [PlanItem] { plan.today?.items ?? [] }
+    private var items: [PlanItem] {
+        guard plan.today?.day == todayKey() else { return [] }
+        return plan.today?.items ?? []
+    }
     private var doneCount: Int { items.filter { $0.done }.count }
     private var confirmedGoalCount: Int { plan.goals.filter { $0.confirmed == true }.count }
     private var planConfig: PlanConfig? { plan.today?.config }
@@ -3736,8 +3774,8 @@ struct PlanOverviewModuleView: View {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
                             Text("状态未读取")
-                        } else if plan.today?.diaryUpdatedAt != nil {
-                            Text(diaryTimeText(plan.today?.diaryUpdatedAt).map { "已保存 \($0)" } ?? "已保存")
+                        } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {
+                            Text("已保存 \(time)")
                         } else if !(plan.today?.diary ?? "").isEmpty {
                             Text("已写")
                         } else {

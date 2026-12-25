@@ -88,7 +88,7 @@ final class NotificationManager: NSObject, ObservableObject {
         primed = true
 
         if !wasPrimed {
-            let currentKeys = keys
+            let currentKeys = keys.union(unknownSeverityKeys)
             UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
                 let deliveredIDs = notifications.map { notification in notification.request.identifier }
                 Task { @MainActor in

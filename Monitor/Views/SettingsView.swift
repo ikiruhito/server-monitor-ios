@@ -768,8 +768,8 @@ struct AlertPolicySection: View {
         ATCard {
             DisclosureGroup(isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    if store.summary.error != nil, policy != nil || store.summary.value?.quietHours != nil {
-                        Text("更新失败，显示上次规则")
+                    if store.summary.error != nil {
+                        Text((policy != nil || store.summary.value?.quietHours != nil) ? "更新失败，显示上次规则" : "更新失败，规则暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                     }
