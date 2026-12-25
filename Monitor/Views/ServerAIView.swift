@@ -687,6 +687,10 @@ struct ServerAIModuleView: View {
         if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
+        if store.errors["services"] == nil,
+           store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
+            return .degraded
+        }
         if (activeAlertCount(ov) ?? 0) > 0 {
             return .degraded
         }

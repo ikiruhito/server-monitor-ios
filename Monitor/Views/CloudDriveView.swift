@@ -606,12 +606,12 @@ final class CloudDriveStore: ObservableObject {
 
     @discardableResult
     func loadShares() async -> Bool {
+        sharesGeneration += 1
         guard let api = api else {
             sharesLoading = false
             sharesError = "尚未配置服务器地址"
             return false
         }
-        sharesGeneration += 1
         let gen = sharesGeneration
         sharesLoading = true
         sharesError = nil

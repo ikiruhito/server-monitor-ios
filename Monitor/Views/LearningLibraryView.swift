@@ -1026,7 +1026,7 @@ struct LearningHomeView: View {
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(selectedSummary?.fileCount.map { total in
-                        let loaded = library.selectedKBFilesError == nil ? (library.selectedKBFiles?.count ?? 0) : 0
+                        let loaded = library.selectedKBFiles?.count ?? 0
                         return "· \(max(total, loaded)) 个文件"
                     } ?? "· 文件数暂未获取")
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)

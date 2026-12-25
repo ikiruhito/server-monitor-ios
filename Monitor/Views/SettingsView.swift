@@ -430,9 +430,12 @@ struct ConnectionSection: View {
             let version = v.version.map { "v\($0)" } ?? "版本未知"
             let status = v.status.map { StatusPalette.label(for: $0) } ?? "未知"
             await store.refreshAll(force: true)
+            let currentInputToken = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
             guard !Task.isCancelled,
                   store.config.baseURLString == url.absoluteString,
-                  store.config.token == token else { return }
+                  store.config.token == token,
+                  urlText == url.absoluteString,
+                  currentInputToken == cleanedInput else { return }
             result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
         } catch {
             guard !Task.isCancelled,
