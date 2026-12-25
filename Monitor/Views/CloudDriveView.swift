@@ -1067,6 +1067,8 @@ private struct CDUploadFailure: Identifiable {
     let name: String
     let url: URL
     let message: String
+    let source: String
+    let path: String
 }
 
 @MainActor
@@ -1146,7 +1148,7 @@ struct CloudDriveModuleView: View {
                             store.actionError = nil
                             await store.uploadPicked(url: url, refresh: false)
                             if let message = store.actionError {
-                                uploadFailures.append(CDUploadFailure(name: url.lastPathComponent, url: url, message: message))
+                                uploadFailures.append(CDUploadFailure(name: url.lastPathComponent, url: url, message: message, source: store.source, path: store.path))
                             }
                         }
                         store.actionError = nil
@@ -1397,6 +1399,10 @@ struct CloudDriveModuleView: View {
                         Button(failure.message.contains("上传结果未能确认") ? "刷新核对" : "重试") {
                             Task {
                                 if failure.message.contains("上传结果未能确认") {
+                                    if failure.source != store.source {
+                                        store.selectSource(failure.source)
+                                    }
+                                    store.path = failure.path
                                     if await store.loadFiles(),
                                        store.items.contains(where: { !$0.isDirectory && $0.name == failure.name }) {
                                         uploadFailures.removeAll { $0.id == failure.id }
@@ -1781,7 +1787,7 @@ struct CloudDriveModuleView: View {
         store.actionError = nil
         await store.uploadPicked(url: failure.url, refresh: true)
         if let message = store.actionError {
-            uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: message))
+            uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: message, source: failure.source, path: failure.path))
             store.actionError = nil
         }
     }

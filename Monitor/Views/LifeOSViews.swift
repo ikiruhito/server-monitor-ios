@@ -355,6 +355,7 @@ final class LifeOSStore: ObservableObject {
             steps = nil
             activeKcal = nil
             sleepMinutes = nil
+            weekSteps = []
         }
         let start = cal.startOfDay(for: Date())
         let stepRes = await sumQuantity(stepType, unit: .count(), from: start)
@@ -1109,7 +1110,7 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
-                        ATEmptyState(symbol: "tray", message: trendNote, actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "tray", message: trendNote, actionTitle: "重试", action: { Task { await store.requestHealthAuthorization() } })
                     }
                     if (store.trendNote ?? "").isEmpty, !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)

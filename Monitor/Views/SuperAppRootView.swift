@@ -3091,14 +3091,23 @@ struct PlanOverviewModuleView: View {
             .onChange(of: plan.today?.diary) { oldSaved, newSaved in
                 if newSaved != oldSaved { diarySaveAttempted = false }
                 let day = plan.today?.day ?? todayKey()
-                guard diaryDraftDay == day, diaryDraft == (oldSaved ?? "") else { return }
+                let shouldFollowServer = diaryDraftDay == day && diaryDraft == (oldSaved ?? "") && !diaryDraftEditedDuringSave
+                diaryDraftEditedDuringSave = false
+                guard shouldFollowServer else { return }
                 diaryDraft = newSaved ?? ""
             }
             .onChange(of: plan.kbEntries.isEmpty) { _, isEmpty in
                 if !isEmpty { showsKBComposer = false }
             }
+            .onChange(of: plan.isSavingDiary) { _, saving in
+                if saving { diaryDraftEditedDuringSave = false }
+            }
             .onChange(of: diaryDraft) { _, _ in
-                if !plan.isSavingDiary { diarySaveAttempted = false }
+                if plan.isSavingDiary {
+                    diaryDraftEditedDuringSave = true
+                } else {
+                    diarySaveAttempted = false
+                }
                 persistCurrentDiaryDraft()
             }
             .onDisappear {
@@ -3122,6 +3131,7 @@ struct PlanOverviewModuleView: View {
     }
 
     @State private var diarySaveAttempted = false
+    @State private var diaryDraftEditedDuringSave = false
 
     private func saveDiaryDrafts(_ drafts: [String: String]) {
         diaryDraftsData = (try? JSONEncoder().encode(drafts)) ?? Data()
@@ -3130,7 +3140,7 @@ struct PlanOverviewModuleView: View {
     private func persistCurrentDiaryDraft() {
         guard !diaryDraftDay.isEmpty, diaryDraftDay == (plan.today?.day ?? todayKey()) else { return }
         var drafts = loadDiaryDrafts()
-        if diaryDraft == (plan.today?.diary ?? "") {
+        if !plan.isSavingDiary && diaryDraft == (plan.today?.diary ?? "") {
             drafts.removeValue(forKey: diaryDraftDay)
         } else {
             drafts[diaryDraftDay] = diaryDraft
