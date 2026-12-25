@@ -1053,9 +1053,9 @@ final class SuperAppStore: ObservableObject {
                         overview = mergeOverview(r.data, old: old, now: now)
                     } else {
                         overview = mergeOverview(r.data, old: nil, now: now)
+                        lastLoadedAt = nil
                     }
                     meta = r.meta
-                    lastLoadedAt = nil
                     if error != nil { error = nil }
                     return
                 }

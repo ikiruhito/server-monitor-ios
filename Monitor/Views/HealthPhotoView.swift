@@ -440,6 +440,7 @@ final class HealthPhotoStore: ObservableObject {
     @Published var error: String?
     @Published private(set) var retryTitle: String = "重试"
     private var photoConfirmIdempotencyKey: String?
+    private var photoConfirmDraftBody: NSDictionary?
 
     private static func retryTitle(for message: String) -> String {
         if message.contains("模糊") || message.contains("清晰") { return "重新拍照" }
@@ -476,6 +477,7 @@ final class HealthPhotoStore: ObservableObject {
                 return nil
             }
             photoConfirmIdempotencyKey = UUID().uuidString
+            photoConfirmDraftBody = nil
             error = nil
             return draft
         } catch let e as SuperAppAPIError {
@@ -498,8 +500,16 @@ final class HealthPhotoStore: ObservableObject {
         }
         isConfirming = true
         defer { isConfirming = false }
-        let idempotencyKey = photoConfirmIdempotencyKey ?? UUID().uuidString
-        if photoConfirmIdempotencyKey == nil { photoConfirmIdempotencyKey = idempotencyKey }
+        let currentBody = draftBody as NSDictionary
+        let sameBody = photoConfirmDraftBody?.isEqual(currentBody) ?? true
+        let idempotencyKey: String
+        if let existing = photoConfirmIdempotencyKey, sameBody {
+            idempotencyKey = existing
+        } else {
+            idempotencyKey = UUID().uuidString
+            photoConfirmIdempotencyKey = idempotencyKey
+        }
+        photoConfirmDraftBody = currentBody
         do {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
@@ -508,6 +518,8 @@ final class HealthPhotoStore: ObservableObject {
                 error = r.data.error?.message ?? "保存结果未确认，请核对后重试"
                 return nil
             }
+            photoConfirmIdempotencyKey = nil
+            photoConfirmDraftBody = nil
             error = nil
             return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten)
         } catch let e as SuperAppAPIError {

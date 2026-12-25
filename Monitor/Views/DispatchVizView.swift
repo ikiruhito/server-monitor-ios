@@ -688,7 +688,7 @@ struct DispatchVizView: View {
     private func header(_ p: DispatchPayload) -> some View {
         HStack(spacing: Space.sm) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
             Text("调度跟踪")
@@ -705,7 +705,7 @@ struct DispatchVizView: View {
                 Task { await store.refresh() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.accent)
                     .opacity(store.loading ? 0.35 : 1)
                     .frame(width: 44, height: 44)
@@ -1185,7 +1185,7 @@ struct DispatchVizView: View {
                                     .font(Typo.mono(11.5))
                                     .foregroundStyle(Palette.dim)
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(.caption2.weight(.semibold))
                                     .foregroundStyle(Palette.dim)
                                     .accessibilityHidden(true)
                                 Text(pair.element.target ?? "—")

@@ -409,8 +409,7 @@ struct TeamMemberCard: View {
 
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "quote.bubble.fill")
-                        .font(.system(size: 11))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption2)
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
                         .padding(.top, 2)
                     Text(ideaText)
@@ -422,8 +421,7 @@ struct TeamMemberCard: View {
 
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "checklist")
-                        .font(.system(size: 11))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption2)
                         .foregroundStyle(Palette.dim)
                         .padding(.top, 2)
                     Text(taskLine)
@@ -554,8 +552,7 @@ struct WorkDurationText: View {
             if stale {
                 HStack(spacing: Space.xxs) {
                     Image(systemName: "clock.badge.exclamationmark")
-                        .font(.system(size: 10))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption2)
                         .accessibilityHidden(true)
                     Text("连续工作数据已过期")
                         .font(Typo.auxText)
@@ -567,8 +564,7 @@ struct WorkDurationText: View {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     HStack(spacing: Space.xxs) {
                         Image(systemName: "clock.fill")
-                            .font(.system(size: 10))
-                            .minimumScaleFactor(0.75)
+                            .font(.caption2)
                             .accessibilityHidden(true)
                         Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
                             .font(Typo.auxText)
@@ -950,8 +946,7 @@ struct TeamOutputRow: View {
     var body: some View {
         HStack(spacing: Space.xs) {
             Image(systemName: "doc.text")
-                .font(.system(size: 11))
-                .minimumScaleFactor(0.75)
+                .font(.caption2)
                 .foregroundStyle(Palette.blue)
                 .accessibilityHidden(true)
             // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化

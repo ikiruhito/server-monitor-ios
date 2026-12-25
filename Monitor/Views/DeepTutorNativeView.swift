@@ -1545,8 +1545,7 @@ struct DeepTutorNativeView: View {
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Palette.dim)
                 }
             }
@@ -1598,8 +1597,7 @@ struct DeepTutorNativeView: View {
                             .monospacedDigit()
                     }
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Palette.dim)
                 }
                 if let preview = session.displayPreview, !preview.isEmpty {
@@ -1704,7 +1702,7 @@ struct DTCourseDetailView: View {
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .caption.weight(.semibold)
                                 .foregroundStyle(Palette.dim)
                         }
                         .frame(minHeight: 44)
@@ -1736,7 +1734,7 @@ struct DTCourseDetailView: View {
                             }
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .caption.weight(.semibold)
                                 .foregroundStyle(Palette.dim)
                         }
                         .frame(minHeight: 44)
@@ -2259,8 +2257,7 @@ struct DTChatView: View {
                             .frame(width: 32, height: 32)
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 32))
-                            .minimumScaleFactor(0.75)
+                            .font(.largeTitle)
                             .foregroundStyle(
                                 trimmedDraft.isEmpty
                                     ? Palette.dim : Palette.accent
@@ -3699,8 +3696,7 @@ struct DTNewChatView: View {
             if let errorText, !errorText.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 12))
-                        .minimumScaleFactor(0.75)
+                        .font(.caption)
                         .foregroundStyle(Palette.danger)
                         .accessibilityHidden(true)
                     Text(errorText)
@@ -4173,8 +4169,7 @@ struct DTBooksSection: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .minimumScaleFactor(0.75)
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Palette.dim)
             }
             .frame(minHeight: 44)

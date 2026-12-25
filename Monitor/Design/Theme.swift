@@ -139,43 +139,24 @@ enum Radius {
 // MARK: - 字体
 
 enum Typo {
-    /// 字号 -> 语义文本样式，供 relativeTo 动态字体缩放使用（默认字号下视觉不变）。
-    private static func textStyle(for size: CGFloat) -> UIFont.TextStyle {
+    /// 字号 -> SwiftUI 语义文本样式，由系统按 Dynamic Type 自动缩放。
+    private static func textStyle(for size: CGFloat) -> Font.TextStyle {
         switch size {
         case ..<11.5: return .caption2
-        case ..<12.5: return .caption1
+        case ..<12.5: return .caption
         case ..<14: return .footnote
         case ..<15.5: return .subheadline
         case ..<16.5: return .callout
         case ..<18.5: return .body
         case ..<21: return .title3
         case ..<25: return .title2
-        case ..<31: return .title1
+        case ..<31: return .title
         default: return .largeTitle
         }
     }
 
     private static func scaledFont(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
-        let uiWeight: UIFont.Weight
-        switch weight {
-        case .ultraLight: uiWeight = .ultraLight
-        case .thin: uiWeight = .thin
-        case .light: uiWeight = .light
-        case .regular: uiWeight = .regular
-        case .medium: uiWeight = .medium
-        case .semibold: uiWeight = .semibold
-        case .bold: uiWeight = .bold
-        case .heavy: uiWeight = .heavy
-        case .black: uiWeight = .black
-        default: uiWeight = .regular
-        }
-        let base: UIFont
-        if design == .monospaced {
-            base = UIFont.monospacedSystemFont(ofSize: size, weight: uiWeight)
-        } else {
-            base = UIFont.systemFont(ofSize: size, weight: uiWeight)
-        }
-        return Font(UIFontMetrics(forTextStyle: textStyle(for: size)).scaledFont(for: base))
+        return Font.system(textStyle(for: size), design: design).weight(weight)
     }
 
     /// 系统字体，等宽数字。数据面板统一走这里。

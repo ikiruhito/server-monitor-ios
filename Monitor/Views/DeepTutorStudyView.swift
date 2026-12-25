@@ -1414,7 +1414,7 @@ struct DTPendingQuestionCard: View {
                 if let error = hintError {
                     HStack(alignment: .top, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(Palette.warn)
                             .accessibilityHidden(true)
                         Text(error)
@@ -1740,7 +1740,7 @@ struct DTPendingQuestionCard: View {
             HStack(spacing: Space.xs) {
                 if let symbol {
                     Image(systemName: symbol)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .accessibilityHidden(true)
                 }
                 Text(title)
@@ -1772,7 +1772,7 @@ struct DTPendingQuestionCard: View {
                         .tint(Palette.dim)
                 } else {
                     Image(systemName: symbol)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                 }
                 Text(loading ? "\(title)中…" : title)
                     .font(Typo.ui(15, .semibold))

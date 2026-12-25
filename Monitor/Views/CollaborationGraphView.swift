@@ -304,7 +304,7 @@ struct CollaborationGraphView: View {
                         Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                     }
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(Palette.purple)
                         .accessibilityHidden(true)
                     Text(edge.toName).font(Typo.bodyText)

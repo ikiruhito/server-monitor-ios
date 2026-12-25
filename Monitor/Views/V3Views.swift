@@ -1687,7 +1687,7 @@ struct PendingOverviewCard: View {
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 4)
                                 Image(systemName: "chevron.right")
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(.caption2.weight(.semibold))
                                     .foregroundStyle(Palette.dim)
                             }
                             .frame(minHeight: 44)

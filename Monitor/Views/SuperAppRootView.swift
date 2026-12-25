@@ -208,6 +208,7 @@ struct DashboardModuleView: View {
     }
 
     private var dataIsStale: Bool {
+        if (overview.overview?.staleSections ?? []).isEmpty == false { return true }
         guard let loadedAt = overview.lastLoadedAt else { return false }
         return Date().timeIntervalSince(loadedAt) > 600
     }
@@ -222,7 +223,7 @@ struct DashboardModuleView: View {
     }
 
     private var unavailableNote: String {
-        if overview.error != nil { return "暂未获取" }
+        if overview.error != nil || (overview.overview?.staleSections ?? []).isEmpty == false { return "暂未获取" }
         return overview.overview == nil ? "加载中" : "暂无数据"
     }
 
@@ -239,7 +240,7 @@ struct DashboardModuleView: View {
 
                         if overview.overview == nil {
                             OverviewStatusBanner()
-                        } else if overview.error != nil {
+                        } else if overview.error != nil || (overview.overview?.staleSections ?? []).isEmpty == false {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(Palette.warn)
@@ -307,21 +308,21 @@ struct DashboardModuleView: View {
                     title: "待复习",
                     value: intText(anki?.dueReview),
                     unit: "张",
-                    note: anki?.dueReview == nil ? unavailableNote : "当前到期",
+                    note: anki?.dueReview == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).isEmpty == false ? "上次结果" : "当前到期"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "今日资讯",
                     value: intText(news?.todayCount),
                     unit: "条",
-                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量"),
+                    note: news?.todayCount == nil ? (news?.error != nil ? "暂未获取" : unavailableNote) : ((overview.overview?.staleSections ?? []).isEmpty == false ? "上次结果" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")),
                     tab: nil
                 )
                 summaryMetric(
                     title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : "今日已记录",
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).isEmpty == false && anki?.todayMinutes != nil ? "上次结果" : "今日已记录"),
                     tab: .learning
                 )
                 summaryMetric(
@@ -2572,19 +2573,8 @@ final class PlanStore: ObservableObject {
     @Published var diaryConflictRevision: Int? = nil
 
     private func isConflictError(_ error: SuperAppAPIError) -> Bool {
-        let description = String(describing: error)
-        if description.contains("409") || description.contains("conflict") || description.contains("冲突") || description.contains("版本") || description.contains("revision") {
-            return true
-        }
-        let mirror = Mirror(reflecting: error)
-        for child in mirror.children {
-            if let value = child.value as? Int, value == 409 { return true }
-            if let value = child.value as? String,
-               value.contains("409") || value.contains("conflict") || value.contains("冲突") || value.contains("版本") || value.contains("revision") {
-                return true
-            }
-        }
-        return false
+        guard let code = error.code?.uppercased() else { return false }
+        return code == "CONFLICT" || code == "HTTP_409"
     }
 
     @discardableResult
