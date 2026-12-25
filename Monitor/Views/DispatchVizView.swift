@@ -724,7 +724,7 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
             return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in

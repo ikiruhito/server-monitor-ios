@@ -646,7 +646,7 @@ private extension SuperAppLifeOSSection {
     func preservingData(from old: SuperAppLifeOSSection?) -> SuperAppLifeOSSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki?.markingStale(), deeptutor: old.deeptutor, health: old.health)
+            return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points?.markingStale(), news: old.news?.markingStale(), anki: old.anki?.markingStale(), deeptutor: old.deeptutor?.markingStale(), health: old.health)
         }
         return SuperAppLifeOSSection(ok: ok, error: error, todayDate: todayDate, rings: rings, points: points.map { $0.preservingData(from: old.points) }, news: news.map { $0.preservingData(from: old.news) }, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, health: health)
     }
@@ -656,7 +656,7 @@ private extension SuperAppTeamSection {
     func preservingData(from old: SuperAppTeamSection?) -> SuperAppTeamSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor?.markingStale(), company: old.company?.markingStale(), tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
+            return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor?.markingStale(), company: old.company?.markingStale(), tasks: old.tasks?.markingStale(), resources: old.resources?.markingStale(), events: old.events?.markingStale(), links: old.links?.markingStale())
         }
         return SuperAppTeamSection(ok: ok, error: error, monitor: monitor.map { $0.preservingData(from: old.monitor) }, company: company.map { $0.preservingData(from: old.company) }, tasks: tasks.map { $0.preservingData(from: old.tasks) }, resources: resources.map { $0.preservingData(from: old.resources) }, events: events.map { $0.preservingData(from: old.events) }, links: links.map { $0.preservingData(from: old.links) })
     }
@@ -666,7 +666,7 @@ private extension SuperAppLearningSection {
     func preservingData(from old: SuperAppLearningSection?) -> SuperAppLearningSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppLearningSection(ok: ok, error: error, anki: old.anki.map { (anki: SuperAppLearningSection.AnkiBlock) in SuperAppLearningSection.AnkiBlock(review: anki.review?.markingStale(), stats: anki.stats, sync: anki.sync, links: anki.links) }, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
+            return SuperAppLearningSection(ok: ok, error: error, anki: old.anki.map { (anki: SuperAppLearningSection.AnkiBlock) in SuperAppLearningSection.AnkiBlock(review: anki.review?.markingStale(), stats: anki.stats?.markingStale(), sync: anki.sync?.markingStale(), links: anki.links?.markingStale()) }, deeptutor: old.deeptutor?.markingStale(), languageChannel: old.languageChannel, links: old.links?.markingStale())
         }
         return SuperAppLearningSection(ok: ok, error: error, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, languageChannel: languageChannel, links: links.map { $0.preservingData(from: old.links) })
     }
@@ -683,7 +683,7 @@ private extension SuperAppSettingsSection {
     func preservingData(from old: SuperAppSettingsSection?) -> SuperAppSettingsSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppSettingsSection(ok: ok, error: error, version: old.version, budget: old.budget, notifications: old.notifications)
+            return SuperAppSettingsSection(ok: ok, error: error, version: old.version?.markingStale(), budget: old.budget?.markingStale(), notifications: old.notifications?.markingStale())
         }
         return SuperAppSettingsSection(ok: ok, error: error, version: version.map { $0.preservingData(from: old.version) }, budget: budget.map { $0.preservingData(from: old.budget) }, notifications: notifications.map { $0.preservingData(from: old.notifications) })
     }
@@ -736,6 +736,76 @@ private extension SuperAppDeepTutor {
     func preservingData(from old: SuperAppDeepTutor?) -> SuperAppDeepTutor {
         guard ok == false, let old else { return self }
         return SuperAppDeepTutor(ok: ok, error: error, status: old.status, source: old.source)
+    }
+
+    func markingStale() -> SuperAppDeepTutor {
+        SuperAppDeepTutor(ok: false, error: nil, status: status, source: source)
+    }
+}
+
+private extension SuperAppPoints {
+    func markingStale() -> SuperAppPoints {
+        SuperAppPoints(ok: false, error: nil, todayUsed: todayUsed, teamBudget: teamBudget, babyBudget: babyBudget, babyUsed: babyUsed, balance: balance, balanceQuality: balanceQuality, updatedAt: updatedAt, source: source, note: note)
+    }
+}
+
+private extension SuperAppNews {
+    func markingStale() -> SuperAppNews {
+        SuperAppNews(ok: false, error: nil, todayDate: todayDate, todayCount: todayCount, items: items)
+    }
+}
+
+private extension SuperAppTasksSummary {
+    func markingStale() -> SuperAppTasksSummary {
+        SuperAppTasksSummary(ok: false, error: nil, count: count, byState: byState, failureSummary: failureSummary, archivedFailures: archivedFailures, archivedRetryAttempts: archivedRetryAttempts)
+    }
+}
+
+private extension SuperAppResourcesSummary {
+    func markingStale() -> SuperAppResourcesSummary {
+        SuperAppResourcesSummary(ok: false, error: nil, quotaGeneratedAt: quotaGeneratedAt, services: services, providers: providers, newApiChannels: newApiChannels, wb2api: wb2api)
+    }
+}
+
+private extension SuperAppEventsSummary {
+    func markingStale() -> SuperAppEventsSummary {
+        SuperAppEventsSummary(ok: false, error: nil, count: count, items: items, unackedAlerts: unackedAlerts)
+    }
+}
+
+private extension SuperAppLinks {
+    func markingStale() -> SuperAppLinks {
+        SuperAppLinks(ok: false, error: nil, anki: anki, deeptutor: deeptutor, languageChannel: languageChannel, ankiStats: ankiStats, ankiSync: ankiSync, errors: errors)
+    }
+}
+
+private extension SuperAppLearningSection.AnkiStats {
+    func markingStale() -> SuperAppLearningSection.AnkiStats {
+        SuperAppLearningSection.AnkiStats(ok: false, error: nil, source: source, reviewsToday: reviewsToday, reviewsWeek: reviewsWeek, retentionPct: retentionPct, updatedAt: updatedAt)
+    }
+}
+
+private extension SuperAppLearningSection.AnkiSync {
+    func markingStale() -> SuperAppLearningSection.AnkiSync {
+        SuperAppLearningSection.AnkiSync(ok: false, error: nil, source: source, status: status, lastSyncAt: lastSyncAt, queueDepth: queueDepth)
+    }
+}
+
+private extension SuperAppSettingsSection.Notifications {
+    func markingStale() -> SuperAppSettingsSection.Notifications {
+        SuperAppSettingsSection.Notifications(ok: false, error: nil, quietHours: quietHours, nonCorePush: nonCorePush, localDeclaration: localDeclaration)
+    }
+}
+
+private extension SuperAppVersion {
+    func markingStale() -> SuperAppVersion {
+        SuperAppVersion(ok: false, error: nil, currentVersion: currentVersion, latestVersion: latestVersion, build: build, updateAvailable: updateAvailable, checkedAt: checkedAt, ipa: ipa?.markingStale())
+    }
+}
+
+private extension SuperAppVersion.SuperAppIPA {
+    func markingStale() -> SuperAppVersion.SuperAppIPA {
+        SuperAppVersion.SuperAppIPA(ok: false, available: available, sizeBytes: sizeBytes, sha256: sha256, downloadUrl: downloadUrl, expiresAt: expiresAt)
     }
 }
 

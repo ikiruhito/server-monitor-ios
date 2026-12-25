@@ -110,7 +110,14 @@ struct V3Cockpit: Decodable {
         pending = c.flexOpt(Pending.self, forKey: .pending)
         agents = c.flexOpt(Agents.self, forKey: .agents)
         let rawTasksByState = c.flexOpt([String: Flex].self, forKey: .tasksByState)
-        tasksByState = rawTasksByState?.compactMapValues { $0.int }
+        tasksByState = rawTasksByState.flatMap { dict -> [String: Int]? in
+            var out: [String: Int] = [:]
+            for (key, value) in dict {
+                guard let n = value.int else { return nil }
+                out[key] = n
+            }
+            return out
+        }
         emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
         needsYou = (try? c.decodeIfPresent(NeedsYou.self, forKey: .needsYou)) ?? nil
     }
@@ -270,7 +277,14 @@ struct V3FailureSummary: Decodable {
         historicalArchivedCount = c.flexOpt(Int.self, forKey: .historicalArchivedCount)
         needsAttentionCount = c.flexOpt(Int.self, forKey: .needsAttentionCount)
         archivedRetryAttemptsCount = c.flexOpt(Int.self, forKey: .archivedRetryAttemptsCount)
-        categories = c.flexOpt([String: Flex].self, forKey: .categories)?.compactMapValues { $0.int }
+        categories = c.flexOpt([String: Flex].self, forKey: .categories).flatMap { dict -> [String: Int]? in
+            var out: [String: Int] = [:]
+            for (key, value) in dict {
+                guard let n = value.int else { return nil }
+                out[key] = n
+            }
+            return out
+        }
         caliber = c.flexOpt(String.self, forKey: .caliber)
         needsAttention = c.flexOpt([V3Task].self, forKey: .needsAttention)
         defaultFailedCount = c.flexOpt(Int.self, forKey: .defaultFailedCount)
@@ -329,7 +343,14 @@ struct V3TasksResponse: Decodable {
         itemsDropped = itemResult.dropped
         itemsPartial = itemResult.partial
         count = itemResult.partial ? nil : c.flexOpt(Int.self, forKey: .count)
-        byState = c.flexOpt([String: Flex].self, forKey: .byState)?.compactMapValues { $0.int }
+        byState = c.flexOpt([String: Flex].self, forKey: .byState).flatMap { dict -> [String: Int]? in
+            var out: [String: Int] = [:]
+            for (key, value) in dict {
+                guard let n = value.int else { return nil }
+                out[key] = n
+            }
+            return out
+        }
         failureSummary = c.flexOpt(V3FailureSummary.self, forKey: .failureSummary)
         archivedFailures = Self.lossyTasks(c, .archivedFailures)
         archivedRetryAttempts = Self.lossyTasks(c, .archivedRetryAttempts)
@@ -974,10 +995,19 @@ struct QuotaBarSpec: Equatable {
 
     static func channel(_ c: V3Channel) -> QuotaBarSpec {
         let quality = (c.balanceQuality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let knownQuality = ["exact", "local", "estimate", "estimated"].contains(quality)
         let stale = ["stale", "expired"].contains(quality)
-        let reason = stale ? "数据已过期" : (nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
-            ?? ((c.balanceUpdatedTs ?? 0) > 0 ? "后端未提供" : "未刷新"))
-        let remaining = (quality == "unknown" || stale) ? nil : c.balance
+        let baseReason = nonEmpty(c.balanceNote) ?? nonEmpty(c.note)
+        let hasValue = c.balance != nil
+        let reason: String?
+        if stale {
+            reason = "数据已过期"
+        } else if hasValue && !knownQuality {
+            reason = "质量未知"
+        } else {
+            reason = baseReason ?? ((c.balanceUpdatedTs ?? 0) > 0 ? "后端未提供" : "未刷新")
+        }
+        let remaining = (hasValue && knownQuality && !stale) ? c.balance : nil
         return make(remaining: remaining, unknownReason: reason, total: nil)
     }
 
@@ -1073,7 +1103,8 @@ struct V3CooperationEdge: Decodable, Identifiable {
         case "assigns": return "分配"
         case "depends_on": return "依赖"
         case "watch", "trigger", "triggers", "watch_trigger": return "触发"
-        case "collaborates", "": return "协作"
+        case "collaborates": return "协作"
+        case "": return "未知"
         default: return raw
         }
     }

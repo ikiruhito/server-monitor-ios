@@ -478,13 +478,13 @@ struct ServiceDetailView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "状态", symbol: "waveform.path.ecg")
-                    if !itemInLatestList {
-                        Text("该服务已不在最新列表，以下为上次读取信息")
+                    if store.services.error != nil {
+                        Text("刷新失败，以下状态来自上次成功读取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else if store.services.error != nil {
-                        Text("刷新失败，以下状态来自上次成功读取")
+                    } else if !itemInLatestList {
+                        Text("该服务已不在最新列表，以下为上次读取信息")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -577,7 +577,7 @@ struct ServiceDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if !writeEnabled {
-                            Text(!itemInLatestList ? "该服务已不在最新列表中，暂不可操作" : (store.services.error != nil ? "状态刷新失败，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")))
+                            Text(store.services.error != nil ? "状态刷新失败，暂不可操作" : (!itemInLatestList ? "该服务已不在最新列表中，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")))
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                         }
@@ -716,7 +716,7 @@ struct ServiceActionSheet: View {
 
                     if let errorText { V22WriteError(text: errorText) }
                     if !actionAllowed {
-                        Text(store.services.value?.items.contains(where: { $0.id == currentItem.id }) != true ? "该服务已不在最新列表中，不能继续执行。" : (store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。"))))
+                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) != true ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。"))))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

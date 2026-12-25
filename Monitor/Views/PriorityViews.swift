@@ -450,7 +450,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if current.quotaReportKnown == false || current.quotaReportPresent == true || !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
+            if current.quotaReportKnown != true || current.quotaReportPresent == true || !current.quotaBefore.isEmpty || !current.quotaReport.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         ATSectionHeader(title: "额度消耗报告", symbol: "gauge.with.dots.needle.50percent")
@@ -466,7 +466,9 @@ struct PriorityProgressView: View {
                             Text(current.quotaReportKnown != true
                                 ? "额度消耗报告状态未知，暂不展示消耗差值。"
                                 : (current.quotaReportPresent == true
-                                    ? "报告已生成，但明细未下发；当前只有开始前快照。"
+                                    ? (current.quotaBefore.isEmpty
+                                        ? "报告已生成，但明细未下发；开始前快照数据也未下发。"
+                                        : "报告已生成，但明细未下发；当前只有开始前快照。")
                                     : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
                                         ? "结束后会补上消耗差值；当前只有开始前快照。"
                                         : "还没有消耗差值；当前只有开始前快照。")))
@@ -555,7 +557,9 @@ struct PriorityProgressView: View {
     }
 
     private var quotaSnapshotText: String {
-        guard let ts = current.quotaSnapshotTs, ts > 0 else { return "未下发" }
+        guard let ts = current.quotaSnapshotTs, ts > 0 else {
+            return current.quotaBefore.isEmpty ? "未下发" : "时间未下发"
+        }
         return Fmt.clock(ts)
     }
 

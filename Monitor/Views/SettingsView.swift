@@ -1010,6 +1010,11 @@ struct AboutSection: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
+                } else if ipa?.available == true {
+                    Text("安装包下载地址暂未获取，暂时无法下载，请稍后再检查。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if let note = ipa?.notes, ipa?.available == false, !note.isEmpty {
                     Text("还不能下载：\(note)")
                         .font(Typo.auxText)

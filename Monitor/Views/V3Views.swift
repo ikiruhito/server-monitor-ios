@@ -228,7 +228,7 @@ struct TasksView: View {
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryLine: String {
-        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil {
+        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil && (!v3.loadedOnce || v3.tasksError != nil) {
             return "失败待处理 — · 历史归档 —"
         }
         let tasksUnknown = v3.tasksError != nil && v3.tasks.isEmpty
@@ -258,11 +258,11 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
-                            Text(failed.isEmpty ? (((v3.tasksGeneratedTs != nil && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
+                            Text(failed.isEmpty ? (((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
                                 .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
-                            Text(((v3.tasksGeneratedTs != nil && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count + other.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)

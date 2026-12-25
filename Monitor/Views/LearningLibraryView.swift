@@ -744,7 +744,7 @@ struct LearningHomeView: View {
                 }
                 if let err = plan.error, plan.today != nil {
                     HStack(spacing: Space.sm) {
-                        Label(err, systemImage: "exclamationmark.triangle")
+                        Label("本次未更新，以上为上次数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

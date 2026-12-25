@@ -1361,9 +1361,9 @@ struct DeepTutorEntryCard: View {
                                    label: "错题",
                                    color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
                     }
-                    if store.overview == nil, store.isLoading {
+                    if store.overview == nil, store.overviewError == nil {
                         ATLoadingRow(text: "概览加载中…")
-                    } else if store.overview == nil, store.error != nil {
+                    } else if store.overview == nil, store.overviewError != nil {
                         Text("概览加载失败，进入后可重试")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

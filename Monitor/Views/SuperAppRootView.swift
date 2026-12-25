@@ -216,7 +216,8 @@ struct DashboardModuleView: View {
     }
 
     private var updateText: String {
-        guard let loadedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return "暂未更新" }
+        guard let loadedAt = overview.overview?.sectionLastSuccessAt["lifeos"],
+              loadedAt.timeIntervalSince1970 > 0 else { return "暂未更新" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "HH:mm"
@@ -686,8 +687,10 @@ struct DashboardModuleView: View {
     }
 
     private func shortTime(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("1970-01-01") else { return "时间未知" }
         let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: raw) {
+        if let date = formatter.date(from: trimmed), date.timeIntervalSince1970 > 0 {
             let output = DateFormatter()
             output.locale = Locale(identifier: "zh_CN")
             output.dateFormat = "MM-dd HH:mm"
@@ -1134,7 +1137,9 @@ struct TeamModuleView: View {
                         MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
                         if let wb = r.wb2api {
                             let src = wb.source ?? ""
-                            let updated = wb.updatedAt ?? ""
+                            let rawUpdated = wb.updatedAt?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                            let numericUpdated = Double(rawUpdated)
+                            let updated = (rawUpdated.isEmpty || (numericUpdated ?? 1) <= 0 || rawUpdated.hasPrefix("1970-01-01")) ? "" : rawUpdated
                             let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             let parts: [String] = [
                                 hasSource ? "来源：\(src)" : nil,
@@ -3094,9 +3099,11 @@ struct PlanOverviewModuleView: View {
     }
 
     private func diaryTimeText(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("1970-01-01") else { return nil }
         let iso = ISO8601DateFormatter()
-        guard let date = iso.date(from: raw) else { return nil }
+        guard let date = iso.date(from: trimmed), date.timeIntervalSince1970 > 0 else { return nil }
         return Self.timeFormatter.string(from: date)
     }
 

@@ -162,6 +162,7 @@ struct ServicesSummaryCard: View {
     private var attentionDown: [ServiceItem] {
         down.filter { item in
             let state = (item.activeState ?? "").lowercased()
+            if state.isEmpty || state == "unknown" { return false }
             return state != "inactive" && state != "disabled"
         }
     }
@@ -243,6 +244,12 @@ struct ServicesSummaryCard: View {
             return "0 项服务"
         }
         let ok = items.filter { $0.isOK }.count
+        let unknown = items.filter { item in
+            guard !item.isOK else { return false }
+            let state = (item.activeState ?? "").lowercased()
+            return state.isEmpty || state == "unknown"
+        }.count
+        if unknown > 0 { return "\(ok)/\(items.count) 正常，\(unknown) 项未知" }
         return "\(ok)/\(items.count) 正常"
     }
 }
@@ -951,6 +958,7 @@ struct ServicesCard: View {
         items.filter { item in
             guard !item.isOK else { return false }
             let state = (item.activeState ?? "").lowercased()
+            if state.isEmpty || state == "unknown" { return false }
             return state != "inactive" && state != "disabled"
         }.count
     }
@@ -1058,7 +1066,8 @@ struct ServiceRowView: View {
 
     private var status: String {
         if item.isOK { return "active" }
-        let raw = (item.activeState ?? "failed").lowercased()
+        let raw = (item.activeState ?? "").lowercased()
+        if raw.isEmpty || raw == "unknown" { return "unknown" }
         return raw == "disabled" ? "inactive" : raw
     }
 
