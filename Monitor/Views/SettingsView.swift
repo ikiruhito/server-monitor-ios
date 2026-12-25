@@ -766,6 +766,11 @@ struct AlertPolicySection: View {
         ATCard {
             DisclosureGroup(isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: Space.sm) {
+                    if store.summary.error != nil {
+                        Text("更新失败，显示上次规则")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    }
                     ForEach(AlertPolicySection.rules, id: \.title) { rule in
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
