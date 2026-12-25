@@ -2502,7 +2502,13 @@ final class PlanStore: ObservableObject {
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
             await load(force: true)  // 失败后重新校准，避免本地状态与服务器不一致
-            error = e.message
+            if path == SuperAppEndpoint.planDiary, isConflictError(e) {
+                diaryConflict = true
+                diaryConflictRevision = today?.diary_revision
+                error = nil
+            } else {
+                error = e.message
+            }
             return false
         } catch {
             if Task.isCancelled { return false }
@@ -2562,22 +2568,48 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    func saveDiary(_ text: String) async {
-        guard !isSavingDiary else { return }
+    @Published var diaryConflict = false
+    @Published var diaryConflictRevision: Int? = nil
+
+    private func isConflictError(_ error: SuperAppAPIError) -> Bool {
+        let description = String(describing: error)
+        if description.contains("409") || description.contains("conflict") || description.contains("冲突") || description.contains("版本") || description.contains("revision") {
+            return true
+        }
+        let mirror = Mirror(reflecting: error)
+        for child in mirror.children {
+            if let value = child.value as? Int, value == 409 { return true }
+            if let value = child.value as? String,
+               value.contains("409") || value.contains("conflict") || value.contains("冲突") || value.contains("版本") || value.contains("revision") {
+                return true
+            }
+        }
+        return false
+    }
+
+    @discardableResult
+    func saveDiary(_ text: String, expectedRevision: Int? = nil) async -> Bool {
+        guard !isSavingDiary else { return false }
         isSavingDiary = true
         defer { isSavingDiary = false }
         let day = dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
-            let ok = await self.post(SuperAppEndpoint.planDiary, ["day": day, "text": text])
+            var body: [String: Any] = ["day": day, "text": text]
+            if let expectedRevision = expectedRevision, expectedRevision >= 0 {
+                body["expected_revision"] = expectedRevision
+            }
+            let ok = await self.post(SuperAppEndpoint.planDiary, body)
             if ok {
+                self.diaryConflict = false
+                self.diaryConflictRevision = nil
                 self.notice = "日记已保存"
             }
             return ok
         }
         toggleChainTask = work
-        _ = await work.value
+        return await work.value
     }
 
     func loadGoalsAndKB() async {
@@ -3573,6 +3605,39 @@ struct PlanOverviewModuleView: View {
         }
     }
 
+    private func saveDiaryWithExpected(_ text: String, expected: Int?) {
+        let submitted = text
+        let submittedDay = todayKey()
+        diarySaveAttempted = true
+        Task {
+            let ok = await plan.saveDiary(submitted, expectedRevision: expected)
+            guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
+            if ok {
+                diarySaveAttempted = false
+                if let rev = plan.today?.diary_revision { diaryRevision = rev }
+                var drafts = loadDiaryDrafts()
+                if drafts[submittedDay] == submitted {
+                    drafts.removeValue(forKey: submittedDay)
+                    saveDiaryDrafts(drafts)
+                }
+            }
+        }
+    }
+
+    private func useServerDiary() {
+        let server = plan.today?.diary ?? ""
+        let day = plan.today?.day ?? todayKey()
+        diaryDraft = server
+        diaryDraftDay = day
+        diarySaveAttempted = false
+        if let rev = plan.today?.diary_revision { diaryRevision = rev }
+        plan.diaryConflict = false
+        plan.diaryConflictRevision = nil
+        var drafts = loadDiaryDrafts()
+        drafts.removeValue(forKey: day)
+        saveDiaryDrafts(drafts)
+    }
+
     private var diaryPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
@@ -3586,6 +3651,8 @@ struct PlanOverviewModuleView: View {
                             Text(plan.isLoading ? "读取中…" : "状态未读取")
                         } else if plan.isSavingDiary {
                             Text("保存中…")
+                        } else if plan.diaryConflict {
+                            Text("服务端已有新版本")
                         } else if diarySaveAttempted, diaryDraft != (plan.today?.diary ?? "") {
                             Text("保存失败，内容已保留")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
@@ -3641,7 +3708,29 @@ struct PlanOverviewModuleView: View {
                         .accessibilityLabel("今日日记内容")
                         .frame(minHeight: 112)
                 }
-                if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
+                if plan.diaryConflict, !plan.isSavingDiary {
+                    VStack(alignment: .leading, spacing: Space.sm) {
+                        Text(plan.diaryConflictRevision.map { "服务端已有新版本（版本 \($0)），本地草稿已保留。" } ?? "服务端已有新版本，本地草稿已保留。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                        HStack(spacing: Space.sm) {
+                            Button("强制覆盖") {
+                                saveDiaryWithExpected(diaryDraft, expected: nil)
+                            }
+                            .font(Typo.ui(13, .semibold))
+                            .buttonStyle(LuxuryButtonStyle())
+                            .frame(minHeight: 44)
+                            Button("以服务端为准") {
+                                useServerDiary()
+                            }
+                            .font(Typo.ui(13, .semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
                     V22WriteError(text: "保存失败，内容已保留。请稍后重试。")
                 }
                 HStack(spacing: Space.sm) {
@@ -3653,30 +3742,18 @@ struct PlanOverviewModuleView: View {
                     }
                     Spacer()
                     Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
-                        let submitted = diaryDraft
-                        let submittedDay = todayKey()
-                        diarySaveAttempted = true
-                        Task {
-                            await plan.saveDiary(submitted)
-                            guard (plan.today?.day ?? todayKey()) == submittedDay else { return }
-                            if plan.today?.diary == submitted {
-                                diarySaveAttempted = false
-                                var drafts = loadDiaryDrafts()
-                                if drafts[submittedDay] == submitted {
-                                    drafts.removeValue(forKey: submittedDay)
-                                    saveDiaryDrafts(drafts)
-                                }
-                            }
-                        }
+                        saveDiaryWithExpected(diaryDraft, expected: diaryRevision >= 0 ? diaryRevision : nil)
                     }
                     .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())
-                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? ""))
+                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || diaryDraft == (plan.today?.diary ?? "") || plan.diaryConflict)
                 }
             }
         }
         .onChange(of: plan.today?.day) { _ in
             diarySaveAttempted = false
+            plan.diaryConflict = false
+            plan.diaryConflictRevision = nil
         }
     }
 

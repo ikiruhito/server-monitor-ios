@@ -696,7 +696,7 @@ struct DispatchVizView: View {
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.dayClock(p.generatedAt) {
                 Text("更新于 \(updated)")
-                    .font(Typo.mono(11))
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
             }
@@ -987,7 +987,7 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(StatusPalette.teamLabel(for: m.status))
-                        .font(Typo.ui(11, .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(color)
                         .padding(.horizontal, Space.xs)
                         .padding(.vertical, Space.xxs)
@@ -1189,7 +1189,7 @@ struct DispatchVizView: View {
                                     .foregroundStyle(Palette.dim)
                                     .accessibilityHidden(true)
                                 Text(pair.element.target ?? "—")
-                                    .font(Typo.mono(11.5, .medium))
+                                    .font(.caption.monospacedDigit().weight(.medium))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Spacer(minLength: 0)

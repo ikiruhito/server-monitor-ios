@@ -1047,17 +1047,12 @@ final class SuperAppStore: ObservableObject {
                     r.data.learning?.ok != true ||
                     r.data.cloud?.ok != true ||
                     r.data.settings?.ok != true
+                let now = Date()
                 if partialFailure {
                     if let old = overview {
-                        overview = SuperAppOverview(
-                            lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,
-                            team: r.data.team?.preservingData(from: old.team) ?? old.team,
-                            learning: r.data.learning?.preservingData(from: old.learning) ?? old.learning,
-                            cloud: r.data.cloud?.preservingData(from: old.cloud) ?? old.cloud,
-                            settings: r.data.settings?.preservingData(from: old.settings) ?? old.settings
-                        )
+                        overview = mergeOverview(r.data, old: old, now: now)
                     } else {
-                        overview = r.data
+                        overview = mergeOverview(r.data, old: nil, now: now)
                     }
                     meta = r.meta
                     lastLoadedAt = nil
@@ -1067,20 +1062,10 @@ final class SuperAppStore: ObservableObject {
                 if !rawHasFailure {
                     saveCachedOverview(r.raw)
                 }
-                if let old = overview {
-                    overview = SuperAppOverview(
-                        lifeos: r.data.lifeos?.preservingData(from: old.lifeos) ?? old.lifeos,
-                        team: r.data.team?.preservingData(from: old.team) ?? old.team,
-                        learning: r.data.learning?.preservingData(from: old.learning) ?? old.learning,
-                        cloud: r.data.cloud?.preservingData(from: old.cloud) ?? old.cloud,
-                        settings: r.data.settings?.preservingData(from: old.settings) ?? old.settings
-                    )
-                } else {
-                    overview = r.data
-                }
+                overview = mergeOverview(r.data, old: overview, now: now)
                 meta = r.meta
                 if error != nil { error = nil }
-                lastLoadedAt = Date()
+                lastLoadedAt = now
             } catch let e as SuperAppAPIError {
                 guard gen == generation else { return }
                 if case .cancelled = e { return }

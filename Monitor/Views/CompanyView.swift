@@ -410,6 +410,7 @@ struct TeamMemberCard: View {
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "quote.bubble.fill")
                         .font(.system(size: 11))
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle((resting ? Palette.dim : accent).opacity(0.85))
                         .padding(.top, 2)
                     Text(ideaText)
@@ -422,6 +423,7 @@ struct TeamMemberCard: View {
                 HStack(alignment: .top, spacing: Space.xs) {
                     Image(systemName: "checklist")
                         .font(.system(size: 11))
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(Palette.dim)
                         .padding(.top, 2)
                     Text(taskLine)
@@ -553,6 +555,7 @@ struct WorkDurationText: View {
                 HStack(spacing: Space.xxs) {
                     Image(systemName: "clock.badge.exclamationmark")
                         .font(.system(size: 10))
+                        .minimumScaleFactor(0.75)
                         .accessibilityHidden(true)
                     Text("连续工作数据已过期")
                         .font(Typo.auxText)
@@ -565,6 +568,7 @@ struct WorkDurationText: View {
                     HStack(spacing: Space.xxs) {
                         Image(systemName: "clock.fill")
                             .font(.system(size: 10))
+                            .minimumScaleFactor(0.75)
                             .accessibilityHidden(true)
                         Text("连续工作 \(Fmt.workDuration(since: startTs, now: context.date))")
                             .font(Typo.auxText)
@@ -947,6 +951,7 @@ struct TeamOutputRow: View {
         HStack(spacing: Space.xs) {
             Image(systemName: "doc.text")
                 .font(.system(size: 11))
+                .minimumScaleFactor(0.75)
                 .foregroundStyle(Palette.blue)
                 .accessibilityHidden(true)
             // 账本交付产出的 name 是人话标题，原样显示；文件产出才做文件名人话化

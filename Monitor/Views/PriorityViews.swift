@@ -9,7 +9,7 @@ struct PriorityEntryButton: View {
         Button(action: action) {
             HStack(spacing: Space.sm) {
                 Image(systemName: "bolt.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.subheadline.weight(.bold))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("最高优先级")
                         .font(Typo.bodyText)
@@ -17,7 +17,7 @@ struct PriorityEntryButton: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
             }
             .foregroundStyle(Palette.bg)
             .padding(.horizontal, Space.md)

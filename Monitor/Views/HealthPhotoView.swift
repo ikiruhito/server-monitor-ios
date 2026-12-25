@@ -439,6 +439,7 @@ final class HealthPhotoStore: ObservableObject {
     @Published private(set) var isConfirming = false
     @Published var error: String?
     @Published private(set) var retryTitle: String = "重试"
+    private var photoConfirmIdempotencyKey: String?
 
     private static func retryTitle(for message: String) -> String {
         if message.contains("模糊") || message.contains("清晰") { return "重新拍照" }
@@ -474,6 +475,7 @@ final class HealthPhotoStore: ObservableObject {
                 retryTitle = "重新识别"
                 return nil
             }
+            photoConfirmIdempotencyKey = UUID().uuidString
             error = nil
             return draft
         } catch let e as SuperAppAPIError {
@@ -496,10 +498,12 @@ final class HealthPhotoStore: ObservableObject {
         }
         isConfirming = true
         defer { isConfirming = false }
+        let idempotencyKey = photoConfirmIdempotencyKey ?? UUID().uuidString
+        if photoConfirmIdempotencyKey == nil { photoConfirmIdempotencyKey = idempotencyKey }
         do {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
-                                   body: ["draft": draftBody])
+                                   body: ["draft": draftBody, "idempotency_key": idempotencyKey])
             if r.data.ok != true {
                 error = r.data.error?.message ?? "保存结果未确认，请核对后重试"
                 return nil

@@ -1104,7 +1104,7 @@ struct DTPendingQuestionCard: View {
 
         return HStack(alignment: .top, spacing: Space.xs) {
             Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
                 .accessibilityHidden(true)
             Text(notice)

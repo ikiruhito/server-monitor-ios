@@ -780,7 +780,7 @@ struct QuotaMetric: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
                 .lineLimit(1).minimumScaleFactor(0.85)
-            Text(value).font(Typo.mono(14, .semibold)).lineLimit(1)
+            Text(value).font(.footnote.monospacedDigit().weight(.semibold)).lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(unknown ? Palette.warn : Palette.text)
             if !sub.isEmpty {
@@ -1645,9 +1645,9 @@ struct PendingOverviewCard: View {
                 }
                 if emergencyStop {
                     HStack(spacing: 6) {
-                        Image(systemName: "octagon.fill").font(.system(size: 11))
+                        Image(systemName: "octagon.fill").font(.caption2)
                         Text("紧急停止已开启，任务派发暂停")
-                            .font(Typo.ui(12.5, .semibold))
+                            .font(.footnote.weight(.semibold))
                     }
                     .foregroundStyle(Palette.danger)
                 }
@@ -1732,7 +1732,7 @@ struct PendingOverviewCard: View {
                     .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
                 Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                 if let detail {
-                    Text(detail).font(Typo.ui(10)).monospacedDigit().foregroundStyle(Palette.dim)
+                    Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Palette.dim)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }

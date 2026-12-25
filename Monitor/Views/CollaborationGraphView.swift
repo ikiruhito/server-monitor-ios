@@ -561,14 +561,14 @@ struct GraphNodeView: View {
             TeamAvatarView(name: employee.name, size: 38, resting: employee.isResting, ring: color)
                 .opacity(dimmed ? 0.38 : 1)
             Text(employee.name ?? "—")
-                .font(Typo.ui(12, .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             if employee.isWorking {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     Text("工作中 · \(Fmt.workDuration(since: employee.workStartTs, now: ctx.date))")
-                        .font(Typo.mono(10, .semibold))
+                        .font(.caption2.monospacedDigit().weight(.semibold))
                         .foregroundStyle(Palette.ok)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
