@@ -550,6 +550,10 @@ final class APIClient {
         acceptClientErrors: Bool = false
     ) async throws -> T {
         guard let base = config.baseURL else { throw APIError.notConfigured }
+        guard let scheme = base.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = base.host, !host.isEmpty else {
+            throw APIError.invalidServerURL(base.absoluteString)
+        }
         guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
             throw APIError.invalidServerURL(base.absoluteString)
         }

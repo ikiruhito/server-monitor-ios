@@ -14,23 +14,34 @@ enum BiometricAuth {
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
             throw APIError.faceIDUnavailable(error?.localizedDescription ?? "设备未启用 Face ID")
         }
+        guard context.biometryType == .faceID else {
+            throw APIError.faceIDUnavailable("设备未启用 Face ID")
+        }
 
         do {
-            let ok: Bool = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Bool, Error>) in
-                context.evaluatePolicy(
-                    .deviceOwnerAuthenticationWithBiometrics,
-                    localizedReason: reason
-                ) { success, authError in
-                    if success {
-                        continuation.resume(returning: true)
-                    } else if let authError {
-                        continuation.resume(throwing: authError)
-                    } else {
-                        continuation.resume(throwing: APIError.faceIDRequired)
+            try Task.checkCancellation()
+            let ok: Bool = try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Bool, Error>) in
+                    context.evaluatePolicy(
+                        .deviceOwnerAuthenticationWithBiometrics,
+                        localizedReason: reason
+                    ) { (success: Bool, authError: Error?) in
+                        if success {
+                            continuation.resume(returning: true)
+                        } else if let authError {
+                            continuation.resume(throwing: authError)
+                        } else {
+                            continuation.resume(throwing: APIError.faceIDRequired)
+                        }
                     }
                 }
+            } onCancel: {
+                context.invalidate()
             }
             guard ok else { throw APIError.faceIDRequired }
+            try Task.checkCancellation()
+        } catch is CancellationError {
+            throw APIError.cancelled
         } catch let err as LAError {
             switch err.code {
             case .userCancel, .appCancel, .systemCancel:
@@ -38,6 +49,7 @@ enum BiometricAuth {
             case .biometryNotAvailable, .biometryNotEnrolled, .biometryLockout:
                 throw APIError.faceIDUnavailable(err.localizedDescription)
             default:
+                if Task.isCancelled { throw APIError.cancelled }
                 throw APIError.faceIDRequired
             }
         } catch let err as APIError {

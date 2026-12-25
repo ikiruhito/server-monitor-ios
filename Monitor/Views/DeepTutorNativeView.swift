@@ -3650,7 +3650,10 @@ struct DTNewChatView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                     Spacer(minLength: 4)
-                    if canSend {
+                    if canSend,
+                       errorText != "消息太长，最多 4000 字",
+                       errorText != "尚未配置服务器",
+                       !errorText.hasPrefix("回复已生成但未保存") {
                         Button("重试") {
                             sendTask = Task { await send() }
                         }
@@ -3973,6 +3976,7 @@ struct DTBooksSection: View {
     @State private var isLoading = false
     @State private var errorText: String?
     @State private var didLoad = false
+    @State private var loadGeneration = 0
     @State private var readerBook: DTBook?
     @State private var showMissingNameAlert = false
     @State private var missingNameMessage = ""
@@ -4102,16 +4106,22 @@ struct DTBooksSection: View {
     }
 
     private func load() async {
+        guard !isLoading else { return }
         guard let api else {
             errorText = "尚未配置服务器"
             return
         }
+        loadGeneration += 1
+        let generation = loadGeneration
         isLoading = true
         errorText = nil
-        defer { isLoading = false }
+        defer {
+            if loadGeneration == generation { isLoading = false }
+        }
         do {
             let r: (data: DTBooksResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtBooks)
+            guard generation == loadGeneration else { return }
             if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
                 if !r.data.books.isEmpty {
@@ -4129,12 +4139,13 @@ struct DTBooksSection: View {
                 reading = r.data.reading
             }
         } catch is CancellationError {
-            didLoad = false
+            if generation == loadGeneration { didLoad = false }
             return
         } catch let e as URLError where e.code == .cancelled {
-            didLoad = false
+            if generation == loadGeneration { didLoad = false }
             return
         } catch {
+            guard generation == loadGeneration else { return }
             errorText = (error as? SuperAppAPIError)?.message ?? "读取学习资料失败"
         }
     }
@@ -4168,9 +4179,7 @@ struct DTBookReaderView: View {
     }
 
     private var isFinished: Bool {
-        if truncated == false { return true }
-        if nextOffset == nil { return true }
-        return false
+        truncated == false
     }
 
     private var progressText: String {
@@ -4189,7 +4198,7 @@ struct DTBookReaderView: View {
                         loadingView
                     } else if let errorText, content.isEmpty {
                         errorView(errorText)
-                    } else if content.isEmpty && errorText == nil && hasLoaded {
+                    } else if content.isEmpty && errorText == nil && hasLoaded && !canLoadMore {
                         emptyView
                     } else {
                         if !content.isEmpty {

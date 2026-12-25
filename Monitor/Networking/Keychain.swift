@@ -54,8 +54,8 @@ struct Keychain {
         throw KeychainError.unexpectedStatus(status)
     }
 
-    static func string(for key: Key) -> String? {
-        try? readString(for: key)
+    static func string(for key: Key) throws -> String? {
+        try readString(for: key)
     }
 
     static func readString(for key: Key) throws -> String? {
@@ -75,7 +75,7 @@ struct Keychain {
         return string
     }
 
-    static func data(for key: Key) -> Data? {
+    static func data(for key: Key) throws -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -85,8 +85,10 @@ struct Keychain {
         ]
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        guard status == errSecSuccess else { return nil }
-        return item as? Data
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
+        guard let data = item as? Data else { throw KeychainError.dataConversion }
+        return data
     }
 
     @discardableResult

@@ -123,14 +123,26 @@ final class AppStore: ObservableObject {
     // MARK: 初始化
 
     private init() {
-        let savedURL = Keychain.string(for: .baseURL)
-        let savedToken = Keychain.string(for: .token) ?? ""
+        var savedURL: String?
+        var savedToken: String?
+        var savedReadTs: String?
+        do {
+            savedURL = try Keychain.string(for: .baseURL)
+            savedToken = try Keychain.string(for: .token)
+            savedReadTs = try Keychain.string(for: .lastReadTs)
+        } catch {
+            // 未找到返回 nil；读取故障时仅在内存回退默认值，不写入或删除 Keychain。
+            savedURL = nil
+            savedToken = nil
+            savedReadTs = nil
+        }
         let url = savedURL ?? ServerConfig.defaultBaseURL
+        let token = savedToken ?? ""
         // 先构造局部变量：此时 self 尚未完成初始化，不能通过 self.config 读回。
-        let cfg = ServerConfig(baseURLString: url, token: savedToken)
+        let cfg = ServerConfig(baseURLString: url, token: token)
         self.config = cfg
         self.isConfigured = cfg.isReady
-        self.lastReadLogTs = Int64(Keychain.string(for: .lastReadTs) ?? "") ?? 0
+        self.lastReadLogTs = Int64(savedReadTs ?? "") ?? 0
     }
 
     // MARK: 配置读写

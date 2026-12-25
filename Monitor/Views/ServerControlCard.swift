@@ -162,7 +162,7 @@ private struct RebootConfirmationSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: Space.lg) {
+            ScrollView {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         Text("重启整台服务器？")

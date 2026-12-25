@@ -29,7 +29,7 @@ struct InterfacesView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "服务入口", symbol: "point.3.connected.trianglepath.dotted")
                 Spacer(minLength: Space.xs)
-                Text("\(data?.interfaces.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.interfaces == nil ? "—" : "\(data?.interfaces.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let items = data?.interfaces, !items.isEmpty {
                 ForEach(items) { item in
@@ -172,7 +172,7 @@ struct TimersView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "Systemd Timer", symbol: "timer")
                 Spacer(minLength: Space.xs)
-                Text("\(data?.timers.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.timers == nil ? "—" : "\(data?.timers.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let timers = data?.timers, !timers.isEmpty {
                 ForEach(timers) { timer in
@@ -212,7 +212,7 @@ struct TimersView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "Cron", symbol: "calendar.badge.clock")
                 Spacer(minLength: Space.xs)
-                Text("\(data?.cron.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.cron == nil ? "—" : "\(data?.cron.count ?? 0) 项").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if let cron = data?.cron, !cron.isEmpty {
                 ForEach(cron) { c in
@@ -351,7 +351,7 @@ struct KeyManagementView: View {
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "AllTime 客户端 Token", symbol: "iphone.gen3.radiowaves.left.and.right")
                 Spacer(minLength: Space.xs)
-                Text("\(tokens.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.monitorTokens == nil ? "—" : "\(tokens.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if !tokens.isEmpty {
                 ForEach(tokens) { token in
@@ -364,7 +364,7 @@ struct KeyManagementView: View {
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(1)
                                     Spacer(minLength: Space.xs)
-                                    TagChip(text: statusText(token), color: token.disabled == true || token.deleted == true ? Palette.dim : Palette.ok)
+                                    TagChip(text: statusText(token), color: token.deleted == false && token.disabled == false ? Palette.ok : Palette.dim)
                                 }
                                 HStack(spacing: Space.xs) {
                                     TagChip(text: token.tailDisplay, color: Palette.accent)
@@ -399,14 +399,14 @@ struct KeyManagementView: View {
                 }
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Key 列表…") }
-            } else if data != nil {
+            } else if let rows = data?.monitorTokens, rows.isEmpty {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }
 
             HStack(alignment: .firstTextBaseline) {
                 ATSectionHeader(title: "外部服务 Key（只读）", symbol: "key.horizontal.fill")
                 Spacer(minLength: Space.xs)
-                Text("\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
+                Text(data?.externalRows == nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if !externalRows.isEmpty {
                 ForEach(externalRows) { row in
@@ -440,7 +440,7 @@ struct KeyManagementView: View {
                 V22WriteError(text: externalError)
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
-            } else if data != nil {
+            } else if let rows = data?.externalRows, rows.isEmpty {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }
 
@@ -503,6 +503,7 @@ struct KeyManagementView: View {
     private func statusText(_ token: MonitorTokenRow) -> String {
         if token.deleted == true { return "已软删除" }
         if token.disabled == true { return "已停用" }
-        return "启用中"
+        if token.deleted == false && token.disabled == false { return "启用中" }
+        return "状态未知"
     }
 }

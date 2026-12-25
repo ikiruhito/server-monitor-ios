@@ -80,7 +80,10 @@ final class V3Store: ObservableObject {
             rebuildDerived()
             approvals = try await store.client.v3Approvals(config: store.config).items
             error = nil
-        } catch { self.error = (error as? APIError)?.message ?? "加载失败，保留上次数据" }
+        } catch {
+            // 错误拆分/查询绑定：拆分各资源错误、改查询状态模型均需扩展状态与视图，暂不做结构性大改。
+            self.error = (error as? APIError)?.message ?? "加载失败，保留上次数据"
+        }
         loadedOnce = true
     }
     /// 数据变化后重建派生缓存（任务分组 / 归档计数 / 待审批 / 查找索引）。
@@ -167,7 +170,7 @@ struct TasksView: View {
     private var running: [V3Task] { v3.buckets.running }
     private var queued: [V3Task] { v3.buckets.queued }
     private var done: [V3Task] { v3.buckets.done }
-    /// 未知/A2A 状态不许消失，兜底进排队组。
+    /// 未知/A2A 状态不许消失，独立成组展示，不并入排队。
     private var other: [V3Task] { v3.buckets.other }
     /// 历史归档失败：优先后端 archived_failures(40)，其次 failure_summary 计数。
     /// 不把 items 里 archived=true 的行重复计入（后端默认视图已排除，仅作兜底）。
@@ -192,7 +195,10 @@ struct TasksView: View {
             }
         }
         if counts.isEmpty { return [] }
-        return order.map { ArchiveCategoryRow(key: $0, label: V3Task.label(forClassification: $0), count: counts[$0] ?? 0) }
+        return order.compactMap { key in
+            guard let count = counts[key] else { return nil }
+            return ArchiveCategoryRow(key: key, label: V3Task.label(forClassification: key), count: count)
+        }
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryLine: String {
@@ -285,7 +291,8 @@ struct TasksView: View {
                         ForEach(failed) { taskRow($0) }
                     }
                     taskSection("待验收 / 等输入 / 等鉴权", otherNeeds, Palette.warn)
-                    taskSection("排队 / 等待", queued + other, Palette.accent)
+                    taskSection("排队 / 等待", queued, Palette.accent)
+                    taskSection("未识别状态", other, Palette.dim)
                     archivedSection
                     if !done.isEmpty {
                         HStack {
@@ -304,7 +311,7 @@ struct TasksView: View {
                     if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
                         ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
-                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
+                }.padding(.horizontal).padding(.top).padding(.bottom, 104)
             }
             .background(Palette.bg)
             .navigationTitle("任务")
@@ -458,17 +465,19 @@ struct TasksView: View {
                                     }
                                 }
                                 if t.state == "awaiting_acceptance" {
+                                    let busy = v3Key(t.taskId).map { id in transitioningTaskIds.contains(id) } ?? false
                                     Button { transition(t, "completed") } label: {
-                                        Text("通过").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                    }.foregroundStyle(Palette.ok)
+                                        Text(busy ? "处理中…" : "通过").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                    }.foregroundStyle(Palette.ok).disabled(busy)
                                     Button { transition(t, "running") } label: {
-                                        Text("打回").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                    }.foregroundStyle(Palette.danger)
+                                        Text(busy ? "处理中…" : "打回").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                    }.foregroundStyle(Palette.danger).disabled(busy)
                                 }
                                 if t.state == "failed" {
+                                    let busy = v3Key(t.taskId).map { id in transitioningTaskIds.contains(id) } ?? false
                                     Button { transition(t, "queued") } label: {
-                                        Text("重试").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                                    }
+                                        Text(busy ? "处理中…" : "重试").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                    }.disabled(busy)
                                 }
                             }.font(Typo.ui(12, .semibold))
                             .buttonStyle(.bordered)
@@ -617,7 +626,7 @@ struct EventsView: View {
                             }
                         }.buttonStyle(.plain)
                     }
-                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
+                }.padding(.horizontal).padding(.top).padding(.bottom, 104)
             }
             .background(Palette.bg)
             .navigationTitle("事件")
@@ -1224,6 +1233,7 @@ struct QuotaIndicator: View {
         if let pct = spec.percent, let tier = spec.tier {
             return "\(label)剩余 \(spec.prefix)\(pct)%，\(tier.label)"
         }
+        if spec.knownValue != nil { return "\(label) \(valueText)" }
         if spec.isRealZero { return "\(label)真实 0，无总上限" }
         return "\(label)未知，\(spec.unknownReason ?? "无总上限")"
     }
@@ -1442,7 +1452,7 @@ struct ResourceView: View {
                         }
                     }
                     NavigationLink { TimersView() } label: { linkRow("定时任务详情") }
-                }.padding(.horizontal).padding(.top).padding(.bottom, 92)
+                }.padding(.horizontal).padding(.top).padding(.bottom, 104)
             }
             .background(Palette.bg)
             .navigationTitle("基础设施")
@@ -1878,7 +1888,7 @@ struct TaskDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal).padding(.top).padding(.bottom, 92)
+            .padding(.horizontal).padding(.top).padding(.bottom, 104)
         }
         .background(Palette.bg)
         .navigationTitle("任务详情")
@@ -2004,7 +2014,7 @@ struct EventDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal).padding(.top).padding(.bottom, 92)
+            .padding(.horizontal).padding(.top).padding(.bottom, 104)
         }
         .background(Palette.bg)
         .navigationTitle("事件详情")
