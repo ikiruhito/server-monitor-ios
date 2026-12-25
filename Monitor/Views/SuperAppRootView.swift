@@ -1996,7 +1996,7 @@ struct ClusterStatusPanel: View {
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
         let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
-        Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
