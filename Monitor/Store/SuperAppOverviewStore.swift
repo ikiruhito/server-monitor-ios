@@ -1036,7 +1036,8 @@ final class SuperAppStore: ObservableObject {
                 }
                 self.overview = loaded
                 self.meta = cached.meta
-                self.lastLoadedAt = allOK ? cached.modified : nil
+                let allSectionsPresent = loaded.lifeos != nil && loaded.team != nil && loaded.learning != nil && loaded.cloud != nil && loaded.settings != nil
+                self.lastLoadedAt = allOK && allSectionsPresent ? cached.modified : nil
             }
         }
     }
@@ -1184,11 +1185,11 @@ final class SuperAppStore: ObservableObject {
                     r.data.learning?.ok == false ||
                     r.data.cloud?.ok == false ||
                     r.data.settings?.ok == false ||
-                    (r.data.lifeos == nil && overview?.lifeos != nil) ||
-                    (r.data.team == nil && overview?.team != nil) ||
-                    (r.data.learning == nil && overview?.learning != nil) ||
-                    (r.data.cloud == nil && overview?.cloud != nil) ||
-                    (r.data.settings == nil && overview?.settings != nil)
+                    r.data.lifeos == nil ||
+                    r.data.team == nil ||
+                    r.data.learning == nil ||
+                    r.data.cloud == nil ||
+                    r.data.settings == nil
                 let now = Date()
                 if partialFailure {
                     if let old = overview {

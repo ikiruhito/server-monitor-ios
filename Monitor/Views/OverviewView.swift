@@ -115,7 +115,8 @@ struct HistoryTrendEntryCard: View {
                 return store.history.error != nil ? "\(count) 个有效采样点，刷新失败" : "\(count) 个有效采样点"
             }
             if store.history.error != nil { return "暂未获取" }
-            return store.history.isLoading ? "读取中" : "暂无有效采样"
+            if store.history.isLoading { return "读取中" }
+            return history.points.isEmpty ? "暂无有效采样" : "暂未获取"
         }
         if store.history.error != nil { return "暂未获取" }
         return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"
@@ -685,8 +686,13 @@ struct ChartCard: View {
             )
             .frame(height: 168, alignment: .center)
         } else if let current = store.history.value, current.range == store.historyRange.rawValue {
-            ATEmptyState(symbol: "chart.line.downtrend.xyaxis", message: "暂无曲线数据，这段时间还没有采到数据，稍后再看。")
-                .frame(height: 168)
+            if current.points.isEmpty {
+                ATEmptyState(symbol: "chart.line.downtrend.xyaxis", message: "暂无曲线数据，这段时间还没有采到数据，稍后再看。")
+                    .frame(height: 168)
+            } else {
+                ATEmptyState(symbol: "questionmark.circle", message: "曲线数据暂未获取")
+                    .frame(height: 168)
+            }
         } else {
             ATEmptyState(symbol: "questionmark.circle", message: "曲线数据暂未获取")
                 .frame(height: 168)

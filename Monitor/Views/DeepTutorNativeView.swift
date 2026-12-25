@@ -1446,7 +1446,7 @@ struct DeepTutorNativeView: View {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
-                if store.overview == nil && (store.isLoading || store.overviewError == nil) {
+                if store.overview == nil && store.overviewError == nil {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
                     if let overview = store.overview {
@@ -1487,7 +1487,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                if store.isLoading || (store.coursesError == nil && store.overview == nil && store.overviewError == nil) {
+                if store.coursesError == nil && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
                     ATEmptyState(symbol: store.coursesError != nil ? "exclamationmark.triangle" : "graduationcap", message: store.coursesError != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
@@ -1597,7 +1597,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                if store.isLoading || (store.sessionsError == nil && store.overview == nil && store.overviewError == nil) {
+                if store.sessionsError == nil && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
                     ATEmptyState(symbol: store.sessionsError != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.sessionsError != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
@@ -2162,7 +2162,7 @@ struct DTChatView: View {
                         .disabled(store.isLoadingEarlierMessages)
                     }
                     if messages.isEmpty {
-                        if store.isLoading || (store.error == nil && loadedSessionID != sessionID) {
+                        if store.isLoadingMessages || (loadedSessionID != sessionID && (store.error == nil || store.activeSessionID != sessionID)) {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
@@ -2561,6 +2561,13 @@ struct DTQuestionPracticeView: View {
                 .pickerStyle(.segmented)
                 .disabled(isSubmitting)
 
+                if let error = store.error, !error.isEmpty, !finished, current != nil {
+                    Text("以下为上次加载的题卡：" + error)
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 if hasKnowledgePointContext {
                     if let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines), !kpName.isEmpty {
                         HStack(spacing: 6) {
@@ -2574,7 +2581,7 @@ struct DTQuestionPracticeView: View {
                     }
                     if store.isLoading {
                         ATLoadingRow(text: "正在加载题卡…")
-                    } else if let filtered = store.questionsKPFiltered {
+                    } else if store.error == nil, let filtered = store.questionsKPFiltered {
                         if filtered {
                             Text("已按知识点过滤")
                                 .font(Typo.auxText)
@@ -2822,7 +2829,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
-                Text("共 \(totalQuestionCount) 题")
+                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" : "题数未知")
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
@@ -3675,7 +3682,7 @@ struct DTNewChatView: View {
             if isLoadingCourses {
                 ATLoadingRow(text: "课程列表加载中…")
             } else if let courseLoadError, !courseLoadError.isEmpty {
-                ATEmptyState(symbol: "exclamationmark.triangle", message: "无法加载课程列表：" + courseLoadError, actionTitle: "重试", action: {
+                ATEmptyState(symbol: "exclamationmark.triangle", message: "无法加载课程列表：" + courseLoadError + (courseStore.courses.isEmpty ? "" : "（仍可使用上次加载的课程）"), actionTitle: "重试", action: {
                     Task { await loadCourseOptions() }
                 })
                 .disabled(isLoadingCourses)

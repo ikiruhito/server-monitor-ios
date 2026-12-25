@@ -221,7 +221,7 @@ struct CollaborationGraphView: View {
                 legend
                     .padding(.horizontal, Space.xs)
 
-                if let loadError, showReal {
+                if let loadError {
                     ATEmptyState(symbol: "wifi.exclamationmark",
                                  message: edges.isEmpty ? "协作记录读取失败：\(loadError)" : "协作记录刷新失败，保留上次数据",
                                  actionTitle: "重试",
@@ -341,7 +341,9 @@ struct CollaborationGraphView: View {
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
         if ordered.isEmpty { return "成员数据未知，无法判断下游成员是否工作中" }
-        if !loadedOnce { return "触发链数据尚未读取，暂无法判断下游成员是否工作中" }
+        if !loadedOnce || (loadError != nil && !agentCards.watchIsBackend && dedupedWatch.isEmpty) {
+            return "触发链数据尚未读取，暂无法判断下游成员是否工作中"
+        }
         if liveChains.isEmpty { return "暂无下游成员工作中的触发链" }
         return "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }

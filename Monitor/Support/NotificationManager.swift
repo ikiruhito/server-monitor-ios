@@ -93,8 +93,13 @@ final class NotificationManager: NSObject, ObservableObject {
                 let deliveredIDs = notifications.map { notification in notification.request.identifier }
                 Task { @MainActor in
                     let stale = deliveredIDs.filter { id in !currentKeys.contains(id) }
-                    guard !stale.isEmpty else { return }
-                    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: stale)
+                    if !stale.isEmpty {
+                        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: stale)
+                    }
+                    let deliveredUnknown = Set(deliveredIDs).intersection(unknownSeverityKeys)
+                    if !deliveredUnknown.isEmpty {
+                        self.seenAlertKeys.formUnion(deliveredUnknown)
+                    }
                 }
             }
             return

@@ -708,7 +708,7 @@ struct LearningHomeView: View {
                 } else if items.isEmpty {
                     ATEmptyState(
                         symbol: "checklist",
-                        message: "今天还没有学习计划",
+                        message: plan.error == nil ? "今天还没有学习计划" : "上次获取时还没有学习计划",
                         actionTitle: nil,
                         action: {}
                     )

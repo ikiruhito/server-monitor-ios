@@ -226,8 +226,8 @@ struct DashboardModuleView: View {
     }
 
     private var unavailableNote: String {
-        if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") { return "暂未获取" }
-        return overview.overview == nil ? "加载中" : "暂无数据"
+        if overview.overview == nil && overview.error == nil { return "加载中" }
+        return "暂未获取"
     }
 
     var body: some View {
@@ -326,28 +326,28 @@ struct DashboardModuleView: View {
                     title: "待复习",
                     value: intText(anki?.dueReview),
                     unit: "张",
-                    note: anki?.dueReview == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "当前到期"),
+                    note: anki?.dueReview == nil ? unavailableNote : ((overview.error != nil || anki?.stale == true || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "当前到期"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "今日资讯",
                     value: (news?.ok == true || news?.ok == false || news?.error != nil) ? intText(news?.todayCount) : "—",
                     unit: "条",
-                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
+                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : ((overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
                     tab: nil
                 )
                 summaryMetric(
                     title: "今日学习",
                     value: decimalText(anki?.todayMinutes ?? rings?.studyMinutes),
                     unit: "分钟",
-                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "今日已记录"),
+                    note: (anki?.todayMinutes ?? rings?.studyMinutes) == nil ? unavailableNote : ((overview.error != nil || (anki?.todayMinutes != nil && anki?.stale == true) || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "今日已记录"),
                     tab: .learning
                 )
                 summaryMetric(
                     title: "步数",
                     value: intText(rings?.steps),
                     unit: "步",
-                    note: rings?.steps == nil ? unavailableNote : ((overview.overview?.staleSections ?? []).contains("lifeos") ? "上次结果" : "今日累计"),
+                    note: rings?.steps == nil ? unavailableNote : ((overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos")) ? "上次结果" : "今日累计"),
                     tab: .health
                 )
             }
@@ -582,6 +582,7 @@ struct DashboardModuleView: View {
         if news?.error != nil || news?.ok == false { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
+        if overview.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") { return "资讯列表暂未加载" }
         if news?.todayCount == 0 { return "今日暂无新资讯" }
         return "资讯列表暂未加载"
     }
@@ -1097,10 +1098,10 @@ struct TeamModuleView: View {
                         }
                     }
                 }
-            } else if overview.error != nil {
-                ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "监控总览没加载出来") }
+            } else if overview.error != nil || team?.ok == false {
+                ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: overview.error != nil ? "监控总览没加载出来" : "监控总览暂未获取") }
             } else if overview.overview != nil {
-                ATCard { ATEmptyState(symbol: "server.rack", message: "还没有监控数据") }
+                ATCard { ATEmptyState(symbol: "server.rack", message: "监控数据暂未获取") }
             } else {
                 ATCard { ATLoadingRow(text: "读取监控总览…") }
             }
@@ -1482,7 +1483,7 @@ struct CloudModuleView: View {
                     } else if overview.overview == nil && overview.error == nil {
                         ATCard { ATLoadingRow(text: "读取云盘源…") }
                     } else {
-                        ATCard { ATEmptyState(symbol: "externaldrive", message: overview.error != nil ? "云盘源读取失败" : "暂无可用云盘源") }
+                        ATCard { ATEmptyState(symbol: "externaldrive", message: (overview.error != nil || overview.overview?.cloud?.ok == false) ? "云盘源读取失败" : ((overview.overview?.cloud?.ok == true && overview.overview?.cloud?.sources != nil) ? "暂无可用云盘源" : "云盘数据暂未获取")) }
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
@@ -1967,12 +1968,14 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.moduleTitle).foregroundStyle(Palette.text)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xxs), count: 5), spacing: Space.xs) {
-                statusChip("干活", working, Palette.ok)
-                statusChip("待命", idle, Palette.dim)
-                statusChip("超时", stale, Palette.warn)
-                statusChip("出错", error, Palette.danger)
-                statusChip("等人工", waiting, Palette.warn)
+            if !cluster.agents.isEmpty || v?.working != nil || v?.idle != nil || v?.stale != nil || v?.error != nil || v?.waitingHuman != nil {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xxs), count: 5), spacing: Space.xs) {
+                    statusChip("干活", working, Palette.ok)
+                    statusChip("待命", idle, Palette.dim)
+                    statusChip("超时", stale, Palette.warn)
+                    statusChip("出错", error, Palette.danger)
+                    statusChip("等人工", waiting, Palette.warn)
+                }
             }
         }
     }

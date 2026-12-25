@@ -781,8 +781,8 @@ struct ServerAIModuleView: View {
     }
 
     private func sampleAgeText(_ ov: MonitorOverviewData) -> String? {
-        guard let age = ov.sampleAgeSeconds, age.isFinite else { return nil }
-        let seconds = age <= 0 ? 0 : (age >= Double(Int.max) ? Int.max : Int(age))
+        guard let age = ov.sampleAgeSeconds, age.isFinite, age >= 0 else { return nil }
+        let seconds = age >= Double(Int.max) ? Int.max : Int(age)
         return "采样 \(seconds) 秒前"
     }
 

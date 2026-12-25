@@ -333,7 +333,8 @@ struct V3TasksResponse: Decodable {
                                    _ key: CodingKeys) -> [V3Task]? {
         guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return nil }
         guard let raw = try? c.decode([LossyTask?].self, forKey: key) else { return nil }
-        return raw.compactMap { $0?.value }
+        let values = raw.compactMap { $0?.value }
+        return (values.isEmpty && !raw.isEmpty) ? nil : values
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -520,7 +521,7 @@ struct V3Analysis: Decodable {
         case "read_only_model": return cached == true ? "AI 回答（缓存）" : "AI 回答"
         case "read_only_evidence_fallback": return "AI 暂不可用 · 已回退证据汇总"
         case "read_only_evidence": return "证据汇总"
-        default: return (mode ?? "").isEmpty ? "证据汇总" : (mode ?? "证据汇总")
+        default: return (mode ?? "").isEmpty ? "未知" : (mode ?? "未知")
         }
     }
     var fallbackLabel: String? {

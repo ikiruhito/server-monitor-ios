@@ -50,6 +50,7 @@ struct TrendingSection: Decodable, Identifiable {
     let error: String?
     let updatedAt: Double?
     let items: [TrendingItem]
+    let itemsKnown: Bool
     var id: String { platform }
     enum CodingKeys: String, CodingKey {
         case platform, label, ok, stale, error, items
@@ -59,13 +60,14 @@ struct TrendingSection: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         platform = try c.decode(String.self, forKey: .platform)
-        let decodedItems = try c.decodeIfPresent([TrendingItem].self, forKey: .items) ?? []
+        let decodedItems = try c.decodeIfPresent([TrendingItem].self, forKey: .items)
+        items = decodedItems ?? []
+        itemsKnown = decodedItems != nil
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? platform
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
         error = try c.decodeIfPresent(String.self, forKey: .error)
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
-        items = decodedItems
     }
 }
 
@@ -285,6 +287,8 @@ struct TrendingPanel: View {
                                 compactRetryRow(message: "数据较旧，暂无缓存内容")
                             } else if !s.ok || store.error != nil {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")
+                            } else if !s.itemsKnown {
+                                compactRetryRow(message: "该来源热榜明细暂未获取")
                             } else {
                                 compactRetryRow(message: "该来源暂时没有热榜内容")
                             }
