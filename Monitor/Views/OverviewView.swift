@@ -62,7 +62,7 @@ private struct LightGlassCardModifier: ViewModifier {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                Palette.glassHighlight.opacity(colorScheme == .dark ? 0.08 : 1),
+                                colorScheme == .dark ? Color.white.opacity(0.08) : Palette.glassHighlight,
                                 Palette.stroke.opacity(0.6)
                             ],
                             startPoint: .top,

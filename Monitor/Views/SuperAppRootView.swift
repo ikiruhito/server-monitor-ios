@@ -669,7 +669,7 @@ struct DashboardModuleView: View {
                     RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
-                                colors: [Color.white.opacity(colorScheme == .dark ? 0.06 : 0.78), Palette.stroke.opacity(0.55)],
+                                colors: [Color.white.opacity(colorScheme == .dark ? 0.08 : 0.78), Palette.stroke.opacity(0.55)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             ),

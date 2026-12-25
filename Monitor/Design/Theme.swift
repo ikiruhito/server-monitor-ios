@@ -94,7 +94,7 @@ enum Palette {
 
     /// 输入框背景/边框/聚焦边框（深浅双模式）。
     static let fieldBackground = dyn(light: 0xFFFFFF, dark: 0x222B26)
-    static let fieldBorder = dyn(light: 0xDDE1DA, dark: 0x2B3530)
+    static let fieldBorder = dyn(light: 0x858D86, dark: 0x6F7871)
     static let fieldFocusBorder = cyan
     static let fieldFocusGlow = glowCyan
 }

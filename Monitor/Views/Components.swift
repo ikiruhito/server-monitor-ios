@@ -391,6 +391,7 @@ struct UpdatedStamp: View {
 
 /// 二级卡片：轻量系统材质、连续大圆角与一道顶部高光描边。
 struct ATCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
     private let content: Content
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -404,7 +405,10 @@ struct ATCard<Content: View>: View {
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [Palette.glassHighlight, Palette.glassStroke],
+                        colors: [
+                            colorScheme == .dark ? Color.white.opacity(0.08) : Palette.glassHighlight,
+                            Palette.glassStroke
+                        ],
                         startPoint: .top,
                         endPoint: .bottom
                     ),

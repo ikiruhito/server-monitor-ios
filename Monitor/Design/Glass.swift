@@ -100,7 +100,7 @@ private struct LuxuryGradientStroke: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .strokeBorder(active ? Palette.accent : Palette.stroke, lineWidth: 1)
+            .strokeBorder(active ? Palette.accent : Palette.fieldBorder, lineWidth: 1)
     }
 }
 
