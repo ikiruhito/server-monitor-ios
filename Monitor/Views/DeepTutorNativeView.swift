@@ -705,9 +705,10 @@ final class DeepTutorStore: ObservableObject {
 
     private func report(_ e: Error, _ fallback: String) {
         let raw: String? = (e as? SuperAppAPIError)?.message
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
         let message: String
-        if let raw, !raw.isEmpty {
-            message = raw
+        if let trimmed, !trimmed.isEmpty {
+            message = trimmed
         } else {
             message = fallback
         }
@@ -855,8 +856,9 @@ final class DeepTutorStore: ObservableObject {
             if Task.isCancelled { return false }
             if let apiError = error as? APIError {
                 let message: String? = apiError.message
-                if let message, !message.isEmpty {
-                    createCourseError = message
+                let trimmed = message?.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let trimmed, !trimmed.isEmpty {
+                    createCourseError = trimmed
                 } else {
                     createCourseError = "新建课程失败"
                 }

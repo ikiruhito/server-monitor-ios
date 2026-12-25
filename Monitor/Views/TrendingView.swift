@@ -63,7 +63,9 @@ struct TrendingSection: Decodable, Identifiable {
         let decodedItems = try c.decodeIfPresent([TrendingItem].self, forKey: .items)
         items = decodedItems ?? []
         itemsKnown = decodedItems != nil
-        label = try c.decodeIfPresent(String.self, forKey: .label) ?? platform
+        let decodedLabel = try c.decodeIfPresent(String.self, forKey: .label)
+        let trimmedLabel = decodedLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        label = trimmedLabel.isEmpty ? platform : trimmedLabel
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
         error = try c.decodeIfPresent(String.self, forKey: .error)
@@ -116,7 +118,8 @@ final class TrendingStore: ObservableObject {
             hasLoadedOnce = true
         } catch let e as SuperAppAPIError {
             if Task.isCancelled { return }
-            error = e.message
+            let message = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            error = message.isEmpty ? "读取热榜失败" : message
         } catch {
             if Task.isCancelled || error is CancellationError { return }
             self.error = "读取热榜失败"

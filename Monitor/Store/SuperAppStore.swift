@@ -241,9 +241,11 @@ enum SuperAppAPIError: LocalizedError, Equatable {
     var detailMessage: String? {
         switch self {
         case .transport(let detail), .decoding(let detail):
-            return detail.isEmpty ? nil : detail
+            let trimmedDetail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmedDetail.isEmpty ? nil : trimmedDetail
         case .envelope(let e):
-            return e.displayText.isEmpty ? nil : e.displayText
+            let trimmedDisplay = e.displayText.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmedDisplay.isEmpty ? nil : trimmedDisplay
         case .http(let code):
             return code > 0 ? "HTTP \(code)" : nil
         default:

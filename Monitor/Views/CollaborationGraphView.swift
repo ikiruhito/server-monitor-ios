@@ -370,7 +370,8 @@ struct CollaborationGraphView: View {
             loadError = nil
         } catch {
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            loadError = (error as? APIError)?.message ?? "加载失败"
+            let raw = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            loadError = raw.isEmpty ? "加载失败" : raw
         }
         if generation == loadGeneration { loadedOnce = true }
     }

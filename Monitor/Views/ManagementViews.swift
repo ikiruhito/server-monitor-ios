@@ -401,7 +401,9 @@ struct KeyManagementView: View {
                 }
             }
 
-            if let errorText { V22WriteError(text: errorText) }
+            if let errorText {
+                V22WriteError(text: errorText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "操作失败，请稍后重试" : errorText.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
 
     }
 
@@ -526,7 +528,7 @@ struct KeyManagementView: View {
             }
             if !externalRows.isEmpty {
                 if let externalError = data?.externalErrorText {
-                    V22WriteError(text: externalError)
+                    V22WriteError(text: externalError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "外部服务 Key 读取失败" : externalError.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
                 ForEach(externalRows) { row in
                     ATCard {
@@ -558,7 +560,7 @@ struct KeyManagementView: View {
                     }
                 }
             } else if let externalError = data?.externalErrorText {
-                V22WriteError(text: externalError)
+                V22WriteError(text: externalError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "外部服务 Key 读取失败" : externalError.trimmingCharacters(in: .whitespacesAndNewlines))
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
             } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil, data?.quotaReportPresent == true, data?.quotaReportKnown == true {

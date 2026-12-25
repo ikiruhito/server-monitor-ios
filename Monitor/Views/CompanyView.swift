@@ -713,7 +713,7 @@ struct TeamMemberDetailView: View {
                                 }
                                 .buttonStyle(LuxuryButtonStyle())
                                 .accessibilityLabel(sending ? "正在发送消息" : "发送消息")
-                                .disabled(sending || (employee.name ?? "").isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                .disabled(sending || (employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                             if let messageError { V22WriteError(text: messageError) }
                             if conv.isEmpty, store.teamMessages.isLoading {
@@ -901,7 +901,7 @@ struct TeamMemberDetailView: View {
                 await store.loadTeamMessages()
             }
         }
-        .alert("发送给 \(employee.name ?? "成员")？", isPresented: $showSendConfirm) {
+        .alert("发送给 \(employee.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "成员")？", isPresented: $showSendConfirm) {
             Button("取消", role: .cancel) {}
             Button("Face ID 确认") { Task { await send() } }
         }
@@ -948,7 +948,7 @@ struct TeamMemberDetailView: View {
     }
 
     private func send() async {
-        guard let name = employee.name, !name.isEmpty, !sending else { return }
+        guard let name = employee.name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !sending else { return }
         let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         sending = true

@@ -352,7 +352,7 @@ struct HealthModuleView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.md) {
                     healthSummaryPanel
-                    if life.healthNote != nil {
+                    if !(life.healthNote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) {
                         todayPanel
                     }
                     photoAndAllergyPanel
@@ -655,7 +655,7 @@ struct HealthModuleView: View {
                     healthSummaryColumn("活动", life.activeKcal.map { Self.groupedInt($0) } ?? "—", unit: life.activeKcal == nil ? nil : "千卡")
                     healthSummaryColumn("睡眠", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—", unit: life.sleepMinutes == nil ? nil : "小时")
                 }
-                if life.sleepMinutes == nil && life.healthNote == nil && !life.healthLoading {
+                if life.sleepMinutes == nil && (life.healthNote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) && !life.healthLoading {
                     Text("睡眠暂无数据")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -747,7 +747,7 @@ struct HealthModuleView: View {
                         ATLoadingRow(text: "正在更新…")
                     } else {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            Text(life.trendNote ?? life.healthNote ?? "近 7 日暂无步数数据")
+                            Text([life.trendNote, life.healthNote].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                             Button("重新更新") { Task { await refreshAll() } }
@@ -764,7 +764,7 @@ struct HealthModuleView: View {
                             ATLoadingRow(text: "正在更新…")
                         } else {
                             VStack(alignment: .leading, spacing: Space.sm) {
-                                Text(life.trendNote ?? life.healthNote ?? "近 7 日暂无步数数据")
+                                Text([life.trendNote, life.healthNote].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                 Button("重新更新") { Task { await refreshAll() } }
@@ -791,7 +791,7 @@ struct HealthModuleView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
                         }
-                        if let note = life.trendNote, !note.isEmpty, !life.healthLoading {
+                        if let note = life.trendNote?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty, !life.healthLoading {
                             HStack(spacing: Space.sm) {
                                 Label(note, systemImage: "exclamationmark.circle")
                                     .font(Typo.auxText)

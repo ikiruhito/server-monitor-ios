@@ -604,8 +604,10 @@ struct V3Quality: Decodable {
         collectedTs = (try? c.decodeIfPresent(Int64.self, forKey: .collectedTs)) ?? nil
     }
     var label: String {
-        ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
-         "unknown":"未知","stale":"过期","expired":"过期"][(quality ?? "").lowercased()] ?? ((quality ?? "").isEmpty ? "未知" : (quality ?? "未知"))
+        let raw = (quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = raw.lowercased()
+        return ["exact":"精确","local":"本地","estimate":"估算","estimated":"估算",
+                "unknown":"未知","stale":"过期","expired":"过期"][key] ?? (raw.isEmpty ? "未知" : raw)
     }
     var isUnknownValue: Bool {
         if value.isUnknown { return true }
@@ -615,7 +617,7 @@ struct V3Quality: Decodable {
     /// 口径严重度：未知 > 过期 > 估算 > 本地 > 精确，整卡取最差。
     var severity: Int {
         if isUnknownValue { return 4 }
-        switch (quality ?? "").lowercased() {
+        switch (quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "unknown": return 4
         case "stale", "expired": return 3
         case "estimate", "estimated": return 2
@@ -1082,23 +1084,34 @@ struct V3CooperationEdge: Decodable, Identifiable {
     /// 后端 Watch 边字段：on=触发事件（如 task.awaiting_acceptance），action=触发动作。
     let on: String?; let action: String?
     var displayLabel: String? {
-        if let label, !label.isEmpty { return label }
-        switch (on ?? "").lowercased() {
+        let trimmedLabel = label?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let trimmedLabel, !trimmedLabel.isEmpty { return trimmedLabel }
+        let rawOn = (on ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch rawOn.lowercased() {
         case "task.awaiting_acceptance": return "待验收"
         case "task.failed": return "失败"
         case "task.submitted": return "新任务"
         case "task.completed": return "已完成"
-        default: return (on ?? "").isEmpty ? nil : (on ?? "")
+        default: return rawOn.isEmpty ? nil : rawOn
         }
     }
     var id: String { "\(fromName)->\(toName):\(kind ?? ""):\(task ?? ""):\(on ?? ""):\(action ?? ""):\(label ?? "")" }
-    var fromName: String { TeamAgentCards.card(for: from)?.displayName ?? (from ?? "").capitalized }
-    var toName: String { TeamAgentCards.card(for: to)?.displayName ?? (to ?? "").capitalized }
+    var fromName: String {
+        let raw = (from ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return "" }
+        return TeamAgentCards.card(for: raw)?.displayName ?? raw.capitalized
+    }
+    var toName: String {
+        let raw = (to ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return "" }
+        return TeamAgentCards.card(for: raw)?.displayName ?? raw.capitalized
+    }
     var isValid: Bool {
         !fromName.isEmpty && !toName.isEmpty && fromName != toName
     }
     var isWatch: Bool {
-        ["watch", "trigger", "triggers", "watch_trigger"].contains((kind ?? "").lowercased())
+        let key = (kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return ["watch", "trigger", "triggers", "watch_trigger"].contains(key)
     }
     var displayWeight: Int { max(1, weight ?? count ?? 1) }
     var kindLabel: String {
@@ -1155,10 +1168,15 @@ struct V3CooperationResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil
-        edges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .edges)) ?? nil
-        watchEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .watchEdges)) ?? nil
-        triggerEdges = (try? c.decodeIfPresent([V3CooperationEdge].self, forKey: .triggerEdges)) ?? nil
-        agentCards = ((try? c.decodeIfPresent([V3AgentCard].self, forKey: .agentCards)) ?? nil)?.filter(\.isValid)
+        let edgeResult = decodeLossyArray(V3CooperationEdge.self, c, .edges)
+        edges = (edgeResult.partial && edgeResult.values.isEmpty) ? nil : edgeResult.values
+        let watchResult = decodeLossyArray(V3CooperationEdge.self, c, .watchEdges)
+        watchEdges = (watchResult.partial && watchResult.values.isEmpty) ? nil : watchResult.values
+        let triggerResult = decodeLossyArray(V3CooperationEdge.self, c, .triggerEdges)
+        triggerEdges = (triggerResult.partial && triggerResult.values.isEmpty) ? nil : triggerResult.values
+        let cardResult = decodeLossyArray(V3AgentCard.self, c, .agentCards)
+        let validCards = cardResult.values.filter(\.isValid)
+        agentCards = (cardResult.partial && validCards.isEmpty) ? nil : validCards
     }
     var validEdges: [V3CooperationEdge] { (edges ?? []).filter(\.isValid) }
     /// 真实合作边（不含 Watch 触发边）。
@@ -1217,8 +1235,10 @@ struct V3AgentCard: Decodable, Identifiable {
     private static func optString(_ c: KeyedDecodingContainer<CodingKeys>,
                                   _ keys: [CodingKeys]) -> String? {
         for key in keys {
-            if let v = try? c.decodeIfPresent(String.self, forKey: key),
-               !v.isEmpty { return v }
+            if let v = try? c.decodeIfPresent(String.self, forKey: key) {
+                let text = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { return text }
+            }
         }
         return nil
     }

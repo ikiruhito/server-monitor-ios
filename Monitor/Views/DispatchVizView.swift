@@ -725,7 +725,7 @@ struct DispatchVizView: View {
         let queueCount = p.queue?.count.map { max($0, p.queue?.items?.count ?? 0) }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
             return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in
@@ -990,7 +990,7 @@ struct DispatchVizView: View {
                 .padding(.top, Space.xs)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.xs) {
-                    Text(m.name ?? "未命名成员")
+                    Text((m.name ?? "").isEmpty ? "未命名成员" : (m.name ?? ""))
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
@@ -1216,7 +1216,7 @@ struct DispatchVizView: View {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(providers.enumerated()), id: \.offset) { pair in
                             VStack(alignment: .leading, spacing: Space.xxs) {
-                                Text(pair.element.name ?? "未命名服务商")
+                                Text((pair.element.name ?? "").isEmpty ? "未命名服务商" : (pair.element.name ?? ""))
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Text(!pair.element.modelsKnown

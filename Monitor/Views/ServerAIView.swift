@@ -179,8 +179,8 @@ struct DispatchQueueItem: Decodable, Identifiable {
         return "q:\(to ?? ""):\(ageSeconds ?? 0)"
     }
     var titleText: String {
-        if let title, !title.isEmpty { return title }
-        return "排队任务"
+        let text = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return text.isEmpty ? "排队任务" : text
     }
     enum CodingKeys: String, CodingKey {
         case id, to, title
@@ -683,8 +683,11 @@ struct ServerAIModuleView: View {
         let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
-        let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, ov.services?.downCount ?? 0) : listedDownCount) : (ov.services?.downCount ?? 0)
-        let downKnown = ov.services?.downCount != nil || (hasServiceList && reportedTotal != nil && !servicesTruncated)
+        let reportedDown = store.errors["services"] == nil
+            ? (store.servicesStats?.downCount ?? ov.services?.downCount)
+            : ov.services?.downCount
+        let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, reportedDown ?? 0) : listedDownCount) : (reportedDown ?? 0)
+        let downKnown = reportedDown != nil || (hasServiceList && reportedTotal != nil && !servicesTruncated)
         if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
             return .down
         }
@@ -1186,7 +1189,7 @@ struct ServerAIModuleView: View {
                 } else if let top = store.processes?.topMemory, !top.isEmpty {
                     ForEach(Array(top.prefix(5).enumerated()), id: \.offset) { _, proc in
                         HStack(spacing: Space.xs) {
-                            Text(proc.name.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
+                            Text(proc.name.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 } ?? "未知进程")
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)

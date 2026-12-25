@@ -727,6 +727,7 @@ final class AppStore: ObservableObject {
     static func apiError(_ error: Error) -> APIError {
         if let e = error as? APIError { return e }
         if error is CancellationError { return .cancelled }
-        return .unknown((error as NSError).localizedDescription)
+        let message = (error as NSError).localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .unknown(message.isEmpty ? "未知错误" : message)
     }
 }

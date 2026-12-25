@@ -85,7 +85,9 @@ struct WriteResponse: Decodable {
     }
 
     var humanError: String {
-        let parts = [error, detail].compactMap { $0 }.filter { !$0.isEmpty }
+        let parts = [error, detail]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
         return parts.isEmpty ? "操作失败" : parts.joined(separator: " / ")
     }
 }
@@ -817,7 +819,13 @@ struct KeysResponse: Decodable {
     }
 
     var externalRows: [NewAPIKeyRow] { externalKeys + newapiTokens }
-    var externalErrorText: String? { externalError.flatMap { $0.isEmpty ? nil : $0 } ?? newapiError.flatMap { $0.isEmpty ? nil : $0 } }
+    var externalErrorText: String? {
+        func nonEmpty(_ raw: String?) -> String? {
+            guard let text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return text
+        }
+        return nonEmpty(externalError) ?? nonEmpty(newapiError)
+    }
 }
 
 // MARK: 团队直聊

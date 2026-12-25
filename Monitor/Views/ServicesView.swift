@@ -271,7 +271,10 @@ private struct ATEemptyInline: View {
 }
 
 private func servicePrimaryStatus(_ item: ServiceItem) -> String {
-    switch (item.status ?? item.activeState ?? "").lowercased() {
+    let raw = [item.status, item.activeState]
+        .compactMap { value in value?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { value in !value.isEmpty } ?? ""
+    switch raw.lowercased() {
     case "ok", "active", "running": return "normal"
     case "inactive", "stopped": return "stopped"
     case "disabled": return "disabled"
@@ -301,7 +304,7 @@ struct ServiceCard: View {
     private var statusText: String { serviceStatusText(item) }
 
     private var statusColor: Color {
-        if (item.status ?? item.activeState ?? "").lowercased() == "degraded" {
+        if servicePrimaryStatus(item) == "degraded" {
             return Palette.warn
         }
         switch servicePrimaryStatus(item) {
@@ -415,7 +418,10 @@ private func serviceActionAllowed(
 }
 
 private func serviceStatusText(_ item: ServiceItem) -> String {
-    switch (item.status ?? item.activeState ?? "unknown").lowercased() {
+    let raw = [item.status, item.activeState]
+        .compactMap { value in value?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { value in !value.isEmpty } ?? "unknown"
+    switch raw.lowercased() {
     case "ok", "active", "running": return "正常"
     case "down", "failed": return "异常"
     case "inactive", "stopped": return "已停"
@@ -443,7 +449,7 @@ struct ServiceDetailView: View {
     private var writeEnabled: Bool { itemInLatestList && store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     private func statusColor(for item: ServiceItem) -> Color {
-        if (item.status ?? item.activeState ?? "").lowercased() == "degraded" {
+        if servicePrimaryStatus(item) == "degraded" {
             return Palette.warn
         }
         switch servicePrimaryStatus(item) {

@@ -94,7 +94,9 @@ struct APIView: View {
             resError = nil
         } catch {
             if Task.isCancelled || error is CancellationError { return }
-            resError = AppStore.apiError(error).message
+            let message = AppStore.apiError(error).message
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            resError = trimmed.isEmpty ? "稍后重试" : message
         }
     }
 }

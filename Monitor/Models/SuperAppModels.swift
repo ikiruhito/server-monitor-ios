@@ -139,7 +139,7 @@ extension SuperAppErrorPayload {
         case .shareGone: return "分享内容已失效"
         case .internalError: return "服务出现异常，请稍后重试"
         case nil:
-            if let rawCode = code, !rawCode.isEmpty {
+            if let rawCode = code?.trimmingCharacters(in: .whitespacesAndNewlines), !rawCode.isEmpty {
                 return "未知错误（\(rawCode)），请稍后重试"
             }
             return "未知错误，请稍后重试"

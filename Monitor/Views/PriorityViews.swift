@@ -158,7 +158,8 @@ struct HighestPrioritySheet: View {
                                             TeamStaleBanner(company: company)
                                         }
                                         if let error = store.company.error {
-                                            V22WriteError(text: "进行中任务加载失败：\(error)")
+                                            let raw = String(describing: error).trimmingCharacters(in: .whitespacesAndNewlines)
+                                            V22WriteError(text: "进行中任务加载失败：\(raw.isEmpty ? "未知错误" : raw)")
                                         } else if options.isEmpty && store.company.value == nil {
                                             ATLoadingRow(text: "进行中任务加载中…")
                                         } else if options.isEmpty && store.company.value?.isStale == false {
@@ -318,7 +319,8 @@ struct HighestPrioritySheet: View {
             }
         } catch {
             creationUnconfirmed = true
-            errorText = "创建结果未能确认：\(AppStore.apiError(error).message)。请先刷新对账，不要重复提交"
+            let raw = AppStore.apiError(error).message.trimmingCharacters(in: .whitespacesAndNewlines)
+            errorText = "创建结果未能确认：\(raw.isEmpty ? "未知错误" : raw)。请先刷新对账，不要重复提交"
         }
     }
 }
@@ -527,7 +529,8 @@ struct PriorityProgressView: View {
                 await store.loadPriority()
                 if let err = store.priority.error {
                     statusUnknown = true
-                    errorText = "进度刷新失败：\(err)。显示上次内容"
+                    let raw = String(describing: err).trimmingCharacters(in: .whitespacesAndNewlines)
+                    errorText = "进度刷新失败：\(raw.isEmpty ? "未知错误" : raw)。显示上次内容"
                     continue
                 }
                 guard let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) else {
@@ -600,7 +603,8 @@ struct PriorityProgressView: View {
             await store.loadPriority()
             if let err = store.priority.error {
                 statusUnknown = true
-                errorText = "取消已提交，但状态没刷新出来：\(err)。显示上次内容"
+                let raw = String(describing: err).trimmingCharacters(in: .whitespacesAndNewlines)
+                errorText = "取消已提交，但状态没刷新出来：\(raw.isEmpty ? "未知错误" : raw)。显示上次内容"
                 return
             }
             if let updated = store.priority.value?.tasks.first(where: { task in task.id == current.id }) {
@@ -611,6 +615,9 @@ struct PriorityProgressView: View {
                 statusUnknown = true
                 errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"
             }
-        } catch { errorText = AppStore.apiError(error).message }
+        } catch {
+            let raw = AppStore.apiError(error).message.trimmingCharacters(in: .whitespacesAndNewlines)
+            errorText = raw.isEmpty ? "取消失败，请稍后重试" : raw
+        }
     }
 }
