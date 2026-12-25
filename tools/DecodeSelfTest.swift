@@ -65,7 +65,7 @@ if let s = decode(Summary.self, "summary") {
     check(s.services.contains { $0.core == true }, "有 core 服务")
     check(s.services.first?.isOK == true, "首个服务 isOK")
     check(s.alerts != nil, "summary.alerts")
-    check(s.alerts?.pushed24h.isUnknown == false || s.alerts?.pushed24h.isUnknown == true, "alerts.pushed_24h 可解")
+    check(s.alerts?.pushed24h.int != nil || s.alerts?.pushed24h.isUnknown == true, "alerts.pushed_24h 数字或 unknown 可解")
     check(s.llm != nil, "summary.llm")
     check(s.quietHours?.start != nil, "quiet_hours.start")
 }

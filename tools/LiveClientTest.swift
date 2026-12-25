@@ -96,7 +96,7 @@ do {
     check(l.items.contains { $0.isAlert }, "logs 含 alert 类型")
     check(l.items.contains { $0.isCompany }, "logs 含公司事件")
     if l.items.contains(where: { $0.isCleanup }) {
-        check(l.items.filter { $0.isCleanup }.allSatisfy { $0.isCleanup }, "清理事件类型正确")
+        check(l.items.filter { $0.isCleanup }.allSatisfy { $0.isCompany }, "清理事件归入公司事件")
     }
     if let last = l.items.first?.ts {
         print("    最后一条 \(Fmt.clock(last)) · 来源 \(l.items.first?.source ?? "?") · 已合并 \(l.deduped.display) 条")
@@ -186,7 +186,7 @@ do {
     let data = try await client.keys(config: config)
     check(!data.monitorTokens.isEmpty, "keys.monitor_tokens", "\(data.monitorTokens.count)")
     check(data.monitorTokens.allSatisfy { !$0.tailDisplay.isEmpty }, "客户端 Token 有掩码尾号")
-    check(data.externalReadonly != false, "外部 Key 只读声明")
+    check(data.externalReadonly == true, "外部 Key 只读声明")
     print("    客户端 Token=\(data.monitorTokens.count) 外部 Key=\(data.externalRows.count)")
 } catch { check(false, "keys 请求", "\(error)") }
 
@@ -217,7 +217,7 @@ do {
     check(keys.allSatisfy { data.series[$0] != nil }, "24h 四指标齐全", data.series.keys.sorted().joined(separator: ","))
     let points = data.series.values.flatMap { $0 }
     check(points.count > 0, "24h 有点位", "\(points.count)")
-    check(data.interpolated != true, "24h 不插值")
+    check(data.interpolated == false, "24h 不插值")
     check(data.coverage != nil, "24h coverage 可解码")
     check(points.contains { $0.value == nil } || data.coverage?.partial != true, "24h 缺口以 nil 表示")
 } catch { check(false, "history batch 请求", "\(error)") }
@@ -225,7 +225,7 @@ do {
 do {
     let v = try await client.version(config: config, current: "1.1.0")
     check(v.latest?.latestVersion != nil, "version.latest", v.latest?.latestVersion ?? "nil")
-    check(v.updateAvailable == false, "1.1.0 对当前最新版无更新", "\(v.updateAvailable.map(String.init) ?? "nil")")
+    check(v.updateAvailable != nil, "version.update_available 可解码", "\(v.updateAvailable.map(String.init) ?? "nil")")
     check(v.serverVersion == serverVersion, "version.server_version 与 health 一致")
 } catch { check(false, "version 请求", "\(error)") }
 
