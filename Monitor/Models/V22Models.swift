@@ -872,12 +872,12 @@ struct PriorityAllocation: Decodable, Identifiable {
     var note: String?
 
     fileprivate var ordinal: Int = 0
-    var id: String {
-        let parts = [member, model, provider, subtask, reason, status, note]
-            .compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
-        let base = parts.isEmpty ? "allocation" : parts.joined(separator: "|")
-        return "\(base)#\(ordinal)"
+    fileprivate var baseID: String {
+        let parts = [member, model, provider, subtask]
+            .compactMap { value in value.flatMap { text in text.isEmpty ? nil : text } }
+        return parts.isEmpty ? "allocation" : parts.joined(separator: "|")
     }
+    var id: String { ordinal == 0 ? baseID : "\(baseID)#\(ordinal)" }
 
     enum CodingKeys: String, CodingKey {
         case member, model, provider, subtask, reason, progress, quota, status, note
@@ -954,11 +954,16 @@ struct PriorityStateItem: Decodable, Identifiable {
     var text: String?
     fileprivate var ordinal: Int = 0
 
-    var id: String {
-        let parts = [kind, itemId, title, note, text].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
-        let base = parts.isEmpty ? "state-item" : parts.joined(separator: "|")
-        return "\(base)#\(ordinal)"
+    fileprivate var baseID: String {
+        let kindPart = kind.flatMap { value in value.isEmpty ? nil : value }
+        let identity = itemId.flatMap { value in value.isEmpty ? nil : value }
+            ?? title.flatMap { value in value.isEmpty ? nil : value }
+            ?? text.flatMap { value in value.isEmpty ? nil : value }
+        let parts = [kindPart, identity].compactMap { value in value }
+        return parts.isEmpty ? "state-item" : parts.joined(separator: "|")
     }
+
+    var id: String { ordinal == 0 ? baseID : "\(baseID)#\(ordinal)" }
 
     var display: String {
         let label = [title, text, note, itemId].compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "未命名条目"
@@ -1029,9 +1034,14 @@ struct PriorityTask: Decodable, Identifiable {
         status = c.flexOpt(String.self, forKey: .status)
         createdTs = c.flexOpt(Int64.self, forKey: .createdTs)
         endedTs = c.flexOpt(Int64.self, forKey: .endedTs)
-        allocation = (c.flexOpt([PriorityAllocation].self, forKey: .allocation) ?? []).enumerated().map { index, item in
+        let allocationItems = c.flexOpt([PriorityAllocation].self, forKey: .allocation) ?? []
+        var allocationSeen: [String: Int] = [:]
+        allocation = allocationItems.map { item in
             var copy = item
-            copy.ordinal = index
+            let base = copy.baseID
+            let count = allocationSeen[base, default: 0]
+            copy.ordinal = count
+            allocationSeen[base] = count + 1
             return copy
         }
         progress = Flex.decodeOrNone(c, .progress)
@@ -1057,16 +1067,19 @@ struct PriorityTask: Decodable, Identifiable {
             quotaReportKnown = false
         }
         quotaReportPresent = reportPresent
-        paused = (c.flexOpt([PriorityStateItem].self, forKey: .paused) ?? []).enumerated().map { index, item in
-            var copy = item
-            copy.ordinal = index
-            return copy
+        func assignStateOrdinals(_ items: [PriorityStateItem]) -> [PriorityStateItem] {
+            var seen: [String: Int] = [:]
+            return items.map { item in
+                var copy = item
+                let base = copy.baseID
+                let count = seen[base, default: 0]
+                copy.ordinal = count
+                seen[base] = count + 1
+                return copy
+            }
         }
-        resumed = (c.flexOpt([PriorityStateItem].self, forKey: .resumed) ?? []).enumerated().map { index, item in
-            var copy = item
-            copy.ordinal = index
-            return copy
-        }
+        paused = assignStateOrdinals(c.flexOpt([PriorityStateItem].self, forKey: .paused) ?? [])
+        resumed = assignStateOrdinals(c.flexOpt([PriorityStateItem].self, forKey: .resumed) ?? [])
         result = c.flexOpt(String.self, forKey: .result)
     }
 
@@ -1144,11 +1157,13 @@ struct CooperationNode: Decodable, Identifiable {
     var role: String?
     fileprivate var ordinal: Int = 0
 
-    var id: String {
-        let parts = [name, role].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }
-        let base = parts.isEmpty ? "node" : parts.joined(separator: "|")
-        return "\(base)#\(ordinal)"
+    fileprivate var baseID: String {
+        let namePart = name.flatMap { value in value.isEmpty ? nil : value }
+        let rolePart = role.flatMap { value in value.isEmpty ? nil : value }
+        return namePart ?? rolePart ?? "node"
     }
+
+    var id: String { ordinal == 0 ? baseID : "\(baseID)#\(ordinal)" }
 
     enum CodingKeys: String, CodingKey { case name, role }
 
@@ -1166,7 +1181,9 @@ struct CooperationEdge: Decodable, Identifiable {
     var task: String?
     var ts: Int64?
 
-    var id: String { "\(from ?? "")-\(to ?? "")-\(kind ?? "")-\(task ?? "")-\(ts ?? 0)" }
+    fileprivate var ordinal: Int = 0
+    fileprivate var baseID: String { "\(from ?? "")-\(to ?? "")-\(kind ?? "")-\(task ?? "")-\(ts ?? 0)" }
+    var id: String { ordinal == 0 ? baseID : "\(baseID)#\(ordinal)" }
 
     enum CodingKeys: String, CodingKey { case from, to, kind, task, ts }
 
@@ -1203,10 +1220,24 @@ struct Cooperation: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        edges = c.flexOpt([CooperationEdge].self, forKey: .edges) ?? []
-        nodes = (c.flexOpt([CooperationNode].self, forKey: .nodes) ?? []).enumerated().map { index, item in
+        let edgeItems = c.flexOpt([CooperationEdge].self, forKey: .edges) ?? []
+        var edgeSeen: [String: Int] = [:]
+        edges = edgeItems.map { item in
             var copy = item
-            copy.ordinal = index
+            let base = copy.baseID
+            let count = edgeSeen[base, default: 0]
+            copy.ordinal = count
+            edgeSeen[base] = count + 1
+            return copy
+        }
+        let nodeItems = c.flexOpt([CooperationNode].self, forKey: .nodes) ?? []
+        var nodeSeen: [String: Int] = [:]
+        nodes = nodeItems.map { item in
+            var copy = item
+            let base = copy.baseID
+            let count = nodeSeen[base, default: 0]
+            copy.ordinal = count
+            nodeSeen[base] = count + 1
             return copy
         }
     }

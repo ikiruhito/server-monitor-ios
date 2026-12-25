@@ -436,20 +436,39 @@ struct SummaryAlerts: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let rawActive = c.flexOpt([AlertStateRow].self, forKey: .active) ?? []
+        var reservedActiveIDs = Set(rawActive.map { item in item.id })
         var seenActiveIDs = Set<String>()
-        active = rawActive.enumerated().map { index, row in
+        active = rawActive.map { row in
             var row = row
             if seenActiveIDs.insert(row.id).inserted { return row }
-            var suffix = index
-            var candidate = row.id
-            repeat {
-                candidate = "\(row.id)#\(suffix)"
+            var suffix = 1
+            var candidate = "\(row.id)#\(suffix)"
+            while reservedActiveIDs.contains(candidate) || seenActiveIDs.contains(candidate) {
                 suffix += 1
-            } while !seenActiveIDs.insert(candidate).inserted
+                candidate = "\(row.id)#\(suffix)"
+            }
+            seenActiveIDs.insert(candidate)
+            reservedActiveIDs.insert(candidate)
             row.id = candidate
             return row
         }
-        recent = c.flexOpt([AlertRecordRow].self, forKey: .recent) ?? []
+        let rawRecent = c.flexOpt([AlertRecordRow].self, forKey: .recent) ?? []
+        var reservedRecentIDs = Set(rawRecent.map { item in item.id })
+        var seenRecentIDs = Set<String>()
+        recent = rawRecent.map { row in
+            var row = row
+            if seenRecentIDs.insert(row.id).inserted { return row }
+            var suffix = 1
+            var candidate = "\(row.id)#\(suffix)"
+            while reservedRecentIDs.contains(candidate) || seenRecentIDs.contains(candidate) {
+                suffix += 1
+                candidate = "\(row.id)#\(suffix)"
+            }
+            seenRecentIDs.insert(candidate)
+            reservedRecentIDs.insert(candidate)
+            row.id = candidate
+            return row
+        }
         pushed24h = Flex.decodeOrNone(c, .pushed24h)
         silenced24h = Flex.decodeOrNone(c, .silenced24h)
         maintenance24h = Flex.decodeOrNone(c, .maintenance24h)
@@ -502,7 +521,7 @@ struct AlertRecordRow: Decodable, Identifiable {
     var silenced: Flex
     var maintenance: Flex
 
-    var id: String { "\(ts ?? 0)-\(alertKey ?? "")-\(event ?? "")" }
+    var id: String
 
     enum CodingKeys: String, CodingKey {
         case ts, kind, severity, event, message, pushed, silenced, maintenance
@@ -520,6 +539,7 @@ struct AlertRecordRow: Decodable, Identifiable {
         pushed = Flex.decodeOrNone(c, .pushed)
         silenced = Flex.decodeOrNone(c, .silenced)
         maintenance = Flex.decodeOrNone(c, .maintenance)
+        id = "\(ts ?? 0)-\(alertKey ?? "")-\(event ?? "")"
     }
 }
 
@@ -691,10 +711,16 @@ struct HistorySeries: Decodable {
         metric = try c.decodeIfPresent(String.self, forKey: .metric)
         range = try c.decodeIfPresent(String.self, forKey: .range)
         bucketSeconds = c.flexOpt(Int.self, forKey: .bucketSeconds)
-        let decodedPoints = c.flexOpt([HistoryPoint].self, forKey: .points) ?? []
-        let validPoints = decodedPoints.filter { point in point.ts > 0 }
-        points = validPoints
-        count = validPoints.count
+        let decodedCount = c.flexOpt(Int.self, forKey: .count)
+        let decodedPoints = c.flexOpt([HistoryPoint].self, forKey: .points)
+        if let decodedPoints = decodedPoints {
+            let validPoints = decodedPoints.filter { point in point.ts > 0 }
+            points = validPoints
+            count = validPoints.count
+        } else {
+            points = []
+            count = decodedCount
+        }
     }
 }
 

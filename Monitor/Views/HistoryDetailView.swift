@@ -55,7 +55,7 @@ struct HistoryDetailView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.text)
                         } else {
-                            Text("还没有覆盖数据")
+                            Text(coverage.coveredSeconds.double == nil || coverage.requestedSeconds.double == nil ? "覆盖数据未知" : "还没有覆盖数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                         }
@@ -77,7 +77,8 @@ struct HistoryDetailView: View {
                 }
             }
 
-            if store.historyBatch.isLoading, data == nil, store.historyBatch.error == nil {
+            if data == nil, store.historyBatch.error == nil,
+               store.historyBatch.isLoading || !store.historyBatch.hasLoadedOnce {
                 ATCard { ATLoadingRow(text: "读取 24h 曲线…") }
             } else if data == nil, store.historyBatch.error == nil {
                 ATCard {

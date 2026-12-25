@@ -9,6 +9,15 @@ private func serviceDisplayName(_ item: ServiceItem, fallback: String = "服务"
     return fallback
 }
 
+private func servicePolicyId(_ item: ServiceItem) -> String {
+    for candidate in [item.serviceId, item.unit] {
+        if let value = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
+            return value
+        }
+    }
+    return ""
+}
+
 // MARK: - 服务注册表（/api/v1/services 动态驱动）
 
 struct ServicesView: View {
@@ -397,7 +406,7 @@ private func serviceActionAllowed(
         return false
     }
     if item.core == true, policy?.coreOpsBlocked == true {
-        let sid = item.serviceId ?? item.unit ?? ""
+        let sid = servicePolicyId(item)
         if !(policy?.coreOpsAllow.contains(sid) ?? false) { return false }
     }
     return true
@@ -446,7 +455,7 @@ struct ServiceDetailView: View {
     var body: some View {
         let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
         V22Page(title: serviceDisplayName(item, fallback: "服务详情"), subtitle: item.purpose) {
-            if item.isDangerous || (policy?.dangerExtraWarning.contains(item.serviceId ?? item.unit ?? "") == true) {
+            if item.isDangerous || (policy?.dangerExtraWarning.contains(servicePolicyId(item)) == true) {
                 ATCard {
                     HStack(alignment: .top, spacing: Space.sm) {
                         Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Palette.danger)
@@ -573,7 +582,7 @@ struct ServiceDetailView: View {
                     }
                     ServiceActionRow(item: item, writeEnabled: writeEnabled, policy: policy, request: $request)
                     if item.core == true, policy?.coreOpsBlocked == true,
-                       !(policy?.coreOpsAllow.contains(item.serviceId ?? item.unit ?? "") ?? false) {
+                       !(policy?.coreOpsAllow.contains(servicePolicyId(item)) ?? false) {
                         Text("核心服务暂不允许启停。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
@@ -624,7 +633,7 @@ struct ServiceActionSheet: View {
 
     private var extraDanger: Bool {
         if currentItem.isDangerous { return true }
-        let sid = currentItem.serviceId ?? currentItem.unit ?? ""
+        let sid = servicePolicyId(currentItem)
         return policy?.dangerExtraWarning.contains(sid) == true
     }
 

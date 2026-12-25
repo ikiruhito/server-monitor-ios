@@ -639,7 +639,7 @@ private extension SuperAppLifeOSSection {
     func preservingData(from old: SuperAppLifeOSSection?) -> SuperAppLifeOSSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki, deeptutor: old.deeptutor, health: old.health)
+            return SuperAppLifeOSSection(ok: ok, error: error, todayDate: old.todayDate, rings: old.rings, points: old.points, news: old.news, anki: old.anki?.markingStale(), deeptutor: old.deeptutor, health: old.health)
         }
         return SuperAppLifeOSSection(ok: ok, error: error, todayDate: todayDate, rings: rings, points: points.map { $0.preservingData(from: old.points) }, news: news.map { $0.preservingData(from: old.news) }, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, health: health)
     }
@@ -649,7 +649,7 @@ private extension SuperAppTeamSection {
     func preservingData(from old: SuperAppTeamSection?) -> SuperAppTeamSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor, company: old.company, tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
+            return SuperAppTeamSection(ok: ok, error: error, monitor: old.monitor?.markingStale(), company: old.company?.markingStale(), tasks: old.tasks, resources: old.resources, events: old.events, links: old.links)
         }
         return SuperAppTeamSection(ok: ok, error: error, monitor: monitor.map { $0.preservingData(from: old.monitor) }, company: company.map { $0.preservingData(from: old.company) }, tasks: tasks.map { $0.preservingData(from: old.tasks) }, resources: resources.map { $0.preservingData(from: old.resources) }, events: events.map { $0.preservingData(from: old.events) }, links: links.map { $0.preservingData(from: old.links) })
     }
@@ -659,7 +659,7 @@ private extension SuperAppLearningSection {
     func preservingData(from old: SuperAppLearningSection?) -> SuperAppLearningSection {
         guard let old else { return self }
         if ok == false {
-            return SuperAppLearningSection(ok: ok, error: error, anki: old.anki, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
+            return SuperAppLearningSection(ok: ok, error: error, anki: old.anki.map { (anki: SuperAppLearningSection.AnkiBlock) in SuperAppLearningSection.AnkiBlock(review: anki.review?.markingStale(), stats: anki.stats, sync: anki.sync, links: anki.links) }, deeptutor: old.deeptutor, languageChannel: old.languageChannel, links: old.links)
         }
         return SuperAppLearningSection(ok: ok, error: error, anki: anki.map { $0.preservingData(from: old.anki) }, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, languageChannel: languageChannel, links: links.map { $0.preservingData(from: old.links) })
     }
@@ -711,6 +711,18 @@ private extension SuperAppAnkiReview {
         }
         return SuperAppAnkiReview(ok: ok, error: error, source: old.source, generatedAt: old.generatedAt, stale: true, ageSeconds: age, cardsTotal: old.cardsTotal, dueReview: old.dueReview, newCards: old.newCards, learning: old.learning, todayReviews: old.todayReviews, todayMinutes: old.todayMinutes, week: old.week, totalHours: old.totalHours, streakDays: old.streakDays)
     }
+
+    func markingStale() -> SuperAppAnkiReview {
+        let age: Int?
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let generatedAt, let date = formatter.date(from: generatedAt) ?? ISO8601DateFormatter().date(from: generatedAt) {
+            age = max(0, Int(Date().timeIntervalSince(date)))
+        } else {
+            age = nil
+        }
+        return SuperAppAnkiReview(ok: false, error: nil, source: source, generatedAt: generatedAt, stale: true, ageSeconds: age, cardsTotal: cardsTotal, dueReview: dueReview, newCards: newCards, learning: learning, todayReviews: todayReviews, todayMinutes: todayMinutes, week: week, totalHours: totalHours, streakDays: streakDays)
+    }
 }
 
 private extension SuperAppDeepTutor {
@@ -727,6 +739,10 @@ private extension SuperAppMonitorSummary {
             return SuperAppMonitorSummary(ok: ok, error: error, status: old.status, version: old.version, coreOk: old.coreOk, coreTotal: old.coreTotal, reasons: old.reasons, stale: true, sampleAgeSeconds: nil, deeptutor: old.deeptutor, vitals: old.vitals, services: old.services, alerts: old.alerts)
         }
         return SuperAppMonitorSummary(ok: ok, error: error, status: status, version: version, coreOk: coreOk, coreTotal: coreTotal, reasons: reasons, stale: stale, sampleAgeSeconds: sampleAgeSeconds, deeptutor: deeptutor.map { $0.preservingData(from: old.deeptutor) }, vitals: vitals, services: services.map { $0.preservingData(from: old.services) }, alerts: alerts.map { $0.preservingData(from: old.alerts) })
+    }
+
+    func markingStale() -> SuperAppMonitorSummary {
+        SuperAppMonitorSummary(ok: false, error: nil, status: status, version: version, coreOk: coreOk, coreTotal: coreTotal, reasons: reasons, stale: true, sampleAgeSeconds: nil, deeptutor: deeptutor, vitals: vitals, services: services, alerts: alerts)
     }
 }
 
@@ -755,6 +771,10 @@ private extension SuperAppCompanySummary {
     func preservingData(from old: SuperAppCompanySummary?) -> SuperAppCompanySummary {
         guard ok == false, let old else { return self }
         return SuperAppCompanySummary(ok: ok, error: error, online: old.online, working: old.working, total: old.total, stale: true, unknownCount: old.unknownCount, generatedAt: old.generatedAt, members: old.members)
+    }
+
+    func markingStale() -> SuperAppCompanySummary {
+        SuperAppCompanySummary(ok: false, error: nil, online: online, working: working, total: total, stale: true, unknownCount: unknownCount, generatedAt: generatedAt, members: members)
     }
 }
 
@@ -992,6 +1012,7 @@ final class SuperAppStore: ObservableObject {
                     }
                     meta = r.meta
                     lastLoadedAt = nil
+                    if error != nil { error = nil }
                     return
                 }
                 if !rawHasFailure {

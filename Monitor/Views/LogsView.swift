@@ -3,11 +3,13 @@ import SwiftUI
 private struct LogDetailCopyButton: View {
     let onCopy: () -> Void
     @State private var copied = false
+    @State private var copyToken = 0
 
     var body: some View {
         Button {
             onCopy()
             copied = true
+            copyToken += 1
         } label: {
             Label(copied ? "已复制" : "复制详情", systemImage: "doc.on.doc")
                 .font(Typo.ui(12.5, .semibold))
@@ -18,7 +20,7 @@ private struct LogDetailCopyButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(copied ? "已复制日志详情" : "复制日志详情")
         .accessibilityHint("将标题、详情和输出内容复制到剪贴板")
-        .task(id: copied) {
+        .task(id: copyToken) {
             guard copied else { return }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if !Task.isCancelled {
@@ -71,7 +73,6 @@ struct LogsView: View {
         ScreenScaffold(title: "日志") {
             await store.loadLogs()
             await store.refreshAll()
-            store.markLogsRead()
         } content: {
             if !store.isConfigured {
                 NotConfiguredView()
@@ -286,6 +287,7 @@ struct TimelineEntry: View {
             LogDetailCopyButton(
                 onCopy: {
                     UIPasteboard.general.string = copyText
+                    UIAccessibility.post(notification: .announcement, argument: "已复制日志详情")
                 }
             )
         }
@@ -295,6 +297,7 @@ struct TimelineEntry: View {
         .contextMenu {
             Button {
                 UIPasteboard.general.string = copyText
+                UIAccessibility.post(notification: .announcement, argument: "已复制日志详情")
             } label: {
                 Label("复制详情", systemImage: "doc.on.doc")
             }

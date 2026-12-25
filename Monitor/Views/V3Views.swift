@@ -249,7 +249,7 @@ struct TasksView: View {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: v3.tasks.isEmpty ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     if let ae = v3.actionError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae, actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
@@ -335,7 +335,7 @@ struct TasksView: View {
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
-                    if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.error == nil {
+                    if v3.tasks.isEmpty && archivedCount == 0 && v3.loadedOnce && v3.tasksError == nil {
                         ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 104)
@@ -609,6 +609,9 @@ struct EventsView: View {
                         Text("全部").tag("all"); Text("严重").tag("critical"); Text("错误").tag("error"); Text("警告").tag("warning")
                     }.pickerStyle(.segmented)
                     .accessibilityLabel("事件级别筛选")
+                    if let ae = v3.approvalsError {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.pendingApprovals.isEmpty ? "审批读取失败：\(ae)" : "审批刷新失败，保留上次审批", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                    }
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
                             VStack(alignment: .leading, spacing: Space.sm) {
@@ -642,7 +645,7 @@ struct EventsView: View {
                         ATEmptyState(symbol: "tray", message: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件")
                     }
                     if let ae = v3.actionError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: ae, actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     ForEach(visibleEvents) { e in
                         NavigationLink {

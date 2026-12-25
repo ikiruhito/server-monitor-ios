@@ -67,6 +67,10 @@ struct InterfacesView: View {
                             line("鉴权", entry.auth ?? "未下发")
                             line("测试推送", entry.testPushEndpoint ?? "未下发")
                             line("限流", entry.testPushLimit ?? "未下发")
+                        } else {
+                            Text("发送入口未下发")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
                         }
                     }
                 }
@@ -247,8 +251,8 @@ struct TimersView: View {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(e.source ?? "外部").font(Typo.bodyText).foregroundStyle(Palette.text)
                             ATStatusDot(
-                                color: e.available == true ? Palette.ok : Palette.warn,
-                                text: e.available == true ? "可用" : "不可用 / 未提供清单"
+                                color: e.available == true ? Palette.ok : (e.available == false ? Palette.warn : Palette.dim),
+                                text: e.available == true ? "可用" : (e.available == false ? "不可用" : "未提供清单")
                             )
                             if let note = e.note, !note.isEmpty {
                                 Text(note).font(Typo.auxText).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
@@ -409,6 +413,9 @@ struct KeyManagementView: View {
                 Text(data?.externalRows == nil ? "—" : "\(externalRows.count) 个").font(Typo.auxText).foregroundStyle(Palette.dim)
             }
             if !externalRows.isEmpty {
+                if let externalError = data?.externalErrorText {
+                    V22WriteError(text: externalError)
+                }
                 ForEach(externalRows) { row in
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {

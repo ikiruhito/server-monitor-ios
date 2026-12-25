@@ -1047,7 +1047,7 @@ enum TeamTextClean {
     }
 
     static func messageStatus(_ status: String?) -> String {
-        guard let status else { return "状态未提供" }
+        guard let status = status?.trimmingCharacters(in: .whitespacesAndNewlines), !status.isEmpty else { return "状态未提供" }
         switch status.lowercased() {
         case "queued", "pending": return "已排队"
         case "running", "working": return "执行中"
@@ -1059,10 +1059,10 @@ enum TeamTextClean {
 
     static func messageText(_ text: String?, status: String? = nil, multiline: Bool = false) -> String {
         guard let text, !text.isEmpty else { return "—" }
-        let normalizedStatus = (status ?? "").lowercased()
+        let normalizedStatus = (status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let explicitlyFailed = normalizedStatus == "failed" || normalizedStatus == "error"
         let exitCodeEvidence = text.range(
-            of: #"(?m)^\s*(退出码|exit code)\s*[:：=]\s*[1-9][0-9]*\s*$"#,
+            of: #"(?mi)^\s*(退出码|exit code)\s*[:：=]\s*[1-9][0-9]*\s*$"#,
             options: .regularExpression) != nil
         if explicitlyFailed, text.contains("TimeoutExpired") {
             return "这次没跑完（超时），可重新发送。"

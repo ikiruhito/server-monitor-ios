@@ -660,18 +660,37 @@ final class DeepTutorStore: ObservableObject {
     @Published private(set) var isCreatingCourse = false
     @Published private(set) var activeSessionID: String?
     @Published private(set) var overviewError: String? {
-        didSet { if let overviewError { error = overviewError } }
+        didSet {
+            if let overviewError {
+                error = overviewError
+            } else if error == oldValue {
+                error = overviewError ?? coursesError ?? sessionsError
+            }
+        }
     }
     @Published private(set) var coursesError: String? {
-        didSet { if let coursesError { error = coursesError } }
+        didSet {
+            if let coursesError {
+                error = coursesError
+            } else if error == oldValue {
+                error = overviewError ?? coursesError ?? sessionsError
+            }
+        }
     }
     @Published private(set) var sessionsError: String? {
-        didSet { if let sessionsError { error = sessionsError } }
+        didSet {
+            if let sessionsError {
+                error = sessionsError
+            } else if error == oldValue {
+                error = overviewError ?? coursesError ?? sessionsError
+            }
+        }
     }
     @Published var error: String?
     @Published var createCourseError: String?
 
     private var api: SuperAppAPI? { SuperAppAPI(config: AppStore.shared.config) }
+    private var overviewRequestID = 0
     private var courseRequestID = 0
     private var messageRequestID = 0
     private var questionRequestID = 0
@@ -687,11 +706,14 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func loadOverview() async {
+        overviewRequestID += 1
+        let token = overviewRequestID
         overviewError = nil
         guard let api else { overviewError = "尚未配置服务器"; return }
         do {
             let r: (data: DTOverview, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtOverview)
+            guard token == overviewRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
                 overviewError = message
             } else if r.data.ok == false {
@@ -705,6 +727,7 @@ final class DeepTutorStore: ObservableObject {
         } catch let e as URLError where e.code == .cancelled {
             return
         } catch {
+            guard token == overviewRequestID else { return }
             if Task.isCancelled { return }
             report(error, "读取 DeepTutor 概览失败")
         }
@@ -3885,7 +3908,7 @@ struct DTBook: Decodable {
 
 extension DTBook: Identifiable {
     var id: String {
-        let occurrenceSuffix = occurrence > 0 ? "#\(occurrence)" : ""
+        let occurrenceSuffix = "#\(occurrence)"
         if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty {
             return "name:\(n)\(occurrenceSuffix)"
         }
@@ -3938,17 +3961,28 @@ struct DTBooksResponse: Decodable {
             return ([], true)
         }
         var skipped = false
-        let items = raw.enumerated().compactMap { (index, value) -> DTBook? in
+        var occurrences: [String: Int] = [:]
+        let items = raw.compactMap { value -> DTBook? in
             guard case .object(let o) = value else {
                 skipped = true
                 return nil
             }
+            let book = DTBook(
+                name: o["name"]?.stringValue,
+                title: o["title"]?.stringValue,
+                kind: o["kind"]?.stringValue,
+                ext: o["ext"]?.stringValue,
+                occurrence: 0
+            )
+            let baseID = book.id
+            let occurrence = occurrences[baseID, default: 0]
+            occurrences[baseID] = occurrence + 1
             return DTBook(
                 name: o["name"]?.stringValue,
                 title: o["title"]?.stringValue,
                 kind: o["kind"]?.stringValue,
                 ext: o["ext"]?.stringValue,
-                occurrence: index
+                occurrence: occurrence
             )
         }
         return (items, skipped)
@@ -4190,10 +4224,24 @@ struct DTBooksSection: View {
                 reading = r.data.reading
             }
         } catch is CancellationError {
-            if generation == loadGeneration { didLoad = false }
+            if generation == loadGeneration {
+                if Task.isCancelled {
+                    didLoad = false
+                } else {
+                    didLoad = true
+                    errorText = "加载已取消，请重试"
+                }
+            }
             return
         } catch let e as URLError where e.code == .cancelled {
-            if generation == loadGeneration { didLoad = false }
+            if generation == loadGeneration {
+                if Task.isCancelled {
+                    didLoad = false
+                } else {
+                    didLoad = true
+                    errorText = "加载已取消，请重试"
+                }
+            }
             return
         } catch {
             guard generation == loadGeneration else { return }
@@ -4412,9 +4460,21 @@ struct DTBookReaderView: View {
             }
             truncated = data.truncated
             nextOffset = data.nextOffset
+            if let next = data.nextOffset, data.truncated != false, next <= offset {
+                errorText = "分页信息异常，请重新加载"
+                pendingOffset = 0
+                pendingAppend = false
+                nextOffset = nil
+            } else if data.truncated != false && data.nextOffset == nil {
+                errorText = "无法确认资料是否完整，请重新加载"
+                pendingOffset = 0
+                pendingAppend = false
+            }
         } catch is CancellationError {
+            errorText = "加载已取消，请重试"
             return
         } catch let e as URLError where e.code == .cancelled {
+            errorText = "加载已取消，请重试"
             return
         } catch {
             errorText = (error as? SuperAppAPIError)?.message ?? "读取资料失败"
