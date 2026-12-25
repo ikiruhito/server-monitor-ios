@@ -777,6 +777,8 @@ struct KeysResponse: Decodable {
     var externalKeys: [NewAPIKeyRow]
     var newapiTokens: [NewAPIKeyRow]
     var externalReadonly: Bool?
+    var quotaReportPresent: Bool?
+    var quotaReportKnown: Bool?
     var externalError: String?
     var newapiError: String?
     var note: String?
@@ -786,6 +788,8 @@ struct KeysResponse: Decodable {
         case externalKeys = "external_keys"
         case newapiTokens = "newapi_tokens"
         case externalReadonly = "external_readonly"
+        case quotaReportPresent = "quota_report_present"
+        case quotaReportKnown = "quota_report_known"
         case externalError = "external_error"
         case newapiError = "newapi_error"
         case note
@@ -805,6 +809,8 @@ struct KeysResponse: Decodable {
             return copy
         }
         externalReadonly = c.flexOpt(Bool.self, forKey: .externalReadonly)
+        quotaReportPresent = c.flexOpt(Bool.self, forKey: .quotaReportPresent)
+        quotaReportKnown = c.flexOpt(Bool.self, forKey: .quotaReportKnown)
         externalError = c.flexOpt(String.self, forKey: .externalError)
         newapiError = c.flexOpt(String.self, forKey: .newapiError)
         note = c.flexOpt(String.self, forKey: .note)
