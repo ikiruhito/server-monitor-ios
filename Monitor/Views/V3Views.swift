@@ -616,7 +616,7 @@ struct EventsView: View {
                     }.pickerStyle(.segmented)
                     .accessibilityLabel("事件级别筛选")
                     if let ae = v3.approvalsError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.pendingApprovals.isEmpty ? "审批读取失败：\(ae)" : "审批刷新失败，保留上次审批", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.approvals.isEmpty ? "审批读取失败：\(ae)" : "审批刷新失败，保留上次审批", actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
@@ -1648,12 +1648,12 @@ struct PendingOverviewCard: View {
                                   title: a.title ?? "等待审批",
                                   color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
-        for t in tasks.filter({ $0.state == "failed" }) {
+        for t in tasks.filter({ $0.archived != true && $0.state == "failed" }) {
             items.append(LaneItem(id: "ft-\(t.taskId)", lane: "失败",
                                   title: t.title, color: Palette.danger,
                                   taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
         }
-        for t in tasks.filter({ $0.state == "awaiting_acceptance" }) {
+        for t in tasks.filter({ $0.archived != true && $0.state == "awaiting_acceptance" }) {
             items.append(LaneItem(id: "at-\(t.taskId)", lane: "待验收",
                                   title: t.title, color: Palette.warn,
                                   taskId: t.taskId, tab: SuperAppTab.serverAI.rawValue))
