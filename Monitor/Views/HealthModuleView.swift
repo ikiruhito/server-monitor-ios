@@ -661,15 +661,16 @@ struct HealthModuleView: View {
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                Divider()
                 if life.healthLoading {
+                    Divider()
                     HStack(spacing: Space.xs) {
                         Text("正在更新…")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                         Spacer(minLength: 0)
                     }
-                } else {
+                } else if (life.healthNote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) && life.steps != nil && life.activeKcal != nil && life.sleepMinutes != nil {
+                    Divider()
                     OverviewStatusBanner()
                 }
             }

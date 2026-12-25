@@ -133,7 +133,10 @@ struct CDFileItem: Decodable, Identifiable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         itemId = cdStr(c, .itemId) ?? ""
-        name = cdStr(c, .name) ?? "未命名"
+        let rawName = cdStr(c, .name)
+        name = rawName.flatMap { (raw: String) -> String? in
+            raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : raw
+        } ?? "未命名"
         kind = (cdStr(c, .kind) ?? "file").lowercased()
         path = cdStr(c, .path)
         sizeBytes = cdInt64(c, .sizeBytes)
@@ -186,7 +189,7 @@ struct CDFileListResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let ok = cdBool(c, .ok)
         let message = cdStr(c, .error)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if ok != true {
+        if ok != true || !message.isEmpty {
             if !message.isEmpty { throw CDError.message(message) }
             throw CDError.message(ok == false ? "文件列表加载失败" : "文件列表结果未确认，请稍后重试")
         }
@@ -218,6 +221,10 @@ struct CDSourcesResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
+        let errorText = error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !errorText.isEmpty {
+            throw CDError.message(errorText)
+        }
         let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
         if ok == true {
             guard let lossy, !lossy.contains(where: { $0.value == nil }) else {
@@ -294,6 +301,10 @@ struct CDShareListResponse: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = cdBool(c, .ok)
         error = cdStr(c, .error)
+        let errorText = error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !errorText.isEmpty {
+            throw CDError.message(errorText)
+        }
         if ok == false {
             items = (try? c.decode([CDLossy<CDShareItem>].self, forKey: .items))?.compactMap(\.value) ?? []
             return
@@ -986,7 +997,7 @@ final class CloudDriveStore: ObservableObject {
             throw CDError.message("上传结果未能确认，请刷新文件列表后核对，勿重复上传")
         }
         let envError = env.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if env.ok == false || (env.ok == nil && !envError.isEmpty) {
+        if env.ok == false || !envError.isEmpty {
             throw CDError.message(envError.isEmpty ? "上传被拒绝" : envError)
         }
         guard env.ok == true else {
@@ -1429,7 +1440,7 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if let error = store.errorText, !error.isEmpty, !store.items.isEmpty {
+                if store.errorText != nil, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
@@ -1501,7 +1512,7 @@ struct CloudDriveModuleView: View {
                 }
                 if store.loading && store.items.isEmpty {
                     fileSkeleton
-                } else if store.items.isEmpty, !(store.errorText ?? "").isEmpty {
+                } else if store.items.isEmpty, store.errorText != nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
@@ -1769,12 +1780,14 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if !store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
+                if !store.shares.isEmpty, let err = store.sharesError {
                     VStack(alignment: .leading, spacing: Space.sm) {
-                        Label(err, systemImage: "exclamationmark.triangle.fill")
-                            .font(Typo.auxText)
-                            .foregroundColor(Palette.danger)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if !err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Label(err, systemImage: "exclamationmark.triangle.fill")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.danger)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Text("当前显示的是上次读取的分享")
                             .font(Typo.auxText)
                             .foregroundColor(Palette.dim)
@@ -1792,8 +1805,8 @@ struct CloudDriveModuleView: View {
                         .disabled(store.sharesLoading)
                     }
                 }
-                if store.shares.isEmpty, let err = store.sharesError, !err.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
+                if store.shares.isEmpty, let err = store.sharesError {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "分享列表暂时读不到" : err, actionTitle: "重试", action: {
                         Task { await store.loadShares() }
                     })
                 } else if store.sharesLoading && store.shares.isEmpty {
@@ -1887,14 +1900,14 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if !(store.actionError ?? "").isEmpty || !(store.actionInfo ?? "").isEmpty {
+        if store.actionError != nil || !(store.actionInfo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let e = store.actionError, !e.isEmpty {
-                    Label(e, systemImage: "exclamationmark.triangle.fill")
+                if let e = store.actionError {
+                    Label(e.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "操作失败" : e, systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if let i = store.actionInfo, !i.isEmpty {
+                } else if let i = store.actionInfo, !i.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Label(i, systemImage: "checkmark.circle.fill")
                         .font(Typo.ui(13, .medium))
                         .foregroundColor(Palette.ok)
@@ -1917,15 +1930,18 @@ struct CloudDriveModuleView: View {
 
     private var statusBannerColor: Color {
         if store.busyText != nil { return Palette.accent }
-        if !(store.actionError ?? "").isEmpty { return Palette.danger }
-        if !(store.actionInfo ?? "").isEmpty { return Palette.ok }
+        if store.actionError != nil { return Palette.danger }
+        if !(store.actionInfo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return Palette.ok }
         return Palette.accent
     }
 
     private var statusAccessibilityLabel: String {
-        if let busy = store.busyText, !busy.isEmpty { return "正在处理：\(busy)" }
-        if let error = store.actionError, !error.isEmpty { return "操作失败：\(error)" }
-        if let info = store.actionInfo, !info.isEmpty { return "操作成功：\(info)" }
+        if let busy = store.busyText, !busy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "正在处理：\(busy)" }
+        if let error = store.actionError {
+            let text = error.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? "操作失败" : "操作失败：\(error)"
+        }
+        if let info = store.actionInfo, !info.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "操作成功：\(info)" }
         return "云盘状态更新"
     }
 }
@@ -2022,8 +2038,8 @@ private struct FileDetailSheet: View {
                     metaPanel
                     previewPanel
                     actionPanel
-                    if let e = localError, !e.isEmpty {
-                        Label(e, systemImage: "exclamationmark.triangle.fill")
+                    if let e = localError {
+                        Label(e.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "操作失败" : e, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.ui(13, .medium))
                             .foregroundColor(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2345,7 +2361,7 @@ private struct FileDetailSheet: View {
         if let r = result {
             shareResult = r
             shareNeedsCheck = (r.link ?? "").isEmpty
-        } else if let e = store.actionError {
+        } else if let e = store.actionError, !e.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             localError = e
             shareNeedsCheck = store.shareNeedsVerification
         } else {

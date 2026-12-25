@@ -2576,7 +2576,7 @@ final class PlanStore: ObservableObject {
     func load(force: Bool = false) async {
         notice = nil
         guard force || !isLoading, !Task.isCancelled else { return }
-        guard let api = api() else { today = nil; error = "尚未配置服务器"; return }
+        guard let api = api() else { error = "尚未配置服务器"; return }
         loadSeq += 1
         let seq = loadSeq
         isLoading = true
@@ -2633,7 +2633,14 @@ final class PlanStore: ObservableObject {
             if path == SuperAppEndpoint.planDiary, isConflictError(e) {
                 diaryConflict = true
                 diaryConflictRevision = reloadSucceeded ? today?.diaryRevision : nil
-                error = reloadSucceeded ? nil : (error ?? "服务端版本刷新失败，请稍后重试")
+                if reloadSucceeded {
+                    error = nil
+                } else {
+                    let reloadError = error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    if reloadError.isEmpty {
+                        error = "服务端版本刷新失败，请稍后重试"
+                    }
+                }
             } else {
                 error = e.message
             }
@@ -2732,8 +2739,6 @@ final class PlanStore: ObservableObject {
     func loadGoalsAndKB() async {
         notice = nil
         guard let api = api() else {
-            goals = []
-            kbEntries = []
             goalsError = "尚未配置服务器"
             kbError = "尚未配置服务器"
             goalsLoaded = true

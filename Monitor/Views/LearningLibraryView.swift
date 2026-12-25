@@ -104,7 +104,7 @@ struct LearningKBListEntry: Decodable {
     init(from decoder: Decoder) throws {
         if let container = try? decoder.singleValueContainer(),
            let single = try? container.decode(String.self) {
-            name = single
+            name = single.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : single
             description = nil
             fileCount = nil
             return
@@ -118,7 +118,15 @@ struct LearningKBListEntry: Decodable {
         let n = try? c.decode(String.self, forKey: .name)
         let i = try? c.decode(String.self, forKey: .id)
         let t = try? c.decode(String.self, forKey: .title)
-        name = n ?? i ?? t
+        var resolvedName: String? = nil
+        for candidate in [n, i, t] {
+            if let candidate,
+               !candidate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                resolvedName = candidate
+                break
+            }
+        }
+        name = resolvedName
         description = try? c.decode(String.self, forKey: .description)
         fileCount = Self.flexibleInt(c, .fileCount) ?? Self.flexibleInt(c, .fileCountAlt)
     }
@@ -583,11 +591,20 @@ final class LearningLibraryStore: ObservableObject {
                 return
             }
             let hits = arrays.first(where: { !$0.isEmpty }) ?? []
+            func firstNonBlank(_ values: [String?]) -> String? {
+                for value in values {
+                    if let value,
+                       !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        return value
+                    }
+                }
+                return nil
+            }
             kbSearchResults = hits.map { hit in
                 return LearningKBSearchResult(
-                    name: hit.name ?? hit.file ?? hit.path,
-                    library: hit.library ?? hit.kb ?? selectedKB,
-                    snippet: hit.snippet ?? hit.preview ?? hit.excerpt ?? hit.content,
+                    name: firstNonBlank([hit.name, hit.file, hit.path]),
+                    library: firstNonBlank([hit.library, hit.kb, selectedKB]),
+                    snippet: firstNonBlank([hit.snippet, hit.preview, hit.excerpt, hit.content]),
                     score: hit.score
                 )
             }
@@ -809,14 +826,17 @@ struct LearningHomeView: View {
     private var coursesPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
+                let deeptutor = learning?.deeptutor
+                let deeptutorAvailable = deeptutor?.ok == true && deeptutor?.error == nil
+                let deeptutorFailed = deeptutor?.ok == false || deeptutor?.error != nil
                 ATSectionHeader(title: "DeepTutor 课程", symbol: "graduationcap.fill")
                 ATStatusDot(
-                    color: learning?.deeptutor?.ok == true ? Palette.ok
-                        : (learning?.deeptutor?.ok == false ? Palette.danger : Palette.dim),
+                    color: deeptutorAvailable ? Palette.ok
+                        : (deeptutorFailed ? Palette.danger : Palette.dim),
                     text: learning == nil ? "状态未知"
-                        : (learning?.deeptutor == nil ? "状态未知"
-                            : (learning?.deeptutor?.ok == true ? "服务可用"
-                                : (learning?.deeptutor?.ok == false ? "连接异常" : "状态未知")))
+                        : (deeptutor == nil ? "状态未知"
+                            : (deeptutorAvailable ? "服务可用"
+                                : (deeptutorFailed ? "连接异常" : "状态未知")))
                 )
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in

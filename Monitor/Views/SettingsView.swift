@@ -430,8 +430,10 @@ struct ConnectionSection: View {
             validatedURL = url.absoluteString
             try store.saveConfig(baseURLString: url.absoluteString, token: token)
             if urlText != url.absoluteString { urlText = url.absoluteString }
-            let version = v.version.map { "v\($0)" } ?? "版本未知"
-            let status = v.status.map { StatusPalette.label(for: $0) } ?? "未知"
+            let versionText = (v.version.map { "\($0)" } ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let version = versionText.isEmpty ? "版本未知" : "v\(versionText)"
+            let statusText = (v.status.map { StatusPalette.label(for: $0) } ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let status = statusText.isEmpty ? "未知" : statusText
             await store.refreshAll(force: true)
             let currentInputToken = tokenText.components(separatedBy: .whitespacesAndNewlines).joined()
             guard !Task.isCancelled,

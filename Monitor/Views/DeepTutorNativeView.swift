@@ -2689,7 +2689,10 @@ struct DTQuestionPracticeView: View {
         }
         .scrollIndicators(.hidden)
         .background(Palette.bg.ignoresSafeArea())
-        .navigationTitle(courseTitle ?? "题卡练习")
+        .navigationTitle(courseTitle.flatMap { raw -> String? in
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        } ?? "题卡练习")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadInitial() }
         .onChange(of: filter) { _, _ in
@@ -2955,10 +2958,12 @@ struct DTQuestionPracticeView: View {
     private func cardMeta(_ question: DTQuestion) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                if let type = question.displayType, !type.isEmpty {
+                if let type = question.displayType?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !type.isEmpty {
                     metaPill(type, Palette.purple)
                 }
-                if let difficulty = question.difficulty, !difficulty.isEmpty {
+                if let difficulty = question.difficulty?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !difficulty.isEmpty {
                     metaPill("难度 \(difficulty)", Palette.warn)
                 }
                 if let kp = question.knowledgePointName?
@@ -2972,7 +2977,8 @@ struct DTQuestionPracticeView: View {
                 if let streak = question.practice?.streak {
                     metaPill("连对 \(streak)", Palette.ok)
                 }
-                if let result = question.result, !result.isEmpty {
+                if let result = question.result?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !result.isEmpty {
                     metaPill("上次：\(result)", Palette.dim)
                 }
             }
@@ -4093,17 +4099,18 @@ struct DTBooksResponse: Decodable {
             if let text = errorValue.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
                 error = text
             } else if case .object(let object) = errorValue {
-                let message = (object["message"]?.stringValue ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                let detail = (object["detail"]?.stringValue ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if !message.isEmpty {
-                    error = message
-                } else if !detail.isEmpty {
-                    error = detail
-                } else {
-                    error = nil
+                let keys = ["message", "displayText", "display_text", "detail", "msg", "error"]
+                var resolved: String?
+                for key in keys {
+                    if let raw = object[key]?.stringValue {
+                        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !text.isEmpty {
+                            resolved = text
+                            break
+                        }
+                    }
                 }
+                error = resolved
             } else {
                 error = nil
             }
@@ -4373,7 +4380,11 @@ struct DTBooksSection: View {
             let r: (data: DTBooksResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtBooks)
             guard generation == loadGeneration else { return }
-            if let decodeError = r.data.decodeError, !decodeError.isEmpty {
+            if let err = r.data.error, !err.isEmpty {
+                errorText = err
+            } else if r.data.ok == false {
+                errorText = "读取学习资料失败"
+            } else if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
                 if !r.data.books.isEmpty {
                     books = r.data.books
@@ -4381,10 +4392,6 @@ struct DTBooksSection: View {
                 if !r.data.reading.isEmpty {
                     reading = r.data.reading
                 }
-            } else if let err = r.data.error, !err.isEmpty {
-                errorText = err
-            } else if r.data.ok == false {
-                errorText = "读取学习资料失败"
             } else {
                 books = r.data.books
                 reading = r.data.reading
