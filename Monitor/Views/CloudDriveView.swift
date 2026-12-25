@@ -604,15 +604,15 @@ final class CloudDriveStore: ObservableObject {
 
     @discardableResult
     func loadFiles() async -> Bool {
+        loadGeneration += 1
+        let gen = loadGeneration
+        fileListQuota = nil
         guard let api = api else {
             errorText = "尚未配置服务器地址"
             return false
         }
-        loadGeneration += 1
-        let gen = loadGeneration
         let reqSource = source
         let reqPath = path
-        fileListQuota = nil
         if !loading {
             loadingOwnedByReload = false
             loading = true

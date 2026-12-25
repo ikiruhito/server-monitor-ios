@@ -1120,7 +1120,8 @@ struct LifeOSHealthView: View {
                         let trendFailed = trendNote == "近 7 日步数读取失败，请检查健康权限后重试"
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed ? "重试" : nil, action: trendFailed ? { Task { await store.refreshHealth() } } : nil)
                     }
-                    if !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
+                    if store.trendNote != "近 7 日步数读取失败，请检查健康权限后重试",
+                       !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
                         if store.healthLoading {
@@ -1439,6 +1440,9 @@ struct LifeOSMeView: View {
         let overBudget = p.todayUsed != nil && rawBudget != nil && p.todayUsed! > rawBudget!
         return VStack(alignment: .leading, spacing: Space.md) {
             ATSectionHeader(title: "预算", symbol: "wallet.pass")
+            if p.stale == true {
+                ATStatusDot(color: Palette.warn, text: "数据可能已过期")
+            }
 
             VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
