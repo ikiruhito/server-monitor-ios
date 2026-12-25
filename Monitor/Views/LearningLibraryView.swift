@@ -321,6 +321,10 @@ final class LearningLibraryStore: ObservableObject {
                 let msg = c.data.error?.displayText ?? (c.data.ok == nil ? "状态未知" : "读取课程失败")
                 error = msg
                 coursesError = msg
+            } else if c.data.items == nil {
+                let msg = "课程响应缺少列表"
+                error = msg
+                coursesError = msg
             } else {
                 courses = c.data
                 coursesError = nil
@@ -337,6 +341,10 @@ final class LearningLibraryStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.learningKBFiles)
             if k.data.ok != true || k.data.error != nil {
                 let msg = k.data.error?.displayText ?? (k.data.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
+                error = msg
+                kbError = msg
+            } else if k.data.libraries == nil {
+                let msg = "知识库文件响应缺少知识库列表"
                 error = msg
                 kbError = msg
             } else {
@@ -1046,7 +1054,9 @@ struct LearningHomeView: View {
                 Text("请选择知识库")
                     .font(Typo.auxText).foregroundStyle(Palette.dim)
             }
-            if library.selectedKBFilesLoading && library.selectedKBFiles == nil {
+            if selectedName == nil {
+                EmptyView()
+            } else if library.selectedKBFilesLoading && library.selectedKBFiles == nil {
                 ATLoadingRow(text: "文件加载中…")
             } else if let err = library.selectedKBFilesError, library.selectedKBFiles == nil {
                 ATEmptyState(
@@ -1153,7 +1163,7 @@ struct LearningHomeView: View {
         if library.selectedKBFilesError == nil,
            library.selectedKBFiles?.isEmpty == true,
            !library.selectedKBFilesLoading,
-           (knownFileCount ?? 0) == 0 {
+           knownFileCount == 0 {
             return true
         }
         return false

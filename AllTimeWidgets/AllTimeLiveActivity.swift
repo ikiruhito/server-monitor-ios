@@ -153,6 +153,7 @@ private struct AllTimeTimerText: View {
         let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty { return text }
         let sub = state.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sub.contains("未知") || sub.contains("过期") || sub.contains("旧数据") || sub.contains("上次") || sub.contains("历史") { return "未知" }
         if sub.contains("待命") || sub.contains("空闲") { return "待命中" }
         return "未知"
     }
@@ -221,6 +222,7 @@ private struct AllTimeCompactTrailingView: View {
         let text = state.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty { return text }
         let sub = state.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sub.contains("未知") || sub.contains("过期") || sub.contains("旧数据") || sub.contains("上次") || sub.contains("历史") { return "未知" }
         if sub.contains("待命") || sub.contains("空闲") { return "待命" }
         return "未知"
     }

@@ -622,8 +622,8 @@ final class DTPendingStore: ObservableObject {
                 return
             }
 
-            masteryBefore = response.masteryFraction ?? lastKnownMastery
-            lastKnownMastery = masteryBefore ?? lastKnownMastery
+            masteryBefore = response.masteryFraction
+            lastKnownMastery = response.masteryFraction ?? lastKnownMastery
 
             if let question = response.pending {
                 pending = question
@@ -777,14 +777,14 @@ final class DTPendingStore: ObservableObject {
 
             if let question = response.pending {
                 pending = question
-                masteryBefore = response.masteryFraction ?? lastKnownMastery
-                lastKnownMastery = masteryBefore ?? lastKnownMastery
+                masteryBefore = response.masteryFraction
+                lastKnownMastery = response.masteryFraction ?? lastKnownMastery
                 attemptToken += 1
                 phase = .ready
             } else {
                 pending = nil
-                masteryBefore = response.masteryFraction ?? lastKnownMastery
-                lastKnownMastery = masteryBefore ?? lastKnownMastery
+                masteryBefore = response.masteryFraction
+                lastKnownMastery = response.masteryFraction ?? lastKnownMastery
                 emptyHint = "这会儿没有新题，稍后再来看看。"
                 phase = .empty
             }
@@ -945,7 +945,9 @@ final class DTPendingStore: ObservableObject {
                 skipNotice = "已跳过，但刷新当前题目失败：\(message)。请重新加载。"
             } else if let newPending = pending {
                 let newID = dtClean(newPending.questionID)
-                if newID == questionID {
+                if newID == nil || dtClean(newPending.prompt) == nil || (newPending.isChoice && newPending.options.isEmpty) {
+                    skipNotice = nil
+                } else if newID == questionID {
                     skipNotice = "已跳过，但服务端仍返回同一道题。"
                 } else {
                     skipNotice = "已跳过，已换一题。"
@@ -1071,7 +1073,7 @@ struct DTPendingQuestionCard: View {
     @ViewBuilder
     private var readyView: some View {
         if let pending = store.pending {
-            if dtClean(pending.questionID) != nil, dtClean(pending.prompt) != nil {
+            if dtClean(pending.questionID) != nil, dtClean(pending.prompt) != nil, !pending.isChoice || !pending.options.isEmpty {
                 questionView(pending, submitting: false)
             } else {
                 ATEmptyState(
@@ -1273,7 +1275,7 @@ struct DTPendingQuestionCard: View {
 
             hintSection(submitting: submitting)
 
-            if !canSubmit && !submitting {
+            if !canSubmit && !submitting && !store.isSkipping {
                 Text(pending.isChoice ? "请先选择一个选项" : "请先填写答案")
                     .font(Typo.ui(13, .regular))
                     .foregroundStyle(Palette.dim)
@@ -1306,7 +1308,7 @@ struct DTPendingQuestionCard: View {
             .buttonStyle(.plain)
             .disabled(!canSubmit || submitting)
             .accessibilityLabel(submitting ? "正在提交答案" : "提交答案")
-            .accessibilityHint(submitting ? "请稍候" : (canSubmit ? "提交当前题目的作答" : "完成作答后才能提交"))
+            .accessibilityHint((submitting || store.isSkipping) ? "请稍候" : (canSubmit ? "提交当前题目的作答" : "完成作答后才能提交"))
 
             HStack(spacing: Space.sm) {
                 Button {
