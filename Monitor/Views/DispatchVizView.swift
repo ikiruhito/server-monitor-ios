@@ -142,7 +142,7 @@ struct DispatchPayload: Decodable {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             name = flexString(c, .name)
-            status = flexString(c, .status)
+            status = flexString(c, .status)?.trimmingCharacters(in: .whitespacesAndNewlines)
             task = flexString(c, .task)
             since = flexString(c, .since)
             heartbeatAt = flexString(c, .heartbeatAt)
@@ -186,7 +186,7 @@ struct DispatchPayload: Decodable {
             taskId = flexString(c, .taskId)
             title = flexString(c, .title)
             member = flexString(c, .member)
-            status = flexString(c, .status)
+            status = flexString(c, .status)?.trimmingCharacters(in: .whitespacesAndNewlines)
             startedAt = flexString(c, .startedAt)
             finishedAt = flexString(c, .finishedAt)
             durationSeconds = flexDouble(c, .durationSeconds)
@@ -295,10 +295,18 @@ struct DispatchPayload: Decodable {
                 let raw = (try? c.decodeIfPresent([SuperAppFlexJSON].self, forKey: .models)) ?? nil
                 let parsed = (raw ?? []).compactMap { (item: SuperAppFlexJSON) -> String? in
                     switch item {
-                    case .string(let s): return s
+                    case .string(let s):
+                        let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                        return trimmed.isEmpty ? nil : trimmed
                     case .object(let o):
-                        if case .string(let s)? = o["name"] { return s }
-                        if case .string(let s)? = o["id"] { return s }
+                        if case .string(let s)? = o["name"] {
+                            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !trimmed.isEmpty { return trimmed }
+                        }
+                        if case .string(let s)? = o["id"] {
+                            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !trimmed.isEmpty { return trimmed }
+                        }
                         return nil
                     default: return nil
                     }
@@ -805,7 +813,7 @@ struct DispatchVizView: View {
                               symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
-                    let overdueKnown = item.ageSeconds != nil && item.timeoutS != nil
+                    let overdueKnown = (item.ageSeconds ?? -1) >= 0 && (item.timeoutS ?? -1) >= 0
                     let overdue = overdueKnown && (item.ageSeconds ?? 0) > (item.timeoutS ?? .infinity)
                     HStack(alignment: .top, spacing: Space.sm) {
                         PulseDot(color: overdue ? Palette.danger : (overdueKnown ? Palette.accent : Palette.inactive), size: 8)
@@ -1184,19 +1192,22 @@ struct DispatchVizView: View {
                         healthItem(name: "调度", ok: routing.dispatchOk)
                         Spacer(minLength: 0)
                     }
-                    MetricRow(label: "默认路由", value: routing.routerDefault ?? "—")
+                    let defaultRoute = (routing.routerDefault ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    MetricRow(label: "默认路由", value: defaultRoute.isEmpty ? "—" : defaultRoute)
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(routes.enumerated()), id: \.offset) { pair in
+                            let slotText = (pair.element.slot ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                            let targetText = (pair.element.target ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                             HStack(spacing: Space.xs) {
-                                Text(pair.element.slot ?? "—")
+                                Text(slotText.isEmpty ? "—" : slotText)
                                     .font(Typo.mono(11.5))
                                     .foregroundStyle(Palette.dim)
                                 Image(systemName: "arrow.right")
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(Palette.dim)
                                     .accessibilityHidden(true)
-                                Text(pair.element.target ?? "—")
+                                Text(targetText.isEmpty ? "—" : targetText)
                                     .font(.caption.monospacedDigit().weight(.medium))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)

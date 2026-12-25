@@ -422,8 +422,11 @@ final class ServerAIStore: ObservableObject {
     }
 
     private static func message(_ error: Error, _ fallback: String) -> String {
-        if let e = error as? SuperAppAPIError, !e.message.isEmpty { return e.message }
-        let desc = error.localizedDescription
+        if let e = error as? SuperAppAPIError {
+            let text = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? fallback : text
+        }
+        let desc = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         return desc.isEmpty ? fallback : desc
     }
     private static func isCancellation(_ error: Error) -> Bool {

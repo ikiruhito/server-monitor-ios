@@ -66,9 +66,11 @@ struct TrendingSection: Decodable, Identifiable {
         let decodedLabel = try c.decodeIfPresent(String.self, forKey: .label)
         let trimmedLabel = decodedLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         label = trimmedLabel.isEmpty ? platform : trimmedLabel
-        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
+        let decodedError = try c.decodeIfPresent(String.self, forKey: .error)
+        error = decodedError
+        let trimmedError = decodedError?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        ok = (try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false) && trimmedError.isEmpty
         stale = try c.decodeIfPresent(Bool.self, forKey: .stale)
-        error = try c.decodeIfPresent(String.self, forKey: .error)
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
     }
 }

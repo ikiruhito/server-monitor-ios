@@ -335,6 +335,9 @@ struct CollaborationGraphView: View {
             parts += dedupedWatch.filter { $0.fromName == focusedName || $0.toName == focusedName }
                 .prefix(max(0, 4 - parts.count)).map { "\($0.fromName) → \($0.toName)（触发）" }
         }
+        if parts.isEmpty && showWatch && !agentCards.watchIsBackend && dedupedWatch.isEmpty {
+            return "触发链数据尚未读取，暂无法确认 \(focusedName) 的关联边"
+        }
         return parts.isEmpty ? "\(focusedName) 暂无可见关联边" : "关联边：" + parts.joined(separator: " · ")
     }
 

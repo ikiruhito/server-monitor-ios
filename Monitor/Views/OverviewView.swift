@@ -168,8 +168,8 @@ struct ServicesSummaryCard: View {
         }
     }
     private var secondaryDownText: String {
-        let inactiveCount = down.filter { ($0.activeState ?? "").lowercased() == "inactive" }.count
-        let disabledCount = down.filter { ($0.activeState ?? "").lowercased() == "disabled" }.count
+        let inactiveCount = down.filter { ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "inactive" }.count
+        let disabledCount = down.filter { ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "disabled" }.count
         var parts: [String] = []
         if inactiveCount > 0 { parts.append("\(inactiveCount) 项已停") }
         if disabledCount > 0 { parts.append("\(disabledCount) 项已停用") }
@@ -947,10 +947,10 @@ struct ServicesCard: View {
         // 先展示需处理的异常与核心服务，已停/停用项放最后；展开后同样保持该顺序
         let stopped = items.filter { item in
             guard !item.isOK else { return false }
-            return ["inactive", "disabled"].contains((item.activeState ?? "").lowercased())
+            return ["inactive", "disabled"].contains((item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
         }
         let bad = items.filter { item in
-            !item.isOK && !["inactive", "disabled"].contains((item.activeState ?? "").lowercased())
+            !item.isOK && !["inactive", "disabled"].contains((item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
         }
         let core = items.filter { $0.isOK && ($0.core == true) }
         let rest = items.filter { $0.isOK && ($0.core != true) }
@@ -970,8 +970,8 @@ struct ServicesCard: View {
     }
 
     private var secondaryDownText: String {
-        let stopped = items.filter { !$0.isOK && ($0.activeState ?? "").lowercased() == "inactive" }.count
-        let disabled = items.filter { !$0.isOK && ($0.activeState ?? "").lowercased() == "disabled" }.count
+        let stopped = items.filter { !$0.isOK && ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "inactive" }.count
+        let disabled = items.filter { !$0.isOK && ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "disabled" }.count
         var parts: [String] = []
         if stopped > 0 { parts.append("\(stopped) 项已停") }
         if disabled > 0 { parts.append("\(disabled) 项已停用") }

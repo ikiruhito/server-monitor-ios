@@ -1870,7 +1870,7 @@ struct TaskDetailView: View {
     private var deps: [V3Task] {
         let index = taskIndex
         var seen = Set<String>()
-        return (task.dependsOn ?? []).compactMap { id in
+        return (task.dependsOn ?? []).compactMap { (id: String) -> V3Task? in
             guard let key = v3Key(id), seen.insert(key).inserted else { return nil }
             return index[key]
         }
@@ -2307,15 +2307,17 @@ struct BackupRestoreView: View {
         creating = true; defer { creating = false }
         do {
             let r = try await store.client.v3BackupCreate(config: store.config)
+            let errMsg = (r.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if r.ok == true {
                 result = (true, "已备份一份新的。")
             } else if r.ok == false {
-                result = (false, "备份失败：\(r.error ?? "服务器没说明原因")")
+                result = (false, "备份失败：\(errMsg.isEmpty ? "服务器没说明原因" : errMsg)")
             } else {
-                result = (false, "备份结果未知：\(r.error ?? "服务器未返回结果")，请查看列表确认。")
+                result = (false, "备份结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)，请查看列表确认。")
             }
         } catch {
-            result = (false, "备份结果未知：\((error as? APIError)?.message ?? "请稍后重试")，请查看列表确认。")
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            result = (false, "备份结果未知：\(msg.isEmpty ? "请稍后重试" : msg)，请查看列表确认。")
         }
         await load()
     }
@@ -2326,6 +2328,7 @@ struct BackupRestoreView: View {
         result = nil
         do {
             let r = try await store.client.v3BackupRestore(config: store.config, backup: backup)
+            let errMsg = (r.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if r.ok == true {
                 var text = "已恢复到 \(Fmt.dayTime(backup.mtime)) 的状态。"
                 if let pre = r.preRestoreBackup?.filename {
@@ -2333,12 +2336,13 @@ struct BackupRestoreView: View {
                 }
                 result = (true, text)
             } else if r.ok == false {
-                result = (false, "恢复失败：\(r.error ?? "服务器没说明原因")。当前数据没有被改动。")
+                result = (false, "恢复失败：\(errMsg.isEmpty ? "服务器没说明原因" : errMsg)。当前数据没有被改动。")
             } else {
-                result = (false, "恢复结果未知：\(r.error ?? "服务器未返回结果")。请刷新列表确认当前状态。")
+                result = (false, "恢复结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)。请刷新列表确认当前状态。")
             }
         } catch {
-            result = (false, "恢复结果未知：\((error as? APIError)?.message ?? "请稍后重试")。请刷新列表确认当前状态。")
+            let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            result = (false, "恢复结果未知：\(msg.isEmpty ? "请稍后重试" : msg)。请刷新列表确认当前状态。")
         }
         await load()
     }

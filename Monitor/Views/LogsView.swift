@@ -263,7 +263,7 @@ struct TimelineEntry: View {
 
             HStack(spacing: Space.sm) {
                 Text(categoryLabel)
-                if let status = item.status, !status.isEmpty {
+                if let status = item.status?.trimmingCharacters(in: .whitespacesAndNewlines), !status.isEmpty {
                     Text(StatusPalette.label(for: status))
                 }
             }

@@ -169,7 +169,11 @@ struct DTKnowledgePoint: Decodable {
     let mastery: DTFlexibleDouble?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
-    var displayName: String { name ?? title ?? "知识点" }
+    var displayName: String {
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        return "知识点"
+    }
     /// 掌握度归一到 0...1（后端可能是 0-1 或 0-100）。
     var masteryFraction: Double? {
         guard let m = mastery?.value, m.isFinite, m >= 0 else { return nil }
@@ -187,8 +191,16 @@ struct DTModule: Decodable {
     let knowledgePoints: [DTKnowledgePoint]?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return displayName }
-    var displayName: String { name ?? title ?? "模块" }
-    var displayObjective: String? { objective ?? description }
+    var displayName: String {
+        if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        if let t = title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        return "模块"
+    }
+    var displayObjective: String? {
+        if let o = objective?.trimmingCharacters(in: .whitespacesAndNewlines), !o.isEmpty { return o }
+        if let d = description?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty { return d }
+        return nil
+    }
     var points: [DTKnowledgePoint] { knowledgePoints ?? [] }
     var averageMastery: Double? {
         let vals = points.compactMap { $0.masteryFraction }
@@ -269,7 +281,11 @@ struct DTSessionSummary: Decodable {
         if let n = name?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
         return "未命名对话"
     }
-    var displayPreview: String? { preview?.value ?? lastMessage?.value }
+    var displayPreview: String? {
+        if let p = preview?.value, !p.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return p }
+        if let l = lastMessage?.value, !l.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return l }
+        return nil
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, preview
@@ -304,9 +320,15 @@ struct DTMessage: Decodable {
     let createdAt: DTFlexibleText?
 
     var stableID: String { if let v = id?.value, !v.isEmpty { return v }; return "\(role ?? "")-\(createdAt?.value ?? "")-\(displayContent.prefix(24))" }
-    var displayContent: String { content ?? text ?? "" }
+    var displayContent: String {
+        if let c = content, !c.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return c }
+        if let t = text, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t }
+        return ""
+    }
     var isUser: Bool {
-        let r = (role ?? sender ?? "").lowercased()
+        let roleText = role?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let senderText = sender?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let r = (roleText.isEmpty ? senderText : roleText).lowercased()
         return r == "user" || r == "human"
     }
 
@@ -383,8 +405,19 @@ struct DTQuestion: Decodable {
         return nil
     }
     var stableID: String { reviewEntryID ?? displayQuestion }
-    var displayQuestion: String { question?.value ?? text?.value ?? stem?.value ?? prompt?.value ?? "这道题还没有题干内容" }
-    var displayType: String? { questionType ?? type }
+    var displayQuestion: String {
+        for candidate in [question?.value, text?.value, stem?.value, prompt?.value] {
+            if let v = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty {
+                return v
+            }
+        }
+        return "这道题还没有题干内容"
+    }
+    var displayType: String? {
+        if let q = questionType?.trimmingCharacters(in: .whitespacesAndNewlines), !q.isEmpty { return q }
+        if let t = type?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+        return nil
+    }
 
     /// 正确答案对应的选项 key：correct_answer 可能是 "A" 也可能是选项全文。
     var correctKey: String? {
@@ -729,7 +762,8 @@ final class DeepTutorStore: ObservableObject {
             let r: (data: DTOverview, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtOverview)
             guard token == overviewRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 overviewError = message
             } else if r.data.error != nil || r.data.ok == false {
                 overviewError = "读取 DeepTutor 概览失败"
@@ -768,7 +802,8 @@ final class DeepTutorStore: ObservableObject {
             let r: (data: DTCoursesResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.learningCourses)
             guard token == coursesRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 coursesError = message
             } else if r.data.error != nil || r.data.ok == false {
                 coursesError = "读取课程失败"
@@ -798,7 +833,8 @@ final class DeepTutorStore: ObservableObject {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.dtSessions)
             guard token == sessionsRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 sessionsError = message
             } else if r.data.error != nil || r.data.ok == false {
                 sessionsError = "读取对话列表失败"
@@ -837,7 +873,8 @@ final class DeepTutorStore: ObservableObject {
                 title: trimmedTitle,
                 description: trimmedDescription
             )
-            if let message = r.error?.displayText, !message.isEmpty {
+            if let message = r.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 createCourseError = message
                 return false
             }
@@ -949,7 +986,8 @@ final class DeepTutorStore: ObservableObject {
             guard token == messageRequestID else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 messages = localMessages
                 error = message
             } else if r.data.error != nil || r.data.ok == false {

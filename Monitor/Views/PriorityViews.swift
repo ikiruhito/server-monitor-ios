@@ -65,13 +65,13 @@ struct PriorityStatusCard: View {
     }
 
     private var statusText: String {
-        switch (task.status ?? "").lowercased() {
+        let raw = (task.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch raw.lowercased() {
         case "running", "in_progress": return "进行中"
         case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default:
-            let raw = task.status ?? ""
             return raw.isEmpty ? "未知" : raw
         }
     }
@@ -556,13 +556,13 @@ struct PriorityProgressView: View {
 
     private var statusText: String {
         if statusUnknown { return "状态未知" }
-        switch (current.status ?? "").lowercased() {
+        let raw = (current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch raw.lowercased() {
         case "running", "in_progress": return "集中加速中"
         case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default:
-            let raw = current.status ?? ""
             return raw.isEmpty ? "未知" : raw
         }
     }
@@ -575,8 +575,14 @@ struct PriorityProgressView: View {
     }
 
     private func progressText(_ a: PriorityAllocation) -> String {
-        if let s = current.members[a.member ?? ""]?.status, !s.isEmpty { return memberStatusText(s) }
-        if let s = a.status, !s.isEmpty { return memberStatusText(s) }
+        if let raw = current.members[a.member ?? ""]?.status {
+            let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !s.isEmpty { return memberStatusText(s) }
+        }
+        if let raw = a.status {
+            let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !s.isEmpty { return memberStatusText(s) }
+        }
         if !a.progress.isUnknown { return a.progress.display }
         return current.isRunning ? "进行中 · 未上报" : "未上报"
     }

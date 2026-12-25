@@ -938,7 +938,10 @@ struct LearningHomeView: View {
                             .accessibilityValue(expandedLibrary == lib.name ? "已展开" : "已折叠")
                             .accessibilityHint("轻点两下展开或收起文件列表")
                             if lib.ok != true || lib.error != nil {
-                                Label(lib.error?.displayText ?? (lib.ok == nil ? "知识库状态未知" : "知识库不可用"), systemImage: "exclamationmark.triangle")
+                                let rawMessage = lib.error?.displayText.trimmingCharacters(in: .whitespacesAndNewlines)
+                                let message = (rawMessage?.isEmpty == false ? rawMessage : nil)
+                                    ?? (lib.ok == nil ? "知识库状态未知" : "知识库不可用")
+                                Label(message, systemImage: "exclamationmark.triangle")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
