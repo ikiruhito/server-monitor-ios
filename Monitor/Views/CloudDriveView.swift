@@ -412,7 +412,7 @@ final class CloudDriveStore: ObservableObject {
     @Published private(set) var activeShareCount: Int = 0
     @Published var fileListQuota: SuperAppCloudQuota?
     @Published var loading: Bool = false
-    @Published var sharesLoading: Bool = false
+    @Published var sharesLoading: Bool = true
     @Published var errorText: String?
     @Published var sharesError: String?
     @Published var actionError: String?
@@ -1698,7 +1698,7 @@ struct CloudDriveModuleView: View {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: err, actionTitle: "重试", action: {
                         Task { await store.loadShares() }
                     })
-                } else if (store.sharesLoading || store.loading) && store.shares.isEmpty {
+                } else if store.sharesLoading && store.shares.isEmpty {
                     ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty {
                     ATEmptyState(symbol: "link", message: "暂无分享")

@@ -685,6 +685,12 @@ struct ServiceActionSheet: View {
                     }
 
                     if let errorText { V22WriteError(text: errorText) }
+                    if !actionAllowed {
+                        Text(store.services.value?.items.contains(where: { $0.id == currentItem.id }) == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : "该服务已不在最新列表中，不能继续执行。")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     Button {
                         Task { await execute() }
