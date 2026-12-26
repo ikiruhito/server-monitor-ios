@@ -782,11 +782,12 @@ struct DispatchVizView: View {
                              color: (stats?.todayCompleted ?? 0) > 0 ? Palette.ok : Palette.text)
                 }
                 if let memberIdle {
-                    Text(memberIdle > 0
-                         ? (attention > 0
-                            ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
-                            : "另有 \(memberIdle) 名成员未在干活，包含待命、空闲或状态未分类成员。")
-                         : "所有已上报成员都在干活。")
+                    let summary = memberIdle > 0
+                        ? (attention > 0
+                           ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
+                           : "另有 \(memberIdle) 名成员未在干活，包含待命、空闲或状态未分类成员。")
+                        : "所有已上报成员都在干活。"
+                    Text(store.error == nil ? summary : "上次读取：\(summary)")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1306,16 +1307,24 @@ struct DispatchVizView: View {
     }
 
     private func healthItem(name: String, ok: Bool?) -> some View {
-        ATStatusDot(color: healthColor(ok), text: "\(name) · \(healthLabel(ok))")
-            .accessibilityLabel("\(name) 状态：\(healthLabel(ok))")
+        let label = healthLabel(ok)
+        let text = store.error == nil ? label : "上次\(label)"
+        return ATStatusDot(color: healthColor(ok), text: "\(name) · \(text)")
+            .accessibilityLabel("\(name) 状态：\(text)")
     }
 
     private func routingHealthLabel(_ routing: DispatchPayload.Routing?) -> String {
-        guard let routing else { return "未知" }
+        guard let routing else { return store.error == nil ? "未知" : "上次未知" }
         let flags = [routing.ok, routing.wb2apiOk, routing.dispatchOk]
-        if flags.contains(where: { $0 == false }) { return "异常" }
-        if flags.allSatisfy({ $0 == true }) { return "正常" }
-        return "未知"
+        let label: String
+        if flags.contains(where: { $0 == false }) {
+            label = "异常"
+        } else if flags.allSatisfy({ $0 == true }) {
+            label = "正常"
+        } else {
+            label = "未知"
+        }
+        return store.error == nil ? label : "上次\(label)"
     }
 
     private func healthLabel(_ ok: Bool?) -> String {

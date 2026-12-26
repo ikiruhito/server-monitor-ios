@@ -763,7 +763,7 @@ struct HealthModuleView: View {
                         ATLoadingRow(text: "正在更新…")
                     } else {
                         VStack(alignment: .leading, spacing: Space.sm) {
-                            Text([life.trendNote, life.healthNote].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
+                            Text([life.trendNote, life.healthNote].compactMap { value -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
                             Button("重新更新") { Task { await refreshAll() } }
@@ -774,13 +774,13 @@ struct HealthModuleView: View {
                     }
                 } else {
                     let items = life.weekSteps
-                    let recorded = items.compactMap { $0.value }
+                    let recorded = items.compactMap { item -> Int? in item.value }
                     if recorded.isEmpty {
                         if life.healthLoading {
                             ATLoadingRow(text: "正在更新…")
                         } else {
                             VStack(alignment: .leading, spacing: Space.sm) {
-                                Text([life.trendNote, life.healthNote].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
+                                Text([life.trendNote, life.healthNote].compactMap { value -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "近 7 日暂无步数数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                                 Button("重新更新") { Task { await refreshAll() } }
@@ -1196,7 +1196,7 @@ struct HealthModuleView: View {
         let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         guard let cutoff = cal.date(byAdding: .day, value: -29, to: today) else { return [] }
-        let pts: [WeightChartPoint] = items.compactMap { item in
+        let pts: [WeightChartPoint] = items.compactMap { item -> WeightChartPoint? in
             guard let d = parseDay(item.date), d >= cutoff else { return nil }
             return WeightChartPoint(id: item.id, date: d, kg: item.kg)
         }
@@ -1263,7 +1263,7 @@ struct HealthModuleView: View {
         let cal = shanghaiCalendar
         let today = cal.startOfDay(for: Date())
         let cutoff = cal.date(byAdding: .day, value: -29, to: today) ?? today
-        let pts: [GlucoseChartPoint] = items.compactMap { item in
+        let pts: [GlucoseChartPoint] = items.compactMap { item -> GlucoseChartPoint? in
             guard let d = parseISO8601(item.measuredAt), d >= cutoff else { return nil }
             return GlucoseChartPoint(id: item.id,
                                      date: d,

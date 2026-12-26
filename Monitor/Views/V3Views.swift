@@ -779,7 +779,8 @@ struct EventsView: View {
 
     /// 事件副信息：来源缺失显示 —，成员为空省略，时间缺失交给 Fmt.ago 显示未知。
     private func eventMetaText(_ e: V3Event) -> String {
-        let source = e.sourceLabel ?? "—"
+        let rawSource = e.sourceLabel ?? ""
+        let source = rawSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : rawSource
         let agentPart: String = e.agentId.flatMap { (raw: String) -> String? in
             let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty { return nil }
@@ -792,11 +793,13 @@ struct EventsView: View {
 
     @ViewBuilder
     func searchRow(_ r: V3SearchItem) -> some View {
+        let rawTitle = r.title ?? ""
+        let titleText = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : rawTitle
         let label = HStack {
             Text(r.kindLabel).font(Typo.ui(12, .semibold)).foregroundStyle(Palette.accent)
                 .frame(width: 34, alignment: .leading)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(r.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
+                Text(titleText).font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
                 if let sub = r.subtitle, !sub.isEmpty {
                     Text(sub).font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                 }
@@ -997,10 +1000,11 @@ struct ProviderQuotaCard: View {
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
+        if p.tokensInToday?.value == nil && p.tokensOutToday?.value == nil { return "入/出 后端未提供" }
         var parts: [String] = []
-        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") }
-        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") }
-        return parts.isEmpty ? "入/出 后端未提供" : parts.joined(separator: " / ")
+        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") } else { parts.append("入 未知") }
+        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") } else { parts.append("出 未知") }
+        return parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
         var s: [String] = []
@@ -1108,10 +1112,17 @@ struct ProviderQuotaCard: View {
         return s.joined(separator: " · ")
     }
 
+    private var displayName: String {
+        let name = p.name ?? ""
+        if !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return name }
+        let providerId = p.providerId ?? ""
+        return providerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : providerId
+    }
+
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(p.name.flatMap { $0.isEmpty ? nil : $0 } ?? p.providerId.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
+                Text(displayName).font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
                 // 卡面 5 项一行：调用 / Token / 缓存 / 剩余 / 上次响应 ms。口径、来源、昨日、模型、note 全进详情。
                 VStack(alignment: .leading, spacing: Space.sm) {
                     HStack(spacing: Space.xs) {
@@ -1234,7 +1245,7 @@ struct ChannelQuotaCard: View {
     /// 非结构性未知或过期：缓存无字段属结构性未知，不触发 amber。
     private var anyUnknown: Bool {
         let q = (c.quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown || balanceStale || qualityStale || q.isEmpty || q == "unknown"
+        return callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown || balanceStale || qualityStale || channelLatencyStale || q.isEmpty || q == "unknown"
     }
     private var balanceShortReason: String {
         if balanceStale { return "已过期" }
@@ -1256,6 +1267,7 @@ struct ChannelQuotaCard: View {
         if tokensUnknown { parts.append("Token(后端未提供)") }
         if balanceUnknown || balanceStale { parts.append("剩余(\(balanceShortReason))") }
         if latencyUnknown { parts.append("上次响应(\(latencyShortReason))") }
+        else if channelLatencyStale { parts.append("上次响应(已过期)") }
         let src = (c.source?.isEmpty == false) ? c.source! : "v3/resources"
         return parts.joined(separator: "；") + " · 来源 \(src)"
     }
@@ -1302,12 +1314,26 @@ struct ChannelQuotaCard: View {
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
         return out
     }
+    private var lastTestText: String {
+        if let ts = c.lastTestTs, ts > 0 {
+            return "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))"
+        }
+        let verification = (c.verification ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if verification == "tested" { return "时间未知" }
+        if neverTested { return "未测试或未通过" }
+        return "验证状态未知"
+    }
+
+    private var displayName: String {
+        let name = c.name ?? ""
+        return name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "—" : name
+    }
 
     var body: some View {
         V3Card {
             VStack(alignment: .leading, spacing: Space.xs) {
                 HStack(spacing: 6) {
-                    Text(c.name.flatMap { $0.isEmpty ? nil : $0 } ?? "—").font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
+                    Text(displayName).font(Typo.moduleTitle).foregroundStyle(Palette.text).lineLimit(1)
                     Spacer()
                     ATStatusDot(color: statusColor, text: statusText)
                 }
@@ -1324,7 +1350,7 @@ struct ChannelQuotaCard: View {
                     }
                 }
                 QuotaIndicator(label: "剩余", spec: QuotaBarSpec.channel(c))
-                    .accessibilityIdentifier("quota-bar-channel-\(c.channelId ?? 0)")
+                    .accessibilityIdentifier("quota-bar-channel-\(c.channelId.map { String($0) } ?? "unknown")")
                 Text(summaryLine)
                     .font(Typo.auxText).monospacedDigit()
                     .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
@@ -1348,7 +1374,7 @@ struct ChannelQuotaCard: View {
                                 detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
                             }
                         }
-                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? ((c.verification ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "tested" ? "时间未知" : (neverTested ? "未测试或未通过" : "验证状态未知")))
+                        detailRow("最近测试", lastTestText)
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
                         if let m = modelsLine { detailRow("models", m) }
 
@@ -1737,13 +1763,13 @@ struct ResourceView: View {
     private func servicesErrorMessage(_ e: Error) -> String {
         if store.services.value == nil { return "服务数据读取失败：\(e.localizedDescription)" }
         if store.services.value?.items == nil { return "服务数据刷新失败，上次数据未知" }
-        if store.services.value?.items?.isEmpty == true { return "服务数据刷新失败，上次列表为空" }
+        if store.services.value?.items.isEmpty == true { return "服务数据刷新失败，上次列表为空" }
         return "服务数据刷新失败，显示上次数据"
     }
     private func timersErrorMessage(_ e: Error) -> String {
         if store.timers.value == nil { return "定时任务读取失败：\(e.localizedDescription)" }
         if store.timers.value?.timers == nil { return "定时任务刷新失败，上次数据未知" }
-        if store.timers.value?.timers?.isEmpty == true { return "定时任务刷新失败，上次列表为空" }
+        if store.timers.value?.timers.isEmpty == true { return "定时任务刷新失败，上次列表为空" }
         return "定时任务刷新失败，显示上次数据"
     }
     private func firstNonEmptyText(_ candidates: [String?]) -> String {

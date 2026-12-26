@@ -3210,7 +3210,7 @@ struct DTQuestionPracticeView: View {
                     .foregroundStyle(Palette.warn)
             }
             if let explanation = explanation {
-                if explanation.isEmpty {
+                if explanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("还没有解析。")
                         .font(Typo.ui(13))
                         .foregroundStyle(Palette.dim)
@@ -3416,6 +3416,9 @@ struct DTQuestionPracticeView: View {
         if let s = question.explanation?
             .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
             return s
+        }
+        if response.explanation == nil && question.explanation == nil {
+            return "解析未知"
         }
         return "还没有解析。"
     }
@@ -4750,6 +4753,16 @@ struct DTBookReaderView: View {
             }
             guard let chunk = data.content else {
                 errorText = "无法确认资料是否完整，请重新加载"
+                return
+            }
+            if append,
+               let next = data.nextOffset,
+               data.truncated != false,
+               next <= offset {
+                errorText = "分页信息异常，请重新加载"
+                pendingOffset = 0
+                pendingAppend = false
+                nextOffset = nil
                 return
             }
             if append {

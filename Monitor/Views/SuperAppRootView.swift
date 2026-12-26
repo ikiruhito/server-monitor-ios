@@ -1152,12 +1152,23 @@ struct TeamModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
                                       trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
-                        MetricRow(label: "核心服务", value: m.coreOk.map { ok in m.coreTotal.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知")
+                        let coreText: String = {
+                            guard let ok = m.coreOk else { return "未知" }
+                            guard let total = m.coreTotal else { return "\(ok) 正常（总数未知）" }
+                            return "\(ok)/\(total) 正常"
+                        }()
+                        MetricRow(label: "核心服务", value: coreText)
                         MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知"))
                         MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
                         MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
-                        MetricRow(label: "服务", value: m.services.map { s in s.okCount.map { ok in s.total.map { total in "\(ok)/\(total) 正常" } ?? "\(ok) 正常（总数未知）" } ?? "未知" } ?? "未知")
+                        let serviceText: String = {
+                            guard let services = m.services else { return "未知" }
+                            guard let ok = services.okCount else { return "未知" }
+                            guard let total = services.total else { return "\(ok) 正常（总数未知）" }
+                            return "\(ok)/\(total) 正常"
+                        }()
+                        MetricRow(label: "服务", value: serviceText)
                         ForEach(m.reasons ?? [], id: \.self) { r in
                             Text("· \(r)").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
@@ -1235,10 +1246,11 @@ struct TeamModuleView: View {
                             let numericUpdated = Double(rawUpdated)
                             let updated = (rawUpdated.isEmpty || (numericUpdated ?? 1) <= 0 || rawUpdated.hasPrefix("1970-01-01")) ? "" : rawUpdated
                             let hasSource = !src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            let parts: [String] = [
+                            let partCandidates: [String?] = [
                                 hasSource ? "来源：\(src)" : nil,
                                 !updated.isEmpty ? "更新：\(updated)" : nil
-                            ].compactMap { $0 }
+                            ]
+                            let parts: [String] = partCandidates.compactMap { (part: String?) -> String? in part }
                             if !parts.isEmpty {
                                 Text(parts.joined(separator: " · "))
                                     .font(Typo.ui(11)).foregroundStyle(Palette.dim)
@@ -3639,7 +3651,7 @@ struct PlanOverviewModuleView: View {
 
                 if plan.error != nil, plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
                     HStack(spacing: Space.sm) {
-                        Text("操作未成功，当前内容已保留")
+                        Text(items.isEmpty ? "操作未成功，当前内容已保留" : "操作未成功，仍显示上次内容")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
@@ -3907,7 +3919,7 @@ struct PlanOverviewModuleView: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 if plan.error != nil, planConfig != nil {
-                    Text("操作未成功，当前内容已保留")
+                    Text("操作未成功，仍显示上次设置")
                         .font(Typo.ui(11))
                         .foregroundStyle(Palette.warn)
                 }

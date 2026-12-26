@@ -750,7 +750,7 @@ struct HistoryChart: View {
             }.max() ?? 0
             domain = 0...(max(1024, peak * 1.15))
         } else {
-            let values = series.points.compactMap { $0.value }
+            let values = series.points.compactMap { point -> Double? in point.value }
             let low = min(0, values.min() ?? 0)
             let high = max(100, (values.max() ?? 100) * 1.15)
             domain = low...high
