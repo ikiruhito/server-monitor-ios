@@ -708,7 +708,7 @@ struct EventsView: View {
                     if !v3.pendingApprovals.isEmpty {
                         V3Card {
                             VStack(alignment: .leading, spacing: Space.sm) {
-                                Text("等待审批").font(Typo.moduleTitle).foregroundStyle(Palette.warn)
+                                Text((v3.approvalsError != nil ? "上次 " : "") + "等待审批").font(Typo.moduleTitle).foregroundStyle(Palette.warn)
                                 ForEach(v3.pendingApprovals) { a in
                                     HStack(spacing: Space.md) { VStack(alignment: .leading, spacing: Space.xxs) { Text(a.title ?? "—").font(Typo.bodyText).foregroundStyle(Palette.text); Text("风险 \(a.risk ?? "—")").font(Typo.auxText).foregroundStyle(Palette.dim) }
                                         Spacer()
@@ -1372,14 +1372,14 @@ struct ChannelQuotaCard: View {
                         detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
                         detailRow("今日 Token", tokensValue)
                         detailRow("累计调用", c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知")
-                        detailRow("累计 Token", c.tokensTotal.map { (v: Int) -> String in QuotaFmt.num(v) } ?? "未知")
+                        detailRow("累计 Token", c.tokensTotal.map { (v: Double) -> String in QuotaFmt.num(v) } ?? "未知")
                         detailRow("累计单位", c.quotaUnitsTotal.map { QuotaFmt.plain($0) } ?? "未知")
                         ForEach(Array(balanceDetail.enumerated()), id: \.offset) { _, line in
                             detailRow("剩余", line)
                         }
                         if let mu = c.modelUsage, !mu.isEmpty {
                             ForEach(mu) { m in
-                                detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(m.tokensTotal.map { (v: Int) -> String in QuotaFmt.num(v) } ?? "未知")")
+                                detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(m.tokensTotal.map { (v: Double) -> String in QuotaFmt.num(v) } ?? "未知")")
                             }
                         }
                         detailRow("最近测试", lastTestText)

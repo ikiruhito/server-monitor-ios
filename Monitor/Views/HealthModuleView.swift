@@ -101,8 +101,8 @@ final class HealthWeightStore: ObservableObject {
     }()
 
     private func apply(_ newList: WeightList) {
+        guard let items = newList.items else { return }
         list = newList
-        let items = newList.items ?? []
         recentItems = HealthModuleView.recentWeightItems(items)
         latestEntry = newList.latest ?? items.max(by: { $0.date < $1.date })
         chartPoints = HealthModuleView.weightChartPoints(items)
@@ -255,8 +255,8 @@ final class HealthGlucoseStore: ObservableObject {
     private(set) var chartPoints: [GlucoseChartPoint] = []
 
     private func apply(_ newList: GlucoseList) {
+        guard let items = newList.items else { return }
         list = newList
-        let items = newList.items ?? []
         recentItems = HealthModuleView.recentGlucoseItems(items)
         chartPoints = HealthModuleView.glucoseChartPoints(items)
     }
@@ -679,7 +679,7 @@ struct HealthModuleView: View {
                     healthSummaryColumn("活动", life.activeKcal.map { Self.groupedInt($0) } ?? "—", unit: life.activeKcal == nil ? nil : "千卡")
                     healthSummaryColumn("睡眠", life.sleepMinutes.map { String(format: "%.1f", Double($0) / 60) } ?? "—", unit: life.sleepMinutes == nil ? nil : "小时")
                 }
-                if life.sleepMinutes == nil && (life.healthNote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) && !life.healthLoading {
+                if life.sleepMinutes == nil && (life.steps != nil || life.activeKcal != nil) && (life.healthNote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) && !life.healthLoading {
                     Text("睡眠暂无数据")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -730,7 +730,7 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "健康数据状态", symbol: "heart.fill")
                 if let note = life.healthNote, !note.contains("未授权") {
-                    Text(note).font(Typo.auxText).foregroundStyle(Palette.dim)
+                    Text(note + ((life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil) ? "，当前为上次成功数据" : "")).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
                     ATStatusDot(color: Palette.warn, text: note)
@@ -939,7 +939,7 @@ struct HealthModuleView: View {
                         .foregroundStyle(Palette.dim)
                 } else if weight.list == nil && weight.error == nil {
                     ATLoadingRow(text: "正在读取…")
-                } else if weight.list != nil && weight.error == nil {
+                } else if weight.list != nil && weight.error == nil && !weight.isLoading {
                     Text("暂无体重记录")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
@@ -1370,7 +1370,7 @@ struct HealthModuleView: View {
                     .accessibilityLabel("最近血糖 \(String(format: "%.1f", latest.valueMmol)) mmol/L，\(Self.glucoseContextLabel(latest.context))，\(Self.glucoseTimeLabel(latest.measuredAt))")
                 } else if glucose.list == nil && glucose.error == nil {
                     ATLoadingRow(text: "血糖数据读取中…")
-                } else if glucose.list != nil && glucose.error == nil {
+                } else if glucose.list != nil && glucose.error == nil && !glucose.isLoading {
                     Text("暂无血糖记录")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)

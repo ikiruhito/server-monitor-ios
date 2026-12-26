@@ -2705,7 +2705,7 @@ struct DTQuestionPracticeView: View {
                     }
                     if !didInitialPracticeLoad {
                         ATLoadingRow(text: "正在加载题卡…")
-                    } else if store.error == nil, let filtered = store.questionsKPFiltered {
+                    } else if store.error == nil, hasCurrentSignature, let filtered = store.questionsKPFiltered {
                         if filtered {
                             Text("已按知识点过滤")
                                 .font(Typo.auxText)
@@ -2722,13 +2722,13 @@ struct DTQuestionPracticeView: View {
                     }
                 }
 
-                if finished && didInitialPracticeLoad {
+                if finished && didInitialPracticeLoad && hasCurrentSignature {
                     summaryPanel
                 } else if !didInitialPracticeLoad {
                     if !hasKnowledgePointContext {
                         ATLoadingRow(text: "题卡加载中…")
                     }
-                } else if let question = current, !(store.error != nil && !hasCurrentSignature) {
+                } else if let question = current, hasCurrentSignature {
                     progressRow
                     questionCard(question)
                     if let response = resultResponse {
@@ -2741,6 +2741,8 @@ struct DTQuestionPracticeView: View {
                     }
                 } else if store.error != nil {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "题卡加载失败，请重试" : (store.error ?? "题卡加载失败，请重试")), actionTitle: "重试", action: { Task { await loadInitial() } })
+                } else if !hasCurrentSignature {
+                    ATLoadingRow(text: "题卡加载中…")
                 } else {
                     emptyPanel
                 }
@@ -3113,7 +3115,7 @@ struct DTQuestionPracticeView: View {
 
     private func sourceLine(_ question: DTQuestion) -> some View {
         let parts = [question.materialTitle, question.sectionTitle]
-            .compactMap { $0 }
+            .compactMap { (value: String?) -> String? in value }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         return Group {

@@ -1476,7 +1476,7 @@ struct LearningModuleView: View {
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                         RoundedRectangle(cornerRadius: Radius.xs)
                                             .fill(Palette.accent.opacity(0.75))
-                                            .frame(width: 18, height: CGFloat(max(4, min(70, (d.minutes ?? 0) * 2))))
+                                            .frame(width: 18, height: CGFloat(d.minutes.flatMap { (value: Double) -> Double? in value.isFinite && value >= 0 ? max(4, min(70, value * 2)) : nil } ?? 4))
                                         Text(dateLabel)
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                     }
@@ -1663,11 +1663,11 @@ struct CloudModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
-                    if overview.error != nil, overview.overview != nil {
+                    if overview.error != nil, !sources.isEmpty {
                         Text("刷新失败，显示的是上次数据")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
-                    } else if overview.overview != nil, (overview.overview?.staleSections ?? []).contains("cloud") {
+                    } else if overview.error == nil, !sources.isEmpty, (overview.overview?.staleSections ?? []).contains("cloud") {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -2258,7 +2258,8 @@ struct ClusterStatusPanel: View {
     }
 
     private var workingCount: Int {
-        cluster.verdict?.working ?? localCount("working")
+        if let working = cluster.verdict?.working, working >= 0 { return working }
+        return localCount("working")
     }
 
     private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int) -> String {
@@ -2301,7 +2302,7 @@ struct ClusterStatusPanel: View {
         }
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
-        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && (cluster.verdict?.working ?? -1) < 0 ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -2425,7 +2426,10 @@ struct ClusterStatusPanel: View {
                             }
                             if stage.key == "stale" {
                                 let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-                                let ageValues = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }
+                                let ageValues = members.compactMap { (agent: ClusterAgent) -> Int? in
+                                    guard let value = agent.heartbeatAgeSeconds, value >= 0 else { return nil }
+                                    return value + elapsed
+                                }
                                 let maxAge = ageValues.count == members.count ? ageValues.max() : nil
                                 let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? " · 最久心跳未上报"
                                 Text("\(count) 人已超时\(agePart)")
@@ -2469,7 +2473,7 @@ struct ClusterStatusPanel: View {
                         Text(item.title ?? "未命名")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
                         Spacer()
-                        Text(item.ageSeconds.map { "等待 \(ageText(max(0, $0 + elapsed)))" } ?? "等待时长未上报")
+                        Text(item.ageSeconds.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }.map { "等待 \(ageText(max(0, $0 + elapsed)))" } ?? "等待时长未上报")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 }
@@ -2510,13 +2514,13 @@ struct ClusterStatusPanel: View {
                 if stage == "working" {
                     Text(taskText(agent))
                         .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
-                    if let ws = agent.workingSeconds {
+                    if let ws = agent.workingSeconds, ws >= 0 {
                         Text("已干 \(ageText(ws + elapsed))")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else if stage == "idle" {
                     if showIdleMeta {
-                        if let isec = agent.idleSeconds {
+                        if let isec = agent.idleSeconds, isec >= 0 {
                             Text("已待命 \(ageText(isec + elapsed))")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         } else {
@@ -2529,8 +2533,8 @@ struct ClusterStatusPanel: View {
                 }
             }
             if stage == "working" {
-                if let p = agent.progress, p.isFinite {
-                    let clamped = min(max(p, 0), 100)
+                if let p = agent.progress, p.isFinite, p >= 0 {
+                    let clamped = min(p, 100)
                     HStack(spacing: 6) {
                         ProgressView(value: clamped, total: 100)
                             .frame(width: 90).tint(Palette.ok)
@@ -3201,7 +3205,7 @@ final class PlanStore: ObservableObject {
             let generatedItems = today?.generatedItems
             let generated = generatedItems ?? []
             let generatedDay = day
-            let reportedCount = today?.generatedCount
+            let reportedCount = (today?.generatedCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
             if today?.items == nil { today = previousToday }
             await load(force: true)
             if error != nil, today?.items == nil { today = previousToday }
@@ -3250,7 +3254,7 @@ final class PlanStore: ObservableObject {
             }
             let generatedItems = r.data.generatedItems
             let generated = generatedItems ?? []
-            let reportedCount = r.data.generatedCount
+            let reportedCount = (r.data.generatedCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
             let generatedDay = tomorrowKey
             await load(force: true)
             if error != nil, today?.items == nil { today = previousToday }
@@ -3415,7 +3419,7 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
-        guard plan.today?.day == todayKey() else { return nil }
+        guard plan.today?.day == todayKey(), plan.error == nil else { return nil }
         return plan.today?.config
     }
 

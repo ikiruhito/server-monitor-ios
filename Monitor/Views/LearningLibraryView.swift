@@ -788,6 +788,13 @@ struct LearningHomeView: View {
                     } else {
                         ATLoadingRow(text: "学习计划加载中…")
                     }
+                } else if plan.today?.items == nil {
+                    ATEmptyState(
+                        symbol: "checklist",
+                        message: plan.error == nil ? "学习计划列表未知" : "上次获取时学习计划列表未知",
+                        actionTitle: nil,
+                        action: {}
+                    )
                 } else if items.isEmpty {
                     ATEmptyState(
                         symbol: "checklist",

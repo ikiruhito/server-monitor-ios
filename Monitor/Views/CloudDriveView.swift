@@ -577,7 +577,7 @@ final class CloudDriveStore: ObservableObject {
             items = []
             breadcrumb = []
             fileListQuota = nil
-            fileListErrorText = nil
+            fileListErrorText = "当前来源离线，无法加载文件列表"
             syncErrorText()
         } else {
             await loadFiles()
@@ -618,6 +618,9 @@ final class CloudDriveStore: ObservableObject {
 
     func loadSources() async {
         guard let api = api else {
+            if sources.isEmpty, let list = section?.sources, !list.isEmpty {
+                sources = list
+            }
             if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "尚未配置服务器地址"
             } else {
@@ -633,6 +636,9 @@ final class CloudDriveStore: ObservableObject {
                 let base = sourceError.isEmpty
                     ? (res.data.ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试")
                     : sourceError
+                if sources.isEmpty, let list = section?.sources, !list.isEmpty {
+                    sources = list
+                }
                 if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                     sourcesErrorText = base
                 } else {
@@ -652,6 +658,9 @@ final class CloudDriveStore: ObservableObject {
             syncErrorText()
         } catch {
             let detail = describeError(error)
+            if sources.isEmpty, let list = section?.sources, !list.isEmpty {
+                sources = list
+            }
             if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "云盘来源加载失败：\(detail)"
             } else {
@@ -728,7 +737,9 @@ final class CloudDriveStore: ObservableObject {
             if let crumbs = res.data.breadcrumb {
                 breadcrumb = crumbs
             }
-            fileListQuota = res.data.quota
+            if let quota = res.data.quota {
+                fileListQuota = quota
+            }
             fileListErrorText = nil
             syncErrorText()
             return true
@@ -823,6 +834,8 @@ final class CloudDriveStore: ObservableObject {
         // 让在途的旧来源请求失效，避免其回写覆盖新来源
         loadGeneration += 1
         if sourceOffline {
+            fileListErrorText = "当前来源离线，无法加载文件列表"
+            syncErrorText()
             loading = false
             return
         }
@@ -1988,7 +2001,7 @@ struct CloudDriveModuleView: View {
         let hasUnknown = store.shareNeedsVerification || store.shares.contains { ($0.active == nil && !$0.isRevoked && !$0.isExpired) || (!$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired)) }
         guard let count = store.activeShareCount else { return "有效状态未知" }
         if hasUnknown {
-            return count == 0 ? "有效状态未知" : "\(count) 个有效 · 含状态未知"
+            return count == 0 ? "有效状态未知" : "\(count) 个有效 · 另有状态未知"
         }
         return "\(count) 个有效"
     }
@@ -1999,7 +2012,7 @@ struct CloudDriveModuleView: View {
                 SectionHeader(
                     title: "我的分享",
                     trailing: (store.shares.isEmpty && !store.shareNeedsVerification) ? "" : shareSummaryText,
-                    trailingColor: (store.activeShareCount ?? 0) > 0 ? Palette.ok : Palette.dim,
+                    trailingColor: store.activeShareCount.map { $0 > 0 } == true ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )
                 if store.shareNeedsVerification {
