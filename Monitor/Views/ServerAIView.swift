@@ -1273,7 +1273,8 @@ struct ServerAIModuleView: View {
                 } else if store.processes == nil {
                     ATLoadingRow(text: "读取进程列表…")
                 } else if store.processes?.topMemory == nil || (store.processes?.topMemory?.isEmpty == true && (store.processes?.topCpu == nil || store.processes?.topCpu?.isEmpty == false)) {
-                    ATEmptyState(symbol: "memorychip", message: "进程列表暂未获取", actionTitle: nil, action: nil)
+                    Text("进程列表暂未获取")
+                        .font(Typo.auxText).foregroundStyle(Palette.dim)
                 } else {
                     ATEmptyState(symbol: "memorychip", message: "还没有进程数据", actionTitle: nil, action: nil)
                 }
@@ -1490,7 +1491,8 @@ struct ServerAIModuleView: View {
                     let updatedParts: [String] = updated.map { (value: String) -> [String] in ["更新于 \(value)"] } ?? (r.wb2api?.ok == true ? ["更新时间暂未获取"] : [])
                     let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
-                    let isStale = ["stale", "old", "expired", "cached", "cache"].contains(qualityRaw) || sourceRaw.contains("cache")
+                    let staleMarkers = ["stale", "old", "expired", "cached", "cache"]
+                    let isStale = staleMarkers.contains(qualityRaw) || staleMarkers.contains(sourceRaw) || qualityRaw.contains("cache") || sourceRaw.contains("cache")
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
                     Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

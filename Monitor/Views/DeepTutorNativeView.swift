@@ -1247,6 +1247,7 @@ final class DeepTutorStore: ObservableObject {
         let token = questionRequestID
         isLoadingQuestions = true
         questionsKPFiltered = nil
+        error = nil
         defer { if token == questionRequestID { isLoadingQuestions = false } }
         guard let api else { error = "尚未配置服务器"; return }
         do {
@@ -1723,7 +1724,7 @@ struct DeepTutorNativeView: View {
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
                 let sessionsUnavailable = store.sessionsError != nil || store.overviewError != nil
-                if !sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
+                if store.isHomeLoading || (!sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil))) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
                     ATEmptyState(symbol: sessionsUnavailable ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: sessionsUnavailable ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
@@ -2303,7 +2304,7 @@ struct DTChatView: View {
                             ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "对话加载失败，请重试" : (store.error ?? "对话加载失败，请重试")) : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
-                                    if !store.isLoading, store.activeSessionID == sessionID, (store.error == nil || !store.messages.isEmpty) {
+                                    if !Task.isCancelled, store.activeSessionID == sessionID, (store.error == nil || !store.messages.isEmpty) {
                                         loadedSessionID = sessionID
                                     }
                                 }
@@ -2311,7 +2312,7 @@ struct DTChatView: View {
                             .padding(.top, Space.lg)
                         }
                     }
-                    if !messages.isEmpty, !store.isLoadingEarlierMessages, let error = store.error {
+                    if !messages.isEmpty, !store.isLoadingEarlierMessages, !store.isLoadingMessages, let error = store.error {
                         let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
                         let prefix = store.messageHasMoreBefore ? "加载更早消息失败：" : "对话加载失败，显示本地记录："
                         Text(prefix + (trimmedError.isEmpty ? "请稍后重试" : trimmedError))

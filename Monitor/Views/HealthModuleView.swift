@@ -599,10 +599,10 @@ struct HealthModuleView: View {
 
     private static func healthRecordDetailText(_ item: HealthRecordItem) -> String {
         let datePart: String
-        if let date = item.date, let day = parseDay(date) ?? parseISO8601(date) {
-            datePart = humanDayFormatter.string(from: day)
+        if let date = item.date {
+            datePart = humanDayLabel(date)
         } else {
-            datePart = ""
+            datePart = "日期未知"
         }
         let timePart: String
         if let rawTime = item.time, rawTime.count >= 5 {
@@ -730,7 +730,9 @@ struct HealthModuleView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 ATSectionHeader(title: "健康数据状态", symbol: "heart.fill")
                 if let note = life.healthNote, !note.contains("未授权") {
-                    Text(note + ((life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil) ? "，当前为上次成功数据" : "")).font(Typo.auxText).foregroundStyle(Palette.dim)
+                    let hasData = life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil
+                    let oldSuffix = (hasData && !note.contains("上次成功数据")) ? "，当前为上次成功数据" : ""
+                    Text(note + oldSuffix).font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 if let note = life.healthNote, note.contains("未授权") {
                     ATStatusDot(color: Palette.warn, text: note)

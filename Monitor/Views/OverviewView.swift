@@ -302,6 +302,9 @@ struct StatusHeroCard: View {
         if store.summary.value == nil, store.summary.error == nil, store.summary.isLoading || !store.summary.hasLoadedOnce {
             return "读取中"
         }
+        if store.summary.value == nil, store.summary.error != nil {
+            return "读取失败"
+        }
         switch status {
         case "green": return "全部正常"
         case "yellow": return "需要关注"
@@ -338,7 +341,7 @@ struct StatusHeroCard: View {
             if store.summary.value == nil, store.summary.error != nil {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "整体状态暂未获取",
+                    message: "整体状态读取失败",
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )
@@ -397,7 +400,7 @@ struct DeepTutorCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "学习助手",
-                trailing: isInitialLoading ? "读取中" : StatusPalette.label(for: dt?.overall),
+                trailing: isInitialLoading ? "读取中" : (store.summary.error != nil && dt?.overall == nil && dt?.frontend == nil && dt?.backend == nil ? "读取失败" : StatusPalette.label(for: dt?.overall)),
                 trailingColor: isInitialLoading ? Palette.dim : StatusPalette.color(for: dt?.overall),
                 symbol: "graduationcap.fill"
             )
@@ -405,7 +408,7 @@ struct DeepTutorCard: View {
                 ATLoadingRow(text: "正在读取学习助手状态…")
             } else {
                 if store.summary.error != nil {
-                    Text((dt?.overall != nil || dt?.frontend != nil || dt?.backend != nil) ? "刷新失败，数据截至上次更新" : "学习助手状态暂未获取")
+                    Text((dt?.overall != nil || dt?.frontend != nil || dt?.backend != nil) ? "刷新失败，数据截至上次更新" : "学习助手状态读取失败")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -466,7 +469,7 @@ struct VitalsCard: View {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
                 if store.summary.error != nil {
-                    Text(v != nil ? "刷新失败，数据截至上次更新" : "暂未更新")
+                    Text(v != nil ? "刷新失败，数据截至上次更新" : "读取失败")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else {
@@ -474,7 +477,7 @@ struct VitalsCard: View {
                 }
             }
             if store.summary.error != nil, v == nil {
-                Text("体征暂未获取，可下拉重试")
+                Text("体征读取失败，可下拉重试")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
