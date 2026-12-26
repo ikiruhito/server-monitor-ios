@@ -257,7 +257,6 @@ struct ServicesSummaryCard: View {
             if store.services.value?.items == nil {
                 if store.summary.error != nil { return "读取失败" }
                 if store.summary.isLoading || !store.summary.hasLoadedOnce { return "读取中" }
-                if store.summary.value?.services != nil { return "0 项服务" }
                 return "状态未知"
             }
             return "0 项服务"
@@ -1100,7 +1099,7 @@ struct ServicesCard: View {
                         actionTitle: "重试",
                         action: { Task { await store.refreshAll(force: true) } }
                     )
-                } else if store.services.value?.items == nil && store.summary.value?.services == nil {
+                } else if store.services.value?.items == nil && (store.summary.value?.services ?? []).isEmpty {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
                 } else {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
@@ -1148,6 +1147,7 @@ struct ServiceRowView: View {
 
     private var status: String {
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if raw == "standby" { return "standby" }
         if raw == "inactive" || raw == "disabled" { return "inactive" }
         if item.isOK { return "active" }
         if raw.isEmpty || raw == "unknown" { return "unknown" }

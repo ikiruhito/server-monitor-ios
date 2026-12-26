@@ -29,24 +29,30 @@ private func cdBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Boo
 }
 
 private func cdInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Int? {
-    if let i = try? c.decode(Int.self, forKey: k) { return i }
+    if let i = try? c.decode(Int.self, forKey: k) { return i >= 0 ? i : nil }
     if let d = try? c.decode(Double.self, forKey: k) {
-        guard d.isFinite else { return nil }
+        guard d.isFinite, d >= 0 else { return nil }
         let t = d.rounded(.towardZero)
         return Int(exactly: t)
     }
-    if let s = try? c.decode(String.self, forKey: k) { return Int(s) }
+    if let s = try? c.decode(String.self, forKey: k) {
+        guard let value = Int(s), value >= 0 else { return nil }
+        return value
+    }
     return nil
 }
 
 private func cdInt64<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> Int64? {
-    if let i = try? c.decode(Int64.self, forKey: k) { return i }
+    if let i = try? c.decode(Int64.self, forKey: k) { return i >= 0 ? i : nil }
     if let d = try? c.decode(Double.self, forKey: k) {
-        guard d.isFinite else { return nil }
+        guard d.isFinite, d >= 0 else { return nil }
         let t = d.rounded(.towardZero)
         return Int64(exactly: t)
     }
-    if let s = try? c.decode(String.self, forKey: k) { return Int64(s) }
+    if let s = try? c.decode(String.self, forKey: k) {
+        guard let value = Int64(s), value >= 0 else { return nil }
+        return value
+    }
     return nil
 }
 
@@ -63,7 +69,14 @@ private func cdDateText(_ raw: String?) -> String? {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "zh_CN")
     formatter.timeZone = .current
-    formatter.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
+    let calendar = Calendar.current
+    if calendar.isDateInToday(date) {
+        formatter.dateFormat = "HH:mm"
+    } else if calendar.component(.year, from: date) == calendar.component(.year, from: Date()) {
+        formatter.dateFormat = "M月d日 HH:mm"
+    } else {
+        formatter.dateFormat = "yyyy年M月d日 HH:mm"
+    }
     return formatter.string(from: date)
 }
 
@@ -2460,6 +2473,10 @@ private struct FileDetailSheet: View {
                                         }
                                         shareNeedsCheck = false
                                         localError = nil
+                                    } else {
+                                        let message = store.sharesError ?? ""
+                                        let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        localError = trimmed.isEmpty ? "分享列表暂时读不到" : message
                                     }
                                 }
                             }

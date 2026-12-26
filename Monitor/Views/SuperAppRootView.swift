@@ -489,7 +489,11 @@ struct DashboardModuleView: View {
         var parts: [String] = []
         if let due = anki?.dueReview { parts.append("待复习 \(intText(due)) 张") }
         if let minutes = anki?.todayMinutes ?? rings?.studyMinutes {
-            parts.append("今日学习 \(Int(minutes.rounded())) 分钟")
+            if minutes.isFinite, minutes >= 0 {
+                parts.append("今日学习 \(Int(minutes.rounded())) 分钟")
+            } else {
+                parts.append("今日学习 — 分钟")
+            }
         }
         guard !parts.isEmpty else { return "学习数据暂未获取" }
         let dueStale = anki?.dueReview != nil && ankiOld
@@ -501,7 +505,13 @@ struct DashboardModuleView: View {
     private var healthSummary: String {
         var parts: [String] = []
         if let steps = rings?.steps { parts.append("步数 \(intText(steps))") }
-        if let kcal = rings?.activeKcal { parts.append("活动 \(Int(kcal.rounded())) kcal") }
+        if let kcal = rings?.activeKcal {
+            if kcal.isFinite, kcal >= 0 {
+                parts.append("活动 \(Int(kcal.rounded())) kcal")
+            } else {
+                parts.append("活动 — kcal")
+            }
+        }
         guard !parts.isEmpty else { return "健康数据暂未同步" }
         let summary = parts.joined(separator: " · ")
         return lifeosStale ? summary + " · 上次结果" : summary
@@ -636,7 +646,10 @@ struct DashboardModuleView: View {
         if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
-        if lifeosStale { return "资讯列表暂未加载" }
+        if lifeosStale {
+            if news?.todayCount == 0 { return "上次结果：今日暂无新资讯" }
+            return "资讯列表暂未加载"
+        }
         if news?.todayCount == 0 { return "今日暂无新资讯" }
         return "资讯列表暂未加载"
     }
@@ -720,7 +733,7 @@ struct DashboardModuleView: View {
     }
 
     private func intText(_ value: Int?) -> String {
-        guard let value else { return "—" }
+        guard let value, value >= 0 else { return "—" }
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.locale = Locale(identifier: "zh_CN")
@@ -728,7 +741,7 @@ struct DashboardModuleView: View {
     }
 
     private func decimalText(_ value: Double?) -> String {
-        guard let value else { return "—" }
+        guard let value, value.isFinite else { return "—" }
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.locale = Locale(identifier: "zh_CN")
@@ -757,7 +770,9 @@ struct DashboardModuleView: View {
         if let date = formatter.date(from: trimmed), date.timeIntervalSince1970 > 0 {
             let output = DateFormatter()
             output.locale = Locale(identifier: "zh_CN")
-            output.dateFormat = "MM-dd HH:mm"
+            let calendar = Calendar.current
+            let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: Date())
+            output.dateFormat = sameYear ? "MM-dd HH:mm" : "yyyy-MM-dd HH:mm"
             return output.string(from: date)
         }
         return "时间未知"
@@ -1009,7 +1024,9 @@ struct LifeOSModuleView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日圆环", symbol: "circle.dashed")
                     MetricRow(label: "学习时长（Anki）",
-                              value: rings?.studyMinutes.map { String(format: "%.0f 分钟", $0) } ?? "暂未获取")
+                              value: rings?.studyMinutes.map { (minutes: Double) -> String in
+                                  minutes.isFinite && minutes >= 0 ? String(format: "%.0f 分钟", minutes) : "—"
+                              } ?? "暂未获取")
                     MetricRow(label: "步数（HealthKit · 设备端）",
                               value: life.steps.map { "\($0) 步" } ?? "暂未获取")
                     MetricRow(label: "活动消耗（HealthKit · 设备端）",
@@ -1025,7 +1042,7 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    if life.todos.isEmpty && (overview.overview == nil || overview.error != nil) {
+                    if life.todos.isEmpty && (overview.overview == nil || overview.error != nil || section == nil || section?.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos")) {
                         Text("待办暂未获取")
                             .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
                     } else {
@@ -1171,18 +1188,18 @@ struct TeamModuleView: View {
                                       trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
                         let coreText: String = {
                             guard let ok = m.coreOk else { return "未知" }
-                            guard let total = m.coreTotal else { return "\(ok) 正常（总数未知）" }
+                            guard let total = m.coreTotal, total > 0 else { return "\(ok) 正常（总数未知）" }
                             return "\(ok)/\(total) 正常"
                         }()
                         MetricRow(label: "核心服务", value: coreText)
-                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知"))
+                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : (m.deeptutor?.ok == false ? "暂未获取" : "未知")))
                         MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
                         MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
                         let serviceText: String = {
                             guard let services = m.services else { return "未知" }
                             guard let ok = services.okCount else { return "未知" }
-                            guard let total = services.total else { return "\(ok) 正常（总数未知）" }
+                            guard let total = services.total, total > 0 else { return "\(ok) 正常（总数未知）" }
                             return "\(ok)/\(total) 正常"
                         }()
                         MetricRow(label: "服务", value: serviceText)

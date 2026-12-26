@@ -1189,18 +1189,26 @@ struct HealthPhotoView: View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 ATSectionHeader(title: "识别中", symbol: "sparkles")
-                Text("正在识别 \(min(batchProgress + 1, max(batchTotal, 1)))/\(max(batchTotal, 1))")
-                    .font(Typo.bodyText)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.text)
-                ProgressView(value: Double(batchProgress), total: Double(max(batchTotal, 1)))
-                    .tint(Palette.accent)
-                    .accessibilityLabel("识别进度")
-                    .accessibilityValue("已完成 \(batchProgress) 张，共 \(batchTotal) 张")
-                Text("已完成 \(batchProgress) 张，结果会保留到待核对列表；尚未开始 \(max(batchTotal - batchProgress - 1, 0)) 张。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                if batchTotal > 0 {
+                    Text("正在识别 \(min(batchProgress + 1, batchTotal))/\(batchTotal)")
+                        .font(Typo.bodyText)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.text)
+                    ProgressView(value: Double(batchProgress), total: Double(batchTotal))
+                        .tint(Palette.accent)
+                        .accessibilityLabel("识别进度")
+                        .accessibilityValue("已完成 \(batchProgress) 张，共 \(batchTotal) 张")
+                } else {
+                    ProgressView()
+                        .tint(Palette.accent)
+                        .accessibilityLabel("识别进度")
+                }
+                if batchTotal > 0 {
+                    Text("已完成 \(batchProgress) 张，结果会保留到待核对列表；尚未开始 \(max(batchTotal - batchProgress - 1, 0)) 张。")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button(role: .cancel) {
                     cancelRequested = true
                     recognitionTask?.cancel()

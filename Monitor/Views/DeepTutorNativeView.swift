@@ -203,8 +203,9 @@ struct DTModule: Decodable {
     }
     var points: [DTKnowledgePoint] { knowledgePoints ?? [] }
     var averageMastery: Double? {
+        guard let points = knowledgePoints, !points.isEmpty else { return nil }
         let vals = points.compactMap { $0.masteryFraction }
-        guard !vals.isEmpty else { return nil }
+        guard vals.count == points.count else { return nil }
         return vals.reduce(0, +) / Double(vals.count)
     }
 
@@ -804,7 +805,7 @@ final class DeepTutorStore: ObservableObject {
         guard !isHomeLoading else { return }
         isHomeLoading = true
         defer { isHomeLoading = false }
-        error = nil
+        error = overviewError ?? coursesError ?? sessionsError
         await loadOverview()
         await loadCourses()
         await loadSessions()
@@ -956,7 +957,7 @@ final class DeepTutorStore: ObservableObject {
                     course.interactions?.value != nil
                 if hasContent {
                     courseDetail = course
-                    error = nil
+                    error = overviewError ?? coursesError ?? sessionsError
                 } else {
                     courseDetail = nil
                     error = "课程详情缺失或为空"
@@ -1027,7 +1028,7 @@ final class DeepTutorStore: ObservableObject {
                 let nextCursor = r.data.nextBefore?.value
                 messageBeforeCursor = nextCursor
                 messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
-                error = nil
+                error = overviewError ?? coursesError ?? sessionsError
             }
         } catch is CancellationError {
             return
@@ -1097,7 +1098,7 @@ final class DeepTutorStore: ObservableObject {
             let nextCursor = r.data.nextBefore?.value
             messageBeforeCursor = nextCursor
             messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
-            error = nil
+            error = overviewError ?? coursesError ?? sessionsError
         } catch is CancellationError {
             return
         } catch let e as URLError where e.code == .cancelled {
