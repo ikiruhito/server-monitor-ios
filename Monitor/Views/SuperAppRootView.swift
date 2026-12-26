@@ -1962,7 +1962,7 @@ struct ClusterStatusPanel: View {
                     SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
                     Spacer()
                 }
-                if let err = cluster.error, cluster.agents.isEmpty {
+                if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
                     HStack(spacing: Space.sm) {
                         Label(err, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)

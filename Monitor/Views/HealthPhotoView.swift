@@ -480,6 +480,15 @@ final class HealthPhotoStore: ObservableObject {
                 retryTitle = "重新识别"
                 return nil
             }
+            let foodHasValue = draft.food.map {
+                $0.name != nil || $0.caloriesKcal != nil || $0.proteinG != nil || $0.carbsG != nil || $0.fatG != nil || $0.portion != nil
+            } ?? false
+            let draftHasValue = draft.type != nil || draft.date != nil || draft.time != nil || draft.value != nil || draft.unit != nil || draft.systolic != nil || draft.diastolic != nil || draft.pulse != nil || draft.context != nil || foodHasValue || draft.note != nil || draft.rawText != nil
+            guard draftHasValue else {
+                error = "识别失败：识别结果为空"
+                retryTitle = "重新识别"
+                return nil
+            }
             photoConfirmIdempotencyKey = UUID().uuidString
             photoConfirmDraftBody = nil
             error = nil
@@ -640,6 +649,9 @@ private extension PhotoForm {
             if !name.isEmpty { parts.append(name) }
             let kcal = HealthPhotoFormat.clean(foodCalories)
             if !kcal.isEmpty { parts.append("\(kcal) kcal") }
+            if name.isEmpty && kcal.isEmpty && HealthPhotoFormat.clean(foodProtein).isEmpty && HealthPhotoFormat.clean(foodCarbs).isEmpty && HealthPhotoFormat.clean(foodFat).isEmpty && HealthPhotoFormat.clean(foodPortion).isEmpty {
+                parts.append("—")
+            }
         default:
             let v = HealthPhotoFormat.clean(valueText)
             if v.isEmpty {

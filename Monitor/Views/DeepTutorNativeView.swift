@@ -2766,11 +2766,6 @@ struct DTQuestionPracticeView: View {
             correctCount = 0
             unscoredCount = 0
             finished = false
-            index = 0
-            scoredCount = 0
-            correctCount = 0
-            unscoredCount = 0
-            finished = false
             didRefreshSummary = false
             totalQuestionCount = 0
             resetQuestionState()
@@ -2786,7 +2781,7 @@ struct DTQuestionPracticeView: View {
         if store.error == nil {
             let previousTotal = totalQuestionCount
             totalQuestionCount = store.questions.count
-            if index >= store.questions.count || (index > 0 && store.questions.count < previousTotal) {
+            if index >= store.questions.count || store.questions.count != previousTotal {
                 index = 0
                 scoredCount = 0
                 correctCount = 0

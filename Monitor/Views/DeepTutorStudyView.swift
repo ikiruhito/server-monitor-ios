@@ -88,7 +88,10 @@ private func dtMasteryRaw(_ value: DTJSONValue?) -> Double? {
         }
         return Double(trimmed)
     }
-    return value.doubleValue
+    if case .number = value {
+        return value.doubleValue
+    }
+    return nil
 }
 
 private func dtNormalizeMastery(_ raw: Double?) -> Double? {
@@ -362,7 +365,9 @@ struct DTHintResponse: Decodable {
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         hint = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .hint)))
-        hintsUsed = (try container.decodeIfPresent(DTJSONValue.self, forKey: .hintsUsed))?.countValue
+        hintsUsed = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .hintsUsed)))
+            .flatMap { value in Double(value) }
+            .flatMap { value in Int(exactly: value) }
     }
 }
 
@@ -481,10 +486,16 @@ struct DTPracticeState: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         dueAt = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .dueAt)))
-        intervalDays = (try container.decodeIfPresent(DTJSONValue.self, forKey: .intervalDays))?.doubleValue
-        streak = (try container.decodeIfPresent(DTJSONValue.self, forKey: .streak))?.countValue
-        lapses = (try container.decodeIfPresent(DTJSONValue.self, forKey: .lapses))?.countValue
-        reviewCount = (try container.decodeIfPresent(DTJSONValue.self, forKey: .reviewCount))?.countValue
+        intervalDays = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .intervalDays))).flatMap { value in Double(value) }
+        streak = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .streak)))
+            .flatMap { value in Double(value) }
+            .flatMap { value in Int(exactly: value) }
+        lapses = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .lapses)))
+            .flatMap { value in Double(value) }
+            .flatMap { value in Int(exactly: value) }
+        reviewCount = dtClean(dtScalarText(try container.decodeIfPresent(DTJSONValue.self, forKey: .reviewCount)))
+            .flatMap { value in Double(value) }
+            .flatMap { value in Int(exactly: value) }
         isMistake = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isMistake))
     }
 }
@@ -629,7 +640,7 @@ final class DTPendingStore: ObservableObject {
             }
 
             masteryBefore = response.masteryFraction
-            lastKnownMastery = response.masteryFraction ?? lastKnownMastery
+            lastKnownMastery = response.masteryFraction
 
             if let question = response.pending {
                 pending = question
@@ -721,7 +732,7 @@ final class DTPendingStore: ObservableObject {
             submittedAnswer = trimmedAnswer
             if let mastery = response.masteryFraction {
                 lastKnownMastery = mastery
-            } else if response.isCorrect != nil && (response.graded == true || response.graded == nil) {
+            } else if response.graded == true || response.graded == nil || response.isCorrect != nil {
                 lastKnownMastery = nil
             }
             phase = .graded(response)
@@ -792,13 +803,13 @@ final class DTPendingStore: ObservableObject {
             if let question = response.pending {
                 pending = question
                 masteryBefore = response.masteryFraction
-                lastKnownMastery = response.masteryFraction ?? lastKnownMastery
+                lastKnownMastery = response.masteryFraction
                 attemptToken += 1
                 phase = .ready
             } else {
                 pending = nil
                 masteryBefore = response.masteryFraction
-                lastKnownMastery = response.masteryFraction ?? lastKnownMastery
+                lastKnownMastery = response.masteryFraction
                 emptyHint = "这会儿没有新题，稍后再来看看。"
                 attemptToken += 1
                 phase = .empty
@@ -969,7 +980,7 @@ final class DTPendingStore: ObservableObject {
                 } else {
                     skipNotice = "已跳过，已换一题。"
                 }
-            } else {
+            } else if case .empty = phase {
                 skipNotice = "已跳过，暂无下一题。"
             }
         } catch {

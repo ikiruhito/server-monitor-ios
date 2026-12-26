@@ -751,7 +751,7 @@ struct V3ModelRow: Decodable, Identifiable {
     let model: String?; let calls: Double?; let failed: Double?
     let tokens: Double?; let limitReq: Double?; let remainReq: Double?
     let estimate: Bool?
-    var id: String { ((model ?? "").isEmpty ? nil : model) ?? "\(calls ?? 0)-\(failed ?? 0)-\(tokens ?? 0)-\(limitReq ?? 0)-\(remainReq ?? 0)" }
+    var id: String { ((model ?? "").isEmpty ? nil : model) ?? "\(calls.map { String($0) } ?? "nil")-\(failed.map { String($0) } ?? "nil")-\(tokens.map { String($0) } ?? "nil")-\(limitReq.map { String($0) } ?? "nil")-\(remainReq.map { String($0) } ?? "nil")" }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         model = c.flexOpt(String.self, forKey: .model)
@@ -800,7 +800,7 @@ struct V3Provider: Decodable, Identifiable {
     let modelRows: [V3ModelRow]?
     let perModel: Bool?; let perModelLimit: Double?
     let note: String?; let models: [String]?
-    var id: String { [providerId, name].compactMap { $0 }.first { !$0.isEmpty } ?? "\(source ?? "")-\(collectedTs ?? 0)-\(updatedTs ?? 0)" }
+    var id: String { [providerId, name].compactMap { (s: String?) -> String? in s }.first { !$0.isEmpty } ?? "\(source ?? "")-\(collectedTs.map { String($0) } ?? "nil")-\(updatedTs.map { String($0) } ?? "nil")" }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         providerId = c.flexOpt(String.self, forKey: .providerId)
@@ -869,7 +869,7 @@ struct V3Provider: Decodable, Identifiable {
 struct V3Channel: Decodable, Identifiable {
     struct ModelUsage: Decodable, Identifiable {
         let model: String?; let callsTotal: Double?; let tokensTotal: Double?
-        var id: String { [model].compactMap { $0 }.first { !$0.isEmpty } ?? "\(callsTotal ?? 0)-\(tokensTotal ?? 0)" }
+        var id: String { [model].compactMap { (s: String?) -> String? in s }.first { !$0.isEmpty } ?? "\(callsTotal.map { String($0) } ?? "nil")-\(tokensTotal.map { String($0) } ?? "nil")" }
         enum CodingKeys: String, CodingKey {
             case model; case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
         }
@@ -892,7 +892,7 @@ struct V3Channel: Decodable, Identifiable {
     let lastTestTs: Int64?; let verification: String?
     let lastLatencyMs: Double?; let lastLatencyTs: Int64?; let lastLatencyModel: String?; let lastLatencySource: String?
     let collectedTs: Int64?
-    var id: String { "\(channelId ?? 0)-\(name ?? "")" }
+    var id: String { "\(channelId.map { String($0) } ?? "nil")-\(name ?? "")" }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         channelId = c.flexOpt(Flex.self, forKey: .channelId)?.int
@@ -1239,19 +1239,22 @@ struct V3CooperationResponse: Decodable {
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil
         let edgeResult = decodeLossyArray(V3CooperationEdge.self, c, .edges)
         if c.contains(.edges) {
-            edges = (edgeResult.partial && edgeResult.values.isEmpty) ? nil : edgeResult.values
+            let valid = edgeResult.values.filter(\.isValid)
+            edges = (valid.isEmpty && (edgeResult.partial || !edgeResult.values.isEmpty)) ? nil : valid
         } else {
             edges = nil
         }
         let watchResult = decodeLossyArray(V3CooperationEdge.self, c, .watchEdges)
         if c.contains(.watchEdges) {
-            watchEdges = (watchResult.partial && watchResult.values.isEmpty) ? nil : watchResult.values
+            let valid = watchResult.values.filter(\.isValid)
+            watchEdges = (valid.isEmpty && (watchResult.partial || !watchResult.values.isEmpty)) ? nil : valid
         } else {
             watchEdges = nil
         }
         let triggerResult = decodeLossyArray(V3CooperationEdge.self, c, .triggerEdges)
         if c.contains(.triggerEdges) {
-            triggerEdges = (triggerResult.partial && triggerResult.values.isEmpty) ? nil : triggerResult.values
+            let valid = triggerResult.values.filter(\.isValid)
+            triggerEdges = (valid.isEmpty && (triggerResult.partial || !triggerResult.values.isEmpty)) ? nil : valid
         } else {
             triggerEdges = nil
         }
@@ -1309,7 +1312,9 @@ struct V3AgentCard: Decodable, Identifiable {
                 if !values.isEmpty { return values }
             }
             if let named = try? c.decodeIfPresent([Named].self, forKey: key) {
-                let values = named.compactMap { [$0.name, $0.title].compactMap { $0 }.first { !$0.isEmpty } }
+                let values = named.compactMap { (n: Named) -> String? in
+                    [n.name, n.title].compactMap { (s: String?) -> String? in s }.first { !$0.isEmpty }
+                }
                 if !values.isEmpty { return values }
             }
             if let one = try? c.decodeIfPresent(String.self, forKey: key), !one.isEmpty {

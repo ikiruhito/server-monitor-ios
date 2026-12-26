@@ -704,7 +704,7 @@ struct DispatchVizView: View {
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.dayClock(p.generatedAt) {
-                Text("\(store.error == nil ? "更新于" : "上次更新于") \(updated)")
+                Text("\(store.error == nil && p.ok == true ? "更新于" : "上次更新于") \(updated)")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
@@ -737,7 +737,7 @@ struct DispatchVizView: View {
                 return count
             }
             guard let items = queue.items, !items.isEmpty else { return nil }
-            return items.count
+            return p.ok == true ? items.count : nil
         }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
@@ -876,13 +876,25 @@ struct DispatchVizView: View {
                     title: "成员",
                     trailing: members.flatMap { list -> String? in
                         guard !list.isEmpty else { return nil }
-                        let known = list.filter { !($0.status ?? "").isEmpty }
+                        let known = list.filter { member in
+                            let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                            return !status.isEmpty && status != "unknown"
+                        }
                         guard !known.isEmpty else { return "状态未知" }
-                        if store.error != nil { return "部分成员状态暂未确认" }
+                        if store.error != nil || store.payload?.ok != true { return "部分成员状态暂未确认" }
+                        let unknownCount = list.filter { member in
+                            let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                            return status.isEmpty || status == "unknown"
+                        }.count
+                        if unknownCount == list.count { return "状态未知" }
                         let attention = list.filter(\.needsAttention).count
-                        if attention > 0 { return "\(attention) 名成员需要处理" }
+                        if attention > 0 {
+                            return unknownCount > 0 ? "\(attention) 名成员需要处理，\(unknownCount) 名状态未确认" : "\(attention) 名成员需要处理"
+                        }
                         let working = list.filter(\.isWorking).count
-                        if working > 0 { return "\(working) 名成员正在工作" }
+                        if working > 0 {
+                            return unknownCount > 0 ? "\(working) 名成员正在工作，\(unknownCount) 名状态未确认" : "\(working) 名成员正在工作"
+                        }
                         let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").lowercased()) }.count
                         return standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认"
                     },
@@ -899,7 +911,10 @@ struct DispatchVizView: View {
                     let working = priorityMembers.filter(\.needsAttention) + priorityMembers.filter { !$0.needsAttention }
                     let notWorking = members.filter { !$0.isPriorityMember && matchesMemberFilter($0, selectedMemberFilter) }
                     let commonHeartbeat = commonHeartbeatText(notWorking)
-                    let hasUnknownStatus = members.contains { ($0.status ?? "").isEmpty }
+                    let hasUnknownStatus = members.contains { member in
+                        let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        return status.isEmpty || status == "unknown"
+                    }
                     if working.isEmpty && notWorking.isEmpty {
                         Text(hasUnknownStatus ? "状态未知" : "该筛选下暂无成员")
                             .font(Typo.auxText)
@@ -1236,7 +1251,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label(routing.routes == nil ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
+                        Label((routing.routes == nil || store.payload?.ok != true) ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1261,7 +1276,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label(routing.providers == nil ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
+                        Label((routing.providers == nil || store.payload?.ok != true) ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1307,8 +1322,8 @@ struct DispatchVizView: View {
         let sortedDaily = (points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }
         let recentDaily = Array(sortedDaily.suffix(7))
         let daily = recentDaily.filter { $0.used != nil }
-        let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty)
-        let dailyUnknown = points?.daily == nil || (!recentDaily.isEmpty && recentDaily.allSatisfy { $0.used == nil })
+        let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty) || (store.payload?.ok != true && points?.hourly?.isEmpty == true)
+        let dailyUnknown = points?.daily == nil || (!recentDaily.isEmpty && recentDaily.allSatisfy { $0.used == nil }) || (store.payload?.ok != true && points?.daily?.isEmpty == true)
         return ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(

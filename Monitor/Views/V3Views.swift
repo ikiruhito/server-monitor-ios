@@ -307,7 +307,7 @@ struct TasksView: View {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取任务…")
                     } else if let e = v3.tasksError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: (v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil) ? "任务读取失败：\(e)" : (v3.tasks.isEmpty ? "刷新失败，保留上次归档数据" : "刷新失败，保留上次任务"), actionTitle: "重试", action: { Task { await v3.load(store) } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: tasksErrorMessage(e), actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     if let ae = v3.actionError {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: ae, actionTitle: "重试", action: { Task { await v3.load(store) } })
@@ -504,6 +504,30 @@ struct TasksView: View {
         .padding(.vertical, 4)
     }
 
+    /// 任务副信息：未分配/未知 Run 次数明确标注，不补 0。
+    private func taskMetaText(_ t: V3Task) -> String {
+        let rawAssignee = t.assignee ?? ""
+        let trimmedAssignee = rawAssignee.trimmingCharacters(in: .whitespacesAndNewlines)
+        let assigneeName: String
+        if trimmedAssignee.isEmpty {
+            assigneeName = "未分配"
+        } else {
+            assigneeName = TeamAgentCards.card(for: rawAssignee)?.displayName ?? rawAssignee
+        }
+        let runText = t.runs.map { (runs: [V3Task.Run]) -> String in "\(runs.count)" } ?? "—"
+        return "\(assigneeName) · 优先级 \(t.priorityLabel) · Run \(runText) 次"
+    }
+
+    /// 任务读取失败提示：明确区分无旧数据、保留任务、保留归档、保留失败口径。
+    private func tasksErrorMessage(_ e: String) -> String {
+        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil {
+            return "任务读取失败：\(e)"
+        }
+        if !v3.tasks.isEmpty { return "刷新失败，保留上次任务" }
+        if !v3.archivedFailures.isEmpty { return "刷新失败，保留上次归档数据" }
+        return "刷新失败，保留上次失败口径"
+    }
+
     @ViewBuilder func taskRow(_ t: V3Task) -> some View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 6) {
@@ -522,7 +546,7 @@ struct TasksView: View {
                             .contentShape(Rectangle())
                             .accessibilityLabel("\(t.title)，\(t.stateLabel)")
                             .accessibilityHint("查看任务详情")
-                            Text("\(t.assignee.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "未分配") · 优先级 \(t.priorityLabel) · Run \(t.runs.map { "\($0.count)" } ?? "—") 次")
+                            Text(taskMetaText(t))
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
                                 let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
@@ -718,7 +742,7 @@ struct EventsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         ATStatusDot(color: sevColor(e.severity), text: e.severity == "critical" ? "严重" : e.severity == "error" ? "错误" : e.severity == "warning" ? "警告" : e.severity == "info" ? "信息" : "未知")
-                                        Text([e.title, e.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "—").font(Typo.bodyText)
+                                        Text(eventTitle(e)).font(Typo.bodyText)
                                             .foregroundStyle(Palette.text)
                                             .multilineTextAlignment(.leading)
                                         Spacer()
@@ -729,7 +753,7 @@ struct EventsView: View {
                                             .foregroundStyle(Palette.dim)
                                             .accessibilityHidden(true)
                                     }
-                                    Text("\(e.sourceLabel ?? "—")\(e.agentId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : " · " + (TeamAgentCards.card(for: $0)?.displayName ?? $0) } ?? "") · \(Fmt.ago(e.lastTs.flatMap { ts in ts > 0 ? ts : nil } ?? (e.ts == 0 ? nil : e.ts)))")
+                                    Text(eventMetaText(e))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
@@ -744,6 +768,28 @@ struct EventsView: View {
             .task { await v3.load(store) }
         }
     }
+    /// 事件标题：标题/正文缺失或为空显示 —，不伪造内容。
+    private func eventTitle(_ e: V3Event) -> String {
+        let titleOpt: String? = e.title
+        if let title = titleOpt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return title }
+        let messageOpt: String? = e.message
+        if let message = messageOpt, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return message }
+        return "—"
+    }
+
+    /// 事件副信息：来源缺失显示 —，成员为空省略，时间缺失交给 Fmt.ago 显示未知。
+    private func eventMetaText(_ e: V3Event) -> String {
+        let source = e.sourceLabel ?? "—"
+        let agentPart: String = e.agentId.flatMap { (raw: String) -> String? in
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return nil }
+            return " · " + (TeamAgentCards.card(for: raw)?.displayName ?? raw)
+        } ?? ""
+        let lastTs: Int64? = e.lastTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
+        let fallbackTs: Int64? = (e.ts == 0 ? nil : e.ts)
+        return "\(source)\(agentPart) · \(Fmt.ago(lastTs ?? fallbackTs))"
+    }
+
     @ViewBuilder
     func searchRow(_ r: V3SearchItem) -> some View {
         let label = HStack {
@@ -1484,16 +1530,7 @@ struct ResourceView: View {
     private var services: [ServiceItem] { store.services.value?.items ?? [] }
     private var serviceRunSummary: String {
         guard let items = store.services.value?.items else { return "未知" }
-        let hasUnknown = items.contains { s in
-            let statuses = [s.activeState, s.status]
-                .compactMap { $0 }
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-            guard !statuses.isEmpty else { return true }
-            return statuses.contains(where: { value in
-                ["unknown", "未知", "n/a", "null", "-", "—"].contains(value.lowercased())
-            })
-        }
+        let hasUnknown = items.contains(where: { (s: ServiceItem) -> Bool in serviceStatusText(s) == "未知" })
         if hasUnknown { return "未知" }
         let running = items.filter { $0.isOK }.count
         return "\(running)/\(items.count) 运行"
@@ -1506,6 +1543,40 @@ struct ResourceView: View {
             return String(describing: $0.id) < String(describing: $1.id)
         }
     }
+
+    /// 服务状态：缺失或含未知标记时统一显示未知，不把未知写成正常。
+    private func serviceStatusText(_ s: ServiceItem) -> String {
+        let raw: [String?] = [s.activeState, s.status]
+        let statuses: [String] = raw.compactMap { (value: String?) -> String? in
+            guard let value = value else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        if statuses.isEmpty { return "未知" }
+        let unknownTokens: Set<String> = ["unknown", "未知", "n/a", "null", "-", "—"]
+        if statuses.contains(where: { (value: String) -> Bool in unknownTokens.contains(value.lowercased()) }) { return "未知" }
+        return statuses.first ?? "未知"
+    }
+
+    /// 资源头行：加载/失败/旧数据分别标注，未知计数显示 —。
+    private var resourceSummaryText: String {
+        guard let current = res else {
+            return loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败"
+        }
+        let prefix = resError != nil ? "上次" : "今日"
+        let providerText: String = current.providers == nil ? "—" : String(current.providers?.count ?? 0)
+        let channelText: String = current.channels == nil ? "—" : String(current.channels?.count ?? 0)
+        let serviceText: String
+        if store.services.value?.items == nil {
+            serviceText = "—"
+        } else if store.services.error != nil {
+            serviceText = "上次 \(serviceRunSummary)"
+        } else {
+            serviceText = serviceRunSummary
+        }
+        return "\(prefix) \(providerText) 个 Provider · \(channelText) 个渠道 · 服务 \(serviceText)"
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -1514,7 +1585,7 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(Typo.moduleTitle)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "\(resError != nil ? "上次" : "今日") \(res?.providers == nil ? "—" : String(providers.count)) 个 Provider · \(res?.channels == nil ? "—" : String(channels.count)) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : (store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary))")
+                            Text(resourceSummaryText)
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
 
                         }
@@ -1574,10 +1645,7 @@ struct ResourceView: View {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
-                                    let statuses = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-                                    let statusText: String = statuses.contains(where: { value in
-                                        ["unknown", "未知", "n/a", "null", "-", "—"].contains(value.lowercased())
-                                    }) ? "未知" : (statuses.first ?? "未知")
+                                    let statusText = serviceStatusText(s)
                                     HStack(spacing: 7) {
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
@@ -1989,17 +2057,20 @@ struct TaskDetailView: View {
         return v.isEmpty || unknownStates.contains(v)
     }
     private func stateColor(_ state: String, fallback: Color) -> Color {
-        if state == "failed" { return Palette.danger }
-        if state == "completed" { return Palette.ok }
+        let v = state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if v == "failed" { return Palette.danger }
+        if v == "completed" { return Palette.ok }
         if isUnknownState(state) { return Palette.dim }
         return fallback
     }
     private var acceptanceText: String {
-        if let acceptance = task.acceptance, !acceptance.isEmpty {
+        if let acceptance = task.acceptance,
+           !acceptance.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return acceptance
         }
-        if task.state == "awaiting_acceptance" { return "等待验收确认" }
-        if task.state == "completed" { return "已验收通过" }
+        let state = task.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if state == "awaiting_acceptance" { return "等待验收确认" }
+        if state == "completed" { return "已验收通过" }
         if isUnknownState(task.state) { return "验收状态未知" }
         return "尚未进入验收"
     }
@@ -2083,7 +2154,7 @@ struct TaskDetailView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(run.stateLabel).font(.caption.bold())
-                                        .foregroundStyle(stateColor(run.state, fallback: Palette.accent))
+                                        .foregroundStyle(stateColor(run.state ?? "", fallback: Palette.accent))
                                     if let a = run.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
@@ -2199,7 +2270,7 @@ struct EventDetailView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text([event.title, event.message].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件").font(Typo.moduleTitle)
+                        Text([event.title, event.message].compactMap { (s: String?) -> String? in s }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件").font(Typo.moduleTitle)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
