@@ -498,19 +498,19 @@ final class CloudDriveStore: ObservableObject {
 
     var pcSource: SuperAppCloudSource? {
         if let s = sources.first(where: { $0.id == "personal_pc" }) { return s }
-        if let list = section?.sources, let s = list.first(where: { $0.id == "personal_pc" }) { return s }
+        if sources.isEmpty, let list = section?.sources, let s = list.first(where: { $0.id == "personal_pc" }) { return s }
         return nil
     }
 
     var museSource: SuperAppCloudSource? {
         if let s = sources.first(where: { $0.id == "muse" }) { return s }
-        if let list = section?.sources, let s = list.first(where: { $0.id == "muse" }) { return s }
+        if sources.isEmpty, let list = section?.sources, let s = list.first(where: { $0.id == "muse" }) { return s }
         return nil
     }
 
     var currentSource: SuperAppCloudSource? {
         if let s = sources.first(where: { $0.id == source }) { return s }
-        if let list = section?.sources, let s = list.first(where: { $0.id == source }) { return s }
+        if sources.isEmpty, let list = section?.sources, let s = list.first(where: { $0.id == source }) { return s }
         return nil
     }
 
@@ -555,7 +555,7 @@ final class CloudDriveStore: ObservableObject {
 
     func sourceLabel(for id: String, fallback: String) -> String {
         if let s = sources.first(where: { $0.id == id }), let l = s.label, !l.isEmpty { return l }
-        if let list = section?.sources,
+        if sources.isEmpty, let list = section?.sources,
            let s = list.first(where: { $0.id == id }), let l = s.label, !l.isEmpty { return l }
         return fallback
     }
@@ -602,7 +602,10 @@ final class CloudDriveStore: ObservableObject {
         do {
             let res: (data: SuperAppCloudSection, meta: SuperAppMeta?) = try await api.get("cloud/overview")
             section = res.data
-            if let list = res.data.sources { sources = list }
+            if let list = res.data.sources {
+                sources = list
+                sourcesErrorText = nil
+            }
             overviewErrorText = nil
             syncErrorText()
         } catch {

@@ -614,7 +614,7 @@ struct ServerAIModuleView: View {
                         overviewOnlyDownNote,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
-                    ].compactMap { $0 }
+                    ].compactMap { (value: String?) -> String? in value }
                     if !auxParts.isEmpty {
                         Text(auxParts.joined(separator: " · "))
                             .font(Typo.auxText).foregroundStyle(Palette.dim)

@@ -650,6 +650,13 @@ final class DTPendingStore: ObservableObject {
             lastKnownMastery = response.masteryFraction
 
             if let question = response.pending {
+                if dtClean(question.questionID) == nil || dtClean(question.prompt) == nil || (question.isChoice && question.options.isEmpty) {
+                    pending = nil
+                    masteryBefore = nil
+                    lastKnownMastery = nil
+                    phase = .failed("这道题缺少有效标识或题干内容，暂时无法提交或跳过", .nextQuestion)
+                    return
+                }
                 pending = question
                 attemptToken += 1
                 phase = .ready
@@ -769,8 +776,9 @@ final class DTPendingStore: ObservableObject {
         }
 
         pending = nil
+        masteryBefore = nil
+        lastKnownMastery = nil
         if submittedAnswer == nil {
-            masteryBefore = nil
             attemptToken += 1
         }
         let seq = nextSequence()
@@ -813,6 +821,13 @@ final class DTPendingStore: ObservableObject {
             clearHintState()
 
             if let question = response.pending {
+                if dtClean(question.questionID) == nil || dtClean(question.prompt) == nil || (question.isChoice && question.options.isEmpty) {
+                    pending = nil
+                    masteryBefore = nil
+                    lastKnownMastery = nil
+                    phase = .failed("这道题缺少有效标识或题干内容，暂时无法提交或跳过", .nextQuestion)
+                    return
+                }
                 pending = question
                 masteryBefore = response.masteryFraction
                 lastKnownMastery = response.masteryFraction

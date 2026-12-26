@@ -182,7 +182,6 @@ final class V3Store: ObservableObject {
             searchError = nil
         } catch {
             guard generation == searchGeneration else { return }
-            searchResults = []
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             searchError = msg.isEmpty ? "搜索失败" : msg
         }
@@ -664,7 +663,7 @@ struct EventsView: View {
                             } else if v3.searched && v3.searchResults.isEmpty {
                                 ATEmptyState(symbol: "magnifyingglass", message: "没找到相关内容，换个关键词试试")
                             }
-                            if v3.searched {
+                            if v3.searched && v3.searchError == nil {
                                 ForEach(Array(v3.searchResults.enumerated()), id: \.offset) { _, item in
                                     searchRow(item)
                                 }
