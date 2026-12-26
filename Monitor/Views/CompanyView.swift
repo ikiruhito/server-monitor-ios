@@ -653,7 +653,7 @@ struct TeamMemberDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    if stale, let company = store.company.value {
+                    if stale, let company = store.company.value, store.company.error == nil {
                         TeamStaleBanner(company: company)
                     } else if stale {
                         Text("团队数据刷新失败，以下为上次读取的信息")

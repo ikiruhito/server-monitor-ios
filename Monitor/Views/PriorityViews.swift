@@ -124,6 +124,22 @@ struct HighestPrioritySheet: View {
         }.sorted { $0.id < $1.id }
     }
 
+    private var hasUnknownTaskStatus: Bool {
+        guard store.company.error == nil else { return false }
+        var seen = Set<String>()
+        var latest: [String: String] = [:]
+        for event in (store.company.value?.events ?? []) {
+            guard let id = event.taskId, !id.isEmpty else { continue }
+            seen.insert(id)
+            let status = (event.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !status.isEmpty { latest[id] = status.lowercased() }
+        }
+        return seen.contains { id in
+            guard let status = latest[id] else { return true }
+            return status == "unknown" || status == "未知"
+        }
+    }
+
     var body: some View {
         let options = runningOptions
         let canSubmitNow = !creationUnconfirmed && (mode == .newTask
@@ -153,7 +169,7 @@ struct HighestPrioritySheet: View {
                             } else {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
-                                        ATSectionHeader(title: (store.company.error == nil && store.company.value?.isStale == false && store.company.value?.events != nil) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
+                                        ATSectionHeader(title: (store.company.error == nil && store.company.value?.isStale == false && store.company.value?.events != nil && !hasUnknownTaskStatus) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
                                         if let company = store.company.value, company.isStale, store.company.error == nil {
                                             TeamStaleBanner(company: company)
                                         }
@@ -167,6 +183,11 @@ struct HighestPrioritySheet: View {
                                                 .font(Typo.auxText)
                                                 .foregroundStyle(Palette.dim)
                                                 .fixedSize(horizontal: false, vertical: true)
+                                        } else if options.isEmpty && store.company.value?.isStale == false && hasUnknownTaskStatus {
+                                            Text("部分任务状态未知，暂时无法确认是否有进行中的任务。")
+                                                .font(Typo.auxText)
+                                                .foregroundStyle(Palette.dim)
+                                                .fixedSize(horizontal: false, vertical: true)
                                         } else if options.isEmpty && store.company.value?.isStale == false {
                                             ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
                                         } else if options.isEmpty {
@@ -175,6 +196,12 @@ struct HighestPrioritySheet: View {
                                                 .foregroundStyle(Palette.dim)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         } else {
+                                            if hasUnknownTaskStatus {
+                                                Text("部分任务状态未知，列表可能不完整。")
+                                                    .font(Typo.auxText)
+                                                    .foregroundStyle(Palette.dim)
+                                                    .fixedSize(horizontal: false, vertical: true)
+                                            }
                                             ForEach(options) { task in
                                                 Button {
                                                     selectedTaskID = task.id
