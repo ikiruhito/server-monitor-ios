@@ -726,7 +726,7 @@ struct ServerAIModuleView: View {
             || !unknownCountKnown
         let serviceListMissing = store.errors["services"] == nil
             && store.services.isEmpty
-            && ((reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
+            && (reportedTotal == nil || (reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
         if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil
             || !downKnown || hasUnknownService || serviceListMissing || store.errors["services"] != nil {
             return .degraded
@@ -1220,7 +1220,7 @@ struct ServerAIModuleView: View {
                     }
                 } else if store.processes == nil {
                     ATLoadingRow(text: "读取进程列表…")
-                } else if store.processes?.topMemory == nil {
+                } else if store.processes?.topMemory == nil || (store.processes?.topMemory?.isEmpty == true && store.processes?.topCpu?.isEmpty == false) {
                     ATEmptyState(symbol: "memorychip", message: "进程列表暂未获取", actionTitle: nil, action: nil)
                 } else {
                     ATEmptyState(symbol: "memorychip", message: "还没有进程数据", actionTitle: nil, action: nil)
@@ -1254,7 +1254,7 @@ struct ServerAIModuleView: View {
                                 Text("/").font(Typo.mono(16, .semibold)).foregroundStyle(Palette.dim)
                                 Text(d.stats?.todayFailed.map(String.init) ?? "—")
                                     .font(Typo.mono(16, .semibold))
-                                    .foregroundStyle((d.stats?.todayFailed ?? 0) > 0 ? Palette.danger : Palette.text)
+                                    .foregroundStyle(d.stats?.todayFailed.map { failed in failed > 0 ? Palette.danger : Palette.text } ?? Palette.dim)
                             }
                             .monospacedDigit()
                             .lineLimit(1)

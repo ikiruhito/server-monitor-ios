@@ -155,9 +155,9 @@ struct DTCoursesResponse: Decodable {
     let items: [DTCourseSummary]?
     let courses: [DTCourseSummary]?
     var list: [DTCourseSummary] {
-        if let items, !items.isEmpty { return items }
-        if let courses, !courses.isEmpty { return courses }
-        return items ?? courses ?? []
+        if let items { return items }
+        if let courses { return courses }
+        return []
     }
 }
 
@@ -304,9 +304,9 @@ struct DTSessionsResponse: Decodable {
     let items: [DTSessionSummary]?
     let sessions: [DTSessionSummary]?
     var list: [DTSessionSummary] {
-        if let items, !items.isEmpty { return items }
-        if let sessions, !sessions.isEmpty { return sessions }
-        return items ?? sessions ?? []
+        if let items { return items }
+        if let sessions { return sessions }
+        return []
     }
 }
 
@@ -356,9 +356,9 @@ struct DTMessagesResponse: Decodable {
     let hasMoreBefore: Bool?
     let nextBefore: DTFlexibleText?
     var list: [DTMessage] {
-        if let items, !items.isEmpty { return items }
-        if let messages, !messages.isEmpty { return messages }
-        return items ?? messages ?? []
+        if let items { return items }
+        if let messages { return messages }
+        return []
     }
 
     enum CodingKeys: String, CodingKey {
@@ -573,9 +573,9 @@ struct DTQuestionsResponse: Decodable {
     let items: [DTQuestion]?
     let questions: [DTQuestion]?
     var list: [DTQuestion] {
-        if let items, !items.isEmpty { return items }
-        if let questions, !questions.isEmpty { return questions }
-        return items ?? questions ?? []
+        if let items { return items }
+        if let questions { return questions }
+        return []
     }
 }
 
@@ -1562,7 +1562,7 @@ struct DeepTutorNativeView: View {
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
                 let coursesUnavailable = store.coursesError != nil
-                if !coursesUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
+                if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
                     ATEmptyState(symbol: coursesUnavailable ? "exclamationmark.triangle" : "graduationcap", message: coursesUnavailable ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)

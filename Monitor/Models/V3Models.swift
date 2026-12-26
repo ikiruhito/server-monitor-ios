@@ -699,7 +699,7 @@ struct V3RemainingDetail: Decodable {
         snapshotUpdatedTs = c.flexOpt(Flex.self, forKey: .snapshotUpdatedTs)?.int.map { Int64($0) }
         snapshotOldestTs = c.flexOpt(Flex.self, forKey: .snapshotOldestTs)?.int.map { Int64($0) }
         perModelRemainReq = c.flexOpt([String: Double].self, forKey: .perModelRemainReq)
-        perModelLimit = c.flexOpt(Double.self, forKey: .perModelLimit)
+        perModelLimit = c.flexOpt(Flex.self, forKey: .perModelLimit)?.double
         remainIsUpperBound = c.flexOpt(Flex.self, forKey: .remainIsUpperBound)?.bool
     }
     enum CodingKeys: String, CodingKey {
@@ -755,11 +755,11 @@ struct V3ModelRow: Decodable, Identifiable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         model = c.flexOpt(String.self, forKey: .model)
-        calls = c.flexOpt(Double.self, forKey: .calls)
-        failed = c.flexOpt(Double.self, forKey: .failed)
-        tokens = c.flexOpt(Double.self, forKey: .tokens)
-        limitReq = c.flexOpt(Double.self, forKey: .limitReq)
-        remainReq = c.flexOpt(Double.self, forKey: .remainReq)
+        calls = c.flexOpt(Flex.self, forKey: .calls)?.double
+        failed = c.flexOpt(Flex.self, forKey: .failed)?.double
+        tokens = c.flexOpt(Flex.self, forKey: .tokens)?.double
+        limitReq = c.flexOpt(Flex.self, forKey: .limitReq)?.double
+        remainReq = c.flexOpt(Flex.self, forKey: .remainReq)?.double
         estimate = c.flexOpt(Flex.self, forKey: .estimate)?.bool
     }
     enum CodingKeys: String, CodingKey {
@@ -812,18 +812,18 @@ struct V3Provider: Decodable, Identifiable {
         tokensToday = c.flexOpt(V3Quality.self, forKey: .tokensToday)
         remaining = c.flexOpt(V3Quality.self, forKey: .remaining)
         cacheHitRate = c.flexOpt(V3Quality.self, forKey: .cacheHitRate)
-        callsSuccessToday = c.flexOpt(Double.self, forKey: .callsSuccessToday)
-        failedToday = c.flexOpt(Double.self, forKey: .failedToday)
+        callsSuccessToday = c.flexOpt(Flex.self, forKey: .callsSuccessToday)?.double
+        failedToday = c.flexOpt(Flex.self, forKey: .failedToday)?.double
         tokensInToday = c.flexOpt(FlexibleInt.self, forKey: .tokensInToday)
         tokensOutToday = c.flexOpt(FlexibleInt.self, forKey: .tokensOutToday)
         remainingUnit = c.flexOpt(String.self, forKey: .remainingUnit)
         remainingDetail = c.flexOpt(V3RemainingDetail.self, forKey: .remainingDetail)
         remainNote = c.flexOpt(String.self, forKey: .remainNote)
-        creditUsedToday = c.flexOpt(Double.self, forKey: .creditUsedToday)
-        cacheHitPct = c.flexOpt(Double.self, forKey: .cacheHitPct)
-        cacheReadTokens = c.flexOpt(Double.self, forKey: .cacheReadTokens)
-        cachePromptTokens = c.flexOpt(Double.self, forKey: .cachePromptTokens)
-        cacheCalls = c.flexOpt(Double.self, forKey: .cacheCalls)
+        creditUsedToday = c.flexOpt(Flex.self, forKey: .creditUsedToday)?.double
+        cacheHitPct = c.flexOpt(Flex.self, forKey: .cacheHitPct)?.double
+        cacheReadTokens = c.flexOpt(Flex.self, forKey: .cacheReadTokens)?.double
+        cachePromptTokens = c.flexOpt(Flex.self, forKey: .cachePromptTokens)?.double
+        cacheCalls = c.flexOpt(Flex.self, forKey: .cacheCalls)?.double
         cacheCaliber = c.flexOpt(String.self, forKey: .cacheCaliber)
         cacheNote = c.flexOpt(String.self, forKey: .cacheNote)
         yesterday = c.flexOpt(V3Yesterday.self, forKey: .yesterday)
@@ -835,7 +835,7 @@ struct V3Provider: Decodable, Identifiable {
         lastLatencySource = c.flexOpt(String.self, forKey: .lastLatencySource)
         modelRows = c.flexOpt([V3ModelRow].self, forKey: .modelRows)
         perModel = c.flexOpt(Flex.self, forKey: .perModel)?.bool
-        perModelLimit = c.flexOpt(Double.self, forKey: .perModelLimit)
+        perModelLimit = c.flexOpt(Flex.self, forKey: .perModelLimit)?.double
         note = c.flexOpt(String.self, forKey: .note)
         models = c.flexOpt([String].self, forKey: .models)
     }
@@ -912,9 +912,9 @@ struct V3Channel: Decodable, Identifiable {
         quotaUnitsTotal = c.flexOpt(Double.self, forKey: .quotaUnitsTotal)
         lastCallTs = c.flexOpt(Flex.self, forKey: .lastCallTs)?.int.map { Int64($0) }
         modelUsage = c.flexOpt([ModelUsage].self, forKey: .modelUsage)
-        usedQuota = c.flexOpt(Double.self, forKey: .usedQuota)
+        usedQuota = c.flexOpt(Flex.self, forKey: .usedQuota)?.double
         usedQuotaNote = c.flexOpt(String.self, forKey: .usedQuotaNote)
-        balance = c.flexOpt(Double.self, forKey: .balance)
+        balance = c.flexOpt(Flex.self, forKey: .balance)?.double
         balanceQuality = c.flexOpt(String.self, forKey: .balanceQuality)
         balanceUpdatedTs = c.flexOpt(Flex.self, forKey: .balanceUpdatedTs)?.int.map { Int64($0) }
         balanceNote = c.flexOpt(String.self, forKey: .balanceNote)
@@ -1044,7 +1044,7 @@ struct QuotaBarSpec: Equatable {
         let stale = ["stale", "expired"].contains(quality)
         let valueUnknown = p.remaining?.isUnknownValue ?? true
         let hasValue = !valueUnknown
-        let value = hasValue && knownQuality ? p.remaining?.value.double : nil
+        let value = (hasValue && knownQuality && !stale) ? p.remaining?.value.double : nil
         let total: Double?
         if p.perModel == true {
             total = p.perModelLimit ?? p.remainingDetail?.perModelLimit
@@ -1238,15 +1238,31 @@ struct V3CooperationResponse: Decodable {
         generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil
         let edgeResult = decodeLossyArray(V3CooperationEdge.self, c, .edges)
-        edges = (edgeResult.partial && edgeResult.values.isEmpty) ? nil : edgeResult.values
+        if c.contains(.edges) {
+            edges = (edgeResult.partial && edgeResult.values.isEmpty) ? nil : edgeResult.values
+        } else {
+            edges = nil
+        }
         let watchResult = decodeLossyArray(V3CooperationEdge.self, c, .watchEdges)
-        watchEdges = (watchResult.partial && watchResult.values.isEmpty) ? nil : watchResult.values
+        if c.contains(.watchEdges) {
+            watchEdges = (watchResult.partial && watchResult.values.isEmpty) ? nil : watchResult.values
+        } else {
+            watchEdges = nil
+        }
         let triggerResult = decodeLossyArray(V3CooperationEdge.self, c, .triggerEdges)
-        triggerEdges = (triggerResult.partial && triggerResult.values.isEmpty) ? nil : triggerResult.values
+        if c.contains(.triggerEdges) {
+            triggerEdges = (triggerResult.partial && triggerResult.values.isEmpty) ? nil : triggerResult.values
+        } else {
+            triggerEdges = nil
+        }
         let cardResult = decodeLossyArray(V3AgentCard.self, c, .agentCards)
         let validCards = cardResult.values.filter(\.isValid)
         let hadCards = !cardResult.values.isEmpty
-        agentCards = (validCards.isEmpty && (cardResult.partial || hadCards)) ? nil : validCards
+        if c.contains(.agentCards) {
+            agentCards = (validCards.isEmpty && (cardResult.partial || hadCards)) ? nil : validCards
+        } else {
+            agentCards = nil
+        }
     }
     var validEdges: [V3CooperationEdge] { (edges ?? []).filter(\.isValid) }
     /// 真实合作边（不含 Watch 触发边）。

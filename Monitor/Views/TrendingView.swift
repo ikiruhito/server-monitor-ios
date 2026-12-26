@@ -231,7 +231,7 @@ struct TrendingPanel: View {
                                         selected = s.platform
                                         expanded = false
                                     } label: {
-                                        Text(s.ok ? displayLabel : (s.items.isEmpty ? "\(displayLabel) · 不可用" : "\(displayLabel) · 缓存"))
+                                        Text(s.ok ? (s.stale == true && !s.items.isEmpty ? "\(displayLabel) · 缓存" : displayLabel) : (s.items.isEmpty ? "\(displayLabel) · 不可用" : "\(displayLabel) · 缓存"))
                                             .font(Typo.ui(13, isSelected ? .semibold : .regular))
                                             .fixedSize(horizontal: true, vertical: false)
                                             .padding(.horizontal, Space.md)

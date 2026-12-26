@@ -176,7 +176,12 @@ struct ServicesSummaryCard: View {
         return parts.joined(separator: "、")
     }
     private var summaryColor: Color {
-        if items.isEmpty { return Palette.dim }
+        if items.isEmpty {
+            if store.services.error != nil || (store.services.value?.items == nil && store.summary.error != nil && !store.services.isLoading) {
+                return Palette.warn
+            }
+            return Palette.dim
+        }
         if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
         if !attentionDown.isEmpty { return Palette.warn }
         return down.isEmpty ? Palette.ok : Palette.dim
@@ -505,8 +510,8 @@ struct VitalsCard: View {
 
     private var loadText: String {
         guard let l1 = v?.load1, !l1.isUnknown else { return "—" }
-        let l5 = v?.load5.display ?? "—"
-        let l15 = v?.load15.display ?? "—"
+        let l5 = v?.load5.isUnknown == false ? (v?.load5.display ?? "—") : "—"
+        let l15 = v?.load15.isUnknown == false ? (v?.load15.display ?? "—") : "—"
         return "\(l1.display) / \(l5) / \(l15)"
     }
 
@@ -1033,7 +1038,7 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && (store.summary.isLoading || (store.summary.error == nil && !store.summary.hasLoadedOnce))) {
+                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce)) {
                     ATLoadingRow(text: "正在读取服务…")
                 } else if store.services.value?.items == nil && store.summary.error != nil {
                     ATEmptyState(

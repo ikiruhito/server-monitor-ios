@@ -1983,6 +1983,27 @@ struct TaskDetailView: View {
         return "依赖 \(uniqueCount) 项"
     }
 
+    private func isUnknownState(_ state: String) -> Bool {
+        let v = state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let unknownStates: [String] = ["unknown", "未知", "n/a", "null", "-", "—"]
+        return v.isEmpty || unknownStates.contains(v)
+    }
+    private func stateColor(_ state: String, fallback: Color) -> Color {
+        if state == "failed" { return Palette.danger }
+        if state == "completed" { return Palette.ok }
+        if isUnknownState(state) { return Palette.dim }
+        return fallback
+    }
+    private var acceptanceText: String {
+        if let acceptance = task.acceptance, !acceptance.isEmpty {
+            return acceptance
+        }
+        if task.state == "awaiting_acceptance" { return "等待验收确认" }
+        if task.state == "completed" { return "已验收通过" }
+        if isUnknownState(task.state) { return "验收状态未知" }
+        return "尚未进入验收"
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.md) {
@@ -1992,11 +2013,7 @@ struct TaskDetailView: View {
                             Text(task.title).font(Typo.moduleTitle)
                             Spacer()
                             Text(task.stateLabel).font(Typo.ui(12, .semibold))
-                                .foregroundStyle(task.state == "failed" ? Palette.danger
-                                                 : task.state == "completed" ? Palette.ok
-                                                 : (task.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                                    || ["unknown", "未知", "n/a", "null", "-", "—"].contains(task.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
-                                                   ? Palette.dim : Palette.accent)
+                                .foregroundStyle(stateColor(task.state, fallback: Palette.accent))
                         }
                         if let goal = task.goal, !goal.isEmpty {
                             Text(goal).font(.subheadline).foregroundStyle(Palette.dim)
@@ -2039,11 +2056,7 @@ struct TaskDetailView: View {
                                         .foregroundStyle(Palette.text).lineLimit(1)
                                     Spacer()
                                     Text(dep.stateLabel).font(.caption2.bold())
-                                        .foregroundStyle(dep.state == "completed" ? Palette.ok
-                                                         : dep.state == "failed" ? Palette.danger
-                                                         : (dep.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                                            || ["unknown", "未知", "n/a", "null", "-", "—"].contains(dep.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
-                                                           ? Palette.dim : Palette.warn)
+                                        .foregroundStyle(stateColor(dep.state, fallback: Palette.warn))
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim)
                                 }
@@ -2070,11 +2083,7 @@ struct TaskDetailView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(run.stateLabel).font(.caption.bold())
-                                        .foregroundStyle(run.state == "failed" ? Palette.danger
-                                                         : run.state == "completed" ? Palette.ok
-                                                         : (run.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                                            || ["unknown", "未知", "n/a", "null", "-", "—"].contains(run.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
-                                                           ? Palette.dim : Palette.accent)
+                                        .foregroundStyle(stateColor(run.state, fallback: Palette.accent))
                                     if let a = run.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
@@ -2120,12 +2129,7 @@ struct TaskDetailView: View {
                         }
                         Divider().overlay(Palette.stroke)
                         Text("验收").font(.subheadline.bold())
-                        Text(task.acceptance?.isEmpty == false ? task.acceptance!
-                             : task.state == "awaiting_acceptance" ? "等待验收确认"
-                             : task.state == "completed" ? "已验收通过"
-                             : (task.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                || ["unknown", "未知", "n/a", "null", "-", "—"].contains(task.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
-                               ? "验收状态未知" : "尚未进入验收")
+                        Text(acceptanceText)
                             .font(.caption).foregroundStyle(Palette.dim)
                     }
                 }
@@ -2454,7 +2458,7 @@ struct BackupRestoreView: View {
             let r = try await store.client.v3BackupRestore(config: store.config, backup: backup)
             let errMsg = (r.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if r.ok == true {
-                var text = "已恢复到 \(Fmt.dayTime(backup.mtime)) 的状态。"
+                var text = "已恢复到 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime)) 的状态。"
                 if let pre = r.preRestoreBackup?.filename {
                     text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
                 }

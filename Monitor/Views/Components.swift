@@ -536,7 +536,7 @@ struct ATMetric: View {
                 .lineLimit(2)
             Text(value)
                 .font(Typo.coreNumber.monospacedDigit())
-                .foregroundStyle(value == "0" && valueColor == Palette.text ? Palette.dim : valueColor)
+                .foregroundStyle((value == "0" || value == "—") && valueColor == Palette.text ? Palette.dim : valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let caption, !caption.isEmpty {

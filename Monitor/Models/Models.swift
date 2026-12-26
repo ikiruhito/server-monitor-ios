@@ -1398,6 +1398,7 @@ struct Employee: Decodable, Identifiable {
     /// 心跳年龄（秒）：优先后端 heartbeat_age_s，其次 heartbeat_ts，再回退 last_activity_ts。
     var heartbeatAgeSeconds: Double? {
         if let age = heartbeatAgeS.double, age.isFinite, age >= 0 { return age }
+        if case .text = heartbeatAgeS { return nil }
         if let ts = heartbeatTs.double, ts > 0 {
             return max(0, Date().timeIntervalSince1970 - ts)
         }

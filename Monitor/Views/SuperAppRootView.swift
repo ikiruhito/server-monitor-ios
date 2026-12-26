@@ -227,7 +227,7 @@ struct DashboardModuleView: View {
     }
 
     private var ankiOld: Bool {
-        overview.error != nil || anki?.stale == true || ankiFailed || (overview.overview?.staleSections ?? []).contains("learning")
+        anki?.stale == true || ankiFailed || lifeosStale
     }
 
     private var dataIsStale: Bool {
@@ -301,7 +301,7 @@ struct DashboardModuleView: View {
                            anki?.ok == true,
                            anki?.error == nil,
                            anki?.stale != true,
-                           !((anki?.week?.count ?? 0) >= 3 && (anki?.week?.contains(where: { $0.reviews == nil }) ?? false)),
+                           !(anki?.week?.contains(where: { $0.reviews == nil }) ?? false),
                            news?.ok == true,
                            news?.error == nil,
                            news?.items != nil,
