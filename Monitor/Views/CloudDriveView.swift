@@ -1703,16 +1703,32 @@ struct CloudDriveModuleView: View {
                     .frame(minHeight: 56)
                 } else if store.items.isEmpty, !sourceDisconnected, uploadFailures.contains(where: { pending in (pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")) && pending.source == store.source && pending.path == store.path }) {
                     EmptyView()
-                } else if store.items.isEmpty {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil {
                     HStack(spacing: Space.sm) {
-                        Image(systemName: sourceDisconnected ? "info.circle" : "folder")
+                        Image(systemName: "folder")
                             .foregroundColor(Palette.dim)
-                        Text(sourceDisconnected ? (store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : "暂未获取该来源的连接状态，请重试") : "这个文件夹是空的")
+                        Text("这个文件夹是空的")
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.dim)
                         Spacer()
                     }
                     .frame(minHeight: 48)
+                } else if store.items.isEmpty {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "info.circle")
+                            .foregroundColor(Palette.dim)
+                        Text(store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : "暂未获取该来源的连接状态，请重试")
+                            .font(Typo.bodyText)
+                            .foregroundColor(Palette.dim)
+                        Spacer()
+                        Button("重试") {
+                            Task { await store.loadFiles() }
+                        }
+                        .font(Typo.ui(13, .medium))
+                        .foregroundColor(Palette.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .frame(minHeight: 56)
                 } else {
                     if store.loading {
                         HStack(spacing: Space.sm) {
@@ -1969,11 +1985,12 @@ struct CloudDriveModuleView: View {
     // MARK: 分享列表
 
     private var shareSummaryText: String {
-        let hasUnknown = store.shareNeedsVerification || store.shares.contains { !$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired) }
+        let hasUnknown = store.shareNeedsVerification || store.shares.contains { ($0.active == nil && !$0.isRevoked && !$0.isExpired) || (!$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired)) }
+        guard let count = store.activeShareCount else { return "有效状态未知" }
         if hasUnknown {
-            return store.activeShareCount == 0 ? "有效状态未知" : "\(store.activeShareCount) 个有效 · 含状态未知"
+            return count == 0 ? "有效状态未知" : "\(count) 个有效 · 含状态未知"
         }
-        return "\(store.activeShareCount) 个有效"
+        return "\(count) 个有效"
     }
 
     private var sharesPanel: some View {
@@ -1981,8 +1998,8 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "我的分享",
-                    trailing: store.shares.isEmpty ? "" : shareSummaryText,
-                    trailingColor: store.activeShareCount > 0 ? Palette.ok : Palette.dim,
+                    trailing: (store.shares.isEmpty && !store.shareNeedsVerification) ? "" : shareSummaryText,
+                    trailingColor: (store.activeShareCount ?? 0) > 0 ? Palette.ok : Palette.dim,
                     symbol: "link"
                 )
                 if store.shareNeedsVerification {

@@ -741,7 +741,7 @@ struct DashboardModuleView: View {
     }
 
     private func decimalText(_ value: Double?) -> String {
-        guard let value, value.isFinite else { return "—" }
+        guard let value, value.isFinite, value >= 0 else { return "—" }
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.locale = Locale(identifier: "zh_CN")
@@ -1102,6 +1102,12 @@ struct LifeOSModuleView: View {
                         ForEach(items.prefix(5)) { item in
                             Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
                         }
+                    } else if section?.news?.ok == true,
+                              section?.news?.error == nil,
+                              section?.error == nil,
+                              overview.error == nil,
+                              section?.news?.items?.isEmpty == true {
+                        ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
                     } else if let err = section?.error {
@@ -1187,7 +1193,7 @@ struct TeamModuleView: View {
                         SectionHeader(title: "服务器状态", trailing: StatusPalette.label(for: m.status),
                                       trailingColor: StatusPalette.color(for: m.status), symbol: "server.rack")
                         let coreText: String = {
-                            guard let ok = m.coreOk else { return "未知" }
+                            guard let ok = m.coreOk, ok >= 0 else { return "未知" }
                             guard let total = m.coreTotal, total > 0 else { return "\(ok) 正常（总数未知）" }
                             return "\(ok)/\(total) 正常"
                         }()
@@ -1198,7 +1204,7 @@ struct TeamModuleView: View {
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
                         let serviceText: String = {
                             guard let services = m.services else { return "未知" }
-                            guard let ok = services.okCount else { return "未知" }
+                            guard let ok = services.okCount, ok >= 0 else { return "未知" }
                             guard let total = services.total, total > 0 else { return "\(ok) 正常（总数未知）" }
                             return "\(ok)/\(total) 正常"
                         }()
@@ -1221,10 +1227,32 @@ struct TeamModuleView: View {
 
     private var teamMembersPage: some View {
         Group {
+            if let err = team?.error {
+                V22WriteError(text: err.displayText)
+            }
+            if (overview.error != nil || team?.error != nil), (team?.company != nil || team?.tasks != nil) {
+                Text("刷新失败，显示的是上次数据")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+            }
+            if team?.company == nil && team?.tasks == nil {
+                if overview.overview == nil && overview.error == nil && team?.error == nil {
+                    ATCard { ATLoadingRow(text: "读取团队状态…") }
+                } else if overview.error != nil || team?.error != nil {
+                    ATCard { ATEmptyState(symbol: "person.3.fill", message: "团队状态读取失败") }
+                } else {
+                    ATCard { ATEmptyState(symbol: "person.3.fill", message: "团队状态暂未获取") }
+                }
+            }
             if let c = team?.company {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "团队状态", trailing: c.online.map { online in c.total.map { total in "\(online)/\(total) 在线" } ?? "\(online) 在线（总数未知）" } ?? "在线数未知", symbol: "person.3.fill")
+                        if c.members == nil {
+                            Text("成员列表暂未获取")
+                                .font(Typo.ui(12))
+                                .foregroundStyle(Palette.dim)
+                        }
                         ForEach(c.members ?? []) { m in
                             HStack(spacing: 8) {
                                 Circle().fill(StatusPalette.color(for: m.state)).frame(width: 8, height: 8)
@@ -1245,6 +1273,11 @@ struct TeamModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "任务中心", trailing: t.count.map { "共 \($0)" } ?? "总数未知", symbol: "checklist")
+                        if t.byState == nil {
+                            Text("任务状态分布暂未获取")
+                                .font(Typo.ui(12))
+                                .foregroundStyle(Palette.dim)
+                        }
                         ForEach((t.byState ?? [:]).keys.sorted(), id: \.self) { k in
                             MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "未知")
                         }
@@ -1258,6 +1291,11 @@ struct TeamModuleView: View {
         Group {
             if let err = team?.error {
                 V22WriteError(text: err.displayText)
+            }
+            if (overview.error != nil || team?.error != nil), (team?.resources != nil || overview.overview?.settings?.budget != nil) {
+                Text("刷新失败，显示的是上次数据")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
             }
             if let r = team?.resources {
                 ATCard {
@@ -1297,7 +1335,7 @@ struct TeamModuleView: View {
                 if overview.overview == nil && overview.error == nil && team?.error == nil {
                     ATCard { ATLoadingRow(text: "读取模型与积分…") }
                 } else {
-                    ATCard { ATEmptyState(symbol: "cpu.fill", message: "模型与积分暂未获取") }
+                    ATCard { ATEmptyState(symbol: "cpu.fill", message: (overview.error != nil || team?.error != nil) ? "模型与积分读取失败" : "模型与积分暂未获取") }
                 }
             }
             if let p = overview.overview?.settings?.budget {
@@ -1314,6 +1352,11 @@ struct TeamModuleView: View {
 
     private var teamResourcesPage: some View {
         Group {
+            if (overview.error != nil || team?.error != nil), team?.events != nil {
+                Text("刷新失败，显示的是上次数据")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+            }
             if let e = team?.events {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1336,7 +1379,7 @@ struct TeamModuleView: View {
             } else if overview.overview == nil && overview.error == nil && team?.error == nil {
                 ATCard { ATLoadingRow(text: "读取事件…") }
             } else {
-                ATCard { ATEmptyState(symbol: "list.bullet.rectangle", message: "事件暂未获取") }
+                ATCard { ATEmptyState(symbol: "list.bullet.rectangle", message: (overview.error != nil || team?.error != nil) ? "事件读取失败" : "事件暂未获取") }
             }
             if let err = team?.error {
                 V22WriteError(text: err.displayText)
@@ -1410,11 +1453,11 @@ struct LearningModuleView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "Anki 复习", trailing: ankiTrailing, symbol: "book.fill")
                     if let r = review, r.ok == true, r.error == nil {
-                        MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
-                        MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
-                        MetricRow(label: "学习中", value: r.learning.map { "\($0) 张" } ?? "—")
-                        MetricRow(label: "新卡", value: r.newCards.map { "\($0) 张" } ?? "—")
-                        MetricRow(label: "总卡片", value: r.cardsTotal.map { "\($0) 张" } ?? "—")
+                        MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { $0.isFinite && $0 >= 0 ? String(format: "%.0f 分钟", $0) : "—" } ?? "—")
+                        MetricRow(label: "待复习", value: r.dueReview.map { $0 >= 0 ? "\($0) 张" : "—" } ?? "—")
+                        MetricRow(label: "学习中", value: r.learning.map { $0 >= 0 ? "\($0) 张" : "—" } ?? "—")
+                        MetricRow(label: "新卡", value: r.newCards.map { $0 >= 0 ? "\($0) 张" : "—" } ?? "—")
+                        MetricRow(label: "总卡片", value: r.cardsTotal.map { $0 >= 0 ? "\($0) 张" : "—" } ?? "—")
                         if overview.error != nil {
                             Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
                         } else if r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
@@ -1429,7 +1472,7 @@ struct LearningModuleView: View {
                                     let rawDate = (d.date ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                                     let dateLabel = rawDate.isEmpty || rawDate.hasPrefix("1970-01-01") ? "—" : String(rawDate.suffix(5))
                                     VStack(spacing: 3) {
-                                        Text(d.minutes.map { String(format: "%.0f", $0) } ?? "—")
+                                        Text(d.minutes.map { $0.isFinite && $0 >= 0 ? String(format: "%.0f", $0) : "—" } ?? "—")
                                             .font(Typo.mono(10)).monospacedDigit().foregroundStyle(Palette.dim)
                                         RoundedRectangle(cornerRadius: Radius.xs)
                                             .fill(Palette.accent.opacity(0.75))
@@ -1465,6 +1508,11 @@ struct LearningModuleView: View {
                         .foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
+                        if overview.error != nil, review == nil {
+                            Text("刷新失败，显示的是上次数据")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                        }
                     } else if overview.overview == nil && overview.error == nil {
                         Text("入口加载中…").font(Typo.auxText).foregroundStyle(Palette.dim)
                     } else if overview.error != nil {
@@ -2148,8 +2196,11 @@ struct ClusterStatusPanel: View {
         let c = cluster.concurrency
         let liveConn: Int? = c?.ok == true ? c?.wb2apiEstablished : nil
         let liveCalls: Int? = c?.ok == true ? c?.calls5m : nil
-        let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
+        let agentUnknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
+        let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
+        let verdictUnknown = (cluster.agents.isEmpty && verdictCountsKnown) ? max(0, (v?.total ?? knownVerdictCount) - knownVerdictCount) : 0
+        let unknown = agentUnknown + verdictUnknown
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
         let headline: String = {
             if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : "\(waiting) 位成员等你处理" }

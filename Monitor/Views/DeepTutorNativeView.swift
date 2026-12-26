@@ -59,8 +59,10 @@ enum DTJSONValue: Decodable {
 
     var doubleValue: Double? {
         switch self {
-        case .number(let n): return n
-        case .string(let s): return Double(s)
+        case .number(let n): return n.isFinite ? n : nil
+        case .string(let s):
+            guard let n = Double(s), n.isFinite else { return nil }
+            return n
         default: return nil
         }
     }
@@ -69,10 +71,11 @@ enum DTJSONValue: Decodable {
     var countValue: Int? {
         switch self {
         case .number(let n):
-            guard n.isFinite else { return nil }
+            guard n.isFinite, n >= 0 else { return nil }
             return Int(exactly: n)
         case .string(let s):
-            return Int(s)
+            guard let n = Int(s), n >= 0 else { return nil }
+            return n
         case .array(let a): return a.count
         case .object(let o):
             for key in ["count", "total", "value", "items"] {
@@ -1448,7 +1451,7 @@ struct DeepTutorEntryCard: View {
                                    label: "错题",
                                    color: (store.overview?.mistakeCount).map { count in count > 0 ? Palette.danger : Palette.text } ?? Palette.dim)
                     }
-                    if store.overview == nil, store.overviewError == nil {
+                    if store.overview == nil, store.overviewError == nil, store.isLoading {
                         ATLoadingRow(text: "概览加载中…")
                     } else if store.overview == nil, store.overviewError != nil {
                         Text("概览加载失败，进入后可重试")
@@ -1533,7 +1536,7 @@ struct DeepTutorNativeView: View {
                 SectionHeader(title: "学习概览",
                               trailing: store.isLoading ? "同步中…" : nil,
                               symbol: "chart.bar.fill")
-                if store.overview == nil && store.overviewError == nil {
+                if store.overview == nil && store.overviewError == nil && store.isLoading {
                     ATLoadingRow(text: "学习概览加载中…")
                 } else {
                     if let overview = store.overview {
@@ -1574,7 +1577,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil
+                let coursesUnavailable = store.coursesError != nil || (store.overview == nil && store.overviewError != nil)
                 if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
@@ -1660,7 +1663,8 @@ struct DeepTutorNativeView: View {
                         Text("题卡练习")
                             .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         Text("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—") · "
-                             + "错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
+                             + "错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")"
+                             + (store.overviewError != nil && store.overview != nil ? "（上次数据）" : ""))
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
@@ -1675,7 +1679,7 @@ struct DeepTutorNativeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("题卡练习")
-        .accessibilityValue("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—")，错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")")
+        .accessibilityValue("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—")，错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")\(store.overviewError != nil && store.overview != nil ? "，上次数据" : "")")
         .accessibilityHint("打开题卡练习页面")
     }
 
@@ -2266,7 +2270,9 @@ struct DTChatView: View {
                             ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "对话加载失败，请重试" : (store.error ?? "对话加载失败，请重试")) : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
-                                    if store.error == nil, !store.isLoading, store.activeSessionID == sessionID { loadedSessionID = sessionID }
+                                    if !store.isLoading, store.activeSessionID == sessionID, (store.error == nil || !store.messages.isEmpty) {
+                                        loadedSessionID = sessionID
+                                    }
                                 }
                             } : nil)
                             .padding(.top, Space.lg)
@@ -2309,7 +2315,9 @@ struct DTChatView: View {
         .safeAreaInset(edge: .bottom) { inputBar }
         .task {
             await store.loadMessages(sessionID: sessionID)
-            if !Task.isCancelled, store.error == nil, store.activeSessionID == sessionID { loadedSessionID = sessionID }
+            if !Task.isCancelled, store.activeSessionID == sessionID, (store.error == nil || !store.messages.isEmpty) {
+                loadedSessionID = sessionID
+            }
         }
     }
 

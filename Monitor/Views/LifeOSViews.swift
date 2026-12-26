@@ -315,8 +315,14 @@ final class LifeOSStore: ObservableObject {
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
         let baseMinutes = manualSleepMinutes ?? (healthDay == todayKey ? sleepMinutes : nil)
-        if deltaMinutes < 0, baseMinutes == nil { return }
-        manualSleepMinutes = max(0, (baseMinutes ?? 0) + deltaMinutes)
+        if let base = baseMinutes {
+            manualSleepMinutes = max(0, base + deltaMinutes)
+        } else if deltaMinutes > 0 {
+            // 健康数据未知时不假设为 0：仅记录用户本次新增的睡眠分钟
+            manualSleepMinutes = deltaMinutes
+        } else {
+            return
+        }
         saveLocal()
     }
 
@@ -1429,8 +1435,8 @@ struct LifeOSLifeView: View {
                             ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习明细暂未获取", actionTitle: nil, action: nil)
                         } else {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
-                            let minsComplete = week.allSatisfy { $0.minutes != nil }
-                            let reviewsComplete = week.allSatisfy { $0.reviews != nil }
+                            let minsComplete = week.count == 7 && week.allSatisfy { $0.minutes != nil }
+                            let reviewsComplete = week.count == 7 && week.allSatisfy { $0.reviews != nil }
                             let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")

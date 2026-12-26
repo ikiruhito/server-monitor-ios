@@ -1236,7 +1236,7 @@ struct ChannelQuotaCard: View {
     private var callsValue: String {
         c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
-    private var tokensValue: String { QuotaFmt.num(c.tokensToday) }
+    private var tokensValue: String { tokensUnknown ? "未知" : QuotaFmt.num(c.tokensToday) }
     private var remainValue: String { balanceUnknown ? "未知" : (c.balance.map(QuotaFmt.plain) ?? "未知") }
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
@@ -1372,14 +1372,14 @@ struct ChannelQuotaCard: View {
                         detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
                         detailRow("今日 Token", tokensValue)
                         detailRow("累计调用", c.callsTotal.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知")
-                        detailRow("累计 Token", QuotaFmt.num(c.tokensTotal))
+                        detailRow("累计 Token", c.tokensTotal.map { (v: Int) -> String in QuotaFmt.num(v) } ?? "未知")
                         detailRow("累计单位", c.quotaUnitsTotal.map { QuotaFmt.plain($0) } ?? "未知")
                         ForEach(Array(balanceDetail.enumerated()), id: \.offset) { _, line in
                             detailRow("剩余", line)
                         }
                         if let mu = c.modelUsage, !mu.isEmpty {
                             ForEach(mu) { m in
-                                detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
+                                detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(m.tokensTotal.map { (v: Int) -> String in QuotaFmt.num(v) } ?? "未知")")
                             }
                         }
                         detailRow("最近测试", lastTestText)
@@ -1606,7 +1606,7 @@ struct ResourceView: View {
         let channelText: String = current.channels.map { (items: [V3Channel]) -> String in String(items.count) } ?? "—"
         let serviceText: String
         if store.services.value?.items == nil {
-            serviceText = "—"
+            serviceText = (store.services.error != nil && store.services.value != nil) ? "上次 —" : "—"
         } else if store.services.error != nil {
             serviceText = "上次 \(serviceRunSummary)"
         } else {
@@ -1753,20 +1753,28 @@ struct ResourceView: View {
 
     private var servicesTrailing: String {
         if loading && services.isEmpty { return "加载中…" }
-        if store.services.value?.items == nil { return "未知" }
+        if store.services.value?.items == nil {
+            return (store.services.error != nil && store.services.value != nil) ? "上次 未知" : "未知"
+        }
         return store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary
     }
     private var timersTrailing: String {
         if loading && timers.isEmpty { return "加载中…" }
-        if store.timers.value?.timers == nil { return "未知" }
+        if store.timers.value?.timers == nil {
+            return (store.timers.error != nil && store.timers.value != nil) ? "上次 未知" : "未知"
+        }
         return store.timers.error != nil ? "上次 \(timers.count) 个" : "\(timers.count) 个"
     }
     private var providerTrailing: String {
-        if res?.providers == nil { return "—" }
+        if res?.providers == nil {
+            return (resError != nil && res != nil) ? "上次 —" : "—"
+        }
         return resError != nil ? "上次 \(providers.count) 个" : "\(providers.count) 个"
     }
     private var channelTrailing: String {
-        if res?.channels == nil { return "—" }
+        if res?.channels == nil {
+            return (resError != nil && res != nil) ? "上次 —" : "—"
+        }
         return resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"
     }
     private func servicesErrorMessage(_ e: Error) -> String {
