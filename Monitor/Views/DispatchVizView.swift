@@ -560,7 +560,7 @@ private enum DispatchFmt {
     }
 
     static func points(_ v: Double?) -> String {
-        guard let v, v.isFinite else { return "—" }
+        guard let v, v.isFinite, v >= 0 else { return "—" }
         if v == v.rounded(), let i = Int(exactly: v) { return String(i) }
         return String(format: "%.1f", v)
     }
@@ -712,11 +712,14 @@ struct DispatchVizView: View {
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
         let oldPrefix = store.error == nil ? "" : "上次读取："
-        if let count = queue?.count, count > 0 {
-            return oldPrefix + "队列中有 \(count) 项积压，明细还没拿到。"
-        }
-        if queue?.count == 0 {
-            return oldPrefix + "当前队列为空。"
+        if let count = queue?.count {
+            if count > 0 {
+                return oldPrefix + "队列中有 \(count) 项积压，明细还没拿到。"
+            }
+            if count == 0 {
+                return oldPrefix + "当前队列为空。"
+            }
+            return oldPrefix + "还没拿到队列数据。"
         }
         if let items = queue?.items, items.isEmpty {
             return oldPrefix + "当前队列为空。"
@@ -1400,17 +1403,25 @@ struct DispatchVizView: View {
 
     private func dailySeriesUnknown(_ points: DispatchPayload.Points?, recentDaily: [DispatchPayload.Points.Daily]) -> Bool {
         guard let daily = points?.daily else { return true }
-        if !recentDaily.isEmpty && recentDaily.allSatisfy({ $0.used == nil }) { return true }
+        if !recentDaily.isEmpty && recentDaily.allSatisfy({ item in
+            guard let used = item.used else { return true }
+            return !used.isFinite || used < 0
+        }) { return true }
         if (store.error != nil || store.payload?.ok != true) && daily.isEmpty { return true }
         return false
     }
 
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
-        let budget = points?.teamBudget
+        let budget = points?.teamBudget.flatMap { value -> Double? in
+            value.isFinite && value >= 0 ? value : nil
+        }
         let cumulative = cumulativeSeries(points)
         let sortedDaily = (points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }
         let recentDaily = Array(sortedDaily.suffix(7))
-        let daily = recentDaily.filter { $0.used != nil }
+        let daily = recentDaily.filter { item in
+            guard let used = item.used else { return false }
+            return used.isFinite && used >= 0
+        }
         let hourlyUnknown = hourlySeriesUnknown(points, cumulativeEmpty: cumulative.isEmpty)
         let dailyUnknown = dailySeriesUnknown(points, recentDaily: recentDaily)
         return ATCard {
@@ -1461,15 +1472,18 @@ struct DispatchVizView: View {
         let uniqueRaw = mergedByHour.values.sorted { $0.hour < $1.hour }
         if uniqueRaw.contains(where: { $0.cumulative != nil }) {
             return uniqueRaw.compactMap { r -> CumulativePoint? in
-                guard let cumulative = r.cumulative else { return nil }
+                guard let cumulative = r.cumulative, cumulative.isFinite, cumulative >= 0 else { return nil }
                 return CumulativePoint(hour: r.hour, cumulative: cumulative)
             }
         }
-        // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」；任一小时用量未知则不累加，避免把未知当 0
-        guard uniqueRaw.allSatisfy({ r in r.used != nil }) else { return [] }
+        // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」；任一小时用量未知或负值则不累加，避免把未知当 0
+        guard uniqueRaw.allSatisfy({ r in
+            guard let used = r.used else { return false }
+            return used.isFinite && used >= 0
+        }) else { return [] }
         var running = 0.0
         return uniqueRaw.compactMap { r -> CumulativePoint? in
-            guard let used = r.used else { return nil }
+            guard let used = r.used, used.isFinite, used >= 0 else { return nil }
             running += used
             return CumulativePoint(hour: r.hour, cumulative: running)
         }

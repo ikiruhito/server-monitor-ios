@@ -132,8 +132,8 @@ struct LearningKBListEntry: Decodable {
     }
 
     private static func flexibleInt(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {
-        if let v = try? c.decode(Int.self, forKey: key) { return v }
-        if let s = try? c.decode(String.self, forKey: key) { return Int(s) }
+        if let v = try? c.decode(Int.self, forKey: key), v >= 0 { return v }
+        if let s = try? c.decode(String.self, forKey: key), let v = Int(s), v >= 0 { return v }
         return nil
     }
 }
@@ -223,10 +223,11 @@ struct LearningKBSearchHit: Decodable {
         preview = try? c.decode(String.self, forKey: .preview)
         excerpt = try? c.decode(String.self, forKey: .excerpt)
         content = try? c.decode(String.self, forKey: .content)
-        if let d = try? c.decode(Double.self, forKey: .score) {
+        if let d = try? c.decode(Double.self, forKey: .score), d.isFinite, d >= 0 {
             score = d
-        } else if let s = try? c.decode(String.self, forKey: .score) {
-            score = Double(s)
+        } else if let s = try? c.decode(String.self, forKey: .score),
+                  let d = Double(s), d.isFinite, d >= 0 {
+            score = d
         } else {
             score = nil
         }
@@ -401,7 +402,9 @@ final class LearningLibraryStore: ObservableObject {
                 applyKBListFallback(message: "知识库清单响应不完整，已保留当前显示")
                 return
             }
-            let nonEmptyLists = rawLists.compactMap { $0 }.filter { !$0.isEmpty }
+            let nonEmptyLists = rawLists.compactMap { (list: [LearningKBListEntry]?) -> [LearningKBListEntry]? in
+                list
+            }.filter { !$0.isEmpty }
             let entries = nonEmptyLists.first(where: { list in
                 list.contains(where: { entry in
                     guard let name = entry.name else { return false }
@@ -629,7 +632,9 @@ final class LearningLibraryStore: ObservableObject {
                     ?? (r.data.ok == nil ? "状态未知" : "搜索知识库失败")
                 return
             }
-            let arrays = [r.data.items, r.data.results, r.data.hits].compactMap { $0 }
+            let arrays = [r.data.items, r.data.results, r.data.hits].compactMap { (list: [LearningKBSearchHit]?) -> [LearningKBSearchHit]? in
+                list
+            }
             guard !arrays.isEmpty else {
                 kbSearchError = "搜索响应缺少结果列表"
                 return
@@ -1199,7 +1204,7 @@ struct LearningHomeView: View {
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
-                        Label(library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : (library.selectedKBFilesLoading ? "正在获取文件列表…" : "文件列表不全，只显示 0/\(total) 个文件"), systemImage: "exclamationmark.triangle")
+                        Label(library.selectedKBFilesLoading ? "正在获取文件列表…" : (library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : "文件列表不全，只显示 0/\(total) 个文件"), systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if library.selectedKBFilesLoading {
@@ -1235,7 +1240,11 @@ struct LearningHomeView: View {
                         .accessibilityLabel(kbFileTitle(file.name))
                         .accessibilityHint("轻点两下打开文件预览")
                     }
-                    if library.selectedKBFilesError != nil {
+                    if library.selectedKBFilesLoading {
+                        Text("正在刷新，显示上次文件列表")
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if library.selectedKBFilesError != nil {
                         Label("刷新失败，显示上次文件列表", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1434,7 +1443,7 @@ struct LearningHomeView: View {
                     )
                 }
 
-                if let r = review, r.ok == true {
+                if let r = review, r.ok == true || ankiDataStamp != nil {
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
                             ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)

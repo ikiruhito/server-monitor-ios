@@ -1277,9 +1277,11 @@ struct QuotaSummaryCard: View {
     }
 
     private var hasAlertMetrics: Bool {
-        if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown { return true }
-        if let silenced = store.summary.value?.alerts?.silenced24h, !silenced.isUnknown { return true }
-        if let maintenance = store.summary.value?.alerts?.maintenance24h, !maintenance.isUnknown { return true }
+        if let alerts = store.summary.value?.alerts {
+            if !alerts.pushed24h.isUnknown { return true }
+            if !alerts.silenced24h.isUnknown { return true }
+            if !alerts.maintenance24h.isUnknown { return true }
+        }
         return false
     }
 
@@ -1327,32 +1329,20 @@ struct QuotaSummaryCard: View {
             }
             VStack(alignment: .leading, spacing: Space.xs) {
                 if let alerts = store.summary.value?.alerts {
-                    if let pushed = alerts.pushed24h {
-                        if pushed.isUnknown {
-                            TagChip(text: "24h 告警推送 未知", color: Palette.dim)
-                        } else {
-                            TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
-                        }
-                    } else {
+                    if alerts.pushed24h.isUnknown {
                         TagChip(text: "24h 告警推送 未知", color: Palette.dim)
-                    }
-                    if let sil = alerts.silenced24h {
-                        if sil.isUnknown {
-                            TagChip(text: "24h 告警静默 未知", color: Palette.dim)
-                        } else {
-                            TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
-                        }
                     } else {
+                        TagChip(text: "24h 告警推送 \(alerts.pushed24h.display)", color: Palette.accent)
+                    }
+                    if alerts.silenced24h.isUnknown {
                         TagChip(text: "24h 告警静默 未知", color: Palette.dim)
-                    }
-                    if let m = alerts.maintenance24h {
-                        if m.isUnknown {
-                            TagChip(text: "24h 告警维护 未知", color: Palette.dim)
-                        } else {
-                            TagChip(text: "24h 告警维护 \(m.display)", color: Palette.warn)
-                        }
                     } else {
+                        TagChip(text: "24h 告警静默 \(alerts.silenced24h.display)", color: Palette.purple)
+                    }
+                    if alerts.maintenance24h.isUnknown {
                         TagChip(text: "24h 告警维护 未知", color: Palette.dim)
+                    } else {
+                        TagChip(text: "24h 告警维护 \(alerts.maintenance24h.display)", color: Palette.warn)
                     }
                 }
             }

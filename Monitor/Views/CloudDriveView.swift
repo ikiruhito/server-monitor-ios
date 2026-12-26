@@ -750,9 +750,7 @@ final class CloudDriveStore: ObservableObject {
             if let crumbs = res.data.breadcrumb {
                 breadcrumb = crumbs
             }
-            if let quota = res.data.quota {
-                fileListQuota = quota
-            }
+            fileListQuota = res.data.quota
             fileListErrorText = nil
             syncErrorText()
             return true
