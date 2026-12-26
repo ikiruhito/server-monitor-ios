@@ -4127,6 +4127,17 @@ struct DTBooksResponse: Decodable {
                         }
                     }
                 }
+                if resolved == nil {
+                    for value in object.values {
+                        if let raw = value.stringValue {
+                            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !text.isEmpty {
+                                resolved = text
+                                break
+                            }
+                        }
+                    }
+                }
                 error = resolved
             } else {
                 error = nil
@@ -4238,6 +4249,11 @@ struct DTBookContentResponse: Decodable {
                     return s
                 }
             }
+            for nested in o.values {
+                if let s = nested.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty {
+                    return s
+                }
+            }
         }
         return nil
     }
@@ -4301,7 +4317,7 @@ struct DTBooksSection: View {
         } else {
             VStack(alignment: .leading, spacing: Space.md) {
                 if let errorText, !errorText.isEmpty {
-                    Text(errorText)
+                    Text(errorText + "（仍显示上次加载的资料）")
                         .font(Typo.ui(12, .regular))
                         .foregroundStyle(Palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
@@ -4409,6 +4425,8 @@ struct DTBooksSection: View {
                 if !r.data.reading.isEmpty {
                     reading = r.data.reading
                 }
+            } else if r.data.ok == nil && r.data.books.isEmpty && r.data.reading.isEmpty {
+                errorText = "无法确认学习资料是否为空，请重试"
             } else {
                 books = r.data.books
                 reading = r.data.reading
@@ -4476,7 +4494,7 @@ struct DTBookReaderView: View {
 
     private var progressText: String {
         let loaded = loadedCharCount
-        if let total = totalChars {
+        if let total = totalChars, total > 0 {
             return "已加载 \(loaded) / \(total) 字"
         }
         return "已加载 \(loaded) 字"
@@ -4549,7 +4567,7 @@ struct DTBookReaderView: View {
         } else if isLoadingMore {
             ATLoadingRow(text: "正在加载下一段…")
         } else if let errorText, !content.isEmpty {
-            ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
+            ATEmptyState(symbol: "exclamationmark.triangle", message: errorText + "（仍显示已加载内容）", actionTitle: "重试", action: {
                 Task { await load(offset: pendingOffset, append: pendingAppend) }
             })
             .disabled(isLoading || isLoadingMore)
@@ -4644,6 +4662,12 @@ struct DTBookReaderView: View {
             }
             if data.ok == false {
                 errorText = "读取资料失败"
+                return
+            }
+            if data.ok == nil,
+               (data.content ?? "").isEmpty,
+               data.truncated == false {
+                errorText = "无法确认资料是否完整，请重新加载"
                 return
             }
             guard let chunk = data.content else {

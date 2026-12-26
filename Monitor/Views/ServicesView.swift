@@ -70,7 +70,9 @@ struct ServicesView: View {
                             .foregroundStyle(Palette.warn)
                         Text(response == nil
                             ? "服务列表暂时读不到"
-                            : "刷新失败，以下为上次成功读取的数据。")
+                            : (items.isEmpty
+                                ? "刷新失败，上次成功读取时没有已登记的服务。"
+                                : "刷新失败，以下为上次成功读取的数据。"))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
@@ -490,7 +492,9 @@ struct ServiceDetailView: View {
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if !itemInLatestList {
-                        Text("该服务已不在最新列表，以下为上次读取信息")
+                        Text(store.services.value == nil
+                             ? "服务列表状态暂未获取，以下为上次读取信息"
+                             : "该服务已不在最新列表，以下为上次读取信息")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -583,7 +587,7 @@ struct ServiceDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if !writeEnabled {
-                            Text(store.services.error != nil ? "状态刷新失败，暂不可操作" : (!itemInLatestList ? "该服务已不在最新列表中，暂不可操作" : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")))
+                            Text(store.services.error != nil ? "状态刷新失败，暂不可操作" : (!itemInLatestList ? (store.services.value == nil ? "服务列表状态暂未获取，暂不可操作" : "该服务已不在最新列表中，暂不可操作") : (policy?.writeGatewayEnabled == false ? "后端只读" : "写网关未知")))
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                         }
@@ -722,7 +726,7 @@ struct ServiceActionSheet: View {
 
                     if let errorText { V22WriteError(text: errorText) }
                     if !actionAllowed {
-                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) != true ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。"))))
+                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value == nil ? "服务列表状态暂未获取，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) != true ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。")))))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

@@ -262,6 +262,33 @@ struct TasksView: View {
         }
         return parts.joined(separator: " · ")
     }
+    /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
+    private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
+    /// 执行中计数：显式未知/A2A 状态独立成组，不并入执行中；无已知执行中且存在未知时显示 —。
+    private var runningCountText: String {
+        if running.isEmpty && !other.isEmpty { return "—" }
+        return String(running.count)
+    }
+    /// 顶部结论：失败优先；旧数据标“上次”；显式未知且无执行中时不写成“正在做什么”。
+    private var topConclusionText: String {
+        if !failed.isEmpty {
+            return tasksStale ? "上次需处理 \(failed.count) 个失败" : "需处理 \(failed.count) 个失败"
+        }
+        if tasksStale { return "上次正在做什么" }
+        if v3.tasksError != nil && v3.tasks.isEmpty { return "任务状态 —" }
+        if running.isEmpty && !other.isEmpty { return "任务状态 —" }
+        if (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty { return "正在做什么" }
+        return "任务状态 —"
+    }
+    /// 顶部计数行：旧数据加“上次”；加载未知时全为 —，不补 0。
+    private var tasksSummaryLine: String {
+        let known = (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty
+        guard known else {
+            return "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —"
+        }
+        let line = "执行中 \(runningCountText) · 排队/等待 \(queued.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)"
+        return tasksStale ? "上次 " + line : line
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -277,11 +304,11 @@ struct TasksView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
                             // 顶部结论只按真需处理失败（不含归档）：无失败→正在做什么；有失败→需处理 N 个失败。
-                            Text(failed.isEmpty ? (((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "正在做什么" : "任务状态 —") : "需处理 \(failed.count) 个失败")
+                            Text(topConclusionText)
                                 .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
-                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.isEmpty && !other.isEmpty ? "—" : String(running.count)) · 排队/等待 \(queued.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text(tasksSummaryLine)
                                 .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
@@ -358,7 +385,7 @@ struct TasksView: View {
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
-                    if v3.tasks.isEmpty && archivedCount == 0 && v3.failureSummary?.historicalArchivedCount == 0 && v3.loadedOnce && v3.tasksError == nil {
+                    if v3.tasks.isEmpty && archivedCount == 0 && v3.failureSummary?.historicalArchivedCount == 0 && v3.failureSummary?.needsAttentionCount == 0 && v3.loadedOnce && v3.tasksError == nil {
                         ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 104)

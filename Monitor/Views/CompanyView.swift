@@ -129,7 +129,7 @@ struct CompanyView: View {
                     TeamStaleBanner(company: company)
                 }
 
-                if store.company.error != nil, !employees.isEmpty, !store.company.isLoading {
+                if store.company.error != nil, !employees.isEmpty {
                     Text("团队数据刷新失败，以下为上次读取的信息")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
@@ -762,7 +762,7 @@ struct TeamMemberDetailView: View {
                                     actionTitle: nil,
                                     action: nil
                                 )
-                            } else if conv.isEmpty, store.teamMessages.value != nil {
+                            } else if conv.isEmpty, store.teamMessages.value?.messages != nil {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",
                                     message: "还没有对话记录",

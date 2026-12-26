@@ -197,6 +197,8 @@ final class LifeOSStore: ObservableObject {
             activeKcal = nil
             sleepMinutes = nil
             weekSteps = []
+            healthNote = nil
+            trendNote = nil
             healthDay = todayKey
         }
     }
@@ -1004,6 +1006,9 @@ struct LifeOSStudyView: View {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: Space.md) {
                         ATSectionHeader(title: "Anki 牌组状态", symbol: "rectangle.stack")
+                        if a.stale == true {
+                            ATStatusDot(color: Palette.warn, text: "数据可能已过期")
+                        }
                         row("待复习", a.dueReview.map { "\($0) 张" } ?? "—")
                         row("学习中", a.learning.map { "\($0) 张" } ?? "—")
                         row("新卡", a.newCards.map { "\($0) 张" } ?? "—")
@@ -1025,6 +1030,9 @@ struct LifeOSStudyView: View {
                                 .font(Typo.coreNumber).monospacedDigit().foregroundStyle(Palette.text)
                         }
                     }
+                }
+                if a.stale == true {
+                    ATStatusDot(color: Palette.warn, text: "数据可能已过期")
                 }
             } else {
                 LifeOSCard {

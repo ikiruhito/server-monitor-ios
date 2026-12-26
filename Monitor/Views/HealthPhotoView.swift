@@ -1617,6 +1617,9 @@ struct HealthPhotoView: View {
                         batchItems[currentIndex].form = PhotoForm(draft: draft)
                         batchItems[currentIndex].error = nil
                         batchItems[currentIndex].saveError = nil
+                        if currentBatchIndex == currentIndex {
+                            form = batchItems[currentIndex].form
+                        }
                     } else {
                         batchItems[currentIndex].error = store.error ?? "请重试"
                     }

@@ -204,15 +204,16 @@ struct DashboardModuleView: View {
     }
 
     private var hasPointsData: Bool {
-        points?.todayUsed != nil || points?.balance != nil
+        points?.todayUsed != nil || points?.balance != nil || points?.error != nil || points?.ok == false
     }
 
     private var lifeosStale: Bool {
+        if !store.isConfigured { return true }
         if overview.error != nil { return true }
         if lifeos?.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"],
-              updatedAt.timeIntervalSince1970 > 0 else { return false }
+              updatedAt.timeIntervalSince1970 > 0 else { return lifeos != nil }
         return Date().timeIntervalSince(updatedAt) > 600
     }
 
@@ -240,6 +241,7 @@ struct DashboardModuleView: View {
     }
 
     private var unavailableNote: String {
+        if !store.isConfigured { return "暂未获取" }
         if overview.overview == nil && overview.error == nil { return "加载中" }
         return "暂未获取"
     }
@@ -255,7 +257,7 @@ struct DashboardModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
 
-                        if overview.overview == nil {
+                        if !store.isConfigured || overview.overview == nil {
                             OverviewStatusBanner()
                         } else if overview.error != nil || dataIsStale {
                             HStack(spacing: Space.sm) {
@@ -489,6 +491,11 @@ struct DashboardModuleView: View {
            let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
+            if let services = monitor.services,
+               let sOk = services.okCount, let sTotal = services.total,
+               sOk < sTotal {
+                parts.append("服务异常 \(sTotal - sOk) 项")
+            }
         } else if overview.overview?.team?.ok == true,
                   overview.overview?.team?.error == nil,
                   let services = overview.overview?.team?.monitor?.services,
@@ -508,13 +515,14 @@ struct DashboardModuleView: View {
         if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
         let teamStale = overview.overview?.staleSections.contains("team") == true
         let cloudStale = overview.overview?.staleSections.contains("cloud") == true
-        if (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale) {
+        if overview.overview != nil && (!store.isConfigured || (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale)) {
             parts.append("数据可能不是最新")
         }
         return parts.joined(separator: " · ")
     }
 
     private var infrastructureAbnormal: Bool {
+        if overview.overview != nil && !store.isConfigured { return true }
         if overview.overview?.team?.error != nil { return true }
         if let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal, ok < total {
@@ -601,7 +609,7 @@ struct DashboardModuleView: View {
     }
 
     private var newsEmptyText: String {
-        if news?.error != nil || news?.ok == false { return "资讯暂未加载，请稍后重试" }
+        if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
         if lifeosStale { return "资讯列表暂未加载" }
@@ -646,7 +654,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(anki?.ok != true || anki?.error != nil || anki?.stale == true || dataIsStale ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : "近期暂无学习记录")))
+                Text(anki?.ok != true || anki?.error != nil || anki?.stale == true || dataIsStale ? "学习记录暂未获取" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -2964,7 +2972,7 @@ final class PlanStore: ObservableObject {
         if ok {
             let generatedItems = today?.generatedItems
             let generated = generatedItems ?? []
-            let generatedDay = today?.day ?? day
+            let generatedDay = day
             let reportedCount = today?.generatedCount
             await load(force: true)
             if error != nil, today?.items == nil { today = previousToday }
@@ -3010,7 +3018,7 @@ final class PlanStore: ObservableObject {
             let generatedItems = r.data.generatedItems
             let generated = generatedItems ?? []
             let reportedCount = r.data.generatedCount
-            let generatedDay = r.data.day ?? tomorrowKey
+            let generatedDay = tomorrowKey
             await load(force: true)
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
@@ -3515,7 +3523,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil && (plan.today?.items == nil || plan.today?.day != todayKey()) {
+                    if plan.error != nil && plan.today?.items == nil {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))

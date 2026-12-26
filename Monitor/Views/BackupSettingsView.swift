@@ -469,6 +469,9 @@ final class LocalBackupManager: ObservableObject {
             recordFailure("还没配置服务器，没法备份")
             return
         }
+        lastNotice = nil
+        lastNoticeIsWarning = false
+        if conflictWarning != nil { conflictWarning = nil }
         isBusy = true
         defer { isBusy = false }
 
@@ -645,6 +648,7 @@ final class LocalBackupManager: ObservableObject {
     func beginConfirmRestore() -> LocalBackupLatest? {
         guard let pending = pendingRestore else { return nil }
         guard !isBusy else {
+            pendingRestore = nil
             recordFailure("有备份任务正在进行，先等它完成再恢复")
             return nil
         }
@@ -655,8 +659,8 @@ final class LocalBackupManager: ObservableObject {
     }
 
     func confirmRestore(_ pending: LocalBackupLatest) async {
-        guard isBusy else { return }
         restoreConfirmArmed = false
+        guard isBusy else { return }
         defer { isBusy = false }
 
         let writableCount = pending.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count

@@ -548,9 +548,7 @@ final class CloudDriveStore: ObservableObject {
         loading = true
         if items.isEmpty {
             fileListErrorText = nil
-            sourcesErrorText = nil
-            overviewErrorText = nil
-            errorText = nil
+            syncErrorText()
         }
         await loadOverview()
         await loadSources()
@@ -633,7 +631,8 @@ final class CloudDriveStore: ObservableObject {
         let gen = loadGeneration
         fileListQuota = nil
         guard let api = api else {
-            fileListErrorText = "尚未配置服务器地址"
+            sourcesErrorText = "尚未配置服务器地址"
+            fileListErrorText = nil
             syncErrorText()
             return false
         }
