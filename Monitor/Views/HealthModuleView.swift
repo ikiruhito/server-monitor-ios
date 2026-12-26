@@ -735,6 +735,11 @@ struct HealthModuleView: View {
                 if let note = life.healthNote, note.contains("未授权") {
                     ATStatusDot(color: Palette.warn, text: note)
                         .accessibilityLabel("健康数据状态：\(note)")
+                    if life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil {
+                        Text("当前为上次成功数据")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
                     VStack(alignment: .leading, spacing: Space.sm) {
                         Button("授权读取健康数据") {
                             Task { await life.requestHealthAuthorization() }
@@ -825,8 +830,9 @@ struct HealthModuleView: View {
                                 return text
                             })
                             .first, !life.healthLoading {
+                            let oldSuffix = note.contains("上次成功数据") ? "" : "，当前为上次成功数据"
                             HStack(spacing: Space.sm) {
-                                Label(note, systemImage: "exclamationmark.circle")
+                                Label(note + oldSuffix, systemImage: "exclamationmark.circle")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)

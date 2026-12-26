@@ -2304,7 +2304,7 @@ struct TaskDetailView: View {
                                         }
                                     }
                                 }
-                                Text(runTimeRangeText(run))
+                                Text(runTimeText(run))
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
                                     Text(sum).font(Typo.auxText).lineLimit(3)

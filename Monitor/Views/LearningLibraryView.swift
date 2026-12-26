@@ -1002,7 +1002,7 @@ struct LearningHomeView: View {
                                             return "\(max(total, loaded)) 个文件"
                                         }
                                         return "\(total) 个文件"
-                                    } ?? lib.files.map { "\($0.count) 个文件" }
+                                    } ?? (lib.files?.isEmpty == false ? lib.files.map { "\($0.count) 个文件" } : nil)
                                          ?? "文件数没拿到") : "文件数没拿到")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
@@ -1026,7 +1026,8 @@ struct LearningHomeView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if expandedLibrary == lib.name {
-                                ForEach((lib.ok != true || lib.error != nil) ? [LearningKBFile]() : (lib.files ?? [])) { file in
+                                if lib.ok == true, lib.error == nil {
+                                    ForEach(lib.files ?? []) { file in
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
                                     } label: {
@@ -1048,6 +1049,7 @@ struct LearningHomeView: View {
                                     .buttonStyle(.plain)
                                     .accessibilityLabel(kbFileTitle(file.name))
                                     .accessibilityHint("轻点两下打开文件预览")
+                                    }
                                 }
                                 if lib.ok != true || lib.error != nil {
                                     EmptyView()
@@ -1065,7 +1067,7 @@ struct LearningHomeView: View {
                                     ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
                                 }
                                 if let updated = lib.lastUpdated, let text = kbUpdatedText(updated) {
-                                    Text((lib.ok == true && lib.error == nil ? "" : "上次") + text)
+                                    Text((lib.ok == true && lib.error == nil && library.kbError == nil ? "" : "上次") + text)
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }
@@ -1147,10 +1149,10 @@ struct LearningHomeView: View {
                             return "\(stalePrefix)\(max(total, loaded)) 个文件"
                         }
                         return "\(stalePrefix)\(total) 个文件"
-                    } ?? library.selectedKBFiles.map { files in
+                    } ?? (library.selectedKBFiles?.isEmpty == false ? library.selectedKBFiles.map { files in
                         let stalePrefix = (library.selectedKBFilesError != nil || library.selectedKBFilesLoading) ? "· 上次 " : "· "
                         return "\(stalePrefix)\(files.count) 个文件"
-                    } ?? "· 文件数暂未获取")
+                    } : nil) ?? "· 文件数暂未获取")
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     Spacer(minLength: 0)
                 }

@@ -574,10 +574,12 @@ final class CloudDriveStore: ObservableObject {
         await loadOverview()
         await loadSources()
         if sourceOffline {
-            items = []
-            breadcrumb = []
-            fileListQuota = nil
-            fileListErrorText = "当前来源离线，无法加载文件列表"
+            let offlineText = "当前来源离线，无法加载文件列表"
+            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
+                fileListErrorText = offlineText
+            } else {
+                fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(offlineText)"
+            }
             syncErrorText()
         } else {
             await loadFiles()
@@ -1717,7 +1719,7 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, !sourceDisconnected, uploadFailures.contains(where: { pending in (pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")) && pending.source == store.source && pending.path == store.path }) {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil, uploadFailures.contains(where: { pending in (pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")) && pending.source == store.source && pending.path == store.path }) {
                     EmptyView()
                 } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil {
                     HStack(spacing: Space.sm) {

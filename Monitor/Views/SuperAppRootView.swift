@@ -230,7 +230,9 @@ struct DashboardModuleView: View {
     }
 
     private var dataIsStale: Bool {
-        ankiOld || lifeosStale
+        ankiOld || lifeosStale ||
+            news?.ok == false || news?.error != nil ||
+            points?.ok == false || points?.error != nil
     }
 
     private var updateText: String {
@@ -1091,7 +1093,7 @@ struct LifeOSModuleView: View {
                        !(overview.overview?.staleSections ?? []).contains("lifeos") {
                         if let items = news.items {
                             if items.isEmpty {
-                                if news.todayCount == 0 || news.todayCount == nil {
+                                if news.todayCount == 0 {
                                     ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
                                 } else {
                                     ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")

@@ -1062,8 +1062,8 @@ struct LifeOSStudyView: View {
                         } else {
                             ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习记录暂未获取", actionTitle: nil, action: nil)
                         }
-                        if let age = a.ageS {
-                            Text("Anki 数据 \(age >= 60 ? "\(age / 60) 分钟" : "\(max(age, 0)) 秒")前更新")
+                        if let age = a.ageS, age >= 0 {
+                            Text("Anki 数据 \(age >= 60 ? "\(age / 60) 分钟" : "\(age) 秒")前更新")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if a.stale == true {
@@ -1104,7 +1104,7 @@ struct LifeOSStudyView: View {
                 }
             } else {
                 LifeOSCard {
-                    if store.summary == nil, store.loadError == nil {
+                    if store.summary == nil, store.loadError == nil, store.loading {
                         ATLoadingRow(text: "正在加载学习数据…")
                     } else {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "学习数据暂时不可用，请稍后再试" : (store.summary?.anki?.stale == true ? "学习数据可能已过期，请稍后重试" : "学习数据暂未获取")), actionTitle: nil, action: nil)
@@ -1155,7 +1155,7 @@ struct LifeOSStudyView: View {
                         ATEmptyState(symbol: "tray", message: "DeepTutor 状态暂未获取", actionTitle: nil, action: nil)
                     }
                 } else {
-                    if store.summary == nil, store.loadError == nil {
+                    if store.summary == nil, store.loadError == nil, store.loading {
                         ATLoadingRow(text: "正在加载 DeepTutor…")
                     } else {
                         ATEmptyState(symbol: "tray", message: store.summary == nil && store.loadError != nil ? "DeepTutor 数据加载失败，请稍后重试" : "DeepTutor 数据暂未获取", actionTitle: nil, action: nil)
