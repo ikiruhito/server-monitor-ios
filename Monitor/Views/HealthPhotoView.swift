@@ -2289,7 +2289,7 @@ struct HealthPhotoView: View {
         if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : (savableBatchCount > 0 ? "待保存 \(savableBatchCount) 条" : "当前没有可保存项"))
+                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : (savableBatchCount > 0 ? "待保存 \(savableBatchCount) 条" : (batchItems.isEmpty ? "当前没有可保存项" : "当前有 \(batchItems.count - savableBatchCount) 条失败项，暂无保存项")))
                         .font(Typo.bodyText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.text)

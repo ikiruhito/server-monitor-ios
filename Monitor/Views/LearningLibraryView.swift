@@ -419,10 +419,10 @@ final class LearningLibraryStore: ObservableObject {
                     selectedKBFiles = nil
                     selectedKBFilesError = nil
                     clearKBSearch()
-                    if let libraries = kbFiles?.libraries, !libraries.isEmpty {
-                        kbListNotice = "知识库清单为空，已降级为全库文件列表"
-                    } else if let err = kbError {
+                    if let err = kbError {
                         kbListNotice = "知识库文件读取失败：\(err)"
+                    } else if let libraries = kbFiles?.libraries, !libraries.isEmpty {
+                        kbListNotice = "知识库清单为空，已降级为全库文件列表"
                     } else {
                         kbListNotice = nil
                     }
@@ -1026,8 +1026,8 @@ struct LearningHomeView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if expandedLibrary == lib.name {
-                                if lib.ok == true, lib.error == nil {
-                                    ForEach(lib.files ?? []) { file in
+                                if lib.ok == true, lib.error == nil, let files = lib.files {
+                                    ForEach(files) { file in
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)
                                     } label: {
@@ -1146,7 +1146,8 @@ struct LearningHomeView: View {
                     Text(selectedSummary?.fileCount.map { total in
                         let stalePrefix = (library.selectedKBFiles != nil && (library.selectedKBFilesError != nil || library.selectedKBFilesLoading)) ? "· 上次 " : "· "
                         if let loaded = library.selectedKBFiles?.count {
-                            return "\(stalePrefix)\(max(total, loaded)) 个文件"
+                            let isStale = library.selectedKBFilesError != nil || library.selectedKBFilesLoading
+                            return "\(stalePrefix)\(isStale ? loaded : max(total, loaded)) 个文件"
                         }
                         return "\(stalePrefix)\(total) 个文件"
                     } ?? (library.selectedKBFiles != nil ? library.selectedKBFiles.map { files in

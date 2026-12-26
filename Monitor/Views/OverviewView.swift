@@ -263,6 +263,7 @@ struct ServicesSummaryCard: View {
             if store.services.value?.items == nil {
                 if store.summary.error != nil { return "读取失败" }
                 if store.summary.isLoading || !store.summary.hasLoadedOnce { return "读取中" }
+                if store.summary.value?.services != nil { return "0 项服务" }
                 return "状态未知"
             }
             return "0 项服务"
@@ -502,8 +503,8 @@ struct VitalsCard: View {
             ) {
                 BigStat(
                     title: "CPU",
-                    value: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.cpuPct.display ?? "—") : "—",
-                    unit: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
+                    value: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.cpuPct.isUnknown == false ? (v?.cpuPct.display ?? "—") : "—",
+                    unit: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.cpuPct.isUnknown == false ? "%" : "",
                     caption: loadText,
                     color: cpuColor,
                     fraction: fraction(v?.cpuPct),
@@ -511,8 +512,8 @@ struct VitalsCard: View {
                 )
                 BigStat(
                     title: "内存",
-                    value: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.memPct.display ?? "—") : "—",
-                    unit: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
+                    value: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.memPct.isUnknown == false ? (v?.memPct.display ?? "—") : "—",
+                    unit: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.memPct.isUnknown == false ? "%" : "",
                     caption: memCaption,
                     color: memColor,
                     fraction: fraction(v?.memPct),
@@ -529,8 +530,8 @@ struct VitalsCard: View {
                 )
                 BigStat(
                     title: "Swap",
-                    value: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.swapPct.display ?? "—") : "—",
-                    unit: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
+                    value: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.swapPct.isUnknown == false ? (v?.swapPct.display ?? "—") : "—",
+                    unit: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.swapPct.isUnknown == false ? "%" : "",
                     color: swapColor,
                     fraction: fraction(v?.swapPct),
                     meterColor: swapColor
@@ -562,10 +563,10 @@ struct VitalsCard: View {
 
     /// 主数字取整数百分比，与 GNU df 的 Use% 一致（A02/V11-01）；API 的精确值只在 caption 里体现。
     private var diskDisplayValue: String {
-        if let rounded = v?.diskPctDisplay.int, rounded >= 0 { return String(rounded) }
+        if let flex = v?.diskPctDisplay, let rounded = flex.int, rounded >= 0, !flex.isUnknown { return String(rounded) }
         // 后端没给 display 时按 df 的口径向上取整兜底，避免两处口径不一致
-        if let raw = v?.diskPct.double {
-            guard raw.isFinite, raw >= 0 else { return "—" }
+        if let flex = v?.diskPct, let raw = flex.double {
+            guard raw.isFinite, raw >= 0, !flex.isUnknown else { return "—" }
             let rounded = raw.rounded(.up)
             guard let value = Int(exactly: rounded), value >= 0 else { return "—" }
             return String(value)
@@ -582,22 +583,22 @@ struct VitalsCard: View {
     }
 
     private var cpuColor: Color {
-        guard let p = v?.cpuPct.double, p.isFinite, p >= 0 else { return Palette.dim }
+        guard let flex = v?.cpuPct, let p = flex.double, p.isFinite, p >= 0, !flex.isUnknown else { return Palette.dim }
         return p > 85 ? Palette.danger : (p > 60 ? Palette.warn : Palette.ok)
     }
 
     private var memColor: Color {
-        guard let avail = v?.memAvailablePct.double, avail.isFinite, avail >= 0 else { return Palette.dim }
+        guard let flex = v?.memAvailablePct, let avail = flex.double, avail.isFinite, avail >= 0, !flex.isUnknown else { return Palette.dim }
         return avail < 10 ? Palette.danger : (avail < 20 ? Palette.warn : Palette.ok)
     }
 
     private var diskColor: Color {
-        guard let p = v?.diskPct.double, p.isFinite, p >= 0 else { return Palette.dim }
+        guard let flex = v?.diskPct, let p = flex.double, p.isFinite, p >= 0, !flex.isUnknown else { return Palette.dim }
         return p > 90 ? Palette.danger : (p > 80 ? Palette.warn : Palette.ok)
     }
 
     private var swapColor: Color {
-        guard let p = v?.swapPct.double, p.isFinite, p >= 0 else { return Palette.dim }
+        guard let flex = v?.swapPct, let p = flex.double, p.isFinite, p >= 0, !flex.isUnknown else { return Palette.dim }
         return p > 80 ? Palette.warn : Palette.accent
     }
 }
@@ -1143,7 +1144,7 @@ struct ServicesCard: View {
                         actionTitle: "重试",
                         action: { Task { await store.refreshAll(force: true) } }
                     )
-                } else if store.services.value?.items == nil && (store.summary.value?.services ?? []).isEmpty {
+                } else if store.services.value?.items == nil && store.summary.value?.services == nil {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
                 } else {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
@@ -1243,7 +1244,10 @@ struct ServiceRowView: View {
                        memoryValue >= 0 {
                         Text(Fmt.mb(item.memoryMb))
                     }
-                    if let up = item.uptimeS.double, up > 0 {
+                    if !item.uptimeS.isUnknown,
+                       let up = item.uptimeS.double,
+                       up.isFinite,
+                       up > 0 {
                         Text(Fmt.uptime(item.uptimeS))
                     }
                 }

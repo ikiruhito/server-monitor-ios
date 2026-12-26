@@ -1116,9 +1116,10 @@ struct DispatchVizView: View {
                     Text("已工作")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                    Text(DispatchFmt.duration(m.workingSeconds) ?? "—")
+                    let workingText = DispatchFmt.duration(m.workingSeconds)
+                    Text(workingText ?? "—")
                         .font(Typo.mono(12, .semibold))
-                        .foregroundStyle(m.workingSeconds == nil ? Palette.dim : Palette.text)
+                        .foregroundStyle(workingText == nil ? Palette.dim : Palette.text)
                 }
             }
         }
@@ -1306,7 +1307,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label((routing.routes == nil || store.payload?.ok != true) ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
+                        Label((routing.routes == nil || store.error != nil || store.payload?.ok != true) ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1331,7 +1332,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label((routing.providers == nil || store.payload?.ok != true) ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
+                        Label((routing.providers == nil || store.error != nil || store.payload?.ok != true) ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1348,13 +1349,14 @@ struct DispatchVizView: View {
 
     private func healthItem(name: String, ok: Bool?) -> some View {
         let label = healthLabel(ok)
-        let text = store.error == nil ? label : "上次\(label)"
+        let text = (store.error != nil || store.payload?.ok != true) ? "上次\(label)" : label
         return ATStatusDot(color: healthColor(ok), text: "\(name) · \(text)")
             .accessibilityLabel("\(name) 状态：\(text)")
     }
 
     private func routingHealthLabel(_ routing: DispatchPayload.Routing?) -> String {
-        guard let routing else { return store.error == nil ? "未知" : "上次未知" }
+        let stale = store.error != nil || store.payload?.ok != true
+        guard let routing else { return stale ? "上次未知" : "未知" }
         let flags = [routing.ok, routing.wb2apiOk, routing.dispatchOk]
         let label: String
         if flags.contains(where: { $0 == false }) {
@@ -1364,7 +1366,7 @@ struct DispatchVizView: View {
         } else {
             label = "未知"
         }
-        return store.error == nil ? label : "上次\(label)"
+        return stale ? "上次\(label)" : label
     }
 
     private func healthLabel(_ ok: Bool?) -> String {
@@ -1381,23 +1383,25 @@ struct DispatchVizView: View {
 
     private func pointsHeaderTrailing(_ points: DispatchPayload.Points?, budget: Double?) -> String {
         guard let points = points else { return "暂未获取" }
-        var text = "今日 \(DispatchFmt.points(points.todayUsed))"
+        let todayText = points.todayUsed.map { DispatchFmt.points($0) } ?? "—"
+        var text = "今日 \(todayText)"
         if let limit = budget { text += " / 预算 \(DispatchFmt.points(limit))" }
         if let used = points.todayUsed, let limit = budget, used > limit { text += " · 已超预算" }
-        return store.error == nil ? text : "上次读取：\(text)"
+        let stale = store.error != nil || store.payload?.ok != true
+        return stale ? "上次读取：\(text)" : text
     }
 
     private func hourlySeriesUnknown(_ points: DispatchPayload.Points?, cumulativeEmpty: Bool) -> Bool {
         guard let hourly = points?.hourly else { return true }
         if !hourly.isEmpty && cumulativeEmpty { return true }
-        if store.payload?.ok != true && hourly.isEmpty { return true }
+        if (store.error != nil || store.payload?.ok != true) && hourly.isEmpty { return true }
         return false
     }
 
     private func dailySeriesUnknown(_ points: DispatchPayload.Points?, recentDaily: [DispatchPayload.Points.Daily]) -> Bool {
         guard let daily = points?.daily else { return true }
         if !recentDaily.isEmpty && recentDaily.allSatisfy({ $0.used == nil }) { return true }
-        if store.payload?.ok != true && daily.isEmpty { return true }
+        if (store.error != nil || store.payload?.ok != true) && daily.isEmpty { return true }
         return false
     }
 
@@ -1541,7 +1545,7 @@ struct DispatchVizView: View {
             }
             .frame(height: 150)
             .accessibilityLabel("今日累计积分曲线")
-            .accessibilityValue("预算 \(DispatchFmt.points(budget))，当前累计 \(DispatchFmt.points(series.last?.cumulative))")
+            .accessibilityValue("预算 \(budget.map { DispatchFmt.points($0) } ?? "—")，当前累计 \(DispatchFmt.points(series.last?.cumulative))")
         }
     }
 

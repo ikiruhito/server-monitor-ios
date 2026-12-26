@@ -2405,7 +2405,7 @@ struct TaskDetailView: View {
             end = active ? Int64(Date().timeIntervalSince1970) : nil
         }
         guard let end = end else { return "时长未知" }
-        guard end >= s else { return "时长未知" }
+        guard s > 0, end >= s else { return "时长未知" }
         let mins = Int(end - s) / 60
         return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
     }
@@ -2631,7 +2631,7 @@ struct BackupRestoreView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime)) · \(Fmt.ago(backup.mtime == 0 ? nil : backup.mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                            Text("\(Fmt.bytes(backup.size)) · \(backup.filename)")
+                            Text("\(backup.size > 0 ? Fmt.bytes(backup.size) : "大小未知") · \(backup.filename)")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 .lineLimit(1).truncationMode(.middle)
                             if !backup.canRestore {
@@ -2867,10 +2867,12 @@ struct AIAskView: View {
     }
 
     private func evidenceRow(_ ev: V3Evidence) -> some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text("[\(ev.ref ?? "—")]").font(Typo.mono(11, .semibold)).foregroundStyle(Palette.accent)
+        let refText = (ev.ref ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let titleText = (ev.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return HStack(alignment: .top, spacing: 6) {
+            Text("[\(refText.isEmpty ? "—" : refText)]").font(Typo.mono(11, .semibold)).foregroundStyle(Palette.accent)
             VStack(alignment: .leading, spacing: 1) {
-                Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
+                Text(titleText.isEmpty ? "事件" : titleText).font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)
                 Text(evidenceMetaText(ev))
                     .font(Typo.mono(11)).foregroundStyle(Palette.dim)

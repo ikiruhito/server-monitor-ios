@@ -2417,9 +2417,7 @@ private struct FileDetailSheet: View {
                 if !item.isDirectory {
                     MetricRow(label: "大小", value: item.sizeBytes == nil ? "—" : item.displaySize)
                 }
-                if let timeText = cdDateText(item.modifiedAt) {
-                    MetricRow(label: "修改时间", value: timeText)
-                }
+                MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
                 if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource?.id != store.source) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
@@ -2611,13 +2609,19 @@ private struct FileDetailSheet: View {
                     }
                     return decoded
                 }.value
-                previewState = .text(text)
+                if text.isEmpty {
+                    previewState = .note("文件内容为空")
+                } else {
+                    previewState = .text(text)
+                }
             } else if item.isImageLike {
                 let payload = await Task.detached(priority: .userInitiated) {
                     CDImagePayload(image: cdPreviewImage(data: data, maxPixelSize: 780))
                 }.value
                 if let image = payload.image {
                     previewState = .image(image)
+                } else if data.isEmpty {
+                    previewState = .note("图片文件为空，无法预览。")
                 } else {
                     previewState = .failed("图片预览加载失败，文件大小 \(Fmt.bytes(Int64(data.count)))，可下载后查看。")
                 }

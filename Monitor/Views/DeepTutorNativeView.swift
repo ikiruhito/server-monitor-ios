@@ -4667,7 +4667,7 @@ struct DTBookReaderView: View {
     }
 
     private var progressText: String {
-        let loaded = loadedCharCount
+        let loaded = loadedCharCount > 0 ? loadedCharCount : content.count
         if let total = totalChars, total > 0 {
             return "已加载 \(loaded) / \(total) 字"
         }
@@ -4682,7 +4682,7 @@ struct DTBookReaderView: View {
                         loadingView
                     } else if let errorText, content.isEmpty {
                         errorView(errorText)
-                    } else if content.isEmpty && errorText == nil && hasLoaded && isFinished {
+                    } else if content.isEmpty && errorText == nil && hasLoaded && isFinished && (totalChars == nil || totalChars == 0) {
                         emptyView
                     } else if content.isEmpty && errorText == nil && hasLoaded && !canLoadMore {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "无法确认这份资料是否有可读文本，请重试", actionTitle: "重试", action: {
