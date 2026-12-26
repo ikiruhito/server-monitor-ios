@@ -4732,13 +4732,7 @@ struct DTBookReaderView: View {
                 contentChunks = Self.splitChunk(chunk)
             }
             loadedCharCount = content.count
-            if append {
-                if let total = data.totalChars {
-                    totalChars = total
-                }
-            } else {
-                totalChars = data.totalChars
-            }
+            totalChars = data.totalChars
             truncated = data.truncated
             nextOffset = data.nextOffset
             if let next = data.nextOffset, data.truncated != false, next <= offset {

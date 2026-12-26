@@ -1661,7 +1661,7 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, !sourceDisconnected, uploadFailures.contains(where: { pending in pending.message.contains("上传结果未能确认") && pending.source == store.source && pending.path == store.path }) {
+                } else if store.items.isEmpty, !sourceDisconnected, uploadFailures.contains(where: { pending in (pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")) && pending.source == store.source && pending.path == store.path }) {
                     EmptyView()
                 } else if store.items.isEmpty {
                     HStack(spacing: Space.sm) {
@@ -1674,6 +1674,44 @@ struct CloudDriveModuleView: View {
                     }
                     .frame(minHeight: 48)
                 } else {
+                    if store.loading {
+                        HStack(spacing: Space.sm) {
+                            Text("正在刷新，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                    } else if let err = store.errorText {
+                        HStack(spacing: Space.sm) {
+                            Image(systemName: "exclamationmark.circle")
+                                .foregroundColor(Palette.warn)
+                            Text(err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到，当前显示的是上次读取的文件列表" : "\(err)，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button("重试") {
+                                Task { await store.loadFiles() }
+                            }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundColor(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .frame(minHeight: 44)
+                    } else if sourceDisconnected {
+                        HStack(spacing: Space.sm) {
+                            Image(systemName: "info.circle")
+                                .foregroundColor(Palette.dim)
+                            Text(store.sourceOffline ? "该来源暂未连接，当前显示的是上次读取的文件列表" : "暂未获取该来源的连接状态，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                    }
                     LazyVStack(spacing: 0) {
                         ForEach(store.items) { item in
                             itemRow(item)
@@ -1891,7 +1929,7 @@ struct CloudDriveModuleView: View {
     // MARK: 分享列表
 
     private var shareSummaryText: String {
-        let hasUnknown = store.shares.contains { !$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired) }
+        let hasUnknown = store.shareNeedsVerification || store.shares.contains { !$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired) }
         if hasUnknown {
             return store.activeShareCount == 0 ? "有效状态未知" : "\(store.activeShareCount) 个有效 · 含状态未知"
         }
@@ -2300,7 +2338,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource == nil) {
+                if store.errorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource == nil) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -2501,7 +2539,8 @@ private struct FileDetailSheet: View {
             }
         } catch {
             let message = store.describeError(error)
-            previewState = .failed(message)
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            previewState = .failed(trimmed.isEmpty ? "预览加载失败" : message)
         }
     }
 

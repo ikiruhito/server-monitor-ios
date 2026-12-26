@@ -421,6 +421,7 @@ final class LifeOSStore: ObservableObject {
     }
     func healthUnavailableText(for name: String) -> String? {
         if healthLoading { return "读取中" }
+        if !HKHealthStore.isHealthDataAvailable() { return "不可用" }
         if let note = healthNote {
             if note.hasPrefix("健康权限申请失败") { return "读取失败" }
             if note.hasPrefix("此设备不支持 HealthKit") { return "不可用" }
@@ -1160,15 +1161,15 @@ struct LifeOSHealthView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
-                    if let trendNote = store.trendNote, !trendNote.isEmpty {
-                        let trendFailed = trendNote.contains("失败")
+                    if let trendNote = store.trendNote, !trendNote.isEmpty, trendNote != "读取中" {
+                        let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持")
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { await store.refreshHealth() } } : nil)
                     }
                     if !(store.trendNote ?? "").contains("失败"),
                        HKHealthStore.isHealthDataAvailable(),
                        !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
-                    } else if (store.trendNote ?? "").isEmpty {
+                    } else if (store.trendNote ?? "").isEmpty || (store.trendNote ?? "") == "读取中" {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {

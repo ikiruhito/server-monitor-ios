@@ -1796,7 +1796,14 @@ struct HealthPhotoView: View {
                     pendingBase64 = nil
                     pendingMime = "image/jpeg"
                     if batchItems.isEmpty {
-                        stage = queue.isEmpty ? .done : .pick
+                        if queue.isEmpty {
+                            stage = .done
+                        } else {
+                            form = PhotoForm()
+                            preview = nil
+                            result = nil
+                            stage = .pick
+                        }
                     } else {
                         form = PhotoForm()
                         preview = nil
@@ -2212,6 +2219,7 @@ struct HealthPhotoView: View {
         pendingMime = "image/jpeg"
         result = nil
         localError = nil
+        batchSaveMessage = nil
         stage = .editing
     }
 

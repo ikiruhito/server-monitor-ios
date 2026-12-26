@@ -1629,7 +1629,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : (store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary)), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: servicesTrailing, symbol: "server.rack")
                     if let e = store.services.error, !services.isEmpty {
                         DataStateView(kind: .stale, text: "服务数据刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -1667,7 +1667,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : (store.timers.error != nil ? "上次 \(sortedTimers.count) 个" : "\(sortedTimers.count) 个")), symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: timersTrailing, symbol: "timer")
                     if let e = store.timers.error, !sortedTimers.isEmpty {
                         DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -1707,6 +1707,16 @@ struct ResourceView: View {
         }
     }
 
+    private var servicesTrailing: String {
+        if loading && services.isEmpty { return "加载中…" }
+        if store.services.value?.items == nil { return "未知" }
+        return store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary
+    }
+    private var timersTrailing: String {
+        if loading && sortedTimers.isEmpty { return "加载中…" }
+        if store.timers.value?.timers == nil { return "未知" }
+        return store.timers.error != nil ? "上次 \(sortedTimers.count) 个" : "\(sortedTimers.count) 个"
+    }
     private func linkRow(_ title: String) -> some View {
         HStack { Text(title).font(Typo.ui(14, .semibold)); Spacer()
             Image(systemName: "chevron.right").font(.caption) }
@@ -1972,7 +1982,13 @@ struct PendingOverviewCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(label)，\(value.map { "\($0) 项" } ?? "数量未知")\(detail.map { "，\($0)" } ?? "")")
+        .accessibilityLabel(laneAccessibilityLabel(label, value, detail: detail))
+    }
+
+    private func laneAccessibilityLabel(_ label: String, _ value: Int?, detail: String?) -> String {
+        let countText: String = value.map { (n: Int) -> String in "\(n) 项" } ?? "数量未知"
+        let detailText: String = detail.map { (s: String) -> String in "，\(s)" } ?? ""
+        return "\(label)，\(countText)\(detailText)"
     }
 
     private func load() async {
@@ -2044,6 +2060,13 @@ struct TaskDetailView: View {
         }.sorted()
     }
     private var unresolvedDepCount: Int { unresolvedDepIds.count }
+    private var unresolvedDepSummary: String {
+        let ids = unresolvedDepIds.map { (id: String) -> String in
+            let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "未知" : trimmed
+        }
+        return "其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(ids.joined(separator: "、"))"
+    }
 
     private var dependencyTitle: String {
         guard let dependsOn = task.dependsOn else { return "依赖 未知" }
@@ -2116,7 +2139,7 @@ struct TaskDetailView: View {
                             ATEmptyState(symbol: "questionmark.circle", message: "还没拿到依赖信息")
                         }
                         if unresolvedDepCount > 0 {
-                            Text("其中 \(unresolvedDepCount) 项未在当前任务列表中找到：\(unresolvedDepIds.map { id in id.trimmingCharacters(in: .whitespacesAndNewlines) }.map { id in id.isEmpty ? "未知" : id }.joined(separator: "、"))").font(.caption).foregroundStyle(Palette.warn)
+                            Text(unresolvedDepSummary).font(.caption).foregroundStyle(Palette.warn)
                         }
                         ForEach(deps) { dep in
                             NavigationLink {
@@ -2169,7 +2192,7 @@ struct TaskDetailView: View {
                                         }
                                     }
                                 }
-                                Text("\(Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })) → \(run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : (run.state == "running" ? "进行中" : "状态未知")))")
+                                Text(runTimeRangeText(run))
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
                                     Text(sum).font(Typo.auxText).lineLimit(3)
@@ -2236,15 +2259,49 @@ struct TaskDetailView: View {
         }
     }
 
+    private func runTimeText(_ run: V3Task.Run) -> String {
+        let start = Fmt.dayTime(run.startedTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil })
+        let ended = run.endedTs.flatMap { (ts: Int64) -> String? in ts > 0 ? Fmt.dayTime(ts) : nil }
+        let end: String
+        if let ended {
+            end = ended
+        } else if run.state == "completed" || run.state == "failed" {
+            end = "结束时间未知"
+        } else if run.state == "running" {
+            end = "进行中"
+        } else {
+            end = "状态未知"
+        }
+        return "\(start) → \(end)"
+    }
+
     private func runDuration(_ run: V3Task.Run) -> String {
         guard let s = run.startedTs, s > 0 else { return "时长未知" }
-        let terminal = run.state == "completed" || run.state == "failed"
-        let active = run.state == "running"
+        let state = (run.state ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let terminal = state == "completed" || state == "failed"
+        let active = state == "running"
         let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? (terminal ? nil : (active ? Int64(Date().timeIntervalSince1970) : nil))
         guard let end = end else { return "时长未知" }
         guard end >= s else { return "时长未知" }
         let mins = Int(end - s) / 60
         return mins >= 60 ? "\(mins / 60) 小时 \(mins % 60) 分钟" : "\(mins) 分钟"
+    }
+
+    private func runTimeRangeText(_ run: V3Task.Run) -> String {
+        let start = Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })
+        let ended = run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil }
+        let state = (run.state ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let endText: String
+        if let ended = ended {
+            endText = ended
+        } else if state == "completed" || state == "failed" {
+            endText = "结束时间未知"
+        } else if state == "running" {
+            endText = "进行中"
+        } else {
+            endText = "状态未知"
+        }
+        return "\(start) → \(endText)"
     }
 }
 
@@ -2264,6 +2321,11 @@ struct EventDetailView: View {
         return ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][raw.lowercased()]
             ?? (raw.isEmpty ? "未知" : raw)
     }
+    private var eventTime: Int64? {
+        let last = event.lastTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
+        if let last { return last }
+        return event.ts == 0 ? nil : event.ts
+    }
 
     var body: some View {
         ScrollView {
@@ -2282,7 +2344,7 @@ struct EventDetailView: View {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }
                             Spacer()
-                            Text("\(Fmt.dayTime(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? (event.ts == 0 ? nil : event.ts))) · \(Fmt.ago(event.lastTs.flatMap { $0 > 0 ? $0 : nil } ?? (event.ts == 0 ? nil : event.ts)))")
+                            Text("\(Fmt.dayTime(eventTime)) · \(Fmt.ago(eventTime))")
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                         }
                         if let first = event.firstTs, let last = event.lastTs, first > 0, last > 0, first != last {

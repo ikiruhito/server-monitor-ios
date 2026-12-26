@@ -3496,7 +3496,13 @@ struct PlanOverviewModuleView: View {
                 if plan.today?.items == nil || plan.today?.day != todayKey() {
                     ATEmptyState(symbol: "calendar", message: plan.error != nil ? "读取失败" : "状态未读取")
                 } else if items.isEmpty {
-                    ATEmptyState(symbol: "calendar", message: "今天还没有安排")
+                    if plan.error != nil {
+                        Text("操作未成功，当前内容已保留")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    } else {
+                        ATEmptyState(symbol: "calendar", message: "今天还没有安排")
+                    }
                 } else {
                     if plan.error != nil {
                         Text("操作未成功，当前内容已保留")
@@ -3608,7 +3614,7 @@ struct PlanOverviewModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .padding(.vertical, Space.xs)
-                    } else {
+                    } else if plan.error == nil {
                         Text("今天还没有计划，可在下方添加或让 AI 建议。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -3833,6 +3839,11 @@ struct PlanOverviewModuleView: View {
                 Text(statusText)
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
+                if plan.error != nil, planConfig != nil {
+                    Text("操作未成功，当前内容已保留")
+                        .font(Typo.ui(11))
+                        .foregroundStyle(Palette.warn)
+                }
             }
             Spacer()
             if enabled, let autoDate = planConfig?.autoTime.flatMap({ value in Self.timeFormatter.date(from: value) }) {
@@ -3914,7 +3925,7 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     Group {
                         if plan.today == nil || diaryLoadedDay != plan.today?.day {
-                            Text(plan.isLoading ? "读取中…" : (plan.today == nil && plan.error != nil ? "读取失败" : "状态未读取"))
+                            Text(plan.isLoading ? "读取中…" : (plan.error != nil ? "读取失败" : "状态未读取"))
                         } else if plan.isSavingDiary {
                             Text("保存中…")
                         } else if plan.diaryConflict {

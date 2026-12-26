@@ -670,7 +670,7 @@ struct DispatchVizView: View {
                 }
             } else {
                 ATCard {
-                    Label(queueEmptyText(p.ok == true ? p.queue : (p.queue?.count == 0 ? nil : p.queue)), systemImage: "tray")
+                    Label(queueEmptyText(queueForEmpty(p)), systemImage: "tray")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -684,11 +684,23 @@ struct DispatchVizView: View {
         .padding(.bottom, 112)
     }
 
+    private func queueForEmpty(_ p: DispatchPayload) -> DispatchPayload.Queue? {
+        guard p.ok == true else {
+            if p.queue?.count == 0 { return nil }
+            if let items = p.queue?.items, items.isEmpty { return nil }
+            return p.queue
+        }
+        return p.queue
+    }
+
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
         if let count = queue?.count, count > 0 {
             return "队列中有 \(count) 项积压，明细还没拿到。"
         }
         if queue?.count == 0 {
+            return "当前队列为空。"
+        }
+        if let items = queue?.items, items.isEmpty {
             return "当前队列为空。"
         }
         return "还没拿到队列数据。"
@@ -736,12 +748,14 @@ struct DispatchVizView: View {
                 if p.ok != true && count == 0 { return nil }
                 return count
             }
-            guard let items = queue.items, !items.isEmpty else { return nil }
+            guard let items = queue.items else { return nil }
+            if items.isEmpty { return p.ok == true ? 0 : nil }
             return p.ok == true ? items.count : nil
         }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard !list.isEmpty, list.allSatisfy({ member in
+            if list.isEmpty { return p.ok == true ? 0 : nil }
+            guard list.allSatisfy({ member in
                 let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 return !status.isEmpty && status != "unknown"
             }) else { return nil }
@@ -1316,6 +1330,14 @@ struct DispatchVizView: View {
 
     // MARK: 积分曲线
 
+    private func pointsHeaderTrailing(_ points: DispatchPayload.Points?, budget: Double?) -> String {
+        guard let points = points else { return "暂未获取" }
+        var text = "今日 \(DispatchFmt.points(points.todayUsed))"
+        if let limit = budget { text += " / 预算 \(DispatchFmt.points(limit))" }
+        if let used = points.todayUsed, let limit = budget, used > limit { text += " · 已超预算" }
+        return text
+    }
+
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
@@ -1328,7 +1350,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "积分",
-                    trailing: points == nil ? "暂未获取" : ("今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + (((points?.todayUsed).flatMap { used in budget.map { limit in used > limit } } ?? false) ? " · 已超预算" : "")),
+                    trailing: pointsHeaderTrailing(points, budget: budget),
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 if points == nil {
