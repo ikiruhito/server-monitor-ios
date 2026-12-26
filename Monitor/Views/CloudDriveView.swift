@@ -1527,7 +1527,7 @@ struct CloudDriveModuleView: View {
                         .font(Typo.ui(14, .semibold))
                         .foregroundColor(Palette.text)
                     Spacer()
-                    Text("已用 \(cdCapacityText(q.usedBytes) ?? "—") / \(cdCapacityText(q.quotaBytes) ?? "—")")
+                    Text("已用 \(q.usedBytes.flatMap { cdCapacityText($0) } ?? "—") / \(q.quotaBytes.flatMap { cdCapacityText($0) } ?? "—")")
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
@@ -2009,7 +2009,7 @@ struct CloudDriveModuleView: View {
     // MARK: 分享列表
 
     private var shareSummaryText: String {
-        let hasUnknown = store.shareNeedsVerification || store.shares.contains { ($0.active == nil && !$0.isRevoked && !$0.isExpired) || (!$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired)) }
+        let hasUnknown = store.shareNeedsVerification || store.sharesError != nil || store.sharesLoading || store.shares.contains { ($0.active == nil && !$0.isRevoked && !$0.isExpired) || (!$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired)) }
         guard let count = store.activeShareCount else { return "有效状态未知" }
         if hasUnknown {
             return count == 0 ? "有效状态未知" : "\(count) 个有效 · 另有状态未知"

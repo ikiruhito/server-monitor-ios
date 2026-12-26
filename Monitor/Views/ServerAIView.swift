@@ -653,8 +653,10 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        let overviewActive = (ov.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
-        if store.errors["alerts"] != nil { return overviewActive }
+        let overviewActive = (store.errors["overview"] == nil ? ov.alerts?.active : nil).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        if store.errors["alerts"] != nil {
+            return overviewActive.flatMap { (value: Int) -> Int? in value > 0 ? value : nil }
+        }
         let alertsActive = (store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         if let reported = alertsActive ?? overviewActive {
             return max(reported, store.activeAlerts.count)
@@ -784,6 +786,9 @@ struct ServerAIModuleView: View {
             if coversAllServices, !allCores.isEmpty, !hasUnknownCoreStatus {
                 if cores.isEmpty { return nil }
                 return (cores.filter { service in service.status == "ok" }.count, cores.count)
+            }
+            if store.services.contains(where: { service in service.core == true && service.status == "standby" }) {
+                return nil
             }
         }
         guard store.errors["overview"] == nil,
@@ -1219,7 +1224,9 @@ struct ServerAIModuleView: View {
             date = iso.date(from: raw)
         }
         guard let date else { return nil }
-        let seconds = max(0, Int(Date().timeIntervalSince(date)))
+        let rawSeconds = Int(Date().timeIntervalSince(date))
+        guard rawSeconds >= 0 else { return humanTime(raw) }
+        let seconds = rawSeconds
         if seconds < 60 { return "\(seconds) 秒前" }
         if seconds < 3600 { return "\(seconds / 60) 分钟前" }
         if seconds < 86_400 { return "\(seconds / 3600) 小时前" }
@@ -1492,7 +1499,7 @@ struct ServerAIModuleView: View {
                     let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let staleMarkers = ["stale", "old", "expired", "cached", "cache"]
-                    let isStale = staleMarkers.contains(qualityRaw) || staleMarkers.contains(sourceRaw) || qualityRaw.contains("cache") || sourceRaw.contains("cache")
+                    let isStale = staleMarkers.contains { marker in qualityRaw.contains(marker) || sourceRaw.contains(marker) }
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
                     Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

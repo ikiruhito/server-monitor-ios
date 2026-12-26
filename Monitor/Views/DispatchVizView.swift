@@ -38,7 +38,7 @@ func flexBool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool? {
         default: return nil
         }
     }
-    if let v = try? c.decodeIfPresent(Double.self, forKey: key) { return v != 0 }
+    if let v = try? c.decodeIfPresent(Double.self, forKey: key), v.isFinite, v >= 0 { return v != 0 }
     return nil
 }
 
@@ -547,14 +547,12 @@ private enum DispatchFmt {
 
     /// 心跳年龄：优先后端给的 age，其次用 heartbeat_at 与现在差。
     static func heartbeatAge(ageSeconds: Double?, at raw: String?) -> String? {
-        if let age = ageSeconds, age.isFinite {
-            if age < 0 { return "时间异常" }
+        if let age = ageSeconds, age.isFinite, age >= 0 {
             if let text = ago(age) { return text }
         }
         if let d = SuperAppTime.date(raw) {
             let delta = Date().timeIntervalSince(d)
             if delta >= 0 { return ago(delta) }
-            return "时间异常"
         }
         return nil
     }
@@ -1310,7 +1308,9 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label((routing.routes == nil || store.error != nil || store.payload?.ok != true) ? "路由表暂未获取" : "暂无路由配置", systemImage: "arrow.triangle.branch")
+                        let oldPrefix = store.error == nil ? "" : "上次读取："
+                        let missing = routing.routes == nil || (store.error == nil && store.payload?.ok != true)
+                        Label(oldPrefix + (missing ? "路由表暂未获取" : "暂无路由配置"), systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1335,7 +1335,9 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        Label((routing.providers == nil || store.error != nil || store.payload?.ok != true) ? "服务商信息暂未获取" : "暂无服务商信息", systemImage: "cube")
+                        let oldPrefix = store.error == nil ? "" : "上次读取："
+                        let missing = routing.providers == nil || (store.error == nil && store.payload?.ok != true)
+                        Label(oldPrefix + (missing ? "服务商信息暂未获取" : "暂无服务商信息"), systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)

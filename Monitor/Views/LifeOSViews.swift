@@ -1149,6 +1149,9 @@ struct LifeOSStudyView: View {
                     let dtError = (dt.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if dt.ok == true, dtError.isEmpty {
                         row("可用性", "可用")
+                        if dt.stale == true {
+                            ATStatusDot(color: Palette.warn, text: "数据可能已过期")
+                        }
                     } else if dt.ok == false || !dtError.isEmpty {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
                     } else {
@@ -1210,6 +1213,7 @@ struct LifeOSHealthView: View {
                     } else if !store.healthLoading,
                        !(store.trendNote ?? "").contains("失败"),
                        !(store.trendNote ?? "").contains("不支持"),
+                       (store.trendNote ?? "") != "读取中",
                        HKHealthStore.isHealthDataAvailable(),
                        !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
@@ -1451,7 +1455,7 @@ struct LifeOSLifeView: View {
                               (anki.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ATEmptyState(symbol: "tray", message: anki.stale == true ? "本周学习数据可能已过期" : (anki.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据"), actionTitle: nil, action: nil)
                     } else {
-                        if store.summary == nil, store.loadError == nil {
+                        if store.summary == nil, store.loadError == nil, store.loading {
                             ATLoadingRow(text: "学习数据加载中…")
                         } else {
                             ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "本周学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "本周学习数据暂时不可用" : (store.summary?.anki?.stale == true ? "本周学习数据可能已过期" : "本周学习数据暂未获取")), actionTitle: nil, action: nil)
@@ -1523,7 +1527,7 @@ struct LifeOSMeView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "积分预算", symbol: "wallet.pass")
-                    if store.summary == nil, store.loadError == nil {
+                    if store.summary == nil, store.loadError == nil, store.loading {
                         ATLoadingRow(text: "积分数据加载中…")
                     } else {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "积分数据加载失败，请稍后重试" : ((store.summary?.points?.ok == false || !((store.summary?.points?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "积分数据暂时不可用，请稍后再试" : (store.summary?.points?.stale == true ? "积分数据可能已过期" : "积分数据暂未获取")), actionTitle: nil, action: nil)

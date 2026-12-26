@@ -2628,10 +2628,12 @@ struct BackupRestoreView: View {
             ForEach(backups) { backup in
                 V3Card {
                     HStack(spacing: 10) {
+                        let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                        let sizeText: String = backup.size.flatMap { (s: Int64) -> String? in s > 0 ? Fmt.bytes(s) : nil } ?? "大小未知"
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime)) · \(Fmt.ago(backup.mtime == 0 ? nil : backup.mtime))")
+                            Text("\(Fmt.dayTime(mtime)) · \(Fmt.ago(mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                            Text("\(backup.size > 0 ? Fmt.bytes(backup.size) : "大小未知") · \(backup.filename)")
+                            Text("\(sizeText) · \(backup.filename)")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 .lineLimit(1).truncationMode(.middle)
                             if !backup.canRestore {
@@ -2646,7 +2648,7 @@ struct BackupRestoreView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .disabled(!backup.canRestore || restoring || creating)
-                            .accessibilityLabel("恢复备份 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime))")
+                            .accessibilityLabel("恢复备份 \(Fmt.dayTime(mtime))")
                     }
                 }
             }
@@ -2663,7 +2665,8 @@ struct BackupRestoreView: View {
             Button("取消", role: .cancel) { pendingRestore = nil }
         } message: {
             if let backup = pendingRestore {
-                Text("将恢复到 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime))（\(Fmt.ago(backup.mtime == 0 ? nil : backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
+                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                Text("将恢复到 \(Fmt.dayTime(mtime))（\(Fmt.ago(mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
             }
         }
     }
@@ -2677,7 +2680,9 @@ struct BackupRestoreView: View {
             return loadedOnce ? "暂无备份" : "备份"
         }
         if error != nil { return "刷新失败，显示上次数据" }
-        return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime == 0 ? nil : backups.first?.mtime))"
+        let latestRaw: Int64? = backups.first?.mtime
+        let latest: Int64? = latestRaw.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+        return "共 \(backups.count) 份 · 最新 \(Fmt.ago(latest))"
     }
 
     private func banner(ok: Bool?, text: String) -> some View {
@@ -2733,7 +2738,8 @@ struct BackupRestoreView: View {
             let r = try await store.client.v3BackupRestore(config: store.config, backup: backup)
             let errMsg = (r.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if r.ok == true {
-                var text = "已恢复到 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime)) 的状态。"
+                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                var text = "已恢复到 \(Fmt.dayTime(mtime)) 的状态。"
                 if let pre = r.preRestoreBackup?.filename {
                     text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
                 }

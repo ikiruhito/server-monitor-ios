@@ -4031,10 +4031,10 @@ struct PlanOverviewModuleView: View {
     }
 
     private var generatedTargetDescription: String {
-        guard let day = plan.lastGeneratedDay else { return "原计划" }
+        guard let day = plan.lastGeneratedDay else { return "计划（日期未读取）" }
         if day == todayKey() { return "今日计划" }
         if day == Self.dayFormatter.string(from: Date().addingTimeInterval(86_400)) { return "明日计划" }
-        guard let date = Self.dayFormatter.date(from: day) else { return "原计划" }
+        guard let date = Self.dayFormatter.date(from: day) else { return "计划（日期未读取）" }
         return "\(Self.displayDayFormatter.string(from: date))的计划"
     }
 
@@ -4200,7 +4200,7 @@ struct PlanOverviewModuleView: View {
                             Text("服务端已有新版本")
                         } else if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
                             Text("保存失败，内容已保留")
-                        } else if diaryDraft != (plan.today?.diary ?? "") {
+                        } else if plan.today?.diary != nil, diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
                             Text(plan.error != nil ? "读取失败" : "状态未读取")
@@ -4224,7 +4224,7 @@ struct PlanOverviewModuleView: View {
                         .foregroundStyle(Palette.warn)
                 }
                 ZStack(alignment: .topLeading) {
-                    if diaryDraft.isEmpty {
+                    if diaryDraft.isEmpty && plan.today?.diary != nil && diaryLoadedDay == plan.today?.day {
                         Text("记下今天发生的事、想法或感受…")
                             .font(Typo.bodyText)
                             .foregroundStyle(Palette.dim)
