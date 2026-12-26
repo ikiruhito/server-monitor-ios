@@ -1449,7 +1449,7 @@ struct QuotaCaliberDisclosure: View {
     var body: some View {
         DisclosureGroup("口径与来源", isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 4) {
-                if let caliber, !caliber.isEmpty {
+                if let caliber, !caliber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(caliber)
                 } else {
                     Text("未上报口径与来源")
@@ -1874,7 +1874,9 @@ struct PendingOverviewCard: View {
         return SuperAppTab.settings.rawValue
     }
     private var conclusion: String {
-        guard let total else { return "需处理数量未知（后端未下发完整计数）" }
+        guard let total else {
+            return loadError != nil ? "需处理数量未知（部分数据读取失败）" : "需处理数量未知（后端未下发完整计数）"
+        }
         if total == 0 { return "无事需你处理" }
         var parts: [String] = []
         if let d = decisionCount, d > 0 { parts.append("等你拍板 \(d) 项") }
@@ -1956,7 +1958,7 @@ struct TaskDetailView: View {
 
     private var task: V3Task {
         guard let taskId = v3Key(initialTask.taskId) else { return initialTask }
-        return allTasks.first(where: { $0.taskId == taskId }) ?? initialTask
+        return taskIndex[taskId] ?? initialTask
     }
     private var deps: [V3Task] {
         let index = taskIndex
@@ -1985,7 +1987,10 @@ struct TaskDetailView: View {
                             Spacer()
                             Text(task.stateLabel).font(Typo.ui(12, .semibold))
                                 .foregroundStyle(task.state == "failed" ? Palette.danger
-                                                 : task.state == "completed" ? Palette.ok : Palette.accent)
+                                                 : task.state == "completed" ? Palette.ok
+                                                 : (task.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                    || ["unknown", "未知", "n/a", "null", "-", "—"].contains(task.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
+                                                   ? Palette.dim : Palette.accent)
                         }
                         if let goal = task.goal, !goal.isEmpty {
                             Text(goal).font(.subheadline).foregroundStyle(Palette.dim)
@@ -2028,7 +2033,11 @@ struct TaskDetailView: View {
                                         .foregroundStyle(Palette.text).lineLimit(1)
                                     Spacer()
                                     Text(dep.stateLabel).font(.caption2.bold())
-                                        .foregroundStyle(dep.state == "completed" ? Palette.ok : dep.state == "failed" ? Palette.danger : Palette.warn)
+                                        .foregroundStyle(dep.state == "completed" ? Palette.ok
+                                                         : dep.state == "failed" ? Palette.danger
+                                                         : (dep.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                            || ["unknown", "未知", "n/a", "null", "-", "—"].contains(dep.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
+                                                           ? Palette.dim : Palette.warn)
                                     Image(systemName: "chevron.right").font(.caption2)
                                         .foregroundStyle(Palette.dim)
                                 }
@@ -2056,7 +2065,10 @@ struct TaskDetailView: View {
                                 HStack {
                                     Text(run.stateLabel).font(.caption.bold())
                                         .foregroundStyle(run.state == "failed" ? Palette.danger
-                                                         : run.state == "completed" ? Palette.ok : Palette.accent)
+                                                         : run.state == "completed" ? Palette.ok
+                                                         : (run.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                            || ["unknown", "未知", "n/a", "null", "-", "—"].contains(run.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
+                                                           ? Palette.dim : Palette.accent)
                                     if let a = run.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
@@ -2104,7 +2116,10 @@ struct TaskDetailView: View {
                         Text("验收").font(.subheadline.bold())
                         Text(task.acceptance?.isEmpty == false ? task.acceptance!
                              : task.state == "awaiting_acceptance" ? "等待验收确认"
-                             : task.state == "completed" ? "已验收通过" : "尚未进入验收")
+                             : task.state == "completed" ? "已验收通过"
+                             : (task.state.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                || ["unknown", "未知", "n/a", "null", "-", "—"].contains(task.state.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()))
+                               ? "验收状态未知" : "尚未进入验收")
                             .font(.caption).foregroundStyle(Palette.dim)
                     }
                 }
@@ -2164,8 +2179,9 @@ struct EventDetailView: View {
         return tasks.first(where: { $0.taskId == id })
     }
     private var severityLabel: String {
-        ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][event.severity ?? ""]
-            ?? (event.severity.flatMap { $0.isEmpty ? nil : $0 } ?? "未知")
+        let raw = event.severity?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][raw.lowercased()]
+            ?? (raw.isEmpty ? "未知" : raw)
     }
 
     var body: some View {
@@ -2177,9 +2193,10 @@ struct EventDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
-                                .foregroundStyle(event.severity == "warning" ? Palette.warn
-                                                 : (event.severity == "error" || event.severity == "critical")
-                                                   ? Palette.danger : Palette.accent)
+                                .foregroundStyle(severityLabel == "警告" ? Palette.warn
+                                                 : (severityLabel == "错误" || severityLabel == "严重")
+                                                   ? Palette.danger
+                                                   : (severityLabel == "信息" ? Palette.accent : Palette.dim))
                             if let n = event.count, n > 1 {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }

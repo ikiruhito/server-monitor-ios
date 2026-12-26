@@ -23,7 +23,7 @@ struct APIView: View {
             } else {
                 APIManagementCard()
 
-                SectionHeader(title: "平台额度", trailing: (res == nil || resError != nil) ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
+                SectionHeader(title: "平台额度", trailing: res == nil ? "—" : (resError != nil ? "\(providers.count) 个 · 上次" : "\(providers.count) 个"), symbol: "cpu.fill")
                     .padding(.top, Space.xxs)
                     .accessibilityAddTraits(.isHeader)
 
@@ -57,7 +57,7 @@ struct APIView: View {
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
                 }
 
-                SectionHeader(title: "New API 渠道", trailing: (res == nil || resError != nil) ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : (resError != nil ? "\(channels.count) 个 · 上次" : "\(channels.count) 个"), symbol: "point.3.connected.trianglepath.dotted")
                     .padding(.top, Space.sm)
                     .accessibilityAddTraits(.isHeader)
                 if res == nil {

@@ -1618,11 +1618,15 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func retryBatchItem(at index: Int) {
-        guard batchItems.indices.contains(index),
-              retryingBatchIndex == nil,
+        guard batchItems.indices.contains(index) else { return }
+        guard retryingBatchIndex == nil,
               !store.isExtracting,
-              !store.isConfirming,
-              let base64 = batchItems[index].base64 else { return }
+              !store.isConfirming else { return }
+        guard let base64 = batchItems[index].base64 else {
+            batchSaveMessage = nil
+            localError = "这张图片缺少可重试的数据，请重新选图"
+            return
+        }
         let itemID = batchItems[index].id
         let generation = queueGeneration
         retryingBatchIndex = index
@@ -2093,12 +2097,19 @@ struct HealthPhotoView: View {
             }
 
             guard generation == queueGeneration else { return }
+            let wasCancelled = cancelRequested || Task.isCancelled
             recognitionTask = nil
             cancelRequested = false
             batchTotal = batchProgress
             if !batchItems.isEmpty {
+                if batchItems.allSatisfy({ item in item.error != nil }) {
+                    localError = "批量识别失败，请重试"
+                }
                 stage = .editing
             } else {
+                if wasCancelled {
+                    localError = "已取消识别，可重试或重新选图"
+                }
                 stage = .pick
             }
         }
@@ -2254,6 +2265,7 @@ struct HealthPhotoView: View {
             var kbUnknownCount = 0
             for id in ids {
                 guard let index = batchItems.firstIndex(where: { $0.id == id }) else {
+                    failedCount += 1
                     batchSaveProgress += 1
                     continue
                 }

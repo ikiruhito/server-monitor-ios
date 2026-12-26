@@ -126,6 +126,11 @@ struct AppearanceSection: View {
                 }
             }
         }
+        .onAppear {
+            if AppearanceMode(rawValue: appearanceRaw) == nil {
+                appearanceRaw = AppearanceMode.system.rawValue
+            }
+        }
     }
 
     private func symbol(for mode: AppearanceMode) -> String {
@@ -746,7 +751,7 @@ struct QuietHoursSection: View {
         guard let q = quiet else { return ["暂未获取夜间通知名单"] }
         if q.neverSilenced.isEmpty { return ["无"] }
         var seen = Set<String>()
-        return q.neverSilenced.compactMap { kind in
+        return q.neverSilenced.compactMap { kind -> String? in
             guard seen.insert(kind).inserted else { return nil }
             return Self.kindLabels[kind] ?? "其他重要告警"
         }
@@ -977,8 +982,13 @@ struct AboutSection: View {
             return checkResult
         }
         if !store.isConfigured { return "配置连接后可检查更新" }
-        if version?.updateAvailable == false {
-            return latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新"
+        if let version {
+            if version.updateAvailable == false {
+                return latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新"
+            }
+            if version.updateAvailable == nil {
+                return "服务器未返回更新状态"
+            }
         }
         return "尚未检查"
     }

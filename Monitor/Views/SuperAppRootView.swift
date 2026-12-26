@@ -3027,6 +3027,8 @@ final class PlanStore: ObservableObject {
                     notice = "生成已完成，但未返回新增明细"
                 }
             }
+        } else if error != nil, today?.items == nil {
+            today = previousToday
         }
     }
 
@@ -3491,7 +3493,7 @@ struct PlanOverviewModuleView: View {
                 if plan.today?.items == nil || plan.today?.day != todayKey() {
                     ATEmptyState(symbol: "calendar", message: plan.error != nil ? "读取失败" : "状态未读取")
                 } else if items.isEmpty {
-                    ATEmptyState(symbol: "calendar", message: plan.error != nil ? "暂时无法读取今日计划" : "今天还没有安排")
+                    ATEmptyState(symbol: "calendar", message: "今天还没有安排")
                 } else {
                     if plan.error != nil {
                         Text("操作未成功，当前内容已保留")
@@ -3598,7 +3600,7 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
-                    } else if plan.error != nil || plan.today?.day != todayKey() || plan.today?.items == nil {
+                    } else if plan.today?.day != todayKey() || plan.today?.items == nil {
                         Text("状态未读取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

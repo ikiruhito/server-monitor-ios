@@ -292,8 +292,8 @@ struct TrendingPanel: View {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")
                             } else if store.error != nil {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")
-                            } else if s.stale == true && s.itemsKnown {
-                                compactRetryRow(message: "数据较旧，暂无缓存内容")
+                            } else if s.stale == true {
+                                compactRetryRow(message: s.itemsKnown ? "数据较旧，暂无缓存内容" : "数据较旧，明细暂未获取")
                             } else if !s.itemsKnown {
                                 compactRetryRow(message: "该来源热榜明细暂未获取")
                             } else {

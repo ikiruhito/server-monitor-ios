@@ -909,7 +909,10 @@ struct ServerAIModuleView: View {
                 if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
                         Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "已返回 \(sorted.count)").foregroundStyle(Palette.dim)
-                        Text("正常 \(sorted.filter { $0.status == "ok" }.count)").foregroundStyle(Palette.text)
+                        let okCount = sorted.filter { $0.status == "ok" }.count
+                        if okCount > 0 {
+                            Text("正常 \(okCount)").foregroundStyle(Palette.text)
+                        }
                         let downCount = sorted.filter { $0.status == "down" }.count
                         if downCount > 0 {
                             Text("已停 \(downCount)").foregroundStyle(Palette.danger)
@@ -1088,11 +1091,11 @@ struct ServerAIModuleView: View {
         let baseActive = store.alerts?.active ?? overviewActive
         let reportedActive: Int?
         if let baseActive {
-            reportedActive = max(baseActive, active.count)
+            reportedActive = max(max(baseActive, active.count), overviewActive ?? 0)
         } else {
             reportedActive = active.isEmpty ? nil : active.count
         }
-        let shouldShow = reportedActive.map { value in value > 0 } ?? (store.alerts != nil)
+        let shouldShow = reportedActive.map { value in value > 0 } ?? true
         return Group {
             if store.errors["alerts"] != nil {
                 luxuryPanel(delay: 0.16) {

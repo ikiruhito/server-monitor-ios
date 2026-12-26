@@ -1481,7 +1481,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.errorText != nil || store.loading {
+                if store.errorText != nil || store.loading || sourceDisconnected {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1552,11 +1552,11 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if store.errorText != nil, !store.items.isEmpty {
+                if (store.errorText != nil || sourceDisconnected), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text("刷新失败，当前显示的是上次读取的文件")
+                        Text(store.errorText != nil ? "刷新失败，当前显示的是上次读取的文件" : (store.sourceOffline ? "当前来源暂未连接，显示的是上次读取的文件" : "当前来源状态未知，显示的是上次读取的文件"))
                             .font(Typo.auxText)
                             .foregroundColor(Palette.text)
                         Spacer()
@@ -1661,13 +1661,13 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, uploadFailures.contains(where: { pending in pending.message.contains("上传结果未能确认") }) {
+                } else if store.items.isEmpty, !sourceDisconnected, uploadFailures.contains(where: { pending in pending.message.contains("上传结果未能确认") && pending.source == store.source && pending.path == store.path }) {
                     EmptyView()
                 } else if store.items.isEmpty {
                     HStack(spacing: Space.sm) {
-                        Image(systemName: "folder")
+                        Image(systemName: sourceDisconnected ? "info.circle" : "folder")
                             .foregroundColor(Palette.dim)
-                        Text("这个文件夹是空的")
+                        Text(sourceDisconnected ? (store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : "暂未获取该来源的连接状态，请重试") : "这个文件夹是空的")
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.dim)
                         Spacer()
@@ -2300,7 +2300,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.loading {
+                if store.errorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource == nil) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

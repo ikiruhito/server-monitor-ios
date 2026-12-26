@@ -679,7 +679,12 @@ struct DTCreateCourseSheet: View {
                 }
             }
         }
-        .onAppear { store.createCourseError = nil }
+        .onAppear {
+            store.createCourseError = nil
+            title = ""
+            description = ""
+            submitting = false
+        }
     }
 }
 

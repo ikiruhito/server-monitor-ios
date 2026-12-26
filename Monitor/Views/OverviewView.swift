@@ -1204,7 +1204,7 @@ struct QuotaSummaryCard: View {
             } else {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
-            if let llm = store.summary.value?.llm, llm.stale.bool == true {
+            if let llm = store.summary.value?.llm, llm.stale.bool == true, store.summary.error == nil || summaryText != nil || hasAlertMetrics {
                 Label("统计日期 \(llm.statsDate ?? "未知")，不是今天；今日调用量未知", systemImage: "clock.badge.exclamationmark")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
