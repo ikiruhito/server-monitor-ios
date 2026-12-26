@@ -959,6 +959,26 @@ struct LearningHomeView: View {
             .replacingOccurrences(of: "TOPIK3", with: "TOPIK 3")
     }
 
+    private func kbFileCountText(
+        hasKBError: Bool,
+        isOK: Bool,
+        hasError: Bool,
+        fileCount: Int?,
+        loadedFileCount: Int?
+    ) -> String {
+        let prefix = hasKBError ? "上次 " : ""
+        if isOK && !hasError {
+            if let total = fileCount {
+                let count = max(total, loadedFileCount ?? total)
+                return prefix + "\(count) 个文件"
+            }
+            if let loaded = loadedFileCount {
+                return prefix + "\(loaded) 个文件"
+            }
+        }
+        return prefix + "文件数没拿到"
+    }
+
     // 入口二：学习类知识库文件（个人库不在此展示）
     private var kbPanel: some View {
         LearningFlatPanel {
@@ -1002,13 +1022,7 @@ struct LearningHomeView: View {
                                 HStack(spacing: Space.sm) {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
-                                    Text((library.kbError != nil ? "上次 " : "") + ((lib.ok == true && lib.error == nil) ? (lib.fileCount.map { total in
-                                        if let loaded = lib.files?.count {
-                                            return "\(max(total, loaded)) 个文件"
-                                        }
-                                        return "\(total) 个文件"
-                                    } ?? (lib.files != nil ? lib.files.map { "\($0.count) 个文件" } : nil)
-                                         ?? "文件数没拿到") : "文件数没拿到"))
+                                    Text(kbFileCountText(hasKBError: library.kbError != nil, isOK: lib.ok == true, hasError: lib.error != nil, fileCount: lib.fileCount, loadedFileCount: lib.files?.count))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
