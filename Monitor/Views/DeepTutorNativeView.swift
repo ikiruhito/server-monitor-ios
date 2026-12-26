@@ -1148,9 +1148,10 @@ final class DeepTutorStore: ObservableObject {
     }
 
     private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage]? {
-        guard let key = Self.localMessagesKey(sessionID),
-              let data = UserDefaults.standard.data(forKey: key) else {
-            return []
+        guard let key = Self.localMessagesKey(sessionID) else { return [] }
+        guard let data = UserDefaults.standard.data(forKey: key) else {
+            if UserDefaults.standard.object(forKey: key) == nil { return [] }
+            return nil
         }
         do {
             return try JSONDecoder().decode([DTLocalChatMessage].self, from: data)
@@ -1605,7 +1606,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil || (store.overview == nil && store.overviewError != nil)
+                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil
                 if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
@@ -1717,7 +1718,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                let sessionsUnavailable = store.sessionsError != nil || (store.overview == nil && store.overviewError != nil)
+                let sessionsUnavailable = store.sessionsError != nil || store.overviewError != nil
                 if !sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
@@ -3047,7 +3048,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
-                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : "题数未知")
+                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : (store.error != nil ? "题数未知（上次数据）" : "共 0 题"))
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
@@ -3431,6 +3432,11 @@ struct DTQuestionPracticeView: View {
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                } else if response.isCorrect != nil {
+                    Text("正确答案未知")
+                        .font(Typo.ui(14, .medium))
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(resolvedExplanation(response, question: question))
                     .font(Typo.ui(14))

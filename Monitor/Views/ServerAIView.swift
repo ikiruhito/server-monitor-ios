@@ -593,8 +593,8 @@ struct ServerAIModuleView: View {
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
                     let reportedServiceTotal: Int? = {
-                        let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
-                        let overviewTotalValue = ov.services?.total
+                        let serviceTotalValue = (store.errors["services"] == nil ? store.servicesStats?.total : nil).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+                        let overviewTotalValue = (ov.services?.total).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
                         if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
                         return serviceTotalValue ?? overviewTotalValue
                     }()
@@ -703,8 +703,8 @@ struct ServerAIModuleView: View {
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
         let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
         let reportedTotal: Int? = {
-            let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
-            let overviewTotalValue = ov.services?.total
+            let serviceTotalValue = (store.errors["services"] == nil ? store.servicesStats?.total : nil).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+            let overviewTotalValue = (ov.services?.total).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue
         }()
@@ -1318,7 +1318,7 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
-                       used.isFinite, budget.isFinite, budget > 0 {
+                       used.isFinite, used >= 0, budget.isFinite, budget > 0 {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1339,11 +1339,11 @@ struct ServerAIModuleView: View {
                         .accessibilityLabel("今日积分")
                         .accessibilityValue("已使用 " + String(format: "%.2f", used) + "，总额 " + String(format: "%.0f", budget))
                     } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
-                              used.isFinite, budget.isFinite, budget == 0 {
+                              used.isFinite, used >= 0, budget.isFinite, budget == 0 {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
-                    } else if let used = d.points?.todayUsed, used.isFinite {
+                    } else if let used = d.points?.todayUsed, used.isFinite, used >= 0 {
                         metricText("今日积分", String(format: "%.2f / —", used))
-                    } else if let budget = d.points?.teamBudget, budget.isFinite {
+                    } else if let budget = d.points?.teamBudget, budget.isFinite, budget >= 0 {
                         metricText("今日积分", String(format: "— / %.0f", budget))
                     }
                     HStack(spacing: Space.sm) {
@@ -1357,7 +1357,7 @@ struct ServerAIModuleView: View {
                             Text("队列明细暂未获取")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else if total > shown {
-                            Text("队列共 \(total) 条，仅显示 \(shown) 条")
+                            Text((d.queue?.count ?? -1) >= 0 ? "队列共 \(total) 条，仅显示 \(shown) 条" : "已返回 \(total) 条，仅显示 \(shown) 条")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
                         }
                     }
@@ -1420,7 +1420,8 @@ struct ServerAIModuleView: View {
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
         let number = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
-        return number
+        let unit = wb?.unit?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return unit.isEmpty ? number : "\(number) \(unit)"
     }
 
     private func humanTime(_ raw: String) -> String? {
@@ -1489,7 +1490,11 @@ struct ServerAIModuleView: View {
                     }
                     let updated = r.wb2api?.ok == true ? (r.wb2api?.updatedAt.flatMap { value in humanTime(value) } ?? updatedTsText.flatMap { (value: String) -> String? in humanTime(value) }) : nil
                     let updatedParts: [String] = updated.map { (value: String) -> [String] in ["更新于 \(value)"] } ?? (r.wb2api?.ok == true ? ["更新时间暂未获取"] : [])
-                    Text((["来源 wb2api 控制台（直连）"] + updatedParts).joined(separator: " · "))
+                    let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                    let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                    let isStale = ["stale", "old", "expired", "cached", "cache"].contains(qualityRaw) || sourceRaw.contains("cache")
+                    let staleParts: [String] = isStale ? ["数据可能已过期"] : []
+                    Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -2216,9 +2216,10 @@ struct ClusterStatusPanel: View {
         let agentUnknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
-        let verdictUnknown = (cluster.agents.isEmpty && verdictCountsKnown) ? max(0, (v?.total ?? knownVerdictCount) - knownVerdictCount) : 0
+        let verdictTotalKnown = v?.total != nil
+        let verdictUnknown = (cluster.agents.isEmpty && verdictCountsKnown) ? ((v?.total).map { (total: Int) -> Int in max(0, total - knownVerdictCount) } ?? 0) : 0
         let unknown = agentUnknown + verdictUnknown
-        let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
+        let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
         let headline: String = {
             if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : "\(waiting) 位成员等你处理" }
             if error > 0 { return unknown > 0 ? "\(error) 位成员出错，\(unknown) 位状态未知" : "\(error) 位成员出错" }
@@ -2226,11 +2227,11 @@ struct ClusterStatusPanel: View {
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 {
                 if unknown > 0 { return "\(working) 位成员正在工作，\(unknown) 位状态未知" }
-                if cluster.agents.isEmpty && !verdictCountsKnown { return "\(working) 位成员正在工作，其余状态未知" }
+                if cluster.agents.isEmpty && (!verdictCountsKnown || !verdictTotalKnown) { return "\(working) 位成员正在工作，其余状态未知" }
                 return "\(working) 位成员正在工作"
             }
             if cluster.agents.isEmpty && cluster.verdict == nil { return "暂无成员状态数据" }
-            if cluster.agents.isEmpty && !verdictCountsKnown {
+            if cluster.agents.isEmpty && (!verdictCountsKnown || !verdictTotalKnown) {
                 return v?.working == nil ? "成员状态未上报，干活人数待确认" : "状态未知"
             }
             if cluster.agents.isEmpty && idle == 0 { return "暂无成员状态数据" }
@@ -2280,8 +2281,8 @@ struct ClusterStatusPanel: View {
     }
 
     private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int) -> String {
-        let idleValues = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }
-        let heartbeatValues = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }
+        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in member.idleSeconds }.map { $0 + elapsed }
+        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in member.heartbeatAgeSeconds }.map { $0 + elapsed }
         guard idleValues.count == members.count, heartbeatValues.count == members.count,
               let idle = idleValues.first, idleValues.allSatisfy({ $0 == idle }),
               let heartbeat = heartbeatValues.first, heartbeatValues.allSatisfy({ $0 == heartbeat }) else {
@@ -2292,8 +2293,8 @@ struct ClusterStatusPanel: View {
 
     private func idleGroupUniform(_ members: [ClusterAgent]) -> Bool {
         guard !members.isEmpty else { return false }
-        let idleValues = members.compactMap { $0.idleSeconds }
-        let heartbeatValues = members.compactMap { $0.heartbeatAgeSeconds }
+        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in member.idleSeconds }
+        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in member.heartbeatAgeSeconds }
         guard idleValues.count == members.count, let idle = idleValues.first,
               heartbeatValues.count == members.count, let heartbeat = heartbeatValues.first else { return false }
         return idleValues.allSatisfy({ $0 == idle }) && heartbeatValues.allSatisfy({ $0 == heartbeat })
@@ -2396,7 +2397,7 @@ struct ClusterStatusPanel: View {
                             }
                         } else if stage.key == "idle" {
                             let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-                            let idleValues = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }
+                            let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in member.idleSeconds }.map { $0 + elapsed }
                             let maxIdle = idleValues.count == members.count ? idleValues.max() : nil
                             Button {
                                 showIdleMembers.toggle()
@@ -2442,12 +2443,12 @@ struct ClusterStatusPanel: View {
                                     .font(Typo.mono(11.5, .medium)).monospacedDigit().foregroundStyle(Palette.dim)
                             }
                             if stage.key == "stale" {
-                                let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
+                                let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) }
                                 let ageValues = members.compactMap { (agent: ClusterAgent) -> Int? in
-                                    guard let value = agent.heartbeatAgeSeconds, value >= 0 else { return nil }
+                                    guard let value = agent.heartbeatAgeSeconds, value >= 0, let elapsed = elapsed else { return nil }
                                     return value + elapsed
                                 }
-                                let maxAge = ageValues.count == members.count ? ageValues.max() : nil
+                                let maxAge = (elapsed != nil && ageValues.count == members.count) ? ageValues.max() : nil
                                 let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? " · 最久心跳未上报"
                                 Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
@@ -2480,7 +2481,7 @@ struct ClusterStatusPanel: View {
         let reportedCount = (cluster.workflow?.queueCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let q = max(reportedCount ?? 0, items.count)
         let countUnknown = reportedCount == nil
-        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) }
         if q > 0 || countUnknown {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(countUnknown ? "排队数量未上报" : "排队待派 \(q) 单")
@@ -2490,7 +2491,10 @@ struct ClusterStatusPanel: View {
                         Text(item.title ?? "未命名")
                             .font(Typo.ui(11.5)).foregroundStyle(Palette.text).lineLimit(1)
                         Spacer()
-                        Text(item.ageSeconds.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }.map { "等待 \(ageText(max(0, $0 + elapsed)))" } ?? "等待时长未上报")
+                        Text(item.ageSeconds.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }.flatMap { (value: Int) -> String? in
+                            guard let elapsed = elapsed else { return nil }
+                            return "等待 \(ageText(max(0, value + elapsed)))"
+                        } ?? "等待时长未上报")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 }
@@ -2504,9 +2508,9 @@ struct ClusterStatusPanel: View {
 
     @ViewBuilder
     private func agentRow(_ agent: ClusterAgent, showIdleMeta: Bool = true) -> some View {
-        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let heartbeatKnown = agent.heartbeatAgeSeconds.map { (value: Int) -> Bool in value >= 0 } ?? false
-        let age = heartbeatKnown ? max(0, (agent.heartbeatAgeSeconds ?? 0) + elapsed) : 0
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) }
+        let heartbeatKnown = elapsed != nil && (agent.heartbeatAgeSeconds.map { (value: Int) -> Bool in value >= 0 } ?? false)
+        let age = heartbeatKnown ? max(0, (agent.heartbeatAgeSeconds ?? 0) + (elapsed ?? 0)) : 0
         let stage = normalizedStage(agent)
         let stageColor: Color = stage == "stale" || stage == "error" ? Palette.danger : (stage == "working" ? Palette.ok : (stage == "waiting_human" ? Palette.warn : Palette.dim))
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -2531,13 +2535,13 @@ struct ClusterStatusPanel: View {
                 if stage == "working" {
                     Text(taskText(agent))
                         .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
-                    if let ws = agent.workingSeconds, ws >= 0 {
+                    if let ws = agent.workingSeconds, ws >= 0, let elapsed = elapsed {
                         Text("已干 \(ageText(ws + elapsed))")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else if stage == "idle" {
                     if showIdleMeta {
-                        if let isec = agent.idleSeconds, isec >= 0 {
+                        if let isec = agent.idleSeconds, isec >= 0, let elapsed = elapsed {
                             Text("已待命 \(ageText(isec + elapsed))")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         } else {
@@ -3436,7 +3440,7 @@ struct PlanOverviewModuleView: View {
             if err.contains("未确认") || err.contains("未上报") {
                 return "确认状态未知"
             }
-            return "确认状态读取失败"
+            return plan.goals.isEmpty ? "确认状态读取失败" : "确认状态读取失败（上次数据）"
         }
         if !plan.goalsLoaded {
             return "确认状态未知"

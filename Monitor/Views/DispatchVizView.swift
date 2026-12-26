@@ -711,14 +711,15 @@ struct DispatchVizView: View {
     }
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
+        let oldPrefix = store.error == nil ? "" : "上次读取："
         if let count = queue?.count, count > 0 {
-            return "队列中有 \(count) 项积压，明细还没拿到。"
+            return oldPrefix + "队列中有 \(count) 项积压，明细还没拿到。"
         }
         if queue?.count == 0 {
-            return "当前队列为空。"
+            return oldPrefix + "当前队列为空。"
         }
         if let items = queue?.items, items.isEmpty {
-            return "当前队列为空。"
+            return oldPrefix + "当前队列为空。"
         }
         return "还没拿到队列数据。"
     }
@@ -865,7 +866,7 @@ struct DispatchVizView: View {
         ATCard {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
-                              trailing: items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条",
+                              trailing: (store.error == nil ? "" : "上次读取：") + (items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条"),
                               symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
@@ -1004,7 +1005,7 @@ struct DispatchVizView: View {
                         .tint(Palette.accent)
                     }
                 } else {
-                    Label(members == nil ? "成员数据暂未获取" : "暂无成员上报", systemImage: "person.3")
+                    Label(members == nil ? "成员数据暂未获取" : (store.error == nil ? "暂无成员上报" : "上次读取：暂无成员上报"), systemImage: "person.3")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -1140,7 +1141,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "任务时间线",
-                    trailing: orders.map { "共 \($0.count) 条" },
+                    trailing: orders.map { (store.error == nil ? "" : "上次读取：") + "共 \($0.count) 条" },
                     symbol: "timeline.selection"
                 )
                 if let orders, !orders.isEmpty {
@@ -1163,7 +1164,7 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Label(orders == nil ? "任务记录暂未获取" : "暂时没有任务记录", systemImage: "timeline.selection")
+                    Label(orders == nil ? "任务记录暂未获取" : (store.error == nil ? "暂时没有任务记录" : "上次读取：暂时没有任务记录"), systemImage: "timeline.selection")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)

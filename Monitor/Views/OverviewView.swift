@@ -1090,7 +1090,7 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce)) {
+                if store.services.isLoading || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce)) {
                     ATLoadingRow(text: "正在读取服务…")
                 } else if store.services.value?.items == nil && store.summary.error != nil {
                     ATEmptyState(
