@@ -1281,8 +1281,8 @@ struct ChannelQuotaCard: View {
     }
 
     private var modelsLine: String? {
-        guard let ms = c.models, !ms.isEmpty else { return nil }
-        return ms.joined(separator: " · ")
+        guard let ms = c.models else { return "未知" }
+        return ms.isEmpty ? nil : ms.joined(separator: " · ")
     }
     private var latencyDetail: String {
         var s = ["上次响应 \(latencyValue)"]
@@ -1437,7 +1437,10 @@ struct QuotaIndicator: View {
 
     private var reasonText: String? {
         if spec.isKnownRatio { return nil }
-        if spec.isRealZero, let r = spec.unknownReason { return "\(r) · 真实 0" }
+        if spec.isRealZero {
+            guard let r = spec.unknownReason, !r.isEmpty else { return "真实 0" }
+            return "\(r) · 真实 0"
+        }
         return spec.unknownReason
     }
 
@@ -1447,7 +1450,7 @@ struct QuotaIndicator: View {
         }
         if spec.knownValue != nil { return "\(label) \(valueText)" }
         if spec.isRealZero { return "\(label)真实 0，无总上限" }
-        return "\(label)未知，\(spec.unknownReason ?? "无总上限")"
+        return "\(label)未知，\(spec.unknownReason ?? "原因未知")"
     }
 
     private var valueColor: Color {

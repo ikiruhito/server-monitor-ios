@@ -107,9 +107,15 @@ struct HistoryTrendEntryCard: View {
             }
             let count: Int
             if store.historyMetric == .net {
-                count = history.points.filter { point in point.rx != nil || point.tx != nil }.count
+                count = history.points.filter { point in
+                    let hasRx = point.rx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                    let hasTx = point.tx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                    return hasRx || hasTx
+                }.count
             } else {
-                count = history.points.filter { point in point.value != nil }.count
+                count = history.points.filter { point in
+                    point.value.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                }.count
             }
             if count > 0 {
                 return store.history.error != nil ? "\(count) 个有效采样点，刷新失败（上次数据）" : "\(count) 个有效采样点"
@@ -540,14 +546,17 @@ struct VitalsCard: View {
     }
 
     private var loadText: String {
-        guard let l1 = v?.load1, !l1.isUnknown else { return "—" }
-        let l5 = v?.load5.isUnknown == false ? (v?.load5.display ?? "—") : "—"
-        let l15 = v?.load15.isUnknown == false ? (v?.load15.display ?? "—") : "—"
+        guard let l1 = v?.load1, let d1 = l1.double, d1.isFinite, d1 >= 0, !l1.isUnknown else { return "—" }
+        let l5 = (v?.load5.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.load5.display ?? "—") : "—"
+        let l15 = (v?.load15.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.load15.display ?? "—") : "—"
         return "\(l1.display) / \(l5) / \(l15)"
     }
 
     private var memCaption: String {
-        guard let used = v?.memUsedMb, let total = v?.memTotalMb, !used.isUnknown, !total.isUnknown else { return "—" }
+        guard let used = v?.memUsedMb, let total = v?.memTotalMb,
+              let usedValue = used.double, let totalValue = total.double,
+              usedValue.isFinite, usedValue >= 0, totalValue.isFinite, totalValue >= 0,
+              !used.isUnknown, !total.isUnknown else { return "—" }
         return "\(Fmt.mb(used)) / \(Fmt.mb(total))"
     }
 
@@ -565,7 +574,10 @@ struct VitalsCard: View {
     }
 
     private var diskCaption: String {
-        guard let used = v?.diskUsedGb, let total = v?.diskTotalGb, !used.isUnknown, !total.isUnknown else { return "—" }
+        guard let used = v?.diskUsedGb, let total = v?.diskTotalGb,
+              let usedValue = used.double, let totalValue = total.double,
+              usedValue.isFinite, usedValue >= 0, totalValue.isFinite, totalValue >= 0,
+              !used.isUnknown, !total.isUnknown else { return "—" }
         return "\(Fmt.gb(used)) / \(Fmt.gb(total))"
     }
 
@@ -618,7 +630,14 @@ struct ChartCard: View {
 
     private var validPointCount: Int {
         guard let series = store.history.value, series.range == store.historyRange.rawValue else { return 0 }
-        return series.points.filter { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }.count
+        return series.points.filter { point in
+            if store.historyMetric == .net {
+                let hasRx = point.rx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                let hasTx = point.tx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                return hasRx || hasTx
+            }
+            return point.value.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+        }.count
     }
 
     var body: some View {
@@ -696,7 +715,14 @@ struct ChartCard: View {
     private var chartBody: some View {
         if let series = store.history.value,
            series.range == store.historyRange.rawValue,
-           series.points.contains(where: { store.historyMetric == .net ? ($0.rx != nil || $0.tx != nil) : $0.value != nil }) {
+           series.points.contains(where: { point in
+               if store.historyMetric == .net {
+                   let hasRx = point.rx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                   let hasTx = point.tx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+                   return hasRx || hasTx
+               }
+               return point.value.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+           }) {
             VStack(spacing: Space.xs) {
                 if store.history.error != nil {
                     Label("曲线刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
@@ -765,23 +791,38 @@ struct HistoryChart: View {
         let txSegments: [Segment]
         let valueSegments: [Segment]
         if isNet {
-            rxSegments = Self.segments(series.points) { $0.rx != nil }
-            txSegments = Self.segments(series.points) { $0.tx != nil }
+            rxSegments = Self.segments(series.points) { point in
+                point.rx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+            }
+            txSegments = Self.segments(series.points) { point in
+                point.tx.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+            }
             valueSegments = []
         } else {
             rxSegments = []
             txSegments = []
-            valueSegments = Self.segments(series.points) { $0.value != nil }
+            valueSegments = Self.segments(series.points) { point in
+                point.value.map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true
+            }
         }
         let domain: ClosedRange<Double>
         if isNet {
             let peak = series.points.compactMap { point -> Double? in
-                if point.rx == nil && point.tx == nil { return nil }
-                return max(point.rx ?? 0, point.tx ?? 0)
+                let rx = point.rx.flatMap { (value: Double) -> Double? in
+                    value.isFinite && value >= 0 ? value : nil
+                }
+                let tx = point.tx.flatMap { (value: Double) -> Double? in
+                    value.isFinite && value >= 0 ? value : nil
+                }
+                if rx == nil && tx == nil { return nil }
+                return max(rx ?? 0, tx ?? 0)
             }.max() ?? 0
             domain = 0...(max(1024, peak * 1.15))
         } else {
-            let values = series.points.compactMap { point -> Double? in point.value }
+            let values = series.points.compactMap { point -> Double? in
+                guard let value = point.value, value.isFinite, value >= 0 else { return nil }
+                return value
+            }
             let low = min(0, values.min() ?? 0)
             let high = max(100, (values.max() ?? 100) * 1.15)
             domain = low...high
@@ -1196,7 +1237,10 @@ struct ServiceRowView: View {
                     .font(Typo.auxText.weight(.medium))
                     .foregroundStyle(isSecondaryStopped ? Palette.dim : StatusPalette.color(for: status))
                 HStack(spacing: 6) {
-                    if !item.memoryMb.isUnknown {
+                    if !item.memoryMb.isUnknown,
+                       let memoryValue = item.memoryMb.double,
+                       memoryValue.isFinite,
+                       memoryValue >= 0 {
                         Text(Fmt.mb(item.memoryMb))
                     }
                     if let up = item.uptimeS.double, up > 0 {

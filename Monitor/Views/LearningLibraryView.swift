@@ -1198,11 +1198,15 @@ struct LearningHomeView: View {
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
-                        Label("文件列表不全，只显示 0/\(total) 个文件", systemImage: "exclamationmark.triangle")
+                        Label(library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : (library.selectedKBFilesLoading ? "正在获取文件列表…" : "文件列表不全，只显示 0/\(total) 个文件"), systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
+                    } else if library.selectedKBFilesLoading {
+                        ATLoadingRow(text: "正在获取文件列表…")
+                    } else if library.selectedKBFilesError != nil {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: "文件列表暂时获取失败，上次获取时这个库没有文件", actionTitle: nil, action: {})
                     } else {
-                        ATEmptyState(symbol: "doc", message: (library.selectedKBFilesError == nil && !library.selectedKBFilesLoading) ? "这个库还没有文件" : "上次获取时这个库没有文件", actionTitle: nil, action: {})
+                        ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     }
                 } else {
                     ForEach(files) { file in
@@ -1230,6 +1234,11 @@ struct LearningHomeView: View {
                         .accessibilityLabel(kbFileTitle(file.name))
                         .accessibilityHint("轻点两下打开文件预览")
                     }
+                    if library.selectedKBFilesError != nil {
+                        Label("刷新失败，显示上次文件列表", systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let summary = selectedSummary,
                        let total = summary.fileCount, files.count < total {
                         Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
@@ -1237,8 +1246,12 @@ struct LearningHomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+            } else if library.selectedKBFilesLoading {
+                ATLoadingRow(text: "正在获取文件列表…")
+            } else if library.selectedKBFilesError != nil {
+                ATEmptyState(symbol: "exclamationmark.triangle", message: "文件列表暂时获取失败", actionTitle: nil, action: {})
             } else {
-                ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
+                ATEmptyState(symbol: "doc", message: "文件列表状态暂未获取", actionTitle: nil, action: {})
             }
         }
     }
@@ -1641,7 +1654,7 @@ struct LearningKBFileViewer: View {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
                         if let loaded = content, loaded.ok == true, loaded.error == nil, loaded.content != nil {
-                            Label("刷新失败，显示上次内容：\(message)", systemImage: "exclamationmark.triangle")
+                            Label(message == "文件读取状态未确认" ? "刷新状态未确认，显示上次内容：\(message)" : "刷新失败，显示上次内容：\(message)", systemImage: "exclamationmark.triangle")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1695,7 +1708,7 @@ struct LearningKBFileViewer: View {
         } else {
             if let text = content.content {
                 if text.isEmpty {
-                    if content.truncated == true {
+                    if content.truncated == true || content.truncated == nil {
                         ATEmptyState(symbol: "doc", message: "文件内容暂未获取", actionTitle: "重试", action: { Task { await load() } })
                     } else {
                         ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})

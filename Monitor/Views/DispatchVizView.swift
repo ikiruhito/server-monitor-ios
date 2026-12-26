@@ -721,7 +721,7 @@ struct DispatchVizView: View {
         if let items = queue?.items, items.isEmpty {
             return oldPrefix + "当前队列为空。"
         }
-        return "还没拿到队列数据。"
+        return oldPrefix + "还没拿到队列数据。"
     }
 
     private func header(_ p: DispatchPayload) -> some View {
@@ -1005,7 +1005,7 @@ struct DispatchVizView: View {
                         .tint(Palette.accent)
                     }
                 } else {
-                    Label(members == nil ? "成员数据暂未获取" : (store.error == nil ? "暂无成员上报" : "上次读取：暂无成员上报"), systemImage: "person.3")
+                    Label(members == nil ? (store.error == nil ? "成员数据暂未获取" : "上次读取：成员数据暂未获取") : (store.error == nil ? "暂无成员上报" : "上次读取：暂无成员上报"), systemImage: "person.3")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -1063,7 +1063,18 @@ struct DispatchVizView: View {
     }
 
     private func notWorkingGroupLabel(_ members: [DispatchPayload.Member]) -> String {
-        let base = "其余 \(members.count) 名成员未在干活或状态未知"
+        let unknownCount = members.filter { member in
+            let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return status.isEmpty || status == "unknown"
+        }.count
+        let base: String
+        if unknownCount == 0 {
+            base = "其余 \(members.count) 名成员未在干活"
+        } else if unknownCount == members.count {
+            base = "其余 \(members.count) 名成员状态未知"
+        } else {
+            base = "其余 \(members.count) 名成员未在干活，\(unknownCount) 名状态未知"
+        }
         guard let heartbeat = commonHeartbeatText(members) else { return base }
         return "\(base) · 心跳均 \(heartbeat)"
     }
@@ -1164,7 +1175,7 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Label(orders == nil ? "任务记录暂未获取" : (store.error == nil ? "暂时没有任务记录" : "上次读取：暂时没有任务记录"), systemImage: "timeline.selection")
+                    Label(orders == nil ? (store.error == nil ? "任务记录暂未获取" : "上次读取：任务记录暂未获取") : (store.error == nil ? "暂时没有任务记录" : "上次读取：暂时没有任务记录"), systemImage: "timeline.selection")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
