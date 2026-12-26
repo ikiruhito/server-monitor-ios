@@ -1436,13 +1436,18 @@ struct HealthPhotoView: View {
                 .font(Typo.bodyText)
                 .foregroundStyle(Palette.text)
             Spacer()
-            DatePicker("日期", selection: $form.date, displayedComponents: .date)
+            DatePicker("日期", selection: Binding(
+                get: { form.date },
+                set: { newDate in
+                    form.date = newDate
+                    form.dateWasProvided = true
+                }
+            ), displayedComponents: .date)
                 .labelsHidden()
                 .frame(minHeight: 44)
                 .accessibilityLabel("日期")
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, HealthPhotoFormat.shanghaiTimeZone)
-                .onChange(of: form.date) { _, _ in form.dateWasProvided = true }
         }
         if !form.dateWasProvided {
             Text("识别未返回日期，当前为默认日期，请确认或修改。")
@@ -1633,12 +1638,14 @@ struct HealthPhotoView: View {
         preview = image
         localError = nil
         result = nil
+        let generation = queueGeneration
         let boxed = UncheckedSendable(value: image)
         Task { @MainActor in
             let payload = await Task.detached(priority: .userInitiated) { () -> PhotoPayload? in
                 guard let p = HealthPhotoImage.payload(from: boxed.value) else { return nil }
                 return PhotoPayload(base64: p.base64, mime: p.mime)
             }.value
+            guard generation == queueGeneration else { return }
             guard let payload else {
                 pendingBase64 = nil
                 stage = .failed

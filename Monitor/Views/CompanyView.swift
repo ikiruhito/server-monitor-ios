@@ -637,6 +637,12 @@ struct TeamMemberDetailView: View {
 
     private var status: String { employee.effectiveStatus }
 
+    private var memberMissingFromLatestRoster: Bool {
+        guard let name = initialEmployee.name, !name.isEmpty,
+              let company = store.company.value else { return false }
+        return !company.employees.contains(where: { member in member.name == name })
+    }
+
     var body: some View {
         let conv = conversation
         let outputs = sortedOutputs
@@ -649,6 +655,16 @@ struct TeamMemberDetailView: View {
                 VStack(alignment: .leading, spacing: Space.md) {
                     if stale, let company = store.company.value {
                         TeamStaleBanner(company: company)
+                    } else if stale {
+                        Text("团队数据刷新失败，以下为上次读取的信息")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if memberMissingFromLatestRoster {
+                        Text("该成员已不在最新名册，以下为上次读取的信息")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     ATCard {
                         VStack(alignment: .leading, spacing: Space.sm) {

@@ -2511,13 +2511,12 @@ struct DTChatView: View {
             }
             let rawMessage = ((error as? SuperAppAPIError)?.message ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let message = rawMessage.isEmpty ? "发送失败，请重试" : rawMessage
-            if message == "发送失败，请重试" {
+            if rawMessage.isEmpty {
                 sendNotice = "发送结果未知，请核对是否已送达"
             } else {
                 store.removeLocalMessage(sessionID: sessionID, localID: localUserID)
                 draft = originalDraft
-                sendNotice = message
+                sendNotice = rawMessage
             }
         }
         isSending = false

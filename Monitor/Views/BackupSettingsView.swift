@@ -623,8 +623,8 @@ final class LocalBackupManager: ObservableObject {
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             if Self.isNotFound(e) {
-                recordFailure("服务器上还没有备份")
                 status = nil
+                recordFailure("服务器上还没有备份")
             } else {
                 recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
             }

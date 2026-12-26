@@ -1442,11 +1442,13 @@ struct ResourceView: View {
     private var serviceRunSummary: String {
         guard let items = store.services.value?.items else { return "未知" }
         let hasUnknown = items.contains { s in
-            let hasStatus = [s.activeState, s.status]
+            let status = [s.activeState, s.status]
                 .compactMap { $0 }
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .contains { !$0.isEmpty }
-            return !hasStatus
+                .first { !$0.isEmpty }
+            guard let status else { return true }
+            let normalized = status.lowercased()
+            return ["unknown", "未知", "n/a", "null", "-", "—"].contains(normalized)
         }
         if hasUnknown { return "未知" }
         let running = items.filter { $0.isOK }.count
@@ -1526,7 +1528,11 @@ struct ResourceView: View {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
-                                    let statusText = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "未知"
+                                    let rawStatus = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+                                    let statusText: String = rawStatus.map { (value: String) -> String in
+                                        let normalized = value.lowercased()
+                                        return ["unknown", "未知", "n/a", "null", "-", "—"].contains(normalized) ? "未知" : value
+                                    } ?? "未知"
                                     HStack(spacing: 7) {
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
