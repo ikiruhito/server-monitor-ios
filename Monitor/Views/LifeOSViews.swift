@@ -760,7 +760,7 @@ struct LifeOSHomeView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if store.loadError != nil {
-                        LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据加载失败，请稍后重试", actionTitle: nil, action: nil) }
+                        LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil ? "数据加载失败，请稍后重试" : "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
                     }
                     LifeOSCard {
                         HStack(alignment: .top) {
@@ -1043,7 +1043,7 @@ struct LifeOSStudyView: View {
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "正在加载学习数据…")
                     } else {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "学习数据暂时不可用，请稍后再试" : (store.summary?.anki?.stale == true ? "学习数据可能已过期，请稍后重试" : "学习数据暂未获取")), actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "学习数据暂时不可用，请稍后再试" : (store.summary?.anki?.stale == true ? "学习数据可能已过期，请稍后重试" : "学习数据暂未获取")), actionTitle: nil, action: nil)
                     }
                 }
             }
@@ -1094,7 +1094,7 @@ struct LifeOSStudyView: View {
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "正在加载 DeepTutor…")
                     } else {
-                        ATEmptyState(symbol: "tray", message: store.loadError != nil ? "DeepTutor 数据加载失败，请稍后重试" : "DeepTutor 数据暂未获取", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "tray", message: store.summary == nil && store.loadError != nil ? "DeepTutor 数据加载失败，请稍后重试" : "DeepTutor 数据暂未获取", actionTitle: nil, action: nil)
                     }
                 }
             }
@@ -1379,7 +1379,7 @@ struct LifeOSLifeView: View {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")
                         } else {
-                            ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "本周学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "本周学习数据暂时不可用" : (store.summary?.anki?.stale == true ? "本周学习数据可能已过期" : "本周学习数据暂未获取")), actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "本周学习数据加载失败，请稍后重试" : ((store.summary?.anki?.ok == false || !((store.summary?.anki?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "本周学习数据暂时不可用" : (store.summary?.anki?.stale == true ? "本周学习数据可能已过期" : "本周学习数据暂未获取")), actionTitle: nil, action: nil)
                         }
                     }
                 }
@@ -1448,7 +1448,7 @@ struct LifeOSMeView: View {
                     if store.summary == nil, store.loadError == nil {
                         ATLoadingRow(text: "积分数据加载中…")
                     } else {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.loadError != nil ? "积分数据加载失败，请稍后重试" : ((store.summary?.points?.ok == false || !((store.summary?.points?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "积分数据暂时不可用，请稍后再试" : (store.summary?.points?.stale == true ? "积分数据可能已过期" : "积分数据暂未获取")), actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil && store.loadError != nil ? "积分数据加载失败，请稍后重试" : ((store.summary?.points?.ok == false || !((store.summary?.points?.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)) ? "积分数据暂时不可用，请稍后再试" : (store.summary?.points?.stale == true ? "积分数据可能已过期" : "积分数据暂未获取")), actionTitle: nil, action: nil)
                     }
                 }
             }

@@ -1694,12 +1694,21 @@ struct DTPendingQuestionCard: View {
     }
 
     private func gradeState(_ response: DTAnswerResponse) -> (title: String, symbol: String, color: Color, detail: String?) {
-        if response.graded == false || response.isCorrect == nil {
+        if response.graded == false {
             return (
                 "已提交，未计分",
                 "minus.circle",
                 Palette.dim,
-                "本题未返回计分结果，不计入答对或答错。"
+                "本题按规则不计分，不计入答对或答错。"
+            )
+        }
+
+        if response.isCorrect == nil {
+            return (
+                "已提交，计分结果未返回",
+                "minus.circle",
+                Palette.dim,
+                "服务端未返回可确认的计分结果，暂无法判断答对或答错。"
             )
         }
 

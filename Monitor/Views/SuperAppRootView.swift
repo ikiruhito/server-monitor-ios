@@ -205,7 +205,7 @@ struct DashboardModuleView: View {
 
     private var hasPointsData: Bool {
         guard let points else { return false }
-        return points.todayUsed != nil || points.balance != nil || points.error != nil || points.ok != true
+        return points.todayUsed != nil || points.balance != nil || points.error != nil || points.ok != true || (points.todayUsed == nil && points.balance == nil)
     }
 
     private var lifeosStale: Bool {
@@ -582,7 +582,7 @@ struct DashboardModuleView: View {
             if let items = news?.items, !items.isEmpty {
                 ForEach(Array(items.prefix(3))) { item in
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(item.title ?? "无标题")
+                        Text(item.title ?? "—")
                             .font(Typo.bodyText.weight(.medium))
                             .foregroundStyle(Palette.text)
                             .lineLimit(2)
@@ -1169,7 +1169,7 @@ struct TeamModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "任务中心", trailing: t.count.map { "共 \($0)" } ?? "总数未知", symbol: "checklist")
                         ForEach((t.byState ?? [:]).keys.sorted(), id: \.self) { k in
-                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "0")
+                            MetricRow(label: ["pending":"待处理","queued":"排队中","assigned":"已分配","running":"执行中","waiting_dependency":"等待依赖","awaiting_acceptance":"待验收","completed":"已完成","failed":"失败","cancelled":"已取消"][k] ?? k, value: t.byState?[k].map { "\($0)" } ?? "未知")
                         }
                     }
                 }
@@ -1193,7 +1193,7 @@ struct TeamModuleView: View {
                             let enabled = p.enabledCount.map { String($0) } ?? "未知"
                             return "\(total) 个（启用 \(enabled)）"
                         } ?? "未知")
-                        MetricRow(label: "wb2api 余额", value: r.wb2api?.balance.map { String(format: "%.2f 积分", $0) } ?? "暂无")
+                        MetricRow(label: "wb2api 余额", value: r.wb2api.map { wb in wb.balance.map { String(format: "%.2f 积分", $0) } ?? "—" } ?? "暂无")
                         if let wb = r.wb2api {
                             let src = wb.source ?? ""
                             let rawUpdated = wb.updatedAt?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -2003,7 +2003,7 @@ struct ClusterStatusPanel: View {
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
         let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = v?.working != nil && v?.idle != nil && v?.stale != nil && v?.error != nil && v?.waitingHuman != nil
-        let countsComplete = verdictCountsKnown || (!cluster.agents.isEmpty && unknown == 0)
+        let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
         let headline: String = {
             if waiting > 0 { return "\(waiting) 位成员等你处理" }
             if error > 0 { return "\(error) 位成员出错" }
@@ -2083,7 +2083,7 @@ struct ClusterStatusPanel: View {
         let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
         let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? missing)
-        let note = (!failed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
+        let note = (c?.ok == true && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
             callsPart = "近 5 分钟调用读取失败"
@@ -3163,6 +3163,9 @@ struct PlanOverviewModuleView: View {
     }
     private var doneCount: Int { items.filter { $0.done }.count }
     private var confirmedGoalSummary: String {
+        if !plan.goalsLoaded || plan.goalsError != nil {
+            return "确认状态未知"
+        }
         if plan.goals.contains(where: { goal in goal.confirmed == nil }) {
             return "确认状态未知"
         }
@@ -3548,7 +3551,7 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
-                    } else if plan.today?.day != todayKey() || plan.today?.items == nil {
+                    } else if plan.error != nil || plan.today?.day != todayKey() || plan.today?.items == nil {
                         Text("状态未读取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

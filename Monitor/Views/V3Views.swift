@@ -246,38 +246,52 @@ struct TasksView: View {
         return rows.contains(where: { $0.count > 0 }) ? rows : []
     }
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
+    private var failureSummaryZero: Bool {
+        guard let s = v3.failureSummary else { return false }
+        if let raw = s.historicalRawFailedTotal, raw != 0 { return false }
+        if let archived = s.historicalArchivedCount, archived != 0 { return false }
+        if let needs = s.needsAttentionCount, needs != 0 { return false }
+        if let cats = s.categories, cats.values.contains(where: { $0 != 0 }) { return false }
+        return s.historicalArchivedCount == 0 && s.needsAttentionCount == 0
+    }
     private var failureSummaryLine: String {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil && (!v3.loadedOnce || v3.tasksError != nil) {
             return "失败待处理 — · 历史归档 —"
         }
-        let tasksUnknown = v3.tasksError != nil && v3.tasks.isEmpty
+        let tasksUnknown = (v3.tasksError != nil || !v3.loadedOnce) && v3.tasks.isEmpty
         let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil
         let archivedText = archivedKnown ? "\(archivedCount)" : "—"
         let failedText = tasksUnknown ? "—" : "\(failed.count)"
         var parts = ["失败待处理 \(failedText)", "历史归档 \(archivedText)"]
         if archivedKnown, !tasksUnknown, let raw = rawFailedTotal, raw == archivedCount + failed.count {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 真需处理 \(failed.count)")
-        } else if archivedKnown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
+        } else if archivedKnown, !tasksUnknown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 历史需处理 \(na)")
         }
         let line = parts.joined(separator: " · ")
-        return tasksStale ? "上次 " + line : line
+        return failureLineStale ? "上次 " + line : line
     }
     /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
     private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
-    /// 执行中计数：显式未知/A2A 状态独立成组，不并入执行中；无已知执行中且存在未知时显示 —。
+    /// 历史归档/失败口径旧数据：刷新失败但仍保留上次归档或口径时成立。
+    private var archivedStale: Bool { v3.tasksError != nil && (!v3.archivedFailures.isEmpty || v3.failureSummary != nil) }
+    /// 失败口径行是否展示旧数据。
+    private var failureLineStale: Bool { tasksStale || archivedStale }
+    /// 执行中计数：存在显式未知/A2A 状态时显示 —，不把未知并入或掩盖运行数。
     private var runningCountText: String {
-        if running.isEmpty && !other.isEmpty { return "—" }
+        if !other.isEmpty { return "—" }
         return String(running.count)
     }
-    /// 顶部结论：失败优先；旧数据标“上次”；显式未知且无执行中时不写成“正在做什么”。
+    /// 顶部结论：失败优先；旧数据标“上次”；存在显式未知时不写成“正在做什么”。
     private var topConclusionText: String {
         if !failed.isEmpty {
             return tasksStale ? "上次需处理 \(failed.count) 个失败" : "需处理 \(failed.count) 个失败"
         }
-        if tasksStale { return "上次正在做什么" }
         if v3.tasksError != nil && v3.tasks.isEmpty { return "任务状态 —" }
-        if running.isEmpty && !other.isEmpty { return "任务状态 —" }
+        if !other.isEmpty {
+            return tasksStale ? "上次任务状态 —" : "任务状态 —"
+        }
+        if tasksStale { return "上次正在做什么" }
         if (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty { return "正在做什么" }
         return "任务状态 —"
     }
@@ -386,7 +400,7 @@ struct TasksView: View {
                         }
                         ForEach(showAllDone ? done : Array(done.prefix(5))) { t in taskRow(t) }
                     }
-                    if v3.tasks.isEmpty && archivedCount == 0 && v3.failureSummary?.historicalArchivedCount == 0 && v3.failureSummary?.needsAttentionCount == 0 && v3.loadedOnce && v3.tasksError == nil {
+                    if v3.tasks.isEmpty && archivedCount == 0 && failureSummaryZero && v3.loadedOnce && v3.tasksError == nil {
                         ATEmptyState(symbol: "checklist", message: "还没有任务，新建一个就会出现在这里", actionTitle: "新任务", action: { showCreate = true })
                     }
                 }.padding(.horizontal).padding(.top).padding(.bottom, 104)
@@ -449,13 +463,13 @@ struct TasksView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "archivebox")
                             .font(.caption).foregroundStyle(Palette.dim)
-                        Text("历史失败归档 \(archivedCount)（不计入需处理）")
+                        Text((archivedStale ? "上次 " : "") + "历史失败归档 \(archivedCount)（不计入需处理）")
                             .font(.subheadline.bold()).monospacedDigit().foregroundStyle(Palette.dim)
                         Spacer()
                     }
                 }
                 .tint(Palette.accent)
-                .accessibilityLabel("历史失败归档 \(archivedCount) 条，不计入需处理，\(showArchived ? "展开" : "折叠")")
+                .accessibilityLabel((archivedStale ? "上次 " : "") + "历史失败归档 \(archivedCount) 条，不计入需处理，\(showArchived ? "展开" : "折叠")")
             }
         }
     }
@@ -1514,7 +1528,7 @@ struct ResourceView: View {
                         }
                     }
 
-                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
+                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : (resError != nil && providers.isEmpty ? "未知" : "\(providers.count) 个"), symbol: "cpu.fill")
                     if providers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
@@ -1528,7 +1542,7 @@ struct ResourceView: View {
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
-                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : (resError != nil && channels.isEmpty ? "未知" : "\(channels.count) 个"), symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
@@ -1543,7 +1557,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : serviceRunSummary), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : ((store.services.value?.items == nil || (store.services.error != nil && services.isEmpty)) ? "未知" : serviceRunSummary), symbol: "server.rack")
                     if let e = store.services.error, !services.isEmpty {
                         DataStateView(kind: .stale, text: "服务数据刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -1584,7 +1598,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : ((store.timers.value?.timers == nil || (store.timers.error != nil && sortedTimers.isEmpty)) ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
                     if let e = store.timers.error, !sortedTimers.isEmpty {
                         DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(e.localizedDescription)")
                     }

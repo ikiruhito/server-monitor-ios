@@ -886,6 +886,8 @@ struct HealthPhotoView: View {
             batchItems[idx].form = form
             if buildDraftBody() != nil {
                 batchItems[idx].error = nil
+            } else if batchItems[idx].saveError == nil {
+                batchItems[idx].saveError = localError ?? "请核对必填字段后再保存"
             }
         }
         // 校验通过才清除识别错误；本地校验失败不覆盖已有的服务端保存失败或写入未确认提示。
@@ -2170,7 +2172,7 @@ struct HealthPhotoView: View {
         if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : "待保存 \(savableBatchCount) 条")
+                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : (savableBatchCount > 0 ? "待保存 \(savableBatchCount) 条" : "当前没有可保存项"))
                         .font(Typo.bodyText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.text)

@@ -225,13 +225,14 @@ struct CDSourcesResponse: Decodable {
         if !errorText.isEmpty {
             throw CDError.message(errorText)
         }
-        let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
-        if ok == true {
-            guard let lossy, !lossy.contains(where: { $0.value == nil }) else {
-                throw CDError.message("云盘来源数据不完整，请稍后重试")
-            }
+        guard ok == true else {
+            throw CDError.message(ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试")
         }
-        sources = lossy?.compactMap(\.value)
+        let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
+        guard let lossy, !lossy.contains(where: { $0.value == nil }) else {
+            throw CDError.message("云盘来源数据不完整，请稍后重试")
+        }
+        sources = lossy.compactMap(\.value)
     }
 }
 
@@ -306,9 +307,8 @@ struct CDShareListResponse: Decodable {
         if !errorText.isEmpty {
             throw CDError.message(errorText)
         }
-        if ok == false {
-            items = (try? c.decode([CDLossy<CDShareItem>].self, forKey: .items))?.compactMap(\.value) ?? []
-            return
+        guard ok == true else {
+            throw CDError.message(ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
         }
         guard c.contains(.items),
               let lossy = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items),
@@ -384,9 +384,11 @@ struct CDActionExecute: Decodable {
     let operation: String?
     let status: String?
     let result: CDShareResult?
+    let ok: Bool?
+    let error: String?
 
     enum CodingKeys: String, CodingKey {
-        case actionId = "action_id", operation, status, result
+        case actionId = "action_id", operation, status, result, ok, error
     }
 
     init(from decoder: Decoder) throws {
@@ -395,6 +397,8 @@ struct CDActionExecute: Decodable {
         operation = cdStr(c, .operation)
         status = cdStr(c, .status)
         result = try? c.decode(CDShareResult.self, forKey: .result)
+        ok = cdBool(c, .ok)
+        error = cdStr(c, .error)
     }
 }
 
@@ -622,7 +626,15 @@ final class CloudDriveStore: ObservableObject {
     private var overviewErrorText: String?
 
     private func syncErrorText() {
-        errorText = fileListErrorText ?? sourcesErrorText ?? overviewErrorText
+        var messages: [String] = []
+        for value in [fileListErrorText, sourcesErrorText, overviewErrorText] {
+            if let text = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !text.isEmpty,
+               !messages.contains(text) {
+                messages.append(text)
+            }
+        }
+        errorText = messages.isEmpty ? nil : messages.joined(separator: "；")
     }
 
     @discardableResult
@@ -630,6 +642,10 @@ final class CloudDriveStore: ObservableObject {
         loadGeneration += 1
         let gen = loadGeneration
         fileListQuota = nil
+        if items.isEmpty {
+            fileListErrorText = nil
+            syncErrorText()
+        }
         guard let api = api else {
             sourcesErrorText = "尚未配置服务器地址"
             fileListErrorText = nil
@@ -794,6 +810,10 @@ final class CloudDriveStore: ObservableObject {
         var body: [String: Any] = ["action_id": plan.actionId, "confirm_token": plan.confirmToken]
         if let t = typedText, !t.isEmpty { body["typed_text"] = t }
         let res: (data: CDActionExecute, meta: SuperAppMeta?) = try await api.post("actions/execute", body: body)
+        let execError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if res.data.ok == false || !execError.isEmpty {
+            throw CDError.message(execError.isEmpty ? "操作未完成，请刷新后核对结果" : execError)
+        }
         if let status = res.data.status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
            ["failed", "failure", "error", "rejected", "cancelled", "canceled"].contains(status) {
             throw CDError.message("操作未完成，请刷新后核对结果")
@@ -1244,6 +1264,13 @@ struct CloudDriveModuleView: View {
             .onChange(of: store.path) { _, newValue in
                 savedPath = newValue
                 uploadFailures.removeAll { !$0.message.contains("上传结果未能确认") }
+            }
+            .onChange(of: store.items) { _, items in
+                uploadFailures.removeAll { failure in
+                    guard failure.message.contains("上传结果未能确认") else { return false }
+                    guard failure.source == store.source, failure.path == store.path else { return false }
+                    return items.contains { $0.name == failure.name }
+                }
             }
             .sheet(item: $detailItem) { item in
                 FileDetailSheet(item: item, store: store)

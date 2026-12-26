@@ -927,9 +927,17 @@ final class DeepTutorStore: ObservableObject {
                 courseDetail = nil
                 error = "读取课程详情失败"
             } else if let course = r.data.course {
-                let title: String? = (course.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true ? nil : course.title) ?? course.name
-                if let title = title,
-                   !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let hasTitle = (course.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    (course.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+                let hasContent = hasTitle ||
+                    (course.id?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    course.modules != nil ||
+                    (course.status?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    (course.description?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    (course.currentStage?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    (course.currentModuleID?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
+                    course.interactions?.value != nil
+                if hasContent {
                     courseDetail = course
                     error = nil
                 } else {
@@ -3690,7 +3698,7 @@ struct DTNewChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     courseContextBar
-                    if messages.isEmpty && !isSending {
+                    if messages.isEmpty && !isSending && errorText == nil {
                         emptyState
                     }
                     ForEach(messages) { m in
@@ -3830,6 +3838,12 @@ struct DTNewChatView: View {
         isLoadingCourses = true
         courseLoadError = nil
         courseStore.error = nil
+        guard api != nil else {
+            courseLoadError = "尚未配置服务器"
+            didLoadCourses = true
+            isLoadingCourses = false
+            return
+        }
         await courseStore.loadCourses()
         if let error = courseStore.error {
             let trimmed = error.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -4012,7 +4026,9 @@ struct DTNewChatView: View {
                 if let sid = r.data.session_id, !sid.isEmpty { sessionId = sid }
                 messages.append(DTChatMessage(role: "assistant", content: reply))
             } else {
-                rollback(text: text, error: nil)
+                let rawError = (r.data.error?.displayText ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                rollback(text: text, error: rawError.isEmpty ? nil : rawError)
             }
         } catch {
             if Task.isCancelled {
@@ -4433,12 +4449,6 @@ struct DTBooksSection: View {
                 errorText = "读取学习资料失败"
             } else if let decodeError = r.data.decodeError, !decodeError.isEmpty {
                 errorText = decodeError
-                if !r.data.books.isEmpty {
-                    books = r.data.books
-                }
-                if !r.data.reading.isEmpty {
-                    reading = r.data.reading
-                }
             } else if r.data.ok == nil && r.data.books.isEmpty && r.data.reading.isEmpty {
                 errorText = "无法确认学习资料是否为空，请重试"
             } else {
