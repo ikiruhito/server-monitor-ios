@@ -1861,7 +1861,7 @@ struct DTCourseDetailView: View {
                     ForEach(modules, id: \.stableID) { module in
                         modulePanel(module)
                     }
-                } else if detail == nil && !courseID.isEmpty && !detailLoadFailed && loadedCourseID != courseID {
+                } else if detail == nil && !courseID.isEmpty && (isLoadingDetail || (!detailLoadFailed && loadedCourseID != courseID)) {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
                     ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "课程详情加载失败，请重试" : (store.error ?? "课程详情加载失败，请重试")) : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
@@ -1912,7 +1912,7 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(courseID.isEmpty ? "课程信息不完整" : (detailLoadFailed ? "课程信息加载失败" : (loadedCourseID == courseID ? "课程信息暂未获取" : "课程信息加载中…")))
+                        Text(courseID.isEmpty ? "课程信息不完整" : (isLoadingDetail ? "课程信息加载中…" : (detailLoadFailed ? "课程信息加载失败" : (loadedCourseID == courseID ? "课程信息暂未获取" : "课程信息加载中…"))))
                             .font(Typo.auxText)
                             .foregroundStyle(detailLoadFailed && !isLoadingDetail ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2054,6 +2054,11 @@ private struct DTKnowledgePointRow: View {
             selectedItem = current
         }
         .onChange(of: point.type) { _, _ in
+            guard var current = selectedItem else { return }
+            current.point = point
+            selectedItem = current
+        }
+        .onChange(of: point.id?.value) { _, _ in
             guard var current = selectedItem else { return }
             current.point = point
             selectedItem = current
@@ -2747,6 +2752,7 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func loadInitial() async {
+        didInitialPracticeLoad = false
         let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
         let contextPrefix = context + "||DTCTX||"
         let storedContext = practiceContextKey
@@ -2918,8 +2924,9 @@ struct DTQuestionPracticeView: View {
             courseError = nil
         }
         let summaryErrors: [String] = [questionsError, overviewFailure, courseError].compactMap { (value: String?) -> String? in
-            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
-            return trimmed
+            guard let value else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "请稍后重试" : trimmed
         }
         let uniqueErrors = summaryErrors.reduce(into: [String]()) { (result, value) in
             if !result.contains(value) { result.append(value) }

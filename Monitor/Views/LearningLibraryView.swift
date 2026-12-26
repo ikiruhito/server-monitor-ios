@@ -394,7 +394,13 @@ final class LearningLibraryStore: ObservableObject {
                 applyKBListFallback(message: "知识库清单响应不完整，已保留当前显示")
                 return
             }
-            let entries = rawLists.compactMap { $0 }.first(where: { !$0.isEmpty }) ?? []
+            let nonEmptyLists = rawLists.compactMap { $0 }.filter { !$0.isEmpty }
+            let entries = nonEmptyLists.first(where: { list in
+                list.contains(where: { entry in
+                    guard let name = entry.name else { return false }
+                    return !name.isEmpty
+                })
+            }) ?? nonEmptyLists.first ?? []
             let summaries = entries.compactMap { entry -> LearningKBSummary? in
                 guard let name = entry.name, !name.isEmpty else { return nil }
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
@@ -935,7 +941,7 @@ struct LearningHomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
                     HStack(spacing: Space.sm) {
-                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? "知识库分类暂时没加载出来，下面显示全部资料" : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
+                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? (library.kbListNotice == "知识库清单为空，已降级为全库文件列表" ? "知识库分类为空，下面显示全部资料" : "知识库分类暂时没加载出来，下面显示全部资料") : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
@@ -1605,12 +1611,20 @@ struct LearningKBFileViewer: View {
                     if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
-                        ATEmptyState(
-                            symbol: "exclamationmark.triangle",
-                            message: message,
-                            actionTitle: "重试",
-                            action: { Task { await load() } }
-                        )
+                        if let loaded = content, loaded.ok == true, loaded.error == nil, loaded.content != nil {
+                            Label("刷新失败，显示上次内容：\(message)", systemImage: "exclamationmark.triangle")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                            contentBody(loaded)
+                        } else {
+                            ATEmptyState(
+                                symbol: "exclamationmark.triangle",
+                                message: message,
+                                actionTitle: "重试",
+                                action: { Task { await load() } }
+                            )
+                        }
                     } else if let loaded = content {
                         contentBody(loaded)
                     } else {

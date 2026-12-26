@@ -977,7 +977,8 @@ struct ProviderQuotaCard: View {
             if latencyUnknown { parts.append("上次响应(未记录)") }
             return "未知：" + parts.joined(separator: "；")
         }
-        let src = (p.source?.isEmpty == false) ? p.source! : "v3/resources"
+        let sourceText = p.source ?? ""
+        let src = sourceText.isEmpty ? "v3/resources" : sourceText
         var line = "口径 \(caliberText) · 来源 \(src)"
         if (p.remainingDetail?.snapshotUpdatedTs ?? 0) > 0 { line += " · 剩余为官方快照(非实时)" }
         return line
@@ -1268,7 +1269,8 @@ struct ChannelQuotaCard: View {
         if balanceUnknown || balanceStale { parts.append("剩余(\(balanceShortReason))") }
         if latencyUnknown { parts.append("上次响应(\(latencyShortReason))") }
         else if channelLatencyStale { parts.append("上次响应(已过期)") }
-        let src = (c.source?.isEmpty == false) ? c.source! : "v3/resources"
+        let sourceText = c.source ?? ""
+        let src = sourceText.isEmpty ? "v3/resources" : sourceText
         return parts.joined(separator: "；") + " · 来源 \(src)"
     }
 
@@ -1293,8 +1295,7 @@ struct ChannelQuotaCard: View {
     private var caliberDetail: String {
         let calls = callsUnknown ? "未知" : "本地"
         let tokens = tokensUnknown ? "未知" : "本地"
-        let balance = (balanceUnknown || c.balanceQuality?.isEmpty != false)
-            ? "未知" : QuotaFmt.qualityLabel(c.balanceQuality)
+        let balance = balanceUnknown ? "未知" : QuotaFmt.qualityLabel(c.balanceQuality)
         let latency = latencyUnknown ? (neverTested ? "未记录(未测试/未通过)" : "未记录") : "测试值"
         return "调用 \(calls) · Token \(tokens) · 缓存 未知(渠道无缓存字段) · 剩余 \(balance) · 上次响应 \(latency)"
     }
@@ -1592,7 +1593,8 @@ struct ResourceView: View {
         guard let current = res else {
             return loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败"
         }
-        let prefix = resError != nil ? "上次" : "今日"
+        let providerPrefix = resError != nil ? "上次 " : "今日 "
+        let channelPrefix = resError != nil ? "上次 " : ""
         let providerText: String = current.providers.map { (items: [V3Provider]) -> String in String(items.count) } ?? "—"
         let channelText: String = current.channels.map { (items: [V3Channel]) -> String in String(items.count) } ?? "—"
         let serviceText: String
@@ -1603,7 +1605,7 @@ struct ResourceView: View {
         } else {
             serviceText = serviceRunSummary
         }
-        return "\(prefix) \(providerText) 个 Provider · \(channelText) 个渠道 · 服务 \(serviceText)"
+        return "\(providerPrefix)\(providerText) 个 Provider · \(channelPrefix)\(channelText) 个渠道 · 服务 \(serviceText)"
     }
 
     var body: some View {
@@ -1704,7 +1706,7 @@ struct ResourceView: View {
 
                     SectionHeader(title: "定时任务", trailing: timersTrailing, symbol: "timer")
                     if let e = store.timers.error, !sortedTimers.isEmpty {
-                        DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(e.localizedDescription)")
+                        DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(firstNonEmptyText([e.localizedDescription, "请稍后重试"]))")
                     }
                     if sortedTimers.isEmpty {
                         if loading {
@@ -1761,13 +1763,13 @@ struct ResourceView: View {
         return resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"
     }
     private func servicesErrorMessage(_ e: Error) -> String {
-        if store.services.value == nil { return "服务数据读取失败：\(e.localizedDescription)" }
+        if store.services.value == nil { return "服务数据读取失败：\(firstNonEmptyText([e.localizedDescription, "请稍后重试"]))" }
         if store.services.value?.items == nil { return "服务数据刷新失败，上次数据未知" }
         if store.services.value?.items.isEmpty == true { return "服务数据刷新失败，上次列表为空" }
         return "服务数据刷新失败，显示上次数据"
     }
     private func timersErrorMessage(_ e: Error) -> String {
-        if store.timers.value == nil { return "定时任务读取失败：\(e.localizedDescription)" }
+        if store.timers.value == nil { return "定时任务读取失败：\(firstNonEmptyText([e.localizedDescription, "请稍后重试"]))" }
         if store.timers.value?.timers == nil { return "定时任务刷新失败，上次数据未知" }
         if store.timers.value?.timers.isEmpty == true { return "定时任务刷新失败，上次列表为空" }
         return "定时任务刷新失败，显示上次数据"
@@ -1864,7 +1866,6 @@ struct PendingOverviewCard: View {
                 else { return nil }
                 let sum = d + f + u
                 if hasPositiveDetail && sum == 0 { return nil }
-                if loadError != nil && sum == 0 { return nil }
                 return sum
             }
             return t
@@ -1872,7 +1873,7 @@ struct PendingOverviewCard: View {
         guard let d = decisionCount, let f = failedCount, let u = unackedCount
         else { return nil }
         let sum = d + f + u
-        if sum == 0 && (!topItems.isEmpty || loadError != nil) { return nil }
+        if sum == 0 && !topItems.isEmpty { return nil }
         return sum
     }
     private var emergencyStop: Bool { cockpit?.emergencyStop == true }
@@ -2255,7 +2256,7 @@ struct TaskDetailView: View {
                                         Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                     Spacer()
-                                    if (run.endedTs ?? 0) > 0 {
+                                    if let ended = run.endedTs, ended > 0 {
                                         Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
                                     } else if run.state == "completed" || run.state == "failed" {
                                         Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)

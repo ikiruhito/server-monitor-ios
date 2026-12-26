@@ -200,7 +200,7 @@ struct DashboardModuleView: View {
 
     private var hasWeekTrend: Bool {
         guard let week = anki?.week, week.count >= 3 else { return false }
-        return week.contains { ($0.reviews ?? 0) > 0 }
+        return week.contains { day in day.reviews.map { reviews in reviews > 0 } ?? false }
     }
 
     private var hasPointsData: Bool {
@@ -636,8 +636,8 @@ struct DashboardModuleView: View {
         if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
-        if lifeosStale { return "资讯列表暂未加载" }
         if news?.todayCount == 0 { return "今日暂无新资讯" }
+        if lifeosStale { return "资讯列表暂未加载" }
         return "资讯列表暂未加载"
     }
 
@@ -678,7 +678,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (ankiOld ? "内容可能不是最新" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")))
+                Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -1078,7 +1078,7 @@ struct LifeOSModuleView: View {
                     } else if let err = section?.error {
                         V22WriteError(text: err.displayText)
                     } else if let err = overview.error {
-                        V22WriteError(text: err.message)
+                        V22WriteError(text: err.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "读取失败" : err.message)
                     } else if section?.news?.ok == false {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂时不可用")
                     } else if overview.overview != nil {
@@ -2071,7 +2071,7 @@ struct ClusterStatusPanel: View {
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     ATLoadingRow(text: "读取集群状态…")
                 } else {
-                    if cluster.agents.isEmpty && cluster.error == nil {
+                    if cluster.agents.isEmpty && cluster.error == nil && cluster.verdict == nil && cluster.workflow == nil && cluster.concurrency == nil {
                         ATEmptyState(symbol: "person.3", message: "还没有 Agent 数据")
                     }
                     if let err = cluster.error {
@@ -2122,7 +2122,11 @@ struct ClusterStatusPanel: View {
             if stale > 0 { return "\(stale) 位成员超时无响应" }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 { return "\(working) 位成员正在工作" }
-            if cluster.agents.isEmpty && !(verdictCountsKnown && idle > 0) { return "暂无成员状态数据" }
+            if cluster.agents.isEmpty && cluster.verdict == nil { return "暂无成员状态数据" }
+            if cluster.agents.isEmpty && !verdictCountsKnown {
+                return v?.working == nil ? "成员状态未上报，干活人数待确认" : "状态未知"
+            }
+            if cluster.agents.isEmpty && idle == 0 { return "暂无成员状态数据" }
             if let liveCalls = liveCalls, liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
             if let liveConn = liveConn, liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
             return "集群待命"

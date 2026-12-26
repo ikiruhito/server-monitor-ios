@@ -1662,11 +1662,11 @@ struct CloudDriveModuleView: View {
                 }
                 if store.loading && store.items.isEmpty {
                     fileSkeleton
-                } else if store.items.isEmpty, store.errorText != nil {
+                } else if store.items.isEmpty, (store.errorText != nil || store.fileListErrorText != nil) {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text((store.errorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到" : (store.errorText ?? ""))
+                        Text((store.errorText ?? store.fileListErrorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到" : (store.errorText ?? store.fileListErrorText ?? ""))
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.text)
                         Spacer()
@@ -2355,7 +2355,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource == nil) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
+                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource == nil) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

@@ -2167,7 +2167,7 @@ struct HealthPhotoView: View {
                 expectsIngredientContinuation = false
                 continue
             }
-            let mark = [text.range(of: "配料"), text.range(of: "成分")].compactMap { $0 }.min(by: { $0.lowerBound < $1.lowerBound })
+            let mark = [text.range(of: "配料"), text.range(of: "成分")].compactMap { (range: Range<String.Index>?) -> Range<String.Index>? in range }.min(by: { $0.lowerBound < $1.lowerBound })
             if let mark {
                 let content = String(text[mark.upperBound...])
                 ingredientLines.append(content)
