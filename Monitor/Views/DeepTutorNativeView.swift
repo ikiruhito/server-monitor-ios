@@ -1751,8 +1751,8 @@ struct DTCourseDetailView: View {
         await store.loadCourse(id: courseID)
         guard requestID == detailRequestID, !Task.isCancelled else { return }
         detailLoadFailed = store.error != nil
-        if !detailLoadFailed, let detail = store.courseDetail {
-            loadedDetail = detail
+        if !detailLoadFailed {
+            loadedDetail = store.courseDetail
             loadedCourseID = courseID
         }
     }
@@ -1843,7 +1843,7 @@ struct DTCourseDetailView: View {
                     ForEach(modules, id: \.stableID) { module in
                         modulePanel(module)
                     }
-                } else if detail == nil && !courseID.isEmpty && !detailLoadFailed {
+                } else if detail == nil && !courseID.isEmpty && !detailLoadFailed && loadedCourseID != courseID {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
                     ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
@@ -1893,7 +1893,7 @@ struct DTCourseDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(courseID.isEmpty ? "课程信息不完整" : (detailLoadFailed ? "课程信息加载失败" : "课程信息加载中…"))
+                        Text(courseID.isEmpty ? "课程信息不完整" : (detailLoadFailed ? "课程信息加载失败" : (loadedCourseID == courseID ? "课程信息暂未获取" : "课程信息加载中…")))
                             .font(Typo.auxText)
                             .foregroundStyle(detailLoadFailed && !isLoadingDetail ? Palette.warn : Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -3122,23 +3122,35 @@ struct DTQuestionPracticeView: View {
             Text("参考答案")
                 .font(Typo.ui(12, .semibold))
                 .foregroundStyle(Palette.dim)
-            if let correct = correct, !correct.isEmpty {
-                Text(correct)
-                    .font(Typo.ui(14, .semibold))
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let correct = correct {
+                if correct.isEmpty {
+                    Text("还没有参考答案")
+                        .font(Typo.ui(13))
+                        .foregroundStyle(Palette.warn)
+                } else {
+                    Text(correct)
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                Text("还没有参考答案")
+                Text("参考答案未知")
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.warn)
             }
-            if let explanation = explanation, !explanation.isEmpty {
-                Text(explanation)
-                    .font(Typo.ui(13))
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let explanation = explanation {
+                if explanation.isEmpty {
+                    Text("还没有解析。")
+                        .font(Typo.ui(13))
+                        .foregroundStyle(Palette.dim)
+                } else {
+                    Text(explanation)
+                        .font(Typo.ui(13))
+                        .foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                Text("还没有解析。")
+                Text("解析未知")
                     .font(Typo.ui(13))
                     .foregroundStyle(Palette.dim)
             }

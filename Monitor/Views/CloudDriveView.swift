@@ -558,6 +558,8 @@ final class CloudDriveStore: ObservableObject {
             items = []
             breadcrumb = []
             fileListQuota = nil
+            fileListErrorText = nil
+            syncErrorText()
         } else {
             await loadFiles()
         }
@@ -587,7 +589,11 @@ final class CloudDriveStore: ObservableObject {
     }
 
     func loadSources() async {
-        guard let api = api else { return }
+        guard let api = api else {
+            sourcesErrorText = "尚未配置服务器地址"
+            syncErrorText()
+            return
+        }
         do {
             let res: (data: CDSourcesResponse, meta: SuperAppMeta?) = try await api.get("cloud/sources")
             let sourceError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -722,9 +728,7 @@ final class CloudDriveStore: ObservableObject {
         breadcrumb = []
         fileListQuota = nil
         fileListErrorText = nil
-        sourcesErrorText = nil
-        overviewErrorText = nil
-        errorText = nil
+        syncErrorText()
         actionError = nil
         actionInfo = nil
         // 让在途的旧来源请求失效，避免其回写覆盖新来源
@@ -1524,9 +1528,18 @@ struct CloudDriveModuleView: View {
                                     store.breadcrumb = []
                                     store.fileListQuota = nil
                                     store.errorText = nil
-                                    if await store.loadFiles(),
-                                       store.items.contains(where: { !$0.isDirectory && $0.name == failure.name }) {
-                                        uploadFailures.removeAll { $0.id == failure.id }
+                                    if await store.loadFiles() {
+                                        if store.items.contains(where: { item in !item.isDirectory && item.name == failure.name }) {
+                                            uploadFailures.removeAll { pending in pending.id == failure.id }
+                                        } else if let index = uploadFailures.firstIndex(where: { pending in pending.id == failure.id }) {
+                                            uploadFailures[index] = CDUploadFailure(
+                                                name: failure.name,
+                                                url: failure.url,
+                                                message: "刷新后未找到该文件",
+                                                source: failure.source,
+                                                path: failure.path
+                                            )
+                                        }
                                     }
                                 } else {
                                     await retryUpload(failure)

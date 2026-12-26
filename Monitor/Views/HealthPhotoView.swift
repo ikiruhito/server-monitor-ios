@@ -2018,6 +2018,7 @@ struct HealthPhotoView: View {
         guard !queue.isEmpty, recognitionTask == nil, !store.isExtracting, !isBatchSaving else { return }
         let pending = queue
         let generation = queueGeneration
+        batchItems = []
         batchTotal = pending.count
         batchProgress = 0
         currentBatchIndex = nil
@@ -2201,6 +2202,9 @@ struct HealthPhotoView: View {
     @MainActor
     private func saveAllBatchResults() {
         guard !isBatchSaving, !store.isConfirming, !store.isExtracting, retryingBatchIndex == nil else { return }
+        if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+            batchItems[idx].form = form
+        }
         let ids = batchItems.filter { $0.error == nil }.map(\.id)
         guard !ids.isEmpty else { return }
         isBatchSaving = true
@@ -2261,9 +2265,11 @@ struct HealthPhotoView: View {
             if savedCount > 0 { onConfirmed?() }
             let kbNote = (kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : "") +
                 (kbUnknownCount > 0 ? "；其中 \(kbUnknownCount) 条未返回个人知识库写入状态" : "")
+            let remainingRecognitionFailedCount = batchItems.filter { $0.error != nil }.count
+            let remainingNote = remainingRecognitionFailedCount > 0 ? "；另有 \(remainingRecognitionFailedCount) 条识别失败未保存" : ""
             batchSaveMessage = (failedCount == 0
                 ? "已保存 \(savedCount) 条记录"
-                : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试") + kbNote
+                : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试") + kbNote + remainingNote
             if batchItems.isEmpty {
                 stage = .pick
             }

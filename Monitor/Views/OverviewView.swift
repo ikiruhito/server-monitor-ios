@@ -310,7 +310,7 @@ struct StatusHeroCard: View {
                 ATLoadingRow(text: "正在读取整体状态…")
             } else {
                 if store.summary.error != nil {
-                    Text(status == "unknown" ? "整体状态暂未获取" : "刷新失败，数据截至上次更新")
+                    Text("刷新失败，数据截至上次更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
@@ -1173,7 +1173,7 @@ struct QuotaSummaryCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "额度",
-                trailing: store.summary.value?.llm?.statsDate,
+                trailing: (store.summary.error != nil && summaryText == nil && !hasAlertMetrics) ? nil : store.summary.value?.llm?.statsDate,
                 symbol: "gauge.with.dots.needle.33percent"
             )
             if store.summary.error != nil, (summaryText != nil || hasAlertMetrics) {

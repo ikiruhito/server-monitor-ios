@@ -968,7 +968,9 @@ struct AboutSection: View {
             return checkResult
         }
         if !store.isConfigured { return "配置连接后可检查更新" }
-        if version?.updateAvailable == false { return "已是最新" }
+        if version?.updateAvailable == false {
+            return latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新"
+        }
         return "尚未检查"
     }
 

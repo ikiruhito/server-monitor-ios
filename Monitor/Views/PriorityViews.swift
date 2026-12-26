@@ -574,7 +574,7 @@ struct PriorityProgressView: View {
                 guard let updated = store.priority.value?.tasks.first(where: { $0.id == current.id }) else {
                     statusUnknown = true
                     errorText = "未找到该任务，当前状态未知，显示上次内容，请刷新核实。"
-                    break
+                    continue
                 }
                 if statusUnknown { errorText = nil }
                 statusUnknown = false

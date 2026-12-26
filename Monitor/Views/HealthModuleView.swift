@@ -71,7 +71,9 @@ final class HealthWeightStore: ObservableObject {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthWeight)
             if r.data.ok != true {
-                error = r.data.error?.message ?? "体重数据不可用"
+                let raw = r.data.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let fallback = r.data.ok == nil ? "体重数据状态未知" : "体重数据不可用"
+                error = (raw?.isEmpty == false ? raw : nil) ?? fallback
             } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
@@ -229,7 +231,9 @@ final class HealthGlucoseStore: ObservableObject {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthGlucose)
             if r.data.ok != true {
-                error = r.data.error?.message ?? "血糖数据不可用"
+                let raw = r.data.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let fallback = r.data.ok == nil ? "血糖数据状态未知" : "血糖数据不可用"
+                error = (raw?.isEmpty == false ? raw : nil) ?? fallback
             } else if r.data.items != nil {
                 apply(r.data)
                 error = nil
@@ -938,7 +942,7 @@ struct HealthModuleView: View {
                 }
                 if weight.error != nil {
                     HStack {
-                        Label(weight.list == nil ? "操作失败，请重试" : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
+                        Label(weight.list == nil ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1400,7 +1404,7 @@ struct HealthModuleView: View {
                 }
                 if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(glucose.list == nil ? "操作失败，请重试" : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
+                        Label(glucose.list == nil ? (glucose.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

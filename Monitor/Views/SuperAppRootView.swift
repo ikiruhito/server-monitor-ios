@@ -3490,7 +3490,7 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if plan.error != nil, plan.today?.items != nil, !items.isEmpty {
+                if plan.error != nil, plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
                     HStack(spacing: Space.sm) {
                         Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
@@ -3515,7 +3515,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil {
+                    if plan.error != nil && (plan.today?.items == nil || plan.today?.day != todayKey()) {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))
@@ -3684,7 +3684,7 @@ struct PlanOverviewModuleView: View {
 
     private var generatedTargetDescription: String {
         guard let day = plan.lastGeneratedDay else { return "原计划" }
-        if day == (plan.today?.day ?? todayKey()) { return "今日计划" }
+        if day == todayKey() { return "今日计划" }
         if day == Self.dayFormatter.string(from: Date().addingTimeInterval(86_400)) { return "明日计划" }
         guard let date = Self.dayFormatter.date(from: day) else { return "原计划" }
         return "\(Self.displayDayFormatter.string(from: date))的计划"
