@@ -5,7 +5,7 @@ import AVFoundation
 
 // MARK: - AllTime 拍照自动读取
 //
-// 流程：拍照 / 相册选图 → 压缩为长边 4096 的 JPEG（base64 ≤ 100MB）→ POST health/photo/extract
+// 流程：拍照 / 相册选图 → 压缩为长边 2048 的 JPEG（base64 ≤ 100MB）→ POST health/photo/extract
 // 只识别不写库，返回 draft；弹出可编辑表单（类型 / 数值 / 单位 / 日期时间 / 备注 / 食物营养都可改）；
 // 只有点「确认入库」才 POST health/photo/confirm 写入（健康记录 + 个人知识库）。
 // 取消、关闭页面、识别失败都不会入库。提取不到的字段保持空，不编造。
@@ -498,6 +498,10 @@ final class HealthPhotoStore: ObservableObject {
             error = msg.isEmpty ? "识别请求失败：请重试" : "识别请求失败：\(msg)"
             retryTitle = "重试"
             return nil
+        } catch is DecodingError {
+            self.error = "识别失败：服务返回数据异常，请稍后重试"
+            retryTitle = "重试"
+            return nil
         } catch {
             self.error = "识别失败：网络异常或服务无响应，请检查网络后重试"
             retryTitle = "重试"
@@ -559,6 +563,9 @@ final class HealthPhotoStore: ObservableObject {
             } else {
                 error = msg.isEmpty ? "保存结果未确认，请核对后重试" : msg
             }
+            return nil
+        } catch is DecodingError {
+            self.error = "保存结果未确认，请先查看健康记录，确认未写入后再重试"
             return nil
         } catch {
             self.error = "网络中断或响应超时，是否写入未确认；请先查看健康记录，确认未写入后再重试"

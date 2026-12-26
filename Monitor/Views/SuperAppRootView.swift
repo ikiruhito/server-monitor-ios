@@ -862,7 +862,12 @@ struct OverviewStatusBanner: View {
         } else if overview.overview == nil {
             ATCard { ATLoadingRow(text: "读取统一概览…") }
         } else if overview.meta?.degraded == true {
-            V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
+            V22WriteError(text: {
+                let warnings = (overview.meta?.warnings ?? [])
+                    .map { $0.displayText }
+                    .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                return warnings.isEmpty ? "部分数据暂时不可用" : "部分数据暂时不可用：\(warnings.joined(separator: "；"))"
+            }())
         } else if let loadedAt = overview.lastLoadedAt {
             Label {
                 if (overview.overview?.staleSections ?? []).isEmpty {
@@ -3653,7 +3658,7 @@ struct PlanOverviewModuleView: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
 
-                if !items.isEmpty {
+                if plan.today?.day == todayKey(), !items.isEmpty {
                     ProgressView(value: Double(doneCount), total: Double(items.count))
                         .tint(Palette.accent)
                 }

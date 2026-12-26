@@ -269,8 +269,12 @@ struct TasksView: View {
     }
     /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
     private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
-    /// 历史归档/失败口径旧数据：刷新失败但仍保留上次归档或口径时成立。
-    private var archivedStale: Bool { v3.tasksError != nil && (!v3.archivedFailures.isEmpty || v3.failureSummary != nil || v3.buckets.archivedInTasksCount > 0) }
+    /// 历史归档/失败口径旧数据：刷新失败且仍有上次归档或非零口径时成立；全零口径不误标“上次”。
+    private var archivedStale: Bool {
+        guard v3.tasksError != nil else { return false }
+        if !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 { return true }
+        return v3.failureSummary != nil && !failureSummaryZero
+    }
     /// 失败口径行是否展示旧数据。
     private var failureLineStale: Bool { tasksStale || archivedStale }
     /// 执行中计数：存在显式未知/A2A 状态时显示 —，不把未知并入或掩盖运行数。
@@ -1898,13 +1902,18 @@ struct PendingOverviewCard: View {
                 let rawTaskId = it.taskId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
                 let rawTitle = it.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let lane: String = isFail ? "失败" : (isAlert ? "告警" : "拍板")
+                let itemColor: Color = isFail ? Palette.danger : Palette.warn
+                let tab: Int = (taskId != nil || isAlert || isFail)
+                    ? SuperAppTab.serverAI.rawValue
+                    : SuperAppTab.settings.rawValue
                 items.append(LaneItem(
                     id: it.id,
-                    lane: isFail ? "失败" : (isAlert ? "告警" : "拍板"),
+                    lane: lane,
                     title: rawTitle.isEmpty ? "待处理事项" : rawTitle,
-                    color: isFail ? Palette.danger : Palette.warn,
+                    color: itemColor,
                     taskId: taskId,
-                    tab: (taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
+                    tab: tab))
             }
             return items
         }
@@ -1955,7 +1964,7 @@ struct PendingOverviewCard: View {
                 } else {
                     Text(conclusion)
                         .font(Typo.moduleTitle)
-                        .foregroundStyle(total == nil ? Palette.dim : (total == 0 && !emergencyStop ? Palette.ok : Palette.warn))
+                        .foregroundStyle(conclusionColor)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         laneChip("等你拍板", decisionCount,
@@ -2013,6 +2022,11 @@ struct PendingOverviewCard: View {
         if (approvalsCount ?? 0) > 0 { return SuperAppTab.settings.rawValue }
         if (awaitingCount ?? 0) > 0 { return SuperAppTab.serverAI.rawValue }
         return SuperAppTab.settings.rawValue
+    }
+    private var conclusionColor: Color {
+        guard let total else { return Palette.dim }
+        if total == 0 && !emergencyStop { return Palette.ok }
+        return Palette.warn
     }
     private var conclusion: String {
         guard let total else {
@@ -2171,6 +2185,14 @@ struct TaskDetailView: View {
         let ago: String = Fmt.ago(task.updatedTs == 0 ? nil : task.updatedTs)
         return "创建 \(created) · 更新 \(updated)（\(ago)）"
     }
+    private var runsCountText: String {
+        guard let runs = task.runs else { return "未知" }
+        return "\(runs.count) 次"
+    }
+    private var artifactsCountText: String {
+        guard let artifacts = task.artifacts else { return "未知" }
+        return "\(artifacts.count) 个"
+    }
 
     var body: some View {
         ScrollView {
@@ -2241,7 +2263,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("执行记录 Run " + (task.runs.map { "\($0.count) 次" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
+                        Text("执行记录 Run " + runsCountText).font(Typo.moduleTitle).monospacedDigit()
                         if let runs = task.runs, runs.isEmpty {
                             ATEmptyState(symbol: "clock", message: "尚未执行")
                         } else if task.runs == nil {
@@ -2279,7 +2301,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("产物 " + (task.artifacts.map { "\($0.count) 个" } ?? "未知")).font(Typo.ui(15, .semibold)).monospacedDigit()
+                        Text("产物 " + artifactsCountText).font(Typo.ui(15, .semibold)).monospacedDigit()
                         if let arts = task.artifacts, arts.isEmpty {
                             ATEmptyState(symbol: "doc", message: "还没有产物")
                         } else if task.artifacts == nil {
@@ -2370,8 +2392,8 @@ struct TaskDetailView: View {
     }
 
     private func runTimeRangeText(_ run: V3Task.Run) -> String {
-        let start = Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })
-        let ended = run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil }
+        let start = Fmt.dayTime(run.startedTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil })
+        let ended = run.endedTs.flatMap { (ts: Int64) -> String? in ts > 0 ? Fmt.dayTime(ts) : nil }
         let state = (run.state ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let endText: String
         if let ended = ended {
@@ -2413,6 +2435,19 @@ struct EventDetailView: View {
         let texts: [String] = candidates.compactMap { (s: String?) -> String? in s }
         return texts.first { (s: String) -> Bool in !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件"
     }
+    private var severityColor: Color {
+        if severityLabel == "警告" { return Palette.warn }
+        if severityLabel == "错误" || severityLabel == "严重" { return Palette.danger }
+        if severityLabel == "信息" { return Palette.accent }
+        return Palette.dim
+    }
+    private var sourceText: String {
+        let candidates: [String?] = [event.serviceId, event.sourceLabel, event.source]
+        let texts: [String] = candidates.compactMap { (s: String?) -> String? in
+            s?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return texts.first { (s: String) -> Bool in !s.isEmpty } ?? "未知"
+    }
 
     var body: some View {
         ScrollView {
@@ -2423,10 +2458,7 @@ struct EventDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
-                                .foregroundStyle(severityLabel == "警告" ? Palette.warn
-                                                 : (severityLabel == "错误" || severityLabel == "严重")
-                                                   ? Palette.danger
-                                                   : (severityLabel == "信息" ? Palette.accent : Palette.dim))
+                                .foregroundStyle(severityColor)
                             if let n = event.count, n > 1 {
                                 Text("重复 \(n) 次").font(.caption).foregroundStyle(Palette.warn)
                             }
@@ -2476,12 +2508,7 @@ struct EventDetailView: View {
                             }.buttonStyle(.plain)
                         }
                         Button { store.selectedTab = SuperAppTab.serverAI.rawValue } label: {
-                            relatedRow(icon: "server.rack", label: "服务 / 来源",
-                                       value: [event.serviceId, event.sourceLabel, event.source]
-                                           .compactMap { (s: String?) -> String? in
-                                               s?.trimmingCharacters(in: .whitespacesAndNewlines)
-                                           }
-                                           .first { !$0.isEmpty } ?? "未知")
+                            relatedRow(icon: "server.rack", label: "服务 / 来源", value: sourceText)
                         }.buttonStyle(.plain)
                         if relatedTask == nil
                             && (event.taskId ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

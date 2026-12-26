@@ -558,10 +558,6 @@ final class CloudDriveStore: ObservableObject {
     func reload() async {
         guard !loading else { return }
         loading = true
-        if items.isEmpty {
-            fileListErrorText = nil
-            syncErrorText()
-        }
         await loadOverview()
         await loadSources()
         if sourceOffline {
@@ -673,7 +669,7 @@ final class CloudDriveStore: ObservableObject {
     func loadFiles() async -> Bool {
         loadGeneration += 1
         let gen = loadGeneration
-        if items.isEmpty {
+        if items.isEmpty && !loading {
             fileListErrorText = nil
             syncErrorText()
         }
@@ -713,7 +709,9 @@ final class CloudDriveStore: ObservableObject {
             // 只接受最新一次请求的结果，避免旧目录/旧来源覆盖新数据
             guard gen == loadGeneration else { return false }
             items = res.data.items
-            breadcrumb = res.data.breadcrumb ?? []
+            if let crumbs = res.data.breadcrumb {
+                breadcrumb = crumbs
+            }
             fileListQuota = res.data.quota
             fileListErrorText = nil
             syncErrorText()
@@ -746,7 +744,6 @@ final class CloudDriveStore: ObservableObject {
         }
         let gen = sharesGeneration
         sharesLoading = true
-        if shares.isEmpty { sharesError = nil }
         defer {
             if gen == sharesGeneration { sharesLoading = false }
         }

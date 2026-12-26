@@ -3511,7 +3511,9 @@ struct DTQuestionPracticeView: View {
     private func revealedCorrectKey(question: DTQuestion,
                                     response: DTPracticeReviewResponse) -> String? {
         let raw = [response.correctAnswer, question.correctAnswer]
-            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .compactMap { value -> String? in
+                value?.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             .first { !$0.isEmpty } ?? ""
         guard !raw.isEmpty else {
             return nil
@@ -3806,11 +3808,11 @@ struct DTNewChatView: View {
 
     private var selectedCourseKnownTitle: String? {
         guard let id = selectedCourseID, !id.isEmpty else { return nil }
-        if let title = selectedCourseTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
-            return title
-        }
         if let course = courseStore.courses.first(where: { $0.stableID == id }) {
             return course.displayTitle
+        }
+        if let title = selectedCourseTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+            return title
         }
         return nil
     }
@@ -4115,10 +4117,10 @@ struct DTNewChatView: View {
             errorText = "发送结果未知，请核对是否已送达"
             return
         }
+        if let last = messages.last, last.isUser, last.content == text {
+            messages.removeLast()
+        }
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            if let last = messages.last, last.isUser, last.content == text {
-                messages.removeLast()
-            }
             draft = text
         }
         errorText = error
@@ -4753,8 +4755,7 @@ struct DTBookReaderView: View {
                 return
             }
             if data.ok == nil,
-               (data.content ?? "").isEmpty,
-               data.truncated == false {
+               (data.content ?? "").isEmpty {
                 errorText = "无法确认资料是否完整，请重新加载"
                 return
             }

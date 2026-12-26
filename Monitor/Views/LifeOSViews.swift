@@ -765,7 +765,10 @@ struct LifeOSHomeView: View {
         return minutes
     }
     private var studyFallback: String {
-        if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
+        if store.summary == nil {
+            if store.loadError != nil { return "加载失败" }
+            return store.loading ? "读取中" : "暂未获取"
+        }
         guard let a = store.summary?.anki else { return "暂未获取" }
         if a.ok == false || !((a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { return "暂不可用" }
         if a.stale == true { return "数据已过期" }
