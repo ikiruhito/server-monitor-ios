@@ -125,8 +125,15 @@ struct CompanyView: View {
                     }
                 }
 
-                if let company, (company.isStale || store.company.error != nil), (!employees.isEmpty || store.company.error == nil) {
+                if let company, company.isStale, store.company.error == nil {
                     TeamStaleBanner(company: company)
+                }
+
+                if store.company.error != nil, !employees.isEmpty, !store.company.isLoading {
+                    Text("团队数据刷新失败，以下为上次读取的信息")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if !employees.isEmpty { TeamConclusionStrip(employees: employees) }

@@ -1450,7 +1450,7 @@ struct DeepTutorNativeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                 overviewPanel
-                if store.error != nil {
+                if store.error != nil || store.overviewError != nil || store.coursesError != nil || store.sessionsError != nil {
                     HStack(spacing: Space.sm) {
                         Text("部分内容加载或刷新失败，可重试")
                             .font(Typo.auxText)

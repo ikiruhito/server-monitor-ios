@@ -485,10 +485,12 @@ struct DashboardModuleView: View {
     private var infrastructureSummary: String {
         var parts: [String] = []
         if overview.overview?.team?.ok == true,
+           overview.overview?.team?.error == nil,
            let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
         } else if overview.overview?.team?.ok == true,
+                  overview.overview?.team?.error == nil,
                   let services = overview.overview?.team?.monitor?.services,
                   let ok = services.okCount, let total = services.total {
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
@@ -496,18 +498,24 @@ struct DashboardModuleView: View {
             parts.append("健康检查暂未获取")
         }
         let teamOk = overview.overview?.team?.ok
-        if let ok = teamOk { parts.append(ok ? "团队正常" : "团队暂未获取") }
+        let teamError = overview.overview?.team?.error != nil
+        if teamError {
+            parts.append("团队暂未获取")
+        } else if let ok = teamOk {
+            parts.append(ok ? "团队正常" : "团队暂未获取")
+        }
         let cloudOk = overview.overview?.cloud?.ok
         if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
         let teamStale = overview.overview?.staleSections.contains("team") == true
         let cloudStale = overview.overview?.staleSections.contains("cloud") == true
-        if (teamOk == true && teamStale) || (cloudOk == true && cloudStale) {
+        if (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale) {
             parts.append("数据可能不是最新")
         }
         return parts.joined(separator: " · ")
     }
 
     private var infrastructureAbnormal: Bool {
+        if overview.overview?.team?.error != nil { return true }
         if let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal, ok < total {
             return true
@@ -2672,7 +2680,7 @@ final class PlanStore: ObservableObject {
         guard !t.isEmpty, !isAddingItem else { return false }
         isAddingItem = true
         defer { isAddingItem = false }
-        let day = today?.day ?? dayKey
+        let day = dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
@@ -2950,7 +2958,7 @@ final class PlanStore: ObservableObject {
             generatingTarget = nil
             isGenerating = false
         }
-        let day = today?.day ?? dayKey
+        let day = dayKey
         let previousToday = today
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
@@ -2959,7 +2967,7 @@ final class PlanStore: ObservableObject {
             let generatedDay = today?.day ?? day
             let reportedCount = today?.generatedCount
             await load(force: true)
-            if error != nil { today = previousToday }
+            if error != nil, today?.items == nil { today = previousToday }
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
@@ -2967,6 +2975,8 @@ final class PlanStore: ObservableObject {
                     notice = "AI 生成了 \(reportedCount) 条计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条计划"
+                } else if let reportedCount, reportedCount > 0 {
+                    notice = "生成已完成，但未返回新增明细"
                 } else if let reportedCount {
                     notice = "AI 没有生成新条目（可能与已有重复）"
                 } else if generatedItems != nil {
@@ -3010,6 +3020,8 @@ final class PlanStore: ObservableObject {
                     notice = "AI 生成了 \(reportedCount) 条\(dayLabel)计划"
                 } else if !generated.isEmpty {
                     notice = "AI 生成了 \(generated.count) 条\(dayLabel)计划"
+                } else if let reportedCount, reportedCount > 0 {
+                    notice = "生成已完成，但未返回新增明细"
                 } else if let reportedCount {
                     notice = "AI 没有生成新条目（可能与已有重复）"
                 } else if generatedItems != nil {
@@ -3185,7 +3197,8 @@ struct PlanOverviewModuleView: View {
 
     private var diaryEntryStatusText: String {
         guard let today = plan.today else {
-            return plan.isLoading ? "读取中" : "状态未读取"
+            if plan.isLoading { return "读取中" }
+            return plan.error != nil ? "读取失败" : "状态未读取"
         }
         let day = today.day
         if plan.isSavingDiary {
@@ -3381,6 +3394,8 @@ struct PlanOverviewModuleView: View {
     private func syncDiaryDraft() {
         guard let day = plan.today?.day, day != diaryLoadedDay else { return }
         diarySaveAttempted = false
+        plan.diaryConflict = false
+        plan.diaryConflictRevision = nil
         var drafts = loadDiaryDrafts()
         if !diaryDraftDay.isEmpty, diaryDraftDay != day {
             drafts[diaryDraftDay] = diaryDraft
@@ -3475,7 +3490,7 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if plan.error != nil, plan.today?.items != nil {
+                if plan.error != nil, plan.today?.items != nil, !items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
@@ -3500,7 +3515,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil, (plan.today?.day != todayKey() || plan.today?.items == nil) {
+                    if plan.error != nil {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))
@@ -3825,7 +3840,7 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     Group {
                         if plan.today == nil || diaryLoadedDay != plan.today?.day {
-                            Text(plan.isLoading ? "读取中…" : "状态未读取")
+                            Text(plan.isLoading ? "读取中…" : (plan.today == nil && plan.error != nil ? "读取失败" : "状态未读取"))
                         } else if plan.isSavingDiary {
                             Text("保存中…")
                         } else if plan.diaryConflict {

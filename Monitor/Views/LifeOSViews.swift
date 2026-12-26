@@ -734,7 +734,9 @@ struct LifeOSHomeView: View {
         stepsGoal >= 1000 && stepsGoal % 1000 == 0 ? "\(stepsGoal / 1000)k" : stepsGoal.formatted()
     }
     private var studyMinutes: Double? {
-        guard let a = store.summary?.anki, a.ok == true, a.stale != true else { return nil }
+        guard let a = store.summary?.anki, a.ok == true,
+              (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              a.stale != true else { return nil }
         return a.todayMinutes
     }
     private var studyFallback: String {
@@ -878,7 +880,9 @@ struct LifeOSHomeView: View {
                         Text(pendingDelete?.title ?? "")
                     }
                     if let news = store.summary?.news {
-                        if news.ok == true, let pushes = news.todayPushes, !pushes.isEmpty {
+                        if news.ok == true,
+                           (news.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                           let pushes = news.todayPushes, !pushes.isEmpty {
                             LifeOSCard {
                                 VStack(alignment: .leading, spacing: Space.sm) {
                                     ATSectionHeader(title: "今日大事", symbol: "newspaper")
@@ -887,7 +891,8 @@ struct LifeOSHomeView: View {
                                     }
                                 }
                             }
-                        } else if news.ok == true {
+                        } else if news.ok == true,
+                                  (news.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             LifeOSCard { ATEmptyState(symbol: "tray", message: news.todayPushes == nil ? "今日新闻列表暂未获取" : "今天还没有新闻推送", actionTitle: nil, action: nil) }
                         } else if news.ok == false || !((news.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                             LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "今日新闻暂时不可用，请稍后再试", actionTitle: nil, action: nil) }
@@ -966,7 +971,8 @@ struct LifeOSStudyView: View {
     @ObservedObject var store: LifeOSStore
     var body: some View {
         LifeOSScreen(title: "学习", icon: "chart.bar.fill") {
-            if let a = store.summary?.anki, a.ok == true {
+            if let a = store.summary?.anki, a.ok == true,
+               (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 LifeOSCard {
                     VStack(alignment: .leading, spacing: Space.md) {
                         Text("今日学习时长").font(Typo.bodyText).foregroundStyle(Palette.dim)
@@ -1335,7 +1341,9 @@ struct LifeOSLifeView: View {
             LifeOSCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "本周学习", symbol: "calendar")
-                    if let a = store.summary?.anki, a.ok == true, let week = a.week, !week.isEmpty {
+                    if let a = store.summary?.anki, a.ok == true,
+                       (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       let week = a.week, !week.isEmpty {
                         let minsList = week.compactMap { $0.minutes }
                         let reviewsList = week.compactMap { $0.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
@@ -1352,9 +1360,9 @@ struct LifeOSLifeView: View {
                                 ATStatusDot(color: Palette.warn, text: "数据可能已过期")
                             }
                         }
-                    } else if store.summary?.anki?.ok == true {
-                        let anki = store.summary?.anki
-                        ATEmptyState(symbol: "tray", message: anki?.stale == true ? "本周学习数据可能已过期" : (anki?.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据"), actionTitle: nil, action: nil)
+                    } else if let anki = store.summary?.anki, anki.ok == true,
+                              (anki.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ATEmptyState(symbol: "tray", message: anki.stale == true ? "本周学习数据可能已过期" : (anki.week == nil ? "本周学习数据暂未获取" : "本周还没有学习数据"), actionTitle: nil, action: nil)
                     } else {
                         if store.summary == nil, store.loadError == nil {
                             ATLoadingRow(text: "学习数据加载中…")
@@ -1418,7 +1426,8 @@ struct LifeOSMeView: View {
 
     @ViewBuilder
     private var pointsCard: some View {
-        if let p = store.summary?.points, p.ok == true {
+        if let p = store.summary?.points, p.ok == true,
+           (p.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             LifeOSCard { pointsBudgetContent(p) }
         } else {
             LifeOSCard {

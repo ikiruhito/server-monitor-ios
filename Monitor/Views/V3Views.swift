@@ -281,7 +281,7 @@ struct TasksView: View {
                                 .font(Typo.moduleTitle)
                                 .monospacedDigit()
                                 .foregroundStyle(failed.isEmpty ? Palette.text : Palette.danger)
-                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.count) · 排队/等待 \(queued.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
+                            Text(((v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty) ? "执行中 \(running.isEmpty && !other.isEmpty ? "—" : String(running.count)) · 排队/等待 \(queued.count) · 待验收 \(v3.buckets.awaitingAcceptanceCount) · 等输入/鉴权 \(v3.buckets.inputAuthCount) · 已完成/已取消 \(done.count)" : "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —")
                                 .font(Typo.auxText)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.dim)
@@ -323,7 +323,7 @@ struct TasksView: View {
                         }
                     }
                     taskSection("执行中", running, Palette.ok)
-                    if running.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty && v3.tasksError == nil {
+                    if running.isEmpty && other.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty && v3.tasksError == nil {
                         V3Card {
                             ATEmptyState(symbol: "checkmark.circle", message: "当前没有正在执行的任务")
                         }

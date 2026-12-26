@@ -534,7 +534,9 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if !statusUnknown && (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
+            if !statusUnknown,
+               !["unknown", "未知"].contains((current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()),
+               (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
                 Button {
                     showCancelConfirm = true
                 } label: {
@@ -547,7 +549,9 @@ struct PriorityProgressView: View {
                 .tint(Palette.danger)
                 .disabled(working)
                 .accessibilityHint("会停止集中加速并恢复被暂停任务")
-            } else if !statusUnknown && !(current.status ?? "").isEmpty {
+            } else if !statusUnknown,
+                      !(current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      !["unknown", "未知"].contains((current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
                 Button("完成") { onDone() }
                     .font(Typo.ui(15, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -575,7 +579,11 @@ struct PriorityProgressView: View {
                 if statusUnknown { errorText = nil }
                 statusUnknown = false
                 current = updated
-                if !current.isRunning && !(current.status ?? "").isEmpty && !["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased()) { break }
+                let statusRaw = (current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let statusLower = statusRaw.lowercased()
+                if !current.isRunning, !statusRaw.isEmpty,
+                   !["queued", "queued_due_to_load"].contains(statusLower),
+                   !["unknown", "未知"].contains(statusLower) { break }
             }
         }
         .alert("取消最高优先级？", isPresented: $showCancelConfirm) {
@@ -597,7 +605,8 @@ struct PriorityProgressView: View {
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default:
-            return raw.isEmpty ? "未知" : raw
+            if raw.isEmpty || raw.lowercased() == "unknown" || raw == "未知" { return "状态未知" }
+            return raw
         }
     }
 
