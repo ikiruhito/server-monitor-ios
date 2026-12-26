@@ -969,19 +969,19 @@ struct ServicesCard: View {
         // 先展示需处理的异常与核心服务，已停/停用项放最后；展开后同样保持该顺序
         let stopped = items.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state == "inactive" || state == "disabled"
+            return state == "inactive" || state == "disabled" || state == "standby"
         }
         let bad = items.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return !item.isOK && state != "inactive" && state != "disabled"
+            return !item.isOK && state != "inactive" && state != "disabled" && state != "standby"
         }
         let core = items.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return item.isOK && state != "inactive" && state != "disabled" && item.core == true
+            return item.isOK && state != "inactive" && state != "disabled" && state != "standby" && item.core == true
         }
         let rest = items.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return item.isOK && state != "inactive" && state != "disabled" && item.core != true
+            return item.isOK && state != "inactive" && state != "disabled" && state != "standby" && item.core != true
         }
         let ordered = bad + core + rest + stopped
         return showAll ? ordered : Array(ordered.prefix(6))
@@ -1008,7 +1008,7 @@ struct ServicesCard: View {
             guard !item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if state.isEmpty || state == "unknown" { return false }
-            return state != "inactive" && state != "disabled"
+            return state != "inactive" && state != "disabled" && state != "standby"
         }.count
     }
 
@@ -1034,7 +1034,7 @@ struct ServicesCard: View {
                     ? (items.contains(where: { item in
                         guard !item.isOK, item.core == true else { return false }
                         let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                        return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled"
+                        return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
                     }) ? Palette.danger : Palette.warn)
                     : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : (badCount > 0 ? Palette.dim : Palette.ok)),
                 symbol: "square.stack.3d.up.fill"

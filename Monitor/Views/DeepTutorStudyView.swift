@@ -322,6 +322,7 @@ struct DTPendingResponse: Decodable {
     let ok: Bool?
     let error: SuperAppErrorPayload?
     let pending: DTPendingQuestion?
+    let hasPendingKey: Bool
     let revision: Int?
     let masteryLevel: Double?
 
@@ -341,6 +342,7 @@ struct DTPendingResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        hasPendingKey = container.contains(.pending)
         pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
@@ -441,6 +443,7 @@ struct DTNextQuestionResponse: Decodable {
     let ok: Bool?
     let error: SuperAppErrorPayload?
     let pending: DTPendingQuestion?
+    let hasPendingKey: Bool
     let revision: Int?
     let masteryLevel: Double?
 
@@ -460,6 +463,7 @@ struct DTNextQuestionResponse: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
         error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        hasPendingKey = container.contains(.pending)
         pending = try container.decodeIfPresent(DTPendingQuestion.self, forKey: .pending)
         revision = (try container.decodeIfPresent(DTJSONValue.self, forKey: .revision))?.countValue
         masteryLevel = dtMasteryRaw(try container.decodeIfPresent(DTJSONValue.self, forKey: .masteryLevel))
@@ -637,6 +641,11 @@ final class DTPendingStore: ObservableObject {
                 return
             }
 
+            if response.pending == nil && !response.hasPendingKey {
+                phase = .failed("当前题目加载失败：服务端未确认题目加载成功。请重试。", .load)
+                return
+            }
+
             masteryBefore = response.masteryFraction
             lastKnownMastery = response.masteryFraction
 
@@ -730,7 +739,7 @@ final class DTPendingStore: ObservableObject {
             submittedAnswer = trimmedAnswer
             if let mastery = response.masteryFraction {
                 lastKnownMastery = mastery
-            } else if response.graded == true || response.graded == nil || response.isCorrect != nil {
+            } else {
                 lastKnownMastery = nil
             }
             phase = .graded(response)
@@ -789,6 +798,11 @@ final class DTPendingStore: ObservableObject {
             if response.ok != true || response.error != nil {
                 let message = errorMessage ?? "服务端未确认出题成功"
                 phase = .failed("出题失败：\(message)。请重试。", .nextQuestion)
+                return
+            }
+
+            if response.pending == nil && !response.hasPendingKey {
+                phase = .failed("出题失败：服务端未确认出题成功。请重试。", .nextQuestion)
                 return
             }
 

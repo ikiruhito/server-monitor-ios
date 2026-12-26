@@ -1549,6 +1549,14 @@ struct LearningModuleView: View {
                             Text("暂时无法获取状态，请稍后重试").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
+                } else if learning == nil {
+                    HStack(spacing: Space.sm) {
+                        Image(systemName: "waveform").foregroundStyle(Palette.dim)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text("语言频道状态未知").font(Typo.ui(16, .semibold)).foregroundStyle(Palette.text)
+                            Text("暂未上报可用状态").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
+                    }
                 } else {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
@@ -2221,7 +2229,7 @@ struct ClusterStatusPanel: View {
         }
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
-        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil && cluster.fetchedAt == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()

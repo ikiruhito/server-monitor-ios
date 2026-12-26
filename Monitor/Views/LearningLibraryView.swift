@@ -310,11 +310,12 @@ final class LearningLibraryStore: ObservableObject {
 
     private func performLoad() async {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            error = "还没配置服务器"
-            coursesError = "还没配置服务器"
-            kbError = "还没配置服务器"
-            kbListNotice = "还没配置服务器"
-            selectedKBFilesError = "还没配置服务器"
+            let msg = "还没配置服务器"
+            error = msg
+            coursesError = courses == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
+            kbError = kbFiles == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
+            kbListNotice = kbLibraries.isEmpty ? msg : "本次未更新，以上为上次数据：\(msg)"
+            selectedKBFilesError = selectedKBFiles == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
             clearKBSearch()
             return
         }
@@ -375,6 +376,12 @@ final class LearningLibraryStore: ObservableObject {
             self.error = "读取知识库文件失败"
             kbError = "读取知识库文件失败"
         }
+        if courses != nil, let err = coursesError {
+            coursesError = "本次未更新，以上为上次数据：\(err)"
+        }
+        if kbFiles != nil, let err = kbError {
+            kbError = "本次未更新，以上为上次数据：\(err)"
+        }
         await loadKBList(api: api)
     }
 
@@ -414,6 +421,8 @@ final class LearningLibraryStore: ObservableObject {
                     clearKBSearch()
                     if let libraries = kbFiles?.libraries, !libraries.isEmpty {
                         kbListNotice = "知识库清单为空，已降级为全库文件列表"
+                    } else if let err = kbError {
+                        kbListNotice = "知识库文件读取失败：\(err)"
                     } else {
                         kbListNotice = nil
                     }
@@ -447,7 +456,7 @@ final class LearningLibraryStore: ObservableObject {
 
     private func applyKBListFallback(message: String, preserveExisting: Bool = true) {
         if preserveExisting, !kbLibraries.isEmpty {
-            kbListNotice = message
+            kbListNotice = "本次未更新，以上为上次数据：\(message)"
             if selectedKBFiles != nil, selectedKBFilesError == nil {
                 selectedKBFilesError = "知识库清单暂未刷新，文件列表可能不是最新"
             }
@@ -502,7 +511,7 @@ final class LearningLibraryStore: ObservableObject {
                 let rawMsg = r.data.error?.displayText.trimmingCharacters(in: .whitespacesAndNewlines)
                 let msg = (rawMsg?.isEmpty == false ? rawMsg : nil)
                     ?? (r.data.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
-                selectedKBFilesError = msg
+                selectedKBFilesError = selectedKBFiles == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
                 return
             }
             let files: [LearningKBFile]?
@@ -569,14 +578,19 @@ final class LearningLibraryStore: ObservableObject {
             if let files {
                 selectedKBFiles = files
             }
-            selectedKBFilesError = libraryError
+            if let libraryError {
+                selectedKBFilesError = selectedKBFiles == nil ? libraryError : "本次未更新，以上为上次数据：\(libraryError)"
+            } else {
+                selectedKBFilesError = nil
+            }
         } catch let e as SuperAppAPIError {
             guard token == kbFilesToken, selectedKB == kb else { return }
             let msg = e.message.trimmingCharacters(in: .whitespacesAndNewlines)
-            selectedKBFilesError = msg.isEmpty ? "读取知识库文件失败" : msg
+            let fallback = msg.isEmpty ? "读取知识库文件失败" : msg
+            selectedKBFilesError = selectedKBFiles == nil ? fallback : "本次未更新，以上为上次数据：\(fallback)"
         } catch {
             guard token == kbFilesToken, selectedKB == kb else { return }
-            selectedKBFilesError = "读取知识库文件失败"
+            selectedKBFilesError = selectedKBFiles == nil ? "读取知识库文件失败" : "本次未更新，以上为上次数据：读取知识库文件失败"
         }
     }
 
@@ -684,7 +698,7 @@ struct LearningHomeView: View {
                     OverviewStatusBanner()
                     studyPlanPanel
                     DeepTutorEntryCard()
-                    if let first = library.courses?.items?.first {
+                    if library.coursesError == nil, let first = library.courses?.items?.first {
                         DTPendingQuestionCard(courseID: first.id, courseTitle: courseTitleText(first.title))
                     }
                     coursesPanel

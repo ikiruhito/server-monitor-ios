@@ -1862,11 +1862,11 @@ struct PendingOverviewCard: View {
     }
     private var total: Int? {
         if let t = needsYou?.total {
-            let hasPositiveDetail = (approvalsCount ?? 0) > 0 ||
-                (failedCount ?? 0) > 0 ||
-                (awaitingCount ?? 0) > 0 ||
-                (unackedCount ?? 0) > 0 ||
-                !topItems.isEmpty
+            var hasPositiveDetail = !topItems.isEmpty
+            if let n = approvalsCount, n > 0 { hasPositiveDetail = true }
+            if let n = failedCount, n > 0 { hasPositiveDetail = true }
+            if let n = awaitingCount, n > 0 { hasPositiveDetail = true }
+            if let n = unackedCount, n > 0 { hasPositiveDetail = true }
             if t == 0 {
                 guard let d = decisionCount, let f = failedCount, let u = unackedCount
                 else { return nil }
@@ -2021,8 +2021,8 @@ struct PendingOverviewCard: View {
         return "审批 \(a) · 待验收 \(b)"
     }
     private var decisionTab: Int {
-        if (approvalsCount ?? 0) > 0 { return SuperAppTab.settings.rawValue }
-        if (awaitingCount ?? 0) > 0 { return SuperAppTab.serverAI.rawValue }
+        if let n = approvalsCount, n > 0 { return SuperAppTab.settings.rawValue }
+        if let n = awaitingCount, n > 0 { return SuperAppTab.serverAI.rawValue }
         return SuperAppTab.settings.rawValue
     }
     private var conclusionColor: Color {
@@ -2588,7 +2588,11 @@ struct BackupRestoreView: View {
             if let error, !restoring, !creating {
                 if backups.isEmpty {
                     if !loading {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                        if loadedOnce {
+                            DataStateView(kind: .stale, text: "\(error)，显示上次数据")
+                        } else {
+                            ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                        }
                     }
                 } else {
                     DataStateView(kind: .stale, text: "\(error)，显示上次数据")
@@ -2660,7 +2664,10 @@ struct BackupRestoreView: View {
     private var conclusion: String {
         if backups.isEmpty {
             if loading { return "备份" }
-            return error != nil ? "备份列表读取失败" : (loadedOnce ? "暂无备份" : "备份")
+            if error != nil {
+                return loadedOnce ? "刷新失败，显示上次数据" : "备份列表读取失败"
+            }
+            return loadedOnce ? "暂无备份" : "备份"
         }
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime == 0 ? nil : backups.first?.mtime))"
     }
@@ -2682,11 +2689,11 @@ struct BackupRestoreView: View {
         do {
             let r = try await store.client.v3Backups(config: store.config)
             backups = r.items; generatedTs = r.generatedTs; error = nil
+            loadedOnce = true
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             self.error = "备份列表读取失败：\(msg.isEmpty ? "请稍后重试" : msg)"
         }
-        loadedOnce = true
     }
 
     private func create() async {

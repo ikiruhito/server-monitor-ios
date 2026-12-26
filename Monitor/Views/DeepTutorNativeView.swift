@@ -2730,6 +2730,8 @@ struct DTQuestionPracticeView: View {
                     } else {
                         actionArea(question)
                     }
+                } else if store.error != nil {
+                    ATEmptyState(symbol: "exclamationmark.triangle", message: ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "题卡加载失败，请重试" : (store.error ?? "题卡加载失败，请重试")), actionTitle: "重试", action: { Task { await loadInitial() } })
                 } else {
                     emptyPanel
                 }

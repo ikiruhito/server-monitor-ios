@@ -593,7 +593,7 @@ struct ServerAIModuleView: View {
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
                     let reportedServiceTotal: Int? = {
-                        let serviceTotalValue = store.servicesStats?.total
+                        let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
                         let overviewTotalValue = ov.services?.total
                         if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
                         return serviceTotalValue ?? overviewTotalValue
@@ -791,7 +791,7 @@ struct ServerAIModuleView: View {
 
     private func coreServiceCountText(_ ov: MonitorOverviewData) -> String {
         if store.errors["services"] == nil,
-           store.services.contains(where: { $0.core == true && $0.status != "ok" }),
+           store.services.contains(where: { $0.core == true && $0.status != "ok" && $0.status != "standby" }),
            let counts = coreServiceCounts(ov), counts.ok >= counts.total {
             return "—/—"
         }
@@ -916,7 +916,7 @@ struct ServerAIModuleView: View {
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
         let reportedTotal: Int? = {
-            let serviceTotalValue = store.servicesStats?.total
+            let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
             let overviewTotalValue = liveOverviewServices?.total
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue

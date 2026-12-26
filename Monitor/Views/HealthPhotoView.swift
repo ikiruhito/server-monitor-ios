@@ -105,6 +105,17 @@ struct PhotoExtractResponse: Decodable {
     let ok: Bool?
     let error: SuperAppErrorPayload?
     let draft: PhotoDraft?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, error, draft
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try? c.decode(Bool.self, forKey: .ok)
+        error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
+        draft = try c.decodeIfPresent(PhotoDraft.self, forKey: .draft)
+    }
 }
 
 /// 通用 JSON 值，用于展示 confirm 返回的 record.fields（后端字段结构不固定）
@@ -129,7 +140,7 @@ enum PhotoJSONValue: Decodable {
 
     var displayText: String {
         switch self {
-        case .string(let s): return s
+        case .string(let s): return HealthPhotoFormat.clean(s).isEmpty ? "—" : s
         case .number(let d): return HealthPhotoFormat.numberText(d)
         case .bool(let b): return b ? "true" : "false"
         case .null: return "—"
@@ -922,6 +933,8 @@ struct HealthPhotoView: View {
         currentBatchIndex = nil
         form = PhotoForm()
         preview = nil
+        pendingBase64 = nil
+        pendingMime = "image/jpeg"
         localError = nil
     }
 
