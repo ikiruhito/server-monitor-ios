@@ -1769,6 +1769,9 @@ struct HealthPhotoView: View {
         }
         localError = nil
         batchSaveMessage = nil
+        if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
+            batchItems[idx].form = form
+        }
         guard let body = buildDraftBody() else { return }
         let currentBody = body as NSDictionary
         let confirmKey: String?
@@ -2000,6 +2003,7 @@ struct HealthPhotoView: View {
     private func enqueueLibraryItems(_ items: [PhotosPickerItem]) async {
         let generation = queueGeneration
         localError = nil
+        batchSaveMessage = nil
         let remaining = max(0, 9 - queue.count)
         if remaining == 0 {
             queueNotice = "最多 9 张，本次选择未加入"
@@ -2047,6 +2051,7 @@ struct HealthPhotoView: View {
             return
         }
         let generation = queueGeneration
+        batchSaveMessage = nil
         let boxed = UncheckedSendable(value: image)
         Task { @MainActor in
             let payload = await Task.detached(priority: .userInitiated) { () -> PhotoPayload? in
@@ -2128,6 +2133,8 @@ struct HealthPhotoView: View {
             } else {
                 if wasCancelled {
                     localError = "已取消识别，可重试或重新选图"
+                } else {
+                    localError = "批量识别失败，请重试"
                 }
                 stage = .pick
             }
@@ -2346,9 +2353,11 @@ struct HealthPhotoView: View {
                 (kbUnknownCount > 0 ? "；其中 \(kbUnknownCount) 条未返回个人知识库写入状态" : "")
             let remainingRecognitionFailedCount = batchItems.filter { $0.error != nil }.count
             let remainingNote = remainingRecognitionFailedCount > 0 ? "；另有 \(remainingRecognitionFailedCount) 条识别失败未保存" : ""
-            batchSaveMessage = (failedCount == 0
-                ? "已保存 \(savedCount) 条记录"
-                : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试") + kbNote + remainingNote
+            batchSaveMessage = (savedCount == 0 && failedCount > 0
+                ? "保存未成功，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试"
+                : (failedCount == 0
+                    ? "已保存 \(savedCount) 条记录"
+                    : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试")) + kbNote + remainingNote
             if batchItems.isEmpty {
                 stage = .pick
             }

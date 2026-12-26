@@ -249,6 +249,31 @@ struct DashboardModuleView: View {
         return "暂未获取"
     }
 
+    private var isAllCaughtUpTail: Bool {
+        guard !dataIsStale else { return false }
+        guard anki?.ok == true, anki?.error == nil, anki?.stale != true else { return false }
+        guard !(anki?.week?.contains(where: { $0.reviews == nil }) ?? false) else { return false }
+        guard news?.ok == true, news?.error == nil, news?.items != nil, news?.todayCount != nil else { return false }
+        guard news?.items?.isEmpty == false || news?.todayCount == 0 else { return false }
+        guard points?.ok == true, points?.error == nil else { return false }
+        return true
+    }
+
+    private var newsSummaryValue: String {
+        let known = news?.ok == true || news?.ok == false || news?.error != nil
+        return known ? intText(news?.todayCount) : "—"
+    }
+
+    private var newsSummaryNote: String {
+        if news?.error != nil || news?.ok == false {
+            return news?.todayCount == nil ? "暂未获取" : "上次结果"
+        }
+        guard let count = news?.todayCount else { return unavailableNote }
+        if lifeosStale { return "上次结果" }
+        if news?.ok != true { return "暂未获取" }
+        return count == 0 ? "今日暂无新资讯" : "今日数量"
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -296,18 +321,7 @@ struct DashboardModuleView: View {
                            overview.overview != nil,
                            overview.error == nil,
                            !(overview.overview?.staleSections ?? []).contains("lifeos"),
-                           !dataIsStale,
-                           anki?.ok == true,
-                           anki?.error == nil,
-                           anki?.stale != true,
-                           !(anki?.week?.contains(where: { $0.reviews == nil }) ?? false),
-                           news?.ok == true,
-                           news?.error == nil,
-                           news?.items != nil,
-                           news?.todayCount != nil,
-                           (news?.items?.isEmpty == false || news?.todayCount == 0),
-                           points?.ok == true,
-                           points?.error == nil {
+                           isAllCaughtUpTail {
                             Text("今天的事项都在这里了")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
@@ -350,9 +364,9 @@ struct DashboardModuleView: View {
                 )
                 summaryMetric(
                     title: "今日资讯",
-                    value: (news?.ok == true || news?.ok == false || news?.error != nil) ? intText(news?.todayCount) : "—",
+                    value: newsSummaryValue,
                     unit: "条",
-                    note: (news?.error != nil || news?.ok == false) ? (news?.todayCount == nil ? "暂未获取" : "上次结果") : (news?.todayCount == nil ? unavailableNote : (lifeosStale ? "上次结果" : (news?.ok != true ? "暂未获取" : (news?.todayCount == 0 ? "今日暂无新资讯" : "今日数量")))),
+                    note: newsSummaryNote,
                     tab: nil
                 )
                 summaryMetric(
@@ -1294,6 +1308,29 @@ struct LearningModuleView: View {
 
     private var learning: SuperAppLearningSection? { overview.overview?.learning }
 
+    private var ankiTrailing: String {
+        let review = learning?.anki?.review
+        if review?.ok == true && review?.error == nil { return "服务正常" }
+        if overview.overview == nil && overview.error == nil { return "加载中" }
+        if review == nil { return overview.error == nil ? "未配置" : "读取失败" }
+        if review?.ok == false || review?.error != nil { return "服务异常" }
+        return "状态未知"
+    }
+
+    private var deeptutorStatusText: String {
+        if learning?.deeptutor?.error != nil { return "连接异常" }
+        if learning?.deeptutor?.ok == false { return "服务暂不可用" }
+        if overview.error != nil { return "读取失败" }
+        return "状态未知"
+    }
+
+    private var deeptutorStatusColor: Color {
+        if learning?.deeptutor?.error != nil || learning?.deeptutor?.ok == false || overview.error != nil {
+            return Palette.warn
+        }
+        return Palette.dim
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -1325,7 +1362,7 @@ struct LearningModuleView: View {
             let review = learning?.anki?.review
             ATCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Anki 复习", trailing: review?.ok == true && review?.error == nil ? "服务正常" : (overview.overview == nil && overview.error == nil ? "加载中" : (review == nil ? (overview.error == nil ? "未配置" : "读取失败") : (review?.ok == false || review?.error != nil ? "服务异常" : "状态未知"))), symbol: "book.fill")
+                    SectionHeader(title: "Anki 复习", trailing: ankiTrailing, symbol: "book.fill")
                     if let r = review, r.ok == true, r.error == nil {
                         MetricRow(label: "今日学习（自动记录）", value: r.todayMinutes.map { String(format: "%.0f 分钟", $0) } ?? "—")
                         MetricRow(label: "待复习", value: r.dueReview.map { "\($0) 张" } ?? "—")
@@ -1428,7 +1465,7 @@ struct LearningModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 } else {
-                    ATStatusDot(color: learning?.deeptutor?.error != nil || learning?.deeptutor?.ok == false || overview.error != nil ? Palette.warn : Palette.dim, text: learning?.deeptutor?.error != nil ? "连接异常" : (learning?.deeptutor?.ok == false ? "服务暂不可用" : (overview.error != nil ? "读取失败" : "状态未知")))
+                    ATStatusDot(color: deeptutorStatusColor, text: deeptutorStatusText)
                 }
                 if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
@@ -2005,7 +2042,7 @@ struct ClusterStatusPanel: View {
                 } else if cluster.agents.isEmpty && cluster.fetchedAt == nil {
                     ATLoadingRow(text: "读取集群状态…")
                 } else {
-                    if cluster.agents.isEmpty {
+                    if cluster.agents.isEmpty && cluster.error == nil {
                         ATEmptyState(symbol: "person.3", message: "还没有 Agent 数据")
                     }
                     if let err = cluster.error {
@@ -3040,6 +3077,7 @@ final class PlanStore: ObservableObject {
             let generated = generatedItems ?? []
             let generatedDay = day
             let reportedCount = today?.generatedCount
+            if today?.items == nil { today = previousToday }
             await load(force: true)
             if error != nil, today?.items == nil { today = previousToday }
             lastGeneratedItems = generated

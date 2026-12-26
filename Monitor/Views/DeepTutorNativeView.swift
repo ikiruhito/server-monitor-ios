@@ -2748,7 +2748,13 @@ struct DTQuestionPracticeView: View {
     @MainActor
     private func loadInitial() async {
         let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
-        if practiceContextKey != context {
+        let contextPrefix = context + "||DTCTX||"
+        let storedContext = practiceContextKey
+        let sameContext = storedContext == context || storedContext.hasPrefix(contextPrefix)
+        let previousSignature: String? = storedContext.hasPrefix(contextPrefix)
+            ? String(storedContext.dropFirst(contextPrefix.count))
+            : nil
+        if !sameContext {
             didInitialPracticeLoad = false
             practiceContextKey = context
             index = 0
@@ -2776,9 +2782,22 @@ struct DTQuestionPracticeView: View {
             knowledgePointName: knowledgePointName
         )
         if store.error == nil {
+            let signature = store.questions.map { (question: DTQuestion) -> String in
+                let optionKeys = question.options.map { (option: DTOption) -> String in
+                    return option.key
+                }.joined(separator: ",")
+                return String(question.displayQuestion.prefix(120)) + "|" + optionKeys
+            }.joined(separator: "||DTQ||")
+            practiceContextKey = contextPrefix + signature
+            let questionSetChanged: Bool
+            if let previousSignature {
+                questionSetChanged = previousSignature != signature
+            } else {
+                questionSetChanged = false
+            }
             let previousTotal = totalQuestionCount
             totalQuestionCount = store.questions.count
-            if index >= store.questions.count || store.questions.count != previousTotal {
+            if questionSetChanged || index >= store.questions.count || store.questions.count != previousTotal {
                 index = 0
                 scoredCount = 0
                 correctCount = 0
@@ -2796,6 +2815,9 @@ struct DTQuestionPracticeView: View {
                     resetQuestionState()
                 }
             }
+        } else {
+            finished = false
+            didRefreshSummary = false
         }
         didInitialPracticeLoad = true
         questionShownAt = Date()
@@ -2803,7 +2825,9 @@ struct DTQuestionPracticeView: View {
 
     @MainActor
     private func reload() async {
-        practiceContextKey = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        let contextPrefix = context + "||DTCTX||"
+        practiceContextKey = context
         didInitialPracticeLoad = false
         index = 0
         selectedKey = nil
@@ -2831,6 +2855,13 @@ struct DTQuestionPracticeView: View {
         )
         if store.error == nil {
             totalQuestionCount = store.questions.count
+            let signature = store.questions.map { (question: DTQuestion) -> String in
+                let optionKeys = question.options.map { (option: DTOption) -> String in
+                    return option.key
+                }.joined(separator: ",")
+                return String(question.displayQuestion.prefix(120)) + "|" + optionKeys
+            }.joined(separator: "||DTQ||")
+            practiceContextKey = contextPrefix + signature
         }
         didInitialPracticeLoad = true
         questionShownAt = Date()

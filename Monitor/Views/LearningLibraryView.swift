@@ -412,7 +412,7 @@ final class LearningLibraryStore: ObservableObject {
                         kbListNotice = nil
                     }
                 } else {
-                    applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: true)
+                    applyKBListFallback(message: "知识库清单条目缺少名称，已降级为全库文件列表", preserveExisting: true)
                 }
                 return
             }
@@ -965,7 +965,10 @@ struct LearningHomeView: View {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                     Text((lib.ok == true && lib.error == nil) ? (lib.fileCount.map { total in
-                                        "\(max(total, lib.files?.count ?? 0)) 个文件"
+                                        if let loaded = lib.files?.count {
+                                            return "\(max(total, loaded)) 个文件"
+                                        }
+                                        return "\(total) 个文件"
                                     } ?? lib.files.map { "\($0.count) 个文件" }
                                          ?? "文件数没拿到") : "文件数没拿到")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1106,9 +1109,15 @@ struct LearningHomeView: View {
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(selectedSummary?.fileCount.map { total in
-                        let loaded = library.selectedKBFiles?.count ?? 0
-                        return "· \(max(total, loaded)) 个文件"
-                    } ?? library.selectedKBFiles.map { "· \($0.count) 个文件" } ?? "· 文件数暂未获取")
+                        let stalePrefix = (library.selectedKBFiles != nil && library.selectedKBFilesError != nil) ? "· 上次 " : "· "
+                        if let loaded = library.selectedKBFiles?.count {
+                            return "\(stalePrefix)\(max(total, loaded)) 个文件"
+                        }
+                        return "\(stalePrefix)\(total) 个文件"
+                    } ?? library.selectedKBFiles.map { files in
+                        let stalePrefix = library.selectedKBFilesError != nil ? "· 上次 " : "· "
+                        return "\(stalePrefix)\(files.count) 个文件"
+                    } ?? "· 文件数暂未获取")
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     Spacer(minLength: 0)
                 }
@@ -1293,7 +1302,7 @@ struct LearningHomeView: View {
                     .accessibilityLabel("正在搜索知识库")
             } else if let err = library.kbSearchError {
                 HStack(spacing: Space.sm) {
-                    Text("搜索暂时失败，请稍后重试")
+                    Text(err == "状态未知" ? "搜索状态未知" : "搜索暂时失败，请稍后重试")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)

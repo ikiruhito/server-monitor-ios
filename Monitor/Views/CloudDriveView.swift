@@ -1599,7 +1599,7 @@ struct CloudDriveModuleView: View {
                                 .font(Typo.ui(14, .medium))
                                 .foregroundColor(Palette.text)
                                 .lineLimit(1)
-                            Text(failure.message)
+                            Text(failure.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "上传失败" : failure.message)
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
                                 .lineLimit(2)
@@ -2021,7 +2021,7 @@ struct CloudDriveModuleView: View {
     private func shareRow(_ share: CDShareItem) -> some View {
         HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(share.fileName ?? "未命名文件")
+                Text((share.fileName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未命名文件" : (share.fileName ?? "未命名文件"))
                     .font(Typo.bodyText)
                     .foregroundColor(Palette.text)
                     .lineLimit(1)
@@ -2046,7 +2046,7 @@ struct CloudDriveModuleView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(store.busyText != nil)
-                .accessibilityLabel("撤销分享 \(share.fileName ?? "未命名文件")")
+                .accessibilityLabel("撤销分享 \((share.fileName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未命名文件" : (share.fileName ?? "未命名文件"))")
             } else if share.active == false || share.isRevoked || share.isExpired {
                 ATStatusDot(color: Palette.inactive, text: "已失效")
             } else {
@@ -2474,8 +2474,8 @@ private struct FileDetailSheet: View {
     private func shareResultPanel(_ result: CDShareResult) -> some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "分享信息", symbol: (result.link ?? "").isEmpty ? "link" : "checkmark.seal")
-                if let link = result.link, !link.isEmpty {
+                ATSectionHeader(title: "分享信息", symbol: (result.link ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "link" : "checkmark.seal")
+                if let link = result.link, !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(link)
                         .font(Typo.mono(13))
                         .lineSpacing(Space.xxs)
@@ -2484,14 +2484,14 @@ private struct FileDetailSheet: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let token = result.token, !token.isEmpty {
+                if let token = result.token, !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("提取码：\(token)")
                         .font(Typo.mono(12))
                         .monospacedDigit()
                         .foregroundColor(Palette.text)
                         .textSelection(.enabled)
                 }
-                if (result.link ?? "").isEmpty {
+                if (result.link ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ATEmptyState(symbol: "link", message: "请求已返回，但未拿到可用链接，请关闭本页，在「我的分享」中核对，避免重复创建。")
                 }
             }
@@ -2568,7 +2568,7 @@ private struct FileDetailSheet: View {
         busyText = nil
         if let r = result {
             shareResult = r
-            shareNeedsCheck = (r.link ?? "").isEmpty
+            shareNeedsCheck = (r.link ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         } else if let e = store.actionError {
             let trimmed = e.trimmingCharacters(in: .whitespacesAndNewlines)
             localError = trimmed.isEmpty ? "操作失败" : e

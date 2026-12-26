@@ -1535,12 +1535,15 @@ struct ResourceView: View {
         let running = items.filter { $0.isOK }.count
         return "\(running)/\(items.count) 运行"
     }
+    private func timerSortTs(_ t: TimerItem) -> Double {
+        t.nextTs.double.flatMap { (ts: Double) -> Double? in ts > 0 ? ts : nil } ?? .greatestFiniteMagnitude
+    }
     private var timers: [TimerItem] {
-        (store.timers.value?.timers ?? []).sorted {
-            let l = $0.nextTs.double.flatMap { $0 > 0 ? $0 : nil } ?? .greatestFiniteMagnitude
-            let r = $1.nextTs.double.flatMap { $0 > 0 ? $0 : nil } ?? .greatestFiniteMagnitude
+        (store.timers.value?.timers ?? []).sorted { (lhs: TimerItem, rhs: TimerItem) -> Bool in
+            let l = timerSortTs(lhs)
+            let r = timerSortTs(rhs)
             if l != r { return l < r }
-            return String(describing: $0.id) < String(describing: $1.id)
+            return String(describing: lhs.id) < String(describing: rhs.id)
         }
     }
 
@@ -1564,8 +1567,8 @@ struct ResourceView: View {
             return loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败"
         }
         let prefix = resError != nil ? "上次" : "今日"
-        let providerText: String = current.providers == nil ? "—" : String(current.providers?.count ?? 0)
-        let channelText: String = current.channels == nil ? "—" : String(current.channels?.count ?? 0)
+        let providerText: String = current.providers.map { (items: [V3Provider]) -> String in String(items.count) } ?? "—"
+        let channelText: String = current.channels.map { (items: [V3Channel]) -> String in String(items.count) } ?? "—"
         let serviceText: String
         if store.services.value?.items == nil {
             serviceText = "—"
@@ -1691,7 +1694,7 @@ struct ResourceView: View {
                                 ForEach(sortedTimers.prefix(3)) { t in
                                     HStack(spacing: 7) {
                                         Image(systemName: "timer").font(.caption2).foregroundStyle(Palette.accent)
-                                        Text([t.unit].compactMap { $0 }.first { !$0.isEmpty } ?? "—").font(.caption).lineLimit(1)
+                                        Text(firstNonEmptyText([t.unit])).font(.caption).lineLimit(1)
                                         Spacer()
                                         Text(nextText(t)).font(.caption2).foregroundStyle(Palette.dim)
                                     }
@@ -1734,12 +1737,14 @@ struct ResourceView: View {
     private func servicesErrorMessage(_ e: Error) -> String {
         if store.services.value == nil { return "服务数据读取失败：\(e.localizedDescription)" }
         if store.services.value?.items == nil { return "服务数据刷新失败，上次数据未知" }
-        return "服务数据刷新失败，上次列表为空"
+        if store.services.value?.items?.isEmpty == true { return "服务数据刷新失败，上次列表为空" }
+        return "服务数据刷新失败，显示上次数据"
     }
     private func timersErrorMessage(_ e: Error) -> String {
         if store.timers.value == nil { return "定时任务读取失败：\(e.localizedDescription)" }
         if store.timers.value?.timers == nil { return "定时任务刷新失败，上次数据未知" }
-        return "定时任务刷新失败，上次列表为空"
+        if store.timers.value?.timers?.isEmpty == true { return "定时任务刷新失败，上次列表为空" }
+        return "定时任务刷新失败，显示上次数据"
     }
     private func firstNonEmptyText(_ candidates: [String?]) -> String {
         let texts: [String] = candidates.compactMap { (s: String?) -> String? in s }
@@ -1916,7 +1921,7 @@ struct PendingOverviewCard: View {
                     }
                     .foregroundStyle(Palette.danger)
                 }
-                if loading && cockpit == nil {
+                if loading && topItems.isEmpty {
                     ATLoadingRow(text: "读取需处理事项…")
                 } else if let loadError, cockpit == nil, topItems.isEmpty {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: "需处理事项读取失败：\(loadError)", actionTitle: "重试", action: { Task { await load() } })
@@ -2317,7 +2322,15 @@ struct TaskDetailView: View {
         let state = (run.state ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let terminal = state == "completed" || state == "failed"
         let active = state == "running"
-        let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? (terminal ? nil : (active ? Int64(Date().timeIntervalSince1970) : nil))
+        let ended: Int64? = run.endedTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
+        let end: Int64?
+        if let ended {
+            end = ended
+        } else if terminal {
+            end = nil
+        } else {
+            end = active ? Int64(Date().timeIntervalSince1970) : nil
+        }
         guard let end = end else { return "时长未知" }
         guard end >= s else { return "时长未知" }
         let mins = Int(end - s) / 60
@@ -2773,10 +2786,16 @@ struct AIAskView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(ev.title ?? "事件").font(Typo.ui(11)).foregroundStyle(Palette.text)
                     .lineLimit(2)
-                Text("\(Fmt.ago(ev.ts == 0 ? nil : ev.ts))\((ev.count ?? 1) > 1 ? " · 发生 \(ev.count ?? 1) 次" : "")")
+                Text(evidenceMetaText(ev))
                     .font(Typo.mono(11)).foregroundStyle(Palette.dim)
             }
         }
+    }
+
+    private func evidenceMetaText(_ ev: V3Evidence) -> String {
+        let timeText: String = Fmt.ago(ev.ts == 0 ? nil : ev.ts)
+        guard let count = ev.count, count > 1 else { return timeText }
+        return "\(timeText) · 发生 \(count) 次"
     }
 
     private func ask() async {
