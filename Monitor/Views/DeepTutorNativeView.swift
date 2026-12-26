@@ -4481,7 +4481,7 @@ struct DTBookReaderView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    if isLoading && content.isEmpty {
+                    if (isLoading || !hasLoaded) && content.isEmpty {
                         loadingView
                     } else if let errorText, content.isEmpty {
                         errorView(errorText)

@@ -1929,7 +1929,7 @@ struct ClusterStatusPanel: View {
                     SectionHeader(title: "Agent 集群", symbol: "point.3.connected.trianglepath.dotted")
                     Spacer()
                 }
-                if let err = cluster.error, cluster.agents.isEmpty, cluster.fetchedAt == nil {
+                if let err = cluster.error, cluster.agents.isEmpty {
                     HStack(spacing: Space.sm) {
                         Label(err, systemImage: "exclamationmark.triangle.fill")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -1986,6 +1986,8 @@ struct ClusterStatusPanel: View {
         let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
         let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
         let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
+        let verdictCountsKnown = v?.working != nil && v?.idle != nil && v?.stale != nil && v?.error != nil && v?.waitingHuman != nil
+        let countsComplete = verdictCountsKnown || (!cluster.agents.isEmpty && unknown == 0)
         let headline: String = {
             if waiting > 0 { return "\(waiting) 位成员等你处理" }
             if error > 0 { return "\(error) 位成员出错" }
@@ -2000,7 +2002,7 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(headline)
                 .font(Typo.moduleTitle).foregroundStyle(Palette.text)
-            if !cluster.agents.isEmpty || v?.working != nil || v?.idle != nil || v?.stale != nil || v?.error != nil || v?.waitingHuman != nil {
+            if countsComplete {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xxs), count: 5), spacing: Space.xs) {
                     statusChip("干活", working, Palette.ok)
                     statusChip("待命", idle, Palette.dim)
@@ -2669,7 +2671,7 @@ final class PlanStore: ObservableObject {
         guard !t.isEmpty, !isAddingItem else { return false }
         isAddingItem = true
         defer { isAddingItem = false }
-        let day = dayKey
+        let day = today?.day ?? dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
@@ -2726,7 +2728,7 @@ final class PlanStore: ObservableObject {
         guard !isSavingDiary else { return false }
         isSavingDiary = true
         defer { isSavingDiary = false }
-        let day = dayKey
+        let day = today?.day ?? dayKey
         let previous = toggleChainTask
         let work = Task { @MainActor in
             _ = await previous?.value
@@ -2947,7 +2949,7 @@ final class PlanStore: ObservableObject {
             generatingTarget = nil
             isGenerating = false
         }
-        let day = dayKey
+        let day = today?.day ?? dayKey
         let previousToday = today
         let ok = await post(SuperAppEndpoint.planGenerate, ["day": day], timeout: 120)
         if ok {
@@ -3187,6 +3189,9 @@ struct PlanOverviewModuleView: View {
             return plan.isLoading ? "读取中" : "状态未读取"
         }
         let day = today.day
+        if plan.isSavingDiary {
+            return "保存中"
+        }
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return diarySaveAttempted ? "保存失败" : "有未保存草稿"
         }
