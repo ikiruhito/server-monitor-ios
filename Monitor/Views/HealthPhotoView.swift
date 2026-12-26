@@ -1585,6 +1585,17 @@ struct HealthPhotoView: View {
     @MainActor
     private func loadPickedItem(_ item: PhotosPickerItem) async {
         stage = .extracting
+        batchItems = []
+        batchProgress = 0
+        batchTotal = 0
+        currentBatchIndex = nil
+        form = PhotoForm()
+        preview = nil
+        pendingBase64 = nil
+        pendingMime = "image/jpeg"
+        result = nil
+        localError = nil
+        batchSaveMessage = nil
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 localError = "无法读取所选图片"
@@ -1617,6 +1628,7 @@ struct HealthPhotoView: View {
         let generation = queueGeneration
         retryingBatchIndex = index
         localError = nil
+        batchSaveMessage = nil
         recognitionTask = Task { @MainActor in
             let draft = await store.extract(imageBase64: base64, mime: "image/jpeg")
             if generation == queueGeneration, !Task.isCancelled {
@@ -1630,6 +1642,7 @@ struct HealthPhotoView: View {
                         }
                     } else {
                         batchItems[currentIndex].error = store.error ?? "请重试"
+                        batchItems[currentIndex].saveError = nil
                     }
                 }
             }
@@ -1645,10 +1658,14 @@ struct HealthPhotoView: View {
         batchProgress = 0
         batchTotal = 0
         currentBatchIndex = nil
+        form = PhotoForm()
+        pendingBase64 = nil
+        pendingMime = "image/jpeg"
         stage = .extracting
         preview = image
         localError = nil
         result = nil
+        batchSaveMessage = nil
         let generation = queueGeneration
         let boxed = UncheckedSendable(value: image)
         Task { @MainActor in
@@ -1736,6 +1753,7 @@ struct HealthPhotoView: View {
             return
         }
         localError = nil
+        batchSaveMessage = nil
         guard let body = buildDraftBody() else { return }
         let currentBody = body as NSDictionary
         let confirmKey: String?
@@ -1760,11 +1778,14 @@ struct HealthPhotoView: View {
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
                     currentBatchIndex = nil
+                    pendingBase64 = nil
+                    pendingMime = "image/jpeg"
                     if batchItems.isEmpty {
                         stage = queue.isEmpty ? .done : .pick
                     } else {
                         form = PhotoForm()
                         preview = nil
+                        result = nil
                         stage = .editing
                     }
                 } else {
@@ -2035,6 +2056,8 @@ struct HealthPhotoView: View {
         currentBatchIndex = nil
         form = PhotoForm()
         preview = nil
+        pendingBase64 = nil
+        pendingMime = "image/jpeg"
         localError = nil
         queueNotice = nil
         result = nil
@@ -2165,6 +2188,7 @@ struct HealthPhotoView: View {
         preview = item.preview
         pendingBase64 = item.base64
         pendingMime = "image/jpeg"
+        result = nil
         localError = nil
         stage = .editing
     }
@@ -2270,7 +2294,10 @@ struct HealthPhotoView: View {
             }
             form = PhotoForm()
             preview = nil
+            pendingBase64 = nil
+            pendingMime = "image/jpeg"
             currentBatchIndex = nil
+            result = nil
             localError = nil
             isBatchSaving = false
             if savedCount > 0 { onConfirmed?() }
@@ -2291,11 +2318,15 @@ struct HealthPhotoView: View {
         guard batchItems.indices.contains(index) else { return }
         batchItems.remove(at: index)
         localError = nil
+        batchSaveMessage = nil
+        result = nil
         if let current = currentBatchIndex {
             if current == index {
                 currentBatchIndex = nil
                 form = PhotoForm()
                 preview = nil
+                pendingBase64 = nil
+                pendingMime = "image/jpeg"
             } else if current > index {
                 currentBatchIndex = current - 1
             }
@@ -2304,6 +2335,8 @@ struct HealthPhotoView: View {
             currentBatchIndex = nil
             form = PhotoForm()
             preview = nil
+            pendingBase64 = nil
+            pendingMime = "image/jpeg"
             stage = .pick
         } else {
             stage = .editing

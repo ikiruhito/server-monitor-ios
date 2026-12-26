@@ -369,7 +369,7 @@ struct TasksView: View {
                     // 真失败清单直接展示（不折叠隐藏）；只含后端默认回的真需处理失败。
                     if !failed.isEmpty {
                         HStack {
-                            Text("失败待处理 \(failed.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.danger)
+                            Text((tasksStale ? "上次 " : "") + "失败待处理 \(failed.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.danger)
                             Spacer()
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.caption).foregroundStyle(Palette.danger)
@@ -384,7 +384,7 @@ struct TasksView: View {
                     archivedSection
                     if !done.isEmpty {
                         HStack {
-                            Text("已完成/已取消 \(done.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
+                            Text((tasksStale ? "上次 " : "") + "已完成/已取消 \(done.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(Palette.dim)
                             Spacer()
                             if done.count > 5 {
                                 Button { showAllDone.toggle() } label: {
@@ -419,7 +419,7 @@ struct TasksView: View {
     @ViewBuilder func taskSection(_ title: String, _ tasks: [V3Task], _ color: Color) -> some View {
         if !tasks.isEmpty {
             HStack {
-                Text("\(title) \(tasks.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(color)
+                Text((tasksStale ? "上次 " : "") + "\(title) \(tasks.count)").font(Typo.bodyText).monospacedDigit().foregroundStyle(color)
                 Spacer()
             }
             ForEach(tasks) { t in taskRow(t) }
@@ -946,8 +946,8 @@ struct ProviderQuotaCard: View {
     // MARK: 详情内容
     private var callsSub: String {
         var s: [String] = []
-        if let ok = p.callsSuccessToday { s.append("成功 \(QuotaFmt.plain(ok))") }
-        if let f = p.failedToday, f > 0 { s.append("失败 \(QuotaFmt.plain(f))") }
+        if let ok = p.callsSuccessToday { s.append("成功 \(QuotaFmt.plain(ok))") } else { s.append("成功 未知") }
+        if let f = p.failedToday { if f > 0 { s.append("失败 \(QuotaFmt.plain(f))") } } else { s.append("失败 未知") }
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
@@ -1189,11 +1189,9 @@ struct ChannelQuotaCard: View {
     }
     private var balanceShortReason: String {
         if balanceStale { return "已过期" }
-        if c.balanceUpdatedTs == nil {
-            return "未刷新"
-        }
-        if c.balance != nil { return "质量未知" }
-        return "后端未提供"
+        if c.balance == nil { return "后端未提供" }
+        if c.balanceUpdatedTs == nil { return "未刷新" }
+        return "质量未知"
     }
     private var latencyShortReason: String {
         if neverTested { return "未测试/未通过" }
@@ -1240,10 +1238,11 @@ struct ChannelQuotaCard: View {
     private var balanceDetail: [String] {
         var out: [String] = []
         if !balanceUnknown, let b = c.balance {
+            let stale = balanceStale ? " · 已过期" : ""
             if let ts = c.balanceUpdatedTs, ts > 0 {
-                out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))")
+                out.append("剩余 \(QuotaFmt.plain(b)) · 更新 \(Fmt.clock(ts)) · \(Fmt.ago(ts))\(stale)")
             } else {
-                out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知")
+                out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知\(stale)")
             }
         } else {
             out.append("剩余未知：\(c.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? (c.balance != nil ? "质量未知" : "渠道未提供可用余额快照"))")
@@ -1348,6 +1347,7 @@ struct QuotaIndicator: View {
         if let v = spec.knownValue {
             return QuotaFmt.plain(v)
         }
+        if spec.isRealZero { return "0" }
         return "未知"
     }
 

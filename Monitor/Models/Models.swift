@@ -1212,9 +1212,11 @@ struct CompanyResponse: Decodable {
         cooperation = c.flexOpt(Cooperation.self, forKey: .cooperation)
     }
 
-    /// 数据年龄：优先用后端算好的，缺失时按 generated_ts 现算。
+    /// 数据年龄：优先用后端算好的；明确 unknown 时不拿 generated_ts 冒充新鲜。
     var ageSeconds: Int? {
         if let v = dataAgeS.int, v >= 0 { return v }
+        if case .text = dataAgeS { return nil }
+        if case .number = dataAgeS { return nil }
         guard let g = generatedTs, g > 0 else { return nil }
         let now = Date().timeIntervalSince1970
         guard now.isFinite, let now64 = Int64(exactly: now.rounded(.towardZero)) else { return nil }
@@ -1247,6 +1249,14 @@ struct CompanySources: Decodable {
     var opc: Bool?
 
     enum CodingKeys: String, CodingKey { case ccam, files, events, opc }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ccam = Flex.decodeOrNone(c, .ccam).bool
+        files = Flex.decodeOrNone(c, .files).bool
+        events = Flex.decodeOrNone(c, .events).bool
+        opc = Flex.decodeOrNone(c, .opc).bool
+    }
 
     var readableList: [String] {
         var out: [String] = []
@@ -1734,4 +1744,14 @@ struct HealthResponse: Decodable {
     var service: String?
     var version: String?
     var ts: Int64?
+
+    enum CodingKeys: String, CodingKey { case ok, service, version, ts }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = Flex.decodeOrNone(c, .ok).bool
+        service = c.flexOpt(String.self, forKey: .service)
+        version = c.flexOpt(String.self, forKey: .version)
+        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) }
+    }
 }

@@ -659,9 +659,6 @@ final class CloudDriveStore: ObservableObject {
     func loadFiles() async -> Bool {
         loadGeneration += 1
         let gen = loadGeneration
-        if items.isEmpty && breadcrumb.isEmpty {
-            fileListQuota = nil
-        }
         if items.isEmpty {
             fileListErrorText = nil
             syncErrorText()
@@ -711,7 +708,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == loadGeneration else { return false }
             // 刷新失败保留已有文件，配合上方内联错误与重试行；首次加载时 items 仍为空
             let detail = describeError(error)
-            if items.isEmpty && breadcrumb.isEmpty {
+            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
                 fileListErrorText = "文件列表加载失败：\(detail)"
             } else {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(detail)"

@@ -470,7 +470,14 @@ struct V3SearchResponse: Decodable {
 }
 
 struct V3WriteResponse: Decodable { let ok: Bool?; let error: String?; let result: String?; let emergencyStop: Bool?
-    enum CodingKeys: String, CodingKey { case ok, error, result; case emergencyStop = "emergency_stop" } }
+    enum CodingKeys: String, CodingKey { case ok, error, result; case emergencyStop = "emergency_stop" }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = c.flexOpt(Flex.self, forKey: .ok)?.bool
+        error = c.flexOpt(String.self, forKey: .error)
+        result = c.flexOpt(String.self, forKey: .result)
+        emergencyStop = c.flexOpt(Flex.self, forKey: .emergencyStop)?.bool
+    } }
 
 // MARK: 3.0.5 AI 只读问答（POST /api/v1/v3/analysis {q}）
 // mode: read_only_model=模型回答 / read_only_evidence=证据汇总 /
@@ -556,6 +563,14 @@ struct V3Backup: Decodable, Identifiable {
         case filename, size, mtime, sha256
         case restoreSupported = "restore_supported"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        filename = try c.decode(String.self, forKey: .filename)
+        size = c.flexOpt(Flex.self, forKey: .size)?.int.map { Int64($0) }
+        mtime = c.flexOpt(Flex.self, forKey: .mtime)?.int.map { Int64($0) }
+        sha256 = c.flexOpt(String.self, forKey: .sha256)
+        restoreSupported = c.flexOpt(Flex.self, forKey: .restoreSupported)?.bool
+    }
     var canRestore: Bool { restoreSupported == true }
 }
 struct V3BackupsResponse: Decodable {
@@ -585,6 +600,18 @@ struct V3BackupResult: Decodable {
         case restoredFiles = "restored_files"
         case manifestVerified = "manifest_verified"
         case preRestoreBackup = "pre_restore_backup"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = c.flexOpt(Flex.self, forKey: .ok)?.bool
+        error = c.flexOpt(String.self, forKey: .error)
+        code = c.flexOpt(String.self, forKey: .code)
+        filename = c.flexOpt(String.self, forKey: .filename)
+        restoredFiles = c.flexOpt([String].self, forKey: .restoredFiles)
+        manifestVerified = c.flexOpt(Flex.self, forKey: .manifestVerified)?.bool
+        preRestoreBackup = c.flexOpt(PreBackup.self, forKey: .preRestoreBackup)
+        note = c.flexOpt(String.self, forKey: .note)
+        size = c.flexOpt(Flex.self, forKey: .size)?.int.map { Int64($0) }
     }
 }
 
@@ -699,9 +726,26 @@ struct V3Yesterday: Decodable {
         case cachePromptTokens = "cache_prompt_tokens"
         case creditUsed = "credit_used"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        date = c.flexOpt(String.self, forKey: .date)
+        calls = c.flexOpt(Flex.self, forKey: .calls)?.double
+        tokens = c.flexOpt(Flex.self, forKey: .tokens)?.double
+        cacheHitRate = c.flexOpt(Flex.self, forKey: .cacheHitRate)?.double
+        cacheReadTokens = c.flexOpt(Flex.self, forKey: .cacheReadTokens)?.double
+        cachePromptTokens = c.flexOpt(Flex.self, forKey: .cachePromptTokens)?.double
+        creditUsed = c.flexOpt(Flex.self, forKey: .creditUsed)?.double
+    }
 }
 struct V3LastActive: Decodable {
     let date: String?; let calls: Double?; let tokens: Double?
+    enum CodingKeys: String, CodingKey { case date, calls, tokens }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        date = c.flexOpt(String.self, forKey: .date)
+        calls = c.flexOpt(Flex.self, forKey: .calls)?.double
+        tokens = c.flexOpt(Flex.self, forKey: .tokens)?.double
+    }
 }
 struct V3ModelRow: Decodable, Identifiable {
     let model: String?; let calls: Double?; let failed: Double?
@@ -829,6 +873,12 @@ struct V3Channel: Decodable, Identifiable {
         enum CodingKeys: String, CodingKey {
             case model; case callsTotal = "calls_total"; case tokensTotal = "tokens_total"
         }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            model = c.flexOpt(String.self, forKey: .model)
+            callsTotal = c.flexOpt(Flex.self, forKey: .callsTotal)?.double
+            tokensTotal = c.flexOpt(Flex.self, forKey: .tokensTotal)?.double
+        }
     }
     let channelId: Int?; let name: String?; let baseURL: String?
     let models: [String]?; let enabled: Bool?; let quality: String?
@@ -902,6 +952,13 @@ struct V3Resources: Decodable {
             case caliber; case unknownFields = "unknown_fields"
             case quotaGeneratedTs = "quota_generated_ts"; case quotaDate = "quota_date"
         }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            unknownFields = c.flexOpt(Flex.self, forKey: .unknownFields)?.int
+            quotaGeneratedTs = c.flexOpt(Flex.self, forKey: .quotaGeneratedTs)?.int.map { Int64($0) }
+            quotaDate = c.flexOpt(String.self, forKey: .quotaDate)
+            caliber = c.flexOpt(String.self, forKey: .caliber)
+        }
     }
     let generatedTs: Int64?; let providers: [V3Provider]?; let channels: [V3Channel]?
     let dataQuality: DataQuality?; let quotaNote: String?
@@ -932,6 +989,15 @@ struct V3WB2APIBalance: Decodable {
         case accountsEnabled = "accounts_enabled"
         case accountsWithCreditData = "accounts_with_credit_data"
         case updatedAt = "updated_at"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        balance = c.flexOpt(Flex.self, forKey: .balance)?.double
+        unit = c.flexOpt(String.self, forKey: .unit)
+        realm = c.flexOpt(String.self, forKey: .realm)
+        accountsEnabled = c.flexOpt(Flex.self, forKey: .accountsEnabled)?.int
+        accountsWithCreditData = c.flexOpt(Flex.self, forKey: .accountsWithCreditData)?.int
+        updatedAt = c.flexOpt(Flex.self, forKey: .updatedAt)?.double
     }
 }
 

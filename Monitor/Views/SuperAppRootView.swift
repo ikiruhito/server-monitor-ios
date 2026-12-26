@@ -495,7 +495,8 @@ struct DashboardModuleView: View {
         var parts: [String] = []
         if overview.overview?.team?.error == nil,
            let monitor = overview.overview?.team?.monitor,
-           let ok = monitor.coreOk, let total = monitor.coreTotal {
+           let ok = monitor.coreOk, let total = monitor.coreTotal,
+           total > 0 {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
             if let services = monitor.services,
                let sOk = services.okCount, let sTotal = services.total,
@@ -504,7 +505,8 @@ struct DashboardModuleView: View {
             }
         } else if overview.overview?.team?.error == nil,
                   let services = overview.overview?.team?.monitor?.services,
-                  let ok = services.okCount, let total = services.total {
+                  let ok = services.okCount, let total = services.total,
+                  total > 0 {
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
         } else {
             parts.append("健康检查暂未获取")
@@ -520,7 +522,8 @@ struct DashboardModuleView: View {
         if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
         let teamStale = overview.overview?.staleSections.contains("team") == true
         let cloudStale = overview.overview?.staleSections.contains("cloud") == true
-        if overview.overview != nil && (!store.isConfigured || overview.error != nil || (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale)) {
+        let teamShown = !teamError && (teamOk == true || overview.overview?.team?.monitor != nil)
+        if overview.overview != nil && (!store.isConfigured || overview.error != nil || (teamShown && teamStale) || (cloudOk == true && cloudStale)) {
             parts.append(overview.error != nil ? "上次结果" : "数据可能不是最新")
         }
         return parts.joined(separator: " · ")
@@ -1164,7 +1167,7 @@ struct TeamModuleView: View {
                                 Circle().fill(StatusPalette.color(for: m.state)).frame(width: 8, height: 8)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(m.name ?? "—").font(Typo.ui(12.5, .semibold)).foregroundStyle(Palette.text)
-                                    Text(m.currentTask ?? m.ideaText ?? m.role ?? "—")
+                                    Text(StatusPalette.teamLabel(for: m.state).contains("待命") ? (m.role ?? "—") : (m.currentTask ?? m.ideaText ?? m.role ?? "—"))
                                         .font(Typo.auxText).foregroundStyle(Palette.dim).lineLimit(1)
                                 }
                                 Spacer()
@@ -3036,12 +3039,14 @@ final class PlanStore: ObservableObject {
         }
         notice = nil
         guard let api = api() else { error = "尚未配置服务器"; return }
+        let previousToday = today
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planGenerate,
                                    body: ["target": "tomorrow"], timeout: 120)
             guard r.data.ok == true else {
                 await load(force: true)
+                if error != nil, today?.items == nil { today = previousToday }
                 error = r.data.ok == nil ? "生成结果未确认，请刷新后核对计划" : "操作失败"
                 return
             }
@@ -3050,6 +3055,7 @@ final class PlanStore: ObservableObject {
             let reportedCount = r.data.generatedCount
             let generatedDay = tomorrowKey
             await load(force: true)
+            if error != nil, today?.items == nil { today = previousToday }
             lastGeneratedItems = generated
             lastGeneratedDay = generated.isEmpty ? nil : generatedDay
             if error == nil {
@@ -3475,6 +3481,11 @@ struct PlanOverviewModuleView: View {
                 } else if items.isEmpty {
                     ATEmptyState(symbol: "calendar", message: plan.error != nil ? "暂时无法读取今日计划" : "今天还没有安排")
                 } else {
+                    if plan.error != nil {
+                        Text("操作未成功，当前内容已保留")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    }
                     ForEach(items.indices, id: \.self) { idx in
                         let item = items[idx]
                         HStack(spacing: 10) {
@@ -3897,6 +3908,8 @@ struct PlanOverviewModuleView: View {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
                             Text("状态未读取")
+                        } else if plan.error != nil {
+                            Text((plan.today?.diary ?? "").isEmpty ? "上次未写" : "上次已写")
                         } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {
                             Text("已保存 \(time)")
                         } else if !(plan.today?.diary ?? "").isEmpty {
@@ -3909,7 +3922,7 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
-                if plan.error != nil, plan.today != nil, !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
+                if plan.error != nil, plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
                     Text("操作未成功，当前内容已保留")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
