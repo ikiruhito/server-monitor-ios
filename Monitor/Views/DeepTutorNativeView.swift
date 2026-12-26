@@ -4658,12 +4658,6 @@ struct DTBookReaderView: View {
             isLoadingMore = true
         } else {
             isLoading = true
-            content = ""
-            contentChunks = []
-            loadedCharCount = 0
-            totalChars = nil
-            nextOffset = nil
-            truncated = nil
         }
         errorText = nil
         defer {

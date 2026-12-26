@@ -680,11 +680,12 @@ final class LocalBackupManager: ObservableObject {
         }
         let (restored, skipped) = applyEntries(pending.resolvedEntries)
 
-        if restored == 0 && skipped > 0 {
+        if restored == 0 {
             conflictWarning = nil
             lastNotice = nil
             lastNoticeIsWarning = false
-            recordFailure("恢复失败：\(skipped) 项无法恢复，数据没有改动")
+            let detail = skipped > 0 ? "\(skipped) 项无法恢复" : "备份里没有可恢复的内容"
+            recordFailure("恢复失败：\(detail)，数据没有改动")
             return
         }
 
@@ -977,6 +978,7 @@ struct BackupSettingsView: View {
             actionPanel
         }
         .task {
+            await manager.refreshStatus()
             await manager.autoBackupIfNeeded()
         }
         .confirmationDialog(

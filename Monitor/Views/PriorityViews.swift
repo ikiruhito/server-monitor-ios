@@ -71,6 +71,8 @@ struct PriorityStatusCard: View {
         case "queued": return "排队中"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
+        case "failed", "error": return "失败"
+        case "unknown", "未知": return "未知"
         default:
             return raw.isEmpty ? "未知" : raw
         }
@@ -413,7 +415,7 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "person.2", message: "还没有任务分工")
+                        ATEmptyState(symbol: "person.2", message: statusUnknown ? "任务分工状态未知，显示上次内容" : "还没有任务分工")
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
@@ -473,7 +475,7 @@ struct PriorityProgressView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "clock", message: "还没有人回报进度")
+                        ATEmptyState(symbol: "clock", message: statusUnknown ? "进度状态未知，显示上次内容" : "还没有人回报进度")
                     }
                 }
             }
@@ -601,7 +603,8 @@ struct PriorityProgressView: View {
         let raw = (current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch raw.lowercased() {
         case "running", "in_progress": return "集中加速中"
-        case "queued": return "排队中"
+        case "queued", "queued_due_to_load": return "排队中"
+        case "failed", "error": return "失败"
         case "completed": return "已完成"
         case "cancelled", "canceled": return "已取消"
         default:
@@ -638,6 +641,7 @@ struct PriorityProgressView: View {
         case "working", "running": return "进行中"
         case "failed", "error": return "失败"
         case "blocked": return "阻塞"
+        case "unknown", "未知": return "未知"
         default: return raw
         }
     }

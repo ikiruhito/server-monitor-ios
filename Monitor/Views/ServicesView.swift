@@ -101,7 +101,9 @@ struct ServicesView: View {
             if items.isEmpty && store.services.error == nil && (store.services.isLoading || response == nil) {
                 ATCard { ATLoadingRow(text: "读取服务列表…") }
             } else if items.isEmpty && response != nil && store.services.error == nil {
-                ATCard { ATEemptyInline(message: "还没有已登记的服务") }
+                ATCard {
+                    ATEemptyInline(message: response?.items == nil ? "服务列表未下发，状态未知" : "还没有已登记的服务")
+                }
             } else if !items.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {

@@ -40,6 +40,8 @@ struct InterfacesView: View {
                 }
             } else if store.interfaces.isLoading {
                 ATCard { ATLoadingRow(text: "读取接口清单…") }
+            } else if store.interfaces.error == nil, data?.interfaces == nil {
+                ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "服务入口列表未下发，状态未知", actionTitle: nil, action: nil)
             } else if let items = data?.interfaces, items.isEmpty, store.interfaces.error == nil {
                 if let total = data?.counts?.total.int, total > 0 {
                     ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "有 \(total) 个服务入口，但没拿到列表", actionTitle: nil, action: nil)
@@ -249,6 +251,8 @@ struct TimersView: View {
                 }
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取定时任务…") }
+            } else if store.timers.error == nil, data?.timers == nil {
+                ATEmptyState(symbol: "timer", message: "Timer 列表未下发，状态未知", actionTitle: nil, action: nil)
             } else if let timers = data?.timers, timers.isEmpty, store.timers.error == nil {
                 if let total = data?.counts?.timers.int, total > 0 {
                     ATEmptyState(symbol: "timer", message: "有 \(total) 个 Timer，但没拿到列表", actionTitle: nil, action: nil)
@@ -286,6 +290,8 @@ struct TimersView: View {
                 }
             } else if store.timers.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Cron 任务…") }
+            } else if store.timers.error == nil, data?.cron == nil {
+                ATEmptyState(symbol: "calendar.badge.clock", message: "Cron 列表未下发，状态未知", actionTitle: nil, action: nil)
             } else if let cron = data?.cron, cron.isEmpty, store.timers.error == nil {
                 if let total = data?.counts?.cron.int, total > 0 {
                     ATEmptyState(symbol: "calendar.badge.clock", message: "有 \(total) 个 Cron 任务，但没拿到列表", actionTitle: nil, action: nil)
@@ -499,6 +505,8 @@ struct KeyManagementView: View {
                 }
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取 Key 列表…") }
+            } else if store.keys.error == nil, data?.monitorTokens == nil {
+                ATEmptyState(symbol: "key.slash", message: "客户端 Token 列表未下发，状态未知", actionTitle: nil, action: nil)
             } else if let rows = data?.monitorTokens, rows.isEmpty, store.keys.error == nil {
                 ATEmptyState(symbol: "key.slash", message: "现在还没有可用的客户端 Token。", actionTitle: nil, action: nil)
             }

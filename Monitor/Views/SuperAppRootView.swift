@@ -238,7 +238,7 @@ struct DashboardModuleView: View {
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "HH:mm"
         let time = formatter.string(from: loadedAt)
-        return dataIsStale ? "数据截至 \(time)" : "更新于 \(time)"
+        return dataIsStale ? "上次更新于 \(time)" : "更新于 \(time)"
     }
 
     private var unavailableNote: String {
@@ -675,7 +675,7 @@ struct DashboardModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     if let updated = points?.updatedAt {
-                        Text("更新于 \(shortTime(updated))")
+                        Text((points?.error != nil || points?.ok != true || lifeosStale) ? "上次更新于 \(shortTime(updated))" : "更新于 \(shortTime(updated))")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -840,8 +840,13 @@ struct OverviewStatusBanner: View {
             V22WriteError(text: "部分数据暂时不可用：\((overview.meta?.warnings ?? []).map { $0.displayText }.joined(separator: "；"))")
         } else if let loadedAt = overview.lastLoadedAt {
             Label {
-                Text("更新于 \(loadedAt, style: .time)")
-                    .monospacedDigit()
+                if (overview.overview?.staleSections ?? []).isEmpty {
+                    Text("更新于 \(loadedAt, style: .time)")
+                        .monospacedDigit()
+                } else {
+                    Text("上次更新于 \(loadedAt, style: .time)")
+                        .monospacedDigit()
+                }
             } icon: {
                 Image(systemName: "clock")
             }

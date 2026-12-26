@@ -313,6 +313,10 @@ final class LifeOSStore: ObservableObject {
     /// 仅在用户主动刷新/操作时申请 HealthKit 读取权限，避免首帧无上下文弹窗。
     func requestHealthAuthorization() async {
         guard HKHealthStore.isHealthDataAvailable() else {
+            steps = nil
+            activeKcal = nil
+            sleepMinutes = nil
+            weekSteps = []
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
             return
@@ -346,6 +350,10 @@ final class LifeOSStore: ObservableObject {
         trendNote = nil
         defer { healthLoading = false }
         guard HKHealthStore.isHealthDataAvailable() else {
+            steps = nil
+            activeKcal = nil
+            sleepMinutes = nil
+            weekSteps = []
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
             return

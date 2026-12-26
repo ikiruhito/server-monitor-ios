@@ -70,7 +70,7 @@ final class HealthWeightStore: ObservableObject {
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthWeight)
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 let raw = r.data.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let fallback = r.data.ok == nil ? "体重数据状态未知" : "体重数据不可用"
                 error = (raw?.isEmpty == false ? raw : nil) ?? fallback
@@ -121,7 +121,7 @@ final class HealthWeightStore: ObservableObject {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeight,
                                    body: ["date": dateString, "kg": kg])
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else if r.data.items != nil {
@@ -152,7 +152,7 @@ final class HealthWeightStore: ObservableObject {
         do {
             let r: (data: WeightList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthWeightDelete, body: ["id": id])
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 error = r.data.error?.message ?? "删除失败"
             } else if r.data.items != nil {
                 apply(r.data)
@@ -230,7 +230,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthGlucose)
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 let raw = r.data.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let fallback = r.data.ok == nil ? "血糖数据状态未知" : "血糖数据不可用"
                 error = (raw?.isEmpty == false ? raw : nil) ?? fallback
@@ -272,7 +272,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthGlucose, body: payload)
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 error = r.data.error?.message ?? "保存失败"
                 return false
             } else if r.data.items != nil {
@@ -303,7 +303,7 @@ final class HealthGlucoseStore: ObservableObject {
         do {
             let r: (data: GlucoseList, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthGlucoseDelete, body: ["id": id])
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 error = r.data.error?.message ?? "删除失败"
             } else if r.data.items != nil {
                 apply(r.data)
@@ -471,7 +471,7 @@ struct HealthModuleView: View {
         do {
             let r: (data: HealthRecordsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthRecords)
-            if r.data.ok != true {
+            if r.data.ok != true || r.data.error != nil {
                 healthRecordsFailed = true
             } else if let items = r.data.items {
                 let otherRecords = items.filter { $0.type != "weight" && $0.type != "glucose" }

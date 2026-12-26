@@ -654,7 +654,11 @@ struct TeamMemberDetailView: View {
         let conv = conversation
         let outputs = sortedOutputs
         let events = sortedEvents
-        let recent = events.filter { ($0.ts ?? 0) >= Int64(Date().timeIntervalSince1970) - 24 * 60 * 60 }
+        let cutoff = Int64(Date().timeIntervalSince1970) - 24 * 60 * 60
+        let recent = events.filter { event in
+            guard let ts = event.ts else { return false }
+            return ts >= cutoff
+        }
         let older = Array(events.dropFirst(min(3, recent.count)))
         let stale = (store.company.value?.isStale == true) || (store.company.error != nil)
         NavigationStack {
@@ -959,11 +963,25 @@ struct TeamMemberDetailView: View {
     }
 
     private var sortedOutputs: [EmployeeOutput] {
-        employee.outputs.sorted { ($0.mtimeTs ?? 0) > ($1.mtimeTs ?? 0) }
+        employee.outputs.sorted { a, b in
+            switch (a.mtimeTs, b.mtimeTs) {
+            case let (x?, y?): return x > y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return false
+            }
+        }
     }
 
     private var sortedEvents: [CompanyEvent] {
-        employee.events.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
+        employee.events.sorted { a, b in
+            switch (a.ts, b.ts) {
+            case let (x?, y?): return x > y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return false
+            }
+        }
     }
 
     private var recentEvents: [CompanyEvent] {

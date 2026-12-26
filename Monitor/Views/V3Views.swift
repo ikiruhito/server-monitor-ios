@@ -1509,7 +1509,7 @@ struct ResourceView: View {
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(Typo.moduleTitle)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : serviceRunSummary)")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "\(resError != nil ? "上次" : "今日") \(res?.providers == nil ? "—" : String(providers.count)) 个 Provider · \(res?.channels == nil ? "—" : String(channels.count)) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : (store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary))")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
 
                         }
@@ -1524,12 +1524,12 @@ struct ResourceView: View {
                         }
                     }
 
-                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : (resError != nil && providers.isEmpty ? "未知" : "\(providers.count) 个"), symbol: "cpu.fill")
+                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : (resError != nil ? "上次 \(providers.count) 个" : "\(providers.count) 个"), symbol: "cpu.fill")
                     if providers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
                         } else if resError != nil {
-                            ATEmptyState(symbol: "cpu.fill", message: res == nil ? "Provider 读取失败" : "Provider 刷新失败，列表为上次数据")
+                            ATEmptyState(symbol: "cpu.fill", message: res == nil ? "Provider 读取失败" : (res?.providers == nil ? "Provider 刷新失败，上次数据未知" : "Provider 刷新失败，上次列表为空"))
                         } else if res?.providers == nil {
                             ATEmptyState(symbol: "cpu.fill", message: "还没拿到 Provider 数据")
                         } else {
@@ -1538,12 +1538,12 @@ struct ResourceView: View {
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
-                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : (resError != nil && channels.isEmpty ? "未知" : "\(channels.count) 个"), symbol: "point.3.connected.trianglepath.dotted")
+                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : (resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"), symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
                         } else if resError != nil {
-                            ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: res == nil ? "渠道读取失败" : "渠道刷新失败，列表为上次数据")
+                            ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: res == nil ? "渠道读取失败" : (res?.channels == nil ? "渠道刷新失败，上次数据未知" : "渠道刷新失败，上次列表为空"))
                         } else if res?.channels == nil {
                             ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没拿到渠道数据")
                         } else {
@@ -1553,7 +1553,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : ((store.services.value?.items == nil || (store.services.error != nil && services.isEmpty)) ? "未知" : serviceRunSummary), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : (store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary)), symbol: "server.rack")
                     if let e = store.services.error, !services.isEmpty {
                         DataStateView(kind: .stale, text: "服务数据刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -1561,7 +1561,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载服务…")
                         } else if let e = store.services.error {
-                            ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "服务数据读取失败：\(e.localizedDescription)" : "服务数据刷新失败，列表为上次数据", actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(symbol: "server.rack", message: store.services.value == nil ? "服务数据读取失败：\(e.localizedDescription)" : (store.services.value?.items == nil ? "服务数据刷新失败，上次数据未知" : "服务数据刷新失败，上次列表为空"), actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")
                         }
@@ -1594,7 +1594,7 @@ struct ResourceView: View {
                     }
                     NavigationLink { ServicesView() } label: { linkRow("服务启停管理") }
 
-                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : ((store.timers.value?.timers == nil || (store.timers.error != nil && sortedTimers.isEmpty)) ? "未知" : "\(sortedTimers.count) 个"), symbol: "timer")
+                    SectionHeader(title: "定时任务", trailing: loading && sortedTimers.isEmpty ? "加载中…" : (store.timers.value?.timers == nil ? "未知" : (store.timers.error != nil ? "上次 \(sortedTimers.count) 个" : "\(sortedTimers.count) 个")), symbol: "timer")
                     if let e = store.timers.error, !sortedTimers.isEmpty {
                         DataStateView(kind: .stale, text: "定时任务刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -1602,7 +1602,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载定时任务…")
                         } else if let e = store.timers.error {
-                            ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "定时任务读取失败：\(e.localizedDescription)" : "定时任务刷新失败，列表为上次数据", actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(symbol: "timer", message: store.timers.value == nil ? "定时任务读取失败：\(e.localizedDescription)" : (store.timers.value?.timers == nil ? "定时任务刷新失败，上次数据未知" : "定时任务刷新失败，上次列表为空"), actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")
                         }

@@ -1294,8 +1294,13 @@ struct ServerAIModuleView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
                         }
                     }
-                    if d.queue != nil, (d.queue?.items ?? []).isEmpty, queueCountValue(d.queue) == 0 {
-                        ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
+                    if d.queue != nil, (d.queue?.items ?? []).isEmpty {
+                        if queueCountValue(d.queue) == 0 {
+                            ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
+                        } else if queueCountValue(d.queue) == nil {
+                            Text("队列明细暂未获取")
+                                .font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in
                         HStack(spacing: Space.xs) {
@@ -1405,7 +1410,7 @@ struct ServerAIModuleView: View {
                                 .disabled(store.inFlight)
                         }
                     }
-                    let updated = r.wb2api?.updatedAt.flatMap { value in humanTime(value) }
+                    let updated = r.wb2api?.ok == true ? r.wb2api?.updatedAt.flatMap { value in humanTime(value) } : nil
                     Text((["来源 wb2api 控制台（直连）"] + (updated.map { ["更新于 \($0)"] } ?? [])).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .monospacedDigit()

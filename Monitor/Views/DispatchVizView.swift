@@ -670,14 +670,14 @@ struct DispatchVizView: View {
                 }
             } else {
                 ATCard {
-                    Label(queueEmptyText(p.queue), systemImage: "tray")
+                    Label(queueEmptyText(p.ok == true ? p.queue : (p.queue?.count == 0 ? nil : p.queue)), systemImage: "tray")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             }
-            membersCard(p.members)
-            timelineCard(p.orders, stats: p.stats)
+            membersCard(p.ok == true ? p.members : (p.members?.isEmpty == true ? nil : p.members))
+            timelineCard(p.ok == true ? p.orders : (p.orders?.isEmpty == true ? nil : p.orders), stats: p.stats)
             routingCard(p.routing)
             pointsCard(p.points)
         }
@@ -704,7 +704,7 @@ struct DispatchVizView: View {
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.dayClock(p.generatedAt) {
-                Text("更新于 \(updated)")
+                Text("\(store.error == nil ? "更新于" : "上次更新于") \(updated)")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
@@ -731,17 +731,27 @@ struct DispatchVizView: View {
 
     private func statusBand(_ p: DispatchPayload) -> some View {
         let queueCount: Int? = p.queue.flatMap { queue -> Int? in
-            if let reported = queue.count { return max(reported, queue.items?.count ?? 0) }
+            if let reported = queue.count {
+                let count = max(reported, queue.items?.count ?? 0)
+                if p.ok != true && count == 0 { return nil }
+                return count
+            }
             guard let items = queue.items, !items.isEmpty else { return nil }
             return items.count
         }
         let stats = p.stats
         let memberWorking = p.members.flatMap { list -> Int? in
-            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard !list.isEmpty, list.allSatisfy({ member in
+                let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                return !status.isEmpty && status != "unknown"
+            }) else { return nil }
             return list.filter(\.isWorking).count
         }
         let memberIdle: Int? = p.members.flatMap { list in
-            guard !list.isEmpty, list.allSatisfy({ member in !(member.status ?? "").isEmpty }) else { return nil }
+            guard !list.isEmpty, list.allSatisfy({ member in
+                let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                return !status.isEmpty && status != "unknown"
+            }) else { return nil }
             return list.filter { !$0.isWorking }.count
         }
         let attention = p.members?.filter(\.needsAttention).count ?? 0
@@ -873,7 +883,7 @@ struct DispatchVizView: View {
                         let working = list.filter(\.isWorking).count
                         if working > 0 { return "\(working) 名成员正在工作" }
                         let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").lowercased()) }.count
-                        return standby == list.count ? "成员当前均在待命或空闲" : "部分成员状态暂未确认"
+                        return standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认"
                     },
                     symbol: "person.3.fill"
                 )
@@ -945,7 +955,10 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let statusesKnown = members.allSatisfy { member in !(member.status ?? "").isEmpty }
+        let statusesKnown = members.allSatisfy { member in
+            let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return !status.isEmpty && status != "unknown"
+        }
         let count: Int? = statusesKnown ? members.filter { matchesMemberFilter($0, filter) }.count : nil
         let countText = count.map { String($0) } ?? "—"
         let color: Color = (count ?? 0) == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))

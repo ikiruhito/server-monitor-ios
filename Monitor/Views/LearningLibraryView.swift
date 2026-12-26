@@ -401,8 +401,9 @@ final class LearningLibraryStore: ObservableObject {
             if summaries.isEmpty {
                 if entries.isEmpty {
                     kbLibraries = []
-                    kbFiles = LearningKBFiles(ok: true, error: nil, libraries: [])
-                    kbError = nil
+                    if kbFiles == nil && kbError == nil {
+                        kbFiles = LearningKBFiles(ok: true, error: nil, libraries: [])
+                    }
                     selectedKB = nil
                     selectedKBFiles = nil
                     selectedKBFilesError = nil

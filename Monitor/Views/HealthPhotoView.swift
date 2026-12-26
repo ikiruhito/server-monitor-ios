@@ -456,15 +456,18 @@ final class HealthPhotoStore: ObservableObject {
         guard !isExtracting, !isConfirming else { return nil }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "还没配置服务器，请先去「基础设施」填好"
+            retryTitle = "重试"
             return nil
         }
         isExtracting = true
+        error = nil
+        retryTitle = "重试"
         defer { isExtracting = false }
         do {
             let r: (data: PhotoExtractResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoExtract,
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
-            let errorText = HealthPhotoFormat.clean(r.data.error?.message ?? "")
+            let errorText = HealthPhotoFormat.clean(r.data.error?.displayText ?? "")
             if r.data.ok != true || r.data.error != nil {
                 let msg = errorText.isEmpty ? "请重试" : errorText
                 error = "识别失败：\(msg)"
@@ -497,9 +500,12 @@ final class HealthPhotoStore: ObservableObject {
         guard !isConfirming, !isExtracting else { return nil }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "还没配置服务器，请先去「基础设施」填好"
+            retryTitle = "重试"
             return nil
         }
         isConfirming = true
+        error = nil
+        retryTitle = "重试"
         defer { isConfirming = false }
         let currentBody = draftBody as NSDictionary
         let sameBody = photoConfirmDraftBody?.isEqual(currentBody) ?? true
@@ -518,7 +524,7 @@ final class HealthPhotoStore: ObservableObject {
             let r: (data: PhotoConfirmResponse, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.healthPhotoConfirm,
                                    body: ["draft": draftBody, "idempotency_key": idempotencyKey])
-            let errorText = HealthPhotoFormat.clean(r.data.error?.message ?? "")
+            let errorText = HealthPhotoFormat.clean(r.data.error?.displayText ?? "")
             if r.data.ok != true || r.data.error != nil {
                 let msg = errorText.isEmpty ? "保存结果未确认，请核对后重试" : errorText
                 if msg.contains("不同草稿") || msg.contains("idempotency_key") {
