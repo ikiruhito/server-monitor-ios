@@ -1210,9 +1210,11 @@ struct LearningHomeView: View {
                     } else if library.selectedKBFilesLoading {
                         ATLoadingRow(text: "正在获取文件列表…")
                     } else if library.selectedKBFilesError != nil {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: "文件列表暂时获取失败，上次获取时这个库没有文件", actionTitle: nil, action: {})
-                    } else {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: selectedSummary?.fileCount == 0 ? "文件列表暂时获取失败，上次获取时这个库没有文件" : "文件列表暂时获取失败", actionTitle: nil, action: {})
+                    } else if selectedSummary?.fileCount == 0 {
                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
+                    } else {
+                        ATEmptyState(symbol: "doc", message: "文件列表状态暂未获取", actionTitle: nil, action: {})
                     }
                 } else {
                     ForEach(files) { file in
@@ -1705,7 +1707,7 @@ struct LearningKBFileViewer: View {
     private func contentBody(_ content: LearningKBFileContent) -> some View {
         let rawErrorMessage = content.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
         let errorText = (rawErrorMessage?.isEmpty == false ? rawErrorMessage : nil)
-            ?? (content.ok == nil ? "文件读取状态未确认" : "读取文件失败")
+            ?? (content.ok == nil && content.error == nil ? "文件读取状态未确认" : "读取文件失败")
         if content.ok != true || content.error != nil {
             ATEmptyState(
                 symbol: content.error?.code == "UNSUPPORTED_TYPE" ? "doc.badge.gearshape" : "exclamationmark.triangle",
@@ -1771,7 +1773,7 @@ struct LearningKBFileViewer: View {
             if r.data.ok != true || r.data.error != nil {
                 let rawErrorMessage = r.data.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
                 errorMessage = (rawErrorMessage?.isEmpty == false ? rawErrorMessage : nil)
-                    ?? (r.data.ok == nil ? "文件读取状态未确认" : "读取文件失败")
+                    ?? (r.data.ok == nil && r.data.error == nil ? "文件读取状态未确认" : "读取文件失败")
                 return
             }
             content = r.data

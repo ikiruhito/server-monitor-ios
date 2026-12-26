@@ -1005,16 +1005,20 @@ final class DeepTutorStore: ObservableObject {
             error = "对话标识缺失"
             return
         }
+        if activeSessionID != sessionID {
+            messages = []
+        }
         activeSessionID = sessionID
         messageBeforeCursor = nil
         messageHasMoreBefore = false
         isLoadingEarlierMessages = false
-        messages = []
         guard let api else {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
             if let localMessages {
-                messages = localMessages
+                if !localMessages.isEmpty {
+                    messages = localMessages
+                }
                 error = "尚未配置基础设施，请先在设置中配置"
             } else {
                 error = "尚未配置基础设施，本地历史对话读取失败"
@@ -1032,16 +1036,21 @@ final class DeepTutorStore: ObservableObject {
             guard token == messageRequestID else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
-            let localList = localMessages ?? []
             if let message = r.data.error?.displayText,
                !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                messages = localList
+                if let localMessages, !localMessages.isEmpty {
+                    messages = localMessages
+                }
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
-                messages = localList
+                if let localMessages, !localMessages.isEmpty {
+                    messages = localMessages
+                }
                 error = "读取对话失败"
             } else if r.data.items == nil && r.data.messages == nil {
-                messages = localList
+                if let localMessages, !localMessages.isEmpty {
+                    messages = localMessages
+                }
                 error = "读取对话失败"
             } else {
                 let serverMessages = r.data.list
@@ -1049,7 +1058,9 @@ final class DeepTutorStore: ObservableObject {
                     messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
                     error = overviewError ?? coursesError ?? sessionsError
                 } else {
-                    messages = serverMessages
+                    if !serverMessages.isEmpty {
+                        messages = serverMessages
+                    }
                     error = "本地历史对话读取失败"
                 }
                 let nextCursor = r.data.nextBefore?.value
@@ -1065,7 +1076,9 @@ final class DeepTutorStore: ObservableObject {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID, !Task.isCancelled else { return }
             if let localMessages {
-                messages = localMessages
+                if !localMessages.isEmpty {
+                    messages = localMessages
+                }
                 report(error, "读取对话失败")
             } else {
                 self.error = "读取对话失败"

@@ -1149,9 +1149,6 @@ struct LifeOSStudyView: View {
                     let dtError = (dt.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if dt.ok == true, dtError.isEmpty {
                         row("可用性", "可用")
-                        if dt.stale == true {
-                            ATStatusDot(color: Palette.warn, text: "数据可能已过期")
-                        }
                     } else if dt.ok == false || !dtError.isEmpty {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: "DeepTutor 暂不可用，请稍后再试", actionTitle: nil, action: nil)
                     } else {

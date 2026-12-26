@@ -481,7 +481,7 @@ final class HealthPhotoStore: ObservableObject {
                                    body: ["image_base64": imageBase64, "mime": mime], timeout: 180)
             let errorText = HealthPhotoFormat.clean(r.data.error?.displayText ?? "")
             if r.data.ok != true || r.data.error != nil {
-                let msg = errorText.isEmpty ? "请重试" : errorText
+                let msg = (errorText.isEmpty || errorText == "—") ? "请重试" : errorText
                 error = "识别失败：\(msg)"
                 retryTitle = Self.retryTitle(for: msg)
                 return nil
@@ -551,7 +551,7 @@ final class HealthPhotoStore: ObservableObject {
                                    body: ["draft": draftBody, "idempotency_key": idempotencyKey])
             let errorText = HealthPhotoFormat.clean(r.data.error?.displayText ?? "")
             if r.data.ok != true || r.data.error != nil {
-                let msg = errorText.isEmpty ? "保存结果未确认，请核对后重试" : errorText
+                let msg = (errorText.isEmpty || errorText == "—") ? "保存结果未确认，请核对后重试" : errorText
                 if msg.contains("不同草稿") || msg.contains("idempotency_key") {
                     photoConfirmIdempotencyKey = nil
                     photoConfirmDraftBody = nil

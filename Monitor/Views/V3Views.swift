@@ -99,6 +99,7 @@ final class V3Store: ObservableObject {
             failureSummary = tr.failureSummary
             archivedFailures = tr.archivedFailures ?? []
             tasksError = nil
+            rebuildDerived()
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             tasksError = msg.isEmpty ? "任务读取失败" : msg
@@ -145,7 +146,10 @@ final class V3Store: ObservableObject {
         b.inputAuthCount = b.otherNeeds.filter { $0.state != "awaiting_acceptance" }.count
         b.archivedInTasksCount = tasks.filter { $0.archived == true }.count
         buckets = b
-        let localArchivedCount = max(archivedFailures.count, b.archivedInTasksCount)
+        let categoryArchivedCount = failureSummary?.categories?.reduce(0) { (sum: Int, item: (key: String, value: Int)) -> Int in
+            sum + (item.key == "needs_attention" ? 0 : item.value)
+        } ?? 0
+        let localArchivedCount = max(max(archivedFailures.count, b.archivedInTasksCount), categoryArchivedCount)
         if let n = failureSummary?.historicalArchivedCount, n >= localArchivedCount {
             archivedCount = n
         } else if localArchivedCount > 0 {
@@ -254,7 +258,10 @@ struct TasksView: View {
             return "失败待处理 — · 历史归档 —"
         }
         let tasksUnknown = v3.tasks.isEmpty && ((v3.tasksError != nil && v3.tasksGeneratedTs == nil) || !v3.loadedOnce)
-        let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil
+        let hasArchiveCategories = v3.failureSummary?.categories?.contains(where: { (item: (key: String, value: Int)) -> Bool in
+            item.key != "needs_attention" && item.value > 0
+        }) ?? false
+        let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil || hasArchiveCategories
         let archivedText = archivedKnown ? "\(archivedCount)" : "—"
         let failedText = tasksUnknown ? "—" : "\(failed.count)"
         var parts = ["失败待处理 \(failedText)", "历史归档 \(archivedText)"]
@@ -646,7 +653,7 @@ struct EventsView: View {
                     let visibleEvents = filtered
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
-                            Text((v3.eventsError != nil && (!v3.events.isEmpty || v3.eventsGeneratedTs != nil)) ? "上次发生了什么" : "刚才发生了什么")
+                            Text(v3.eventsError != nil ? ((!v3.events.isEmpty || v3.eventsGeneratedTs != nil) ? "上次发生了什么" : "事件状态 —") : ((v3.loadedOnce || !v3.events.isEmpty) ? "刚才发生了什么" : "事件状态 —"))
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                             UpdatedStamp(ts: v3.eventsGeneratedTs)

@@ -28,7 +28,7 @@ struct OverviewView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else if store.priority.error != nil {
-                    Label("优先级数据读取失败，可下拉重试", systemImage: "exclamationmark.triangle.fill")
+                    Label(store.priority.value == nil ? "优先级数据读取失败，可下拉重试" : "刷新失败，数据截至上次更新", systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -542,14 +542,14 @@ struct VitalsCard: View {
     }
 
     private func fraction(_ flex: Flex?) -> Double? {
-        guard let value = flex?.double, value.isFinite, value >= 0 else { return nil }
+        guard let flex, let value = flex.double, value.isFinite, value >= 0, !flex.isUnknown else { return nil }
         return min(max(value / 100, 0), 1)
     }
 
     private var loadText: String {
         guard let l1 = v?.load1, let d1 = l1.double, d1.isFinite, d1 >= 0, !l1.isUnknown else { return "—" }
-        let l5 = (v?.load5.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.load5.display ?? "—") : "—"
-        let l15 = (v?.load15.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.load15.display ?? "—") : "—"
+        let l5 = (v?.load5.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.load5.isUnknown == false ? (v?.load5.display ?? "—") : "—"
+        let l15 = (v?.load15.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true && v?.load15.isUnknown == false ? (v?.load15.display ?? "—") : "—"
         return "\(l1.display) / \(l5) / \(l15)"
     }
 
