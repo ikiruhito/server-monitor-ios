@@ -1600,7 +1600,10 @@ struct ResourceView: View {
                         }
                     }
 
-                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : (resError != nil ? "上次 \(providers.count) 个" : "\(providers.count) 个"), symbol: "cpu.fill")
+                    SectionHeader(title: "AI Provider", trailing: providerTrailing, symbol: "cpu.fill")
+                    if let e = resError, !providers.isEmpty {
+                        DataStateView(kind: .stale, text: "Provider 刷新失败，显示上次数据：\(e)")
+                    }
                     if providers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
@@ -1614,7 +1617,10 @@ struct ResourceView: View {
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
-                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : (resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"), symbol: "point.3.connected.trianglepath.dotted")
+                    SectionHeader(title: "New API 渠道", trailing: channelTrailing, symbol: "point.3.connected.trianglepath.dotted")
+                    if let e = resError, !channels.isEmpty {
+                        DataStateView(kind: .stale, text: "渠道刷新失败，显示上次数据：\(e)")
+                    }
                     if channels.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
@@ -1637,7 +1643,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载服务…")
                         } else if let e = store.services.error {
-                            ATEmptyState(symbol: "server.rack", message: store.services.value == nil ? "服务数据读取失败：\(e.localizedDescription)" : (store.services.value?.items == nil ? "服务数据刷新失败，上次数据未知" : "服务数据刷新失败，上次列表为空"), actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(symbol: "server.rack", message: servicesErrorMessage(e), actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")
                         }
@@ -1647,7 +1653,7 @@ struct ResourceView: View {
                                 ForEach(services.prefix(3)) { s in
                                     let statusText = serviceStatusText(s)
                                     HStack(spacing: 7) {
-                                        Text([s.label, s.unit, s.serviceId].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "—")
+                                        Text(firstNonEmptyText([s.label, s.unit, s.serviceId]))
                                             .font(.caption).lineLimit(1)
                                         Spacer()
                                         if !s.memoryMb.isUnknown {
@@ -1675,7 +1681,7 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载定时任务…")
                         } else if let e = store.timers.error {
-                            ATEmptyState(symbol: "timer", message: store.timers.value == nil ? "定时任务读取失败：\(e.localizedDescription)" : (store.timers.value?.timers == nil ? "定时任务刷新失败，上次数据未知" : "定时任务刷新失败，上次列表为空"), actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(symbol: "timer", message: timersErrorMessage(e), actionTitle: "重试", action: { Task { await load() } })
                         } else {
                             ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")
                         }
@@ -1713,9 +1719,32 @@ struct ResourceView: View {
         return store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary
     }
     private var timersTrailing: String {
-        if loading && sortedTimers.isEmpty { return "加载中…" }
+        if loading && timers.isEmpty { return "加载中…" }
         if store.timers.value?.timers == nil { return "未知" }
-        return store.timers.error != nil ? "上次 \(sortedTimers.count) 个" : "\(sortedTimers.count) 个"
+        return store.timers.error != nil ? "上次 \(timers.count) 个" : "\(timers.count) 个"
+    }
+    private var providerTrailing: String {
+        if res?.providers == nil { return "—" }
+        return resError != nil ? "上次 \(providers.count) 个" : "\(providers.count) 个"
+    }
+    private var channelTrailing: String {
+        if res?.channels == nil { return "—" }
+        return resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"
+    }
+    private func servicesErrorMessage(_ e: Error) -> String {
+        if store.services.value == nil { return "服务数据读取失败：\(e.localizedDescription)" }
+        if store.services.value?.items == nil { return "服务数据刷新失败，上次数据未知" }
+        return "服务数据刷新失败，上次列表为空"
+    }
+    private func timersErrorMessage(_ e: Error) -> String {
+        if store.timers.value == nil { return "定时任务读取失败：\(e.localizedDescription)" }
+        if store.timers.value?.timers == nil { return "定时任务刷新失败，上次数据未知" }
+        return "定时任务刷新失败，上次列表为空"
+    }
+    private func firstNonEmptyText(_ candidates: [String?]) -> String {
+        let texts: [String] = candidates.compactMap { (s: String?) -> String? in s }
+        let trimmed: [String] = texts.map { (s: String) -> String in s.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return trimmed.first { (s: String) -> Bool in !s.isEmpty } ?? "—"
     }
     private func linkRow(_ title: String) -> some View {
         HStack { Text(title).font(Typo.ui(14, .semibold)); Spacer()
@@ -1836,10 +1865,11 @@ struct PendingOverviewCard: View {
                 let isAlert = kind.contains("alert")
                 let rawTaskId = it.taskId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
+                let rawTitle = it.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 items.append(LaneItem(
                     id: it.id,
                     lane: isFail ? "失败" : (isAlert ? "告警" : "拍板"),
-                    title: it.title ?? "待处理事项",
+                    title: rawTitle.isEmpty ? "待处理事项" : rawTitle,
                     color: isFail ? Palette.danger : Palette.warn,
                     taskId: taskId,
                     tab: (taskId != nil || isAlert || isFail) ? SuperAppTab.serverAI.rawValue : SuperAppTab.settings.rawValue))
@@ -1847,8 +1877,9 @@ struct PendingOverviewCard: View {
             return items
         }
         for a in approvals.filter({ $0.state == "pending" }) {
+            let rawTitle = a.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             items.append(LaneItem(id: "ap-\(a.approvalId)", lane: "审批",
-                                  title: a.title ?? "等待审批",
+                                  title: rawTitle.isEmpty ? "等待审批" : rawTitle,
                                   color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
         for (index, t) in tasks.filter({ $0.archived != true && $0.state == "failed" }).enumerated() {
@@ -2097,6 +2128,12 @@ struct TaskDetailView: View {
         if isUnknownState(task.state) { return "验收状态未知" }
         return "尚未进入验收"
     }
+    private var createdUpdatedText: String {
+        let created: String = Fmt.dayTime(task.createdTs == 0 ? nil : task.createdTs)
+        let updated: String = Fmt.dayTime(task.updatedTs == 0 ? nil : task.updatedTs)
+        let ago: String = Fmt.ago(task.updatedTs == 0 ? nil : task.updatedTs)
+        return "创建 \(created) · 更新 \(updated)（\(ago)）"
+    }
 
     var body: some View {
         ScrollView {
@@ -2121,7 +2158,7 @@ struct TaskDetailView: View {
                             }
                             Text("优先级 \(task.priorityLabel)").font(.caption).foregroundStyle(Palette.dim)
                         }
-                        Text("创建 \(Fmt.dayTime(task.createdTs == 0 ? nil : task.createdTs)) · 更新 \(Fmt.dayTime(task.updatedTs == 0 ? nil : task.updatedTs))（\(Fmt.ago(task.updatedTs == 0 ? nil : task.updatedTs))）")
+                        Text(createdUpdatedText)
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                         if let stop = task.stopCondition, !stop.isEmpty {
                             Text("停止条件：\(stop)").font(.caption).foregroundStyle(Palette.warn)
@@ -2326,13 +2363,18 @@ struct EventDetailView: View {
         if let last { return last }
         return event.ts == 0 ? nil : event.ts
     }
+    private var eventHeadline: String {
+        let candidates: [String?] = [event.title, event.message]
+        let texts: [String] = candidates.compactMap { (s: String?) -> String? in s }
+        return texts.first { (s: String) -> Bool in !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件"
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text([event.title, event.message].compactMap { (s: String?) -> String? in s }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "系统事件").font(Typo.moduleTitle)
+                        Text(eventHeadline).font(Typo.moduleTitle)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(severityLabel).font(.caption.bold())
@@ -2690,10 +2732,11 @@ struct AIAskView: View {
                     Spacer()
                     UpdatedStamp(ts: a.generatedTs == 0 ? nil : a.generatedTs)
                 }
-                if let fb = a.fallbackLabel {
+                if let fb = a.fallbackLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !fb.isEmpty {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)
                 }
-                Text(a.answer ?? "没有结论").font(Typo.bodyText).foregroundStyle(Palette.text)
+                let answerText = (a.answer ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                Text(answerText.isEmpty ? "没有结论" : answerText).font(Typo.bodyText).foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
                 let all = a.evidence ?? []

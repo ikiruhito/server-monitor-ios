@@ -761,7 +761,6 @@ final class DeepTutorStore: ObservableObject {
     func loadOverview() async {
         overviewRequestID += 1
         let token = overviewRequestID
-        overviewError = nil
         guard let api else { overviewError = "尚未配置服务器"; return }
         do {
             let r: (data: DTOverview, meta: SuperAppMeta?) =
@@ -800,7 +799,6 @@ final class DeepTutorStore: ObservableObject {
     func loadCourses() async {
         coursesRequestID += 1
         let token = coursesRequestID
-        coursesError = nil
         guard let api else { coursesError = "尚未配置服务器"; return }
         do {
             // 课程列表以本次接口响应为准，空列表也是有效结果。
@@ -832,7 +830,6 @@ final class DeepTutorStore: ObservableObject {
     func loadSessions() async {
         sessionsRequestID += 1
         let token = sessionsRequestID
-        sessionsError = nil
         guard let api else { sessionsError = "尚未配置服务器"; return }
         do {
             let r: (data: DTSessionsResponse, meta: SuperAppMeta?) =

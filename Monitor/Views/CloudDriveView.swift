@@ -639,7 +639,7 @@ final class CloudDriveStore: ObservableObject {
     private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
-    private var fileListErrorText: String?
+    private(set) var fileListErrorText: String?
     private var sourcesErrorText: String?
     private var overviewErrorText: String?
 
@@ -664,7 +664,7 @@ final class CloudDriveStore: ObservableObject {
             syncErrorText()
         }
         guard let api = api else {
-            if items.isEmpty && breadcrumb.isEmpty {
+            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
                 fileListErrorText = "尚未配置服务器地址"
             } else {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：尚未配置服务器地址"
@@ -1307,7 +1307,7 @@ struct CloudDriveModuleView: View {
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
                     guard failure.message.contains("上传结果未能确认") else { return false }
-                    guard failure.source == store.source, failure.path == store.path, store.errorText == nil else { return false }
+                    guard failure.source == store.source, failure.path == store.path, store.fileListErrorText == nil else { return false }
                     return items.contains { $0.name == failure.name && !$0.isDirectory }
                 }
             }
@@ -1481,7 +1481,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.errorText != nil || store.loading || sourceDisconnected {
+                if store.fileListErrorText != nil || store.loading || sourceDisconnected {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1490,7 +1490,7 @@ struct CloudDriveModuleView: View {
                 Text("正在读取容量…")
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-            } else if store.errorText == nil {
+            } else if store.fileListErrorText == nil {
                 HStack(spacing: Space.sm) {
                     Text("容量暂未获取")
                         .font(Typo.auxText)
@@ -1552,11 +1552,11 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if (store.errorText != nil || sourceDisconnected), !store.loading, !store.items.isEmpty {
+                if (store.fileListErrorText != nil || sourceDisconnected), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text(store.errorText != nil ? "刷新失败，当前显示的是上次读取的文件" : (store.sourceOffline ? "当前来源暂未连接，显示的是上次读取的文件" : "当前来源状态未知，显示的是上次读取的文件"))
+                        Text(store.fileListErrorText != nil ? "刷新失败，当前显示的是上次读取的文件" : (store.sourceOffline ? "当前来源暂未连接，显示的是上次读取的文件" : "当前来源状态未知，显示的是上次读取的文件"))
                             .font(Typo.auxText)
                             .foregroundColor(Palette.text)
                         Spacer()

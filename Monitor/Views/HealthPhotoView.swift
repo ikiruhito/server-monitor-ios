@@ -481,9 +481,9 @@ final class HealthPhotoStore: ObservableObject {
                 return nil
             }
             let foodHasValue = draft.food.map {
-                $0.name != nil || $0.caloriesKcal != nil || $0.proteinG != nil || $0.carbsG != nil || $0.fatG != nil || $0.portion != nil
+                !HealthPhotoFormat.clean($0.name ?? "").isEmpty || $0.caloriesKcal != nil || $0.proteinG != nil || $0.carbsG != nil || $0.fatG != nil || !HealthPhotoFormat.clean($0.portion ?? "").isEmpty
             } ?? false
-            let draftHasValue = draft.type != nil || draft.date != nil || draft.time != nil || draft.value != nil || draft.unit != nil || draft.systolic != nil || draft.diastolic != nil || draft.pulse != nil || draft.context != nil || foodHasValue || draft.note != nil || draft.rawText != nil
+            let draftHasValue = !HealthPhotoFormat.clean(draft.type ?? "").isEmpty || !HealthPhotoFormat.clean(draft.date ?? "").isEmpty || !HealthPhotoFormat.clean(draft.time ?? "").isEmpty || draft.value != nil || !HealthPhotoFormat.clean(draft.unit ?? "").isEmpty || draft.systolic != nil || draft.diastolic != nil || draft.pulse != nil || !HealthPhotoFormat.clean(draft.context ?? "").isEmpty || foodHasValue || !HealthPhotoFormat.clean(draft.note ?? "").isEmpty || !HealthPhotoFormat.clean(draft.rawText ?? "").isEmpty
             guard draftHasValue else {
                 error = "识别失败：识别结果为空"
                 retryTitle = "重新识别"

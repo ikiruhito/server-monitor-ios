@@ -1338,14 +1338,28 @@ struct DispatchVizView: View {
         return text
     }
 
+    private func hourlySeriesUnknown(_ points: DispatchPayload.Points?, cumulativeEmpty: Bool) -> Bool {
+        guard let hourly = points?.hourly else { return true }
+        if !hourly.isEmpty && cumulativeEmpty { return true }
+        if store.payload?.ok != true && hourly.isEmpty { return true }
+        return false
+    }
+
+    private func dailySeriesUnknown(_ points: DispatchPayload.Points?, recentDaily: [DispatchPayload.Points.Daily]) -> Bool {
+        guard let daily = points?.daily else { return true }
+        if !recentDaily.isEmpty && recentDaily.allSatisfy({ $0.used == nil }) { return true }
+        if store.payload?.ok != true && daily.isEmpty { return true }
+        return false
+    }
+
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
         let budget = points?.teamBudget
         let cumulative = cumulativeSeries(points)
         let sortedDaily = (points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }
         let recentDaily = Array(sortedDaily.suffix(7))
         let daily = recentDaily.filter { $0.used != nil }
-        let hourlyUnknown = points?.hourly == nil || (points?.hourly?.isEmpty == false && cumulative.isEmpty) || (store.payload?.ok != true && points?.hourly?.isEmpty == true)
-        let dailyUnknown = points?.daily == nil || (!recentDaily.isEmpty && recentDaily.allSatisfy { $0.used == nil }) || (store.payload?.ok != true && points?.daily?.isEmpty == true)
+        let hourlyUnknown = hourlySeriesUnknown(points, cumulativeEmpty: cumulative.isEmpty)
+        let dailyUnknown = dailySeriesUnknown(points, recentDaily: recentDaily)
         return ATCard {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(

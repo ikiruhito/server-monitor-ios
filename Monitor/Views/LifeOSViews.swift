@@ -1163,7 +1163,8 @@ struct LifeOSHealthView: View {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty, trendNote != "读取中" {
                         let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持")
-                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { await store.refreshHealth() } } : nil)
+                        let trendNeedsAuth = trendNote.hasPrefix("健康权限申请失败")
+                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { if trendNeedsAuth { await store.requestHealthAuthorization() } else { await store.refreshHealth() } } } : nil)
                     }
                     if !(store.trendNote ?? "").contains("失败"),
                        HKHealthStore.isHealthDataAvailable(),

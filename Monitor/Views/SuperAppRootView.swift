@@ -204,8 +204,7 @@ struct DashboardModuleView: View {
     }
 
     private var hasPointsData: Bool {
-        guard let points else { return false }
-        return points.todayUsed != nil || points.balance != nil || points.error != nil || points.ok != true
+        points != nil
     }
 
     private var lifeosStale: Bool {
@@ -665,7 +664,7 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(ankiOld ? "学习记录暂未获取" : (week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")))
+                Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (ankiOld ? "内容可能不是最新" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录")))
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
             }
@@ -681,8 +680,8 @@ struct DashboardModuleView: View {
                         metric(title: "今日已用", value: decimalText(points?.todayUsed), unit: "分")
                         metric(title: "当前余额", value: decimalText(points?.balance), unit: "分")
                     }
-                    if points?.error != nil || points?.ok != true || lifeosStale {
-                        Text("内容可能不是最新")
+                    if points?.error != nil || points?.ok != true || lifeosStale || (points?.todayUsed == nil && points?.balance == nil) {
+                        Text((points?.todayUsed != nil || points?.balance != nil) ? "内容可能不是最新" : "暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -1057,6 +1056,8 @@ struct LifeOSModuleView: View {
                         }
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
+                    } else if let err = section?.error {
+                        V22WriteError(text: err.displayText)
                     } else if let err = overview.error {
                         V22WriteError(text: err.message)
                     } else if section?.news?.ok == false {
@@ -1196,6 +1197,9 @@ struct TeamModuleView: View {
 
     private var teamQuotaPage: some View {
         Group {
+            if let err = team?.error {
+                V22WriteError(text: err.displayText)
+            }
             if let r = team?.resources {
                 ATCard {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1229,6 +1233,13 @@ struct TeamModuleView: View {
                     }
                 }
             }
+            if team?.resources == nil {
+                if overview.overview == nil && overview.error == nil && team?.error == nil {
+                    ATCard { ATLoadingRow(text: "读取模型与积分…") }
+                } else {
+                    ATCard { ATEmptyState(symbol: "cpu.fill", message: "模型与积分暂未获取") }
+                }
+            }
             if let p = overview.overview?.settings?.budget {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1247,13 +1258,29 @@ struct TeamModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "事件", trailing: e.count.map { "\($0) 条" } ?? "条数未知", symbol: "list.bullet.rectangle")
-                        ForEach((e.items ?? []).prefix(5)) { item in
-                            Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(2)
+                        if let items = e.items {
+                            if items.isEmpty {
+                                Text(e.count == 0 ? "暂无事件" : "事件暂未获取")
+                                    .font(Typo.ui(12)).foregroundStyle(Palette.dim)
+                            } else {
+                                ForEach(items.prefix(5)) { item in
+                                    Text("· \(item.title ?? "—")").font(Typo.ui(12)).foregroundStyle(Palette.text).lineLimit(2)
+                                }
+                            }
+                        } else {
+                            Text("事件暂未获取")
+                                .font(Typo.ui(12)).foregroundStyle(Palette.dim)
                         }
                     }
                 }
+            } else if overview.overview == nil && overview.error == nil && team?.error == nil {
+                ATCard { ATLoadingRow(text: "读取事件…") }
+            } else {
+                ATCard { ATEmptyState(symbol: "list.bullet.rectangle", message: "事件暂未获取") }
             }
-
+            if let err = team?.error {
+                V22WriteError(text: err.displayText)
+            }
         }
     }
 }
@@ -1408,6 +1435,8 @@ struct LearningModuleView: View {
                 }
                 if overview.error != nil, learning?.deeptutor != nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
+                } else if overview.error == nil, learning?.deeptutor != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                    Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 NavigationLink { DeepTutorNativeView() } label: {
                     Text("打开 DeepTutor")
