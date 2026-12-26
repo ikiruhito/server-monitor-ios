@@ -261,11 +261,13 @@ final class LifeOSStore: ObservableObject {
         d.set(manualSleepMinutes, forKey: "lifeos.sleep.\(day)")
         return todoSaved
     }
-    func addTodo(_ title: String) {
+    @discardableResult
+    func addTodo(_ title: String) -> Bool {
         refreshDayIfNeeded()
         let t = title.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return }
-        todos.append(LifeOSTodo(title: t, day: loadedDay)); saveLocal()
+        guard !t.isEmpty else { return false }
+        todos.append(LifeOSTodo(title: t, day: loadedDay))
+        return saveLocal()
     }
     @discardableResult
     func toggleTodo(_ todo: LifeOSTodo) -> Bool {
@@ -273,8 +275,8 @@ final class LifeOSStore: ObservableObject {
         if let i = todos.firstIndex(where: { $0.id == todo.id }) {
             let newDone = !todos[i].done
             todos[i].done = newDone
-            saveLocal()
-            return newDone
+            if saveLocal() { return newDone }
+            return todos.first(where: { $0.id == todo.id })?.done ?? todo.done
         }
         return false
     }
@@ -857,7 +859,7 @@ struct LifeOSHomeView: View {
                                 ProgressView(value: Double(doneTodoCount), total: Double(store.todos.count))
                                     .tint(Palette.accent)
                                     .accessibilityLabel("今日计划完成进度")
-                            } else {
+                            } else if store.localTodosError == nil {
                                 Text("今天还没有计划")
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.dim)
@@ -896,8 +898,7 @@ struct LifeOSHomeView: View {
                                 Button("添加") {
                                     let trimmed = newTodo.trimmingCharacters(in: .whitespacesAndNewlines)
                                     guard !trimmed.isEmpty else { return }
-                                    store.addTodo(trimmed)
-                                    newTodo = ""
+                                    if store.addTodo(trimmed) { newTodo = "" }
                                 }
                                     .buttonStyle(LuxuryButtonStyle())
                                     .frame(minHeight: 44)
@@ -1189,8 +1190,8 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty, trendNote != "读取中" {
-                        let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持")
-                        let trendNeedsAuth = trendNote.hasPrefix("健康权限申请失败")
+                        let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持") || trendNote.contains("不可用") || trendNote.contains("未授权")
+                        let trendNeedsAuth = trendNote.hasPrefix("健康权限申请失败") || trendNote.contains("未授权")
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { if trendNeedsAuth { await store.requestHealthAuthorization() } else { await store.refreshHealth() } } } : nil)
                     } else if !store.healthLoading,
                        !(store.trendNote ?? "").contains("失败"),
@@ -1352,6 +1353,7 @@ struct LifeOSLifeView: View {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
+        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes == nil, store.healthLoading { return "读取中" }
         return "未记录"
     }
     var body: some View {

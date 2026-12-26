@@ -2669,6 +2669,7 @@ struct BackupRestoreView: View {
             }
             return loadedOnce ? "暂无备份" : "备份"
         }
+        if error != nil { return "刷新失败，显示上次数据" }
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime == 0 ? nil : backups.first?.mtime))"
     }
 

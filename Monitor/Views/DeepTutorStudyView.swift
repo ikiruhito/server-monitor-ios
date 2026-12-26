@@ -986,14 +986,19 @@ final class DTPendingStore: ObservableObject {
             } else if let newPending = pending {
                 let newID = dtClean(newPending.questionID)
                 if newID == nil || dtClean(newPending.prompt) == nil || (newPending.isChoice && newPending.options.isEmpty) {
-                    skipNotice = nil
+                    skipNotice = "已跳过，但新题目内容不完整，请换一题或重新加载。"
                 } else if newID == questionID {
                     skipNotice = "已跳过，但服务端仍返回同一道题。"
                 } else {
                     skipNotice = "已跳过，已换一题。"
                 }
             } else if case .empty = phase {
-                skipNotice = "已跳过，暂无下一题。"
+                let hint = dtClean(store.emptyHint)
+                if hint == nil || hint == "暂无待答题目" {
+                    skipNotice = "已跳过，暂无下一题。"
+                } else {
+                    skipNotice = "已跳过：\(hint ?? "")"
+                }
             }
         } catch {
             guard seq == requestSeq else { return }
@@ -1147,8 +1152,8 @@ struct DTPendingQuestionCard: View {
         ATEmptyState(symbol: "book.closed", message: "请先选择课程", actionTitle: nil, action: nil)
     }
 
-    private func skipNoticeView(_ notice: String) -> some View {
-        let isProblem = notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回") || notice.contains("已切换") || notice.contains("未确认") || notice.contains("未计入")
+    private func skipNoticeView(_ notice: String, forceProblem: Bool = false) -> some View {
+        let isProblem = forceProblem || notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回") || notice.contains("已切换") || notice.contains("未确认") || notice.contains("未计入") || notice.contains("未返回") || notice.contains("异常") || notice.contains("错误") || notice.contains("无效") || notice.contains("不完整") || notice.contains("不存在") || notice.contains("未提供")
         let color = isProblem ? Palette.warn : Palette.accent
 
         return HStack(alignment: .top, spacing: Space.xs) {
@@ -1214,15 +1219,11 @@ struct DTPendingQuestionCard: View {
     }
 
     private var emptyView: some View {
-        let isDefaultEmpty: Bool
-        if case .empty = store.phase {
-            isDefaultEmpty = store.emptyHint == "暂无待答题目"
-        } else {
-            isDefaultEmpty = false
-        }
+        let hint = dtClean(store.emptyHint)
+        let isDefaultEmpty = hint == nil || hint == "暂无待答题目"
         return ATEmptyState(
             symbol: "questionmark.bubble",
-            message: isDefaultEmpty ? "当前没有待答题目" : store.emptyHint,
+            message: isDefaultEmpty ? "当前没有待答题目" : (hint ?? "当前没有待答题目"),
             actionTitle: "让 DeepTutor 出一道题",
             action: {
                 selectedOptionIndex = nil
@@ -1238,7 +1239,7 @@ struct DTPendingQuestionCard: View {
         switch action {
         case .submit:
             if let pending = store.pending {
-                skipNoticeView(message)
+                skipNoticeView(message, forceProblem: true)
                 questionView(pending, submitting: false)
             } else {
                 failedView(message: message, action: action)
@@ -1248,7 +1249,7 @@ struct DTPendingQuestionCard: View {
         case .nextQuestion:
             if let retained = retainedGrade, store.submittedAnswer != nil {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    skipNoticeView("\(message)下面保留上次作答结果，可点“下一题”重试。")
+                    skipNoticeView("\(message)下面保留上次作答结果，可点“下一题”重试。", forceProblem: true)
                     gradedView(retained)
                 }
             } else {

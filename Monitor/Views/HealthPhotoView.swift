@@ -1745,6 +1745,9 @@ struct HealthPhotoView: View {
         }
         let mime = pendingMime
         localError = nil
+        result = nil
+        batchItems = []
+        currentBatchIndex = nil
         batchProgress = 0
         batchTotal = 1
         cancelRequested = false
@@ -1797,7 +1800,7 @@ struct HealthPhotoView: View {
     // MARK: - 表单校验 → confirm
 
     private func startConfirm() {
-        guard case .editing = stage, !store.isConfirming, !store.isExtracting, !isBatchSaving else { return }
+        guard case .editing = stage, !store.isConfirming, !store.isExtracting, !isBatchSaving, retryingBatchIndex == nil else { return }
         if !batchItems.isEmpty && currentBatchIndex == nil {
             localError = "请先在批量结果中选择要确认的图片"
             return
@@ -1819,6 +1822,7 @@ struct HealthPhotoView: View {
         } else {
             confirmKey = nil
         }
+        let summary = form.summaryText
         stage = .confirming
         Task { @MainActor in
             let res = await store.confirm(draftBody: body, idempotencyKey: confirmKey)
@@ -1826,7 +1830,7 @@ struct HealthPhotoView: View {
                 result = res
                 localError = nil
                 batchSaveMessage = nil
-                sessionSaved.append(form.summaryText + (res.kbWritten == false ? "（个人知识库未写入）" : (res.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
+                sessionSaved.append(summary + (res.kbWritten == false ? "（个人知识库未写入）" : (res.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
                 onConfirmed?()
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems.remove(at: idx)
@@ -1922,13 +1926,13 @@ struct HealthPhotoView: View {
             body["food"] = food
 
         default:
-            if let v = HealthPhotoFormat.parseNumber(form.valueText) {
-                guard validateRange(type: form.type, value: v) else { return nil }
-                body["value"] = v
-            } else {
+            let valueInput = HealthPhotoFormat.clean(form.valueText)
+            guard !valueInput.isEmpty, let v = HealthPhotoFormat.parseNumber(valueInput) else {
                 localError = form.type == "other" ? "请填写数值" : "请填写\(HealthPhotoFormat.typeLabel(form.type))数值"
                 return nil
             }
+            guard validateRange(type: form.type, value: v) else { return nil }
+            body["value"] = v
             let unit = HealthPhotoFormat.clean(form.unitText)
             if unit.isEmpty, form.type != "other", !HealthPhotoFormat.defaultUnit(for: form.type).isEmpty {
                 localError = "单位请填写 \(HealthPhotoFormat.defaultUnit(for: form.type))"
@@ -2163,8 +2167,10 @@ struct HealthPhotoView: View {
             if !batchItems.isEmpty {
                 if batchItems.allSatisfy({ item in item.error != nil }) {
                     localError = "批量识别失败，请重试"
+                    stage = .failed
+                } else {
+                    stage = .editing
                 }
-                stage = .editing
             } else {
                 if wasCancelled {
                     localError = "已取消识别，可重试或重新选图"

@@ -267,14 +267,26 @@ struct ServicesSummaryCard: View {
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state != "inactive" && state != "disabled" && state != "standby"
         }.count
+        let standby = items.filter { item in
+            (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "standby"
+        }.count
         let unknown = items.filter { item in
             guard !item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state.isEmpty || state == "unknown"
         }.count
+        let normalTotal = items.count - standby
         if unknown > 0 {
-            if ok == 0 { return "\(unknown) 项未知" }
-            return "\(ok)/\(items.count) 正常，\(unknown) 项未知"
+            if ok == 0 {
+                if standby > 0 { return "\(unknown) 项未知，\(standby) 项待命" }
+                return "\(unknown) 项未知"
+            }
+            let base = "\(ok)/\(normalTotal) 正常，\(unknown) 项未知"
+            return standby > 0 ? base + "，\(standby) 项待命" : base
+        }
+        if standby > 0 {
+            if normalTotal == 0 { return "\(standby) 项待命" }
+            return "\(ok)/\(normalTotal) 正常，\(standby) 项待命"
         }
         return "\(ok)/\(items.count) 正常"
     }
