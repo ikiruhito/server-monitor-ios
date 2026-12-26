@@ -1354,7 +1354,7 @@ struct CloudDriveModuleView: View {
 
     private var sourceDisconnected: Bool {
         if store.sourceOffline { return true }
-        return store.source != "server" && store.currentSource == nil && !store.sources.isEmpty
+        return store.source != "server" && store.currentSource == nil
     }
 
     private var offlinePanel: some View {
@@ -1427,6 +1427,19 @@ struct CloudDriveModuleView: View {
             } else if store.errorText == nil {
                 HStack(spacing: Space.sm) {
                     Text("容量暂未获取")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.dim)
+                    Spacer()
+                    Button("重试") {
+                        Task { await store.loadFiles() }
+                    }
+                    .font(Typo.ui(13, .medium))
+                    .foregroundColor(Palette.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+            } else {
+                HStack(spacing: Space.sm) {
+                    Text("容量暂时读不到")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
                     Spacer()
@@ -1540,6 +1553,10 @@ struct CloudDriveModuleView: View {
                                             )
                                         }
                                     }
+                                    if uploadFailures.contains(where: { pending in pending.id == failure.id && pending.message.contains("上传结果未能确认") }),
+                                       store.errorText == nil, store.items.isEmpty, !store.loading {
+                                        store.errorText = "刷新核对失败，请重试"
+                                    }
                                 } else {
                                     await retryUpload(failure)
                                 }
@@ -1589,10 +1606,21 @@ struct CloudDriveModuleView: View {
                 }
                 actionButtons
                 if let reason = uploadDisabledReason {
-                    Text(reason)
-                        .font(Typo.auxText)
-                        .foregroundColor(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: Space.sm) {
+                        Text(reason)
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        if reason == "暂未获取上传权限，请刷新后重试" {
+                            Button("刷新") {
+                                Task { await store.reload() }
+                            }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundColor(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                        }
+                    }
                 }
             }
         }
@@ -1748,7 +1776,7 @@ struct CloudDriveModuleView: View {
                 }
                 Spacer()
                 if !item.isDirectory {
-                    Text(item.displaySize)
+                    Text(item.sizeBytes == nil ? "—" : item.displaySize)
                         .font(Typo.mono(12, .regular))
                         .foregroundColor(Palette.dim)
                         .lineLimit(1)
@@ -1765,7 +1793,7 @@ struct CloudDriveModuleView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(item.isDirectory ? "文件夹 \(item.name)" : "文件 \(item.name)，大小 \(item.displaySize)")
+        .accessibilityLabel(item.isDirectory ? "文件夹 \(item.name)" : "文件 \(item.name)，大小 \(item.sizeBytes == nil ? "—" : item.displaySize)")
         .accessibilityHint(item.isDirectory ? "打开文件夹" : "查看文件详情")
     }
 
@@ -2180,12 +2208,18 @@ private struct FileDetailSheet: View {
                 MetricRow(label: "名称", value: item.name)
                 MetricRow(label: "类型", value: typeText)
                 if !item.isDirectory {
-                    MetricRow(label: "大小", value: item.displaySize)
+                    MetricRow(label: "大小", value: item.sizeBytes == nil ? "—" : item.displaySize)
                 }
                 if let timeText = cdDateText(item.modifiedAt) {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
+                if store.errorText != nil {
+                    Text("当前显示的是上次读取的文件信息")
+                        .font(Typo.auxText)
+                        .foregroundColor(Palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -2266,11 +2300,15 @@ private struct FileDetailSheet: View {
                                 .foregroundColor(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if store.shareNeedsVerification, store.shareNeedsVerificationItemId == item.itemId {
+                        if shareNeedsCheck || (store.shareNeedsVerification && store.shareNeedsVerificationItemId == item.itemId) {
                             CDActionButton(title: "刷新核对分享", symbol: "checkmark.circle", color: Palette.accent, isDisabled: isBusy) {
                                 Task {
                                     if await store.loadShares() {
-                                        store.acknowledgeShareVerification()
+                                        if store.shareNeedsVerification {
+                                            store.acknowledgeShareVerification()
+                                        }
+                                        shareNeedsCheck = false
+                                        localError = nil
                                     }
                                 }
                             }

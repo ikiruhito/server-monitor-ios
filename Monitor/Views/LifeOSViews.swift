@@ -148,7 +148,7 @@ final class LifeOSStore: ObservableObject {
     /// HealthKit 查询进行中：用于如实显示「读取中」，避免与真无数据混淆
     @Published var healthLoading = false
 
-    private var loadedDay: String = ""
+    private(set) var loadedDay: String = ""
     private var healthDay: String = ""
     private var healthRefreshPending = false
     private var notificationObservers: [NSObjectProtocol] = []
@@ -906,6 +906,10 @@ struct LifeOSHomeView: View {
                     }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: store.loadedDay) { _, _ in
+            removedTodo = nil
+            pendingDelete = nil
+        }
     }
     private func ringColumn(icon: String, color: Color, progress: Double?,
                             title: String, number: Double?, suffix: String,

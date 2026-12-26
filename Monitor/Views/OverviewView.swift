@@ -736,7 +736,10 @@ struct HistoryChart: View {
         }
         let domain: ClosedRange<Double>
         if isNet {
-            let peak = series.points.compactMap { max($0.rx ?? 0, $0.tx ?? 0) }.max() ?? 0
+            let peak = series.points.compactMap { point -> Double? in
+                if point.rx == nil && point.tx == nil { return nil }
+                return max(point.rx ?? 0, point.tx ?? 0)
+            }.max() ?? 0
             domain = 0...(max(1024, peak * 1.15))
         } else {
             let values = series.points.compactMap { $0.value }

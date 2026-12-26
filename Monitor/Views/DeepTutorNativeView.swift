@@ -1269,13 +1269,14 @@ final class DeepTutorStore: ObservableObject {
 
     func refreshOverviewAndQuestions(filter: String, course: String?) async {
         await loadOverview()
+        let overviewFailure = overviewError
         await loadQuestions(filter: filter, course: course)
         let questionsError = error
         if let course, !course.isEmpty {
             await loadCourse(id: course)
         }
-        if let questionsError, error == nil {
-            error = questionsError
+        if error == nil {
+            error = questionsError ?? overviewFailure
         }
     }
 }
@@ -1416,7 +1417,7 @@ struct DeepTutorEntryCard: View {
                                    label: "到期题卡", color: Palette.warn)
                         DTStatCell(value: store.overview?.mistakeCount,
                                    label: "错题",
-                                   color: (store.overview?.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
+                                   color: (store.overview?.mistakeCount).map { count in count > 0 ? Palette.danger : Palette.text } ?? Palette.dim)
                     }
                     if store.overview == nil, store.overviewError == nil {
                         ATLoadingRow(text: "概览加载中…")
@@ -1424,7 +1425,7 @@ struct DeepTutorEntryCard: View {
                         Text("概览加载失败，进入后可重试")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else if store.overview != nil, store.error != nil {
+                    } else if store.overview != nil, store.overviewError != nil {
                         Text("概览刷新失败，显示的是上次数据")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1514,7 +1515,7 @@ struct DeepTutorNativeView: View {
                                        label: "到期题卡", color: Palette.warn)
                             DTStatCell(value: overview.mistakeCount,
                                        label: "错题",
-                                       color: (overview.mistakeCount ?? 0) > 0 ? Palette.danger : Palette.text)
+                                       color: overview.mistakeCount.map { count in count > 0 ? Palette.danger : Palette.text } ?? Palette.dim)
                         }
                         if store.overviewError != nil {
                             Text("概览刷新失败，显示的是上次数据")
@@ -1846,7 +1847,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && !courseID.isEmpty && !detailLoadFailed && loadedCourseID != courseID {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? "课程详情加载失败，请重试" : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
+                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? (store.error ?? "课程详情加载失败，请重试") : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -2223,7 +2224,7 @@ struct DTChatView: View {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
-                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? "对话加载失败，请重试" : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
+                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? (store.error ?? "对话加载失败，请重试") : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
                                     if store.error == nil, !store.isLoading, store.activeSessionID == sessionID { loadedSessionID = sessionID }
@@ -2234,7 +2235,8 @@ struct DTChatView: View {
                     }
                     if !messages.isEmpty, !store.isLoadingEarlierMessages, let error = store.error {
                         let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
-                        Text("加载更早消息失败：" + (trimmedError.isEmpty ? "请稍后重试" : trimmedError))
+                        let prefix = store.messageHasMoreBefore ? "加载更早消息失败：" : "对话加载失败，显示本地记录："
+                        Text(prefix + (trimmedError.isEmpty ? "请稍后重试" : trimmedError))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2850,6 +2852,7 @@ struct DTQuestionPracticeView: View {
         guard !didRefreshSummary else { return }
         didRefreshSummary = true
         await store.loadOverview()
+        let overviewFailure = store.overviewError
         await store.loadQuestions(
             filter: filter.rawValue,
             type: nil,
@@ -2858,8 +2861,12 @@ struct DTQuestionPracticeView: View {
             knowledgePointID: knowledgePointID,
             knowledgePointName: knowledgePointName
         )
+        let questionsError = store.error
         if let courseID, !courseID.isEmpty {
             await store.loadCourse(id: courseID)
+        }
+        if store.error == nil {
+            store.error = questionsError ?? overviewFailure
         }
     }
 
@@ -2928,6 +2935,13 @@ struct DTQuestionPracticeView: View {
                     Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))")
                         .font(Typo.ui(13))
                         .foregroundStyle(Palette.dim)
+                }
+                if let error = store.error {
+                    let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Text("汇总刷新失败：" + (trimmedError.isEmpty ? "请稍后重试" : trimmedError))
+                        .font(Typo.ui(12, .medium))
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 actionButton(title: "重新开始",
                              systemImage: "arrow.counterclockwise",

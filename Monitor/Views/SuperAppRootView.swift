@@ -204,7 +204,8 @@ struct DashboardModuleView: View {
     }
 
     private var hasPointsData: Bool {
-        points?.todayUsed != nil || points?.balance != nil || points?.error != nil || points?.ok == false
+        guard let points else { return false }
+        return points.todayUsed != nil || points.balance != nil || points.error != nil || points.ok != true
     }
 
     private var lifeosStale: Bool {
@@ -486,8 +487,7 @@ struct DashboardModuleView: View {
 
     private var infrastructureSummary: String {
         var parts: [String] = []
-        if overview.overview?.team?.ok == true,
-           overview.overview?.team?.error == nil,
+        if overview.overview?.team?.error == nil,
            let monitor = overview.overview?.team?.monitor,
            let ok = monitor.coreOk, let total = monitor.coreTotal {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
@@ -496,8 +496,7 @@ struct DashboardModuleView: View {
                sOk < sTotal {
                 parts.append("服务异常 \(sTotal - sOk) 项")
             }
-        } else if overview.overview?.team?.ok == true,
-                  overview.overview?.team?.error == nil,
+        } else if overview.overview?.team?.error == nil,
                   let services = overview.overview?.team?.monitor?.services,
                   let ok = services.okCount, let total = services.total {
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
@@ -2843,6 +2842,10 @@ final class PlanStore: ObservableObject {
                     self.goalsError = nil
                 } else {
                     await self.loadGoalsAndKB()
+                    if self.goalsError != nil || Task.isCancelled {
+                        self.error = self.goalsError ?? "操作结果未确认，请刷新后核对"
+                        return false
+                    }
                 }
                 self.error = nil
                 return true
@@ -2904,6 +2907,10 @@ final class PlanStore: ObservableObject {
                 kbError = nil
             } else {
                 await loadGoalsAndKB()
+                if kbError != nil || Task.isCancelled {
+                    error = kbError ?? "操作结果未确认，请刷新后核对"
+                    return false
+                }
             }
             error = nil
             return true
@@ -3200,7 +3207,8 @@ struct PlanOverviewModuleView: View {
         guard let date = Self.dayFormatter.date(from: raw) else {
             return "状态未读取"
         }
-        return Self.displayDayFormatter.string(from: date)
+        let text = Self.displayDayFormatter.string(from: date)
+        return raw == todayKey() ? text : "\(text)（非今日）"
     }
 
     private var diaryEntryStatusText: String {
@@ -3209,6 +3217,7 @@ struct PlanOverviewModuleView: View {
             return plan.error != nil ? "读取失败" : "状态未读取"
         }
         let day = today.day
+        if let day, day != todayKey() { return "非今日" }
         if plan.isSavingDiary {
             return "保存中"
         }
@@ -3434,8 +3443,10 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "今日时间线", symbol: "timeline.selection")
-                if items.isEmpty {
-                    ATEmptyState(symbol: "calendar", message: "今天还没有安排")
+                if plan.today?.items == nil || plan.today?.day != todayKey() {
+                    ATEmptyState(symbol: "calendar", message: plan.error != nil ? "读取失败" : "状态未读取")
+                } else if items.isEmpty {
+                    ATEmptyState(symbol: "calendar", message: plan.error != nil ? "暂时无法读取今日计划" : "今天还没有安排")
                 } else {
                     ForEach(items.indices, id: \.self) { idx in
                         let item = items[idx]
@@ -3523,7 +3534,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil && plan.today?.items == nil {
+                    if plan.error != nil && (plan.today?.items == nil || plan.today?.day != todayKey()) {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))

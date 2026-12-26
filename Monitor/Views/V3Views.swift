@@ -260,7 +260,8 @@ struct TasksView: View {
         } else if archivedKnown, let raw = rawFailedTotal, let na = needsAttentionHistorical, raw == archivedCount + na {
             parts.append("历史失败 \(raw) = 归档 \(archivedCount) + 历史需处理 \(na)")
         }
-        return parts.joined(separator: " · ")
+        let line = parts.joined(separator: " · ")
+        return tasksStale ? "上次 " + line : line
     }
     /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
     private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
@@ -1469,13 +1470,14 @@ struct ResourceView: View {
     private var serviceRunSummary: String {
         guard let items = store.services.value?.items else { return "未知" }
         let hasUnknown = items.contains { s in
-            let status = [s.activeState, s.status]
+            let statuses = [s.activeState, s.status]
                 .compactMap { $0 }
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .first { !$0.isEmpty }
-            guard let status else { return true }
-            let normalized = status.lowercased()
-            return ["unknown", "未知", "n/a", "null", "-", "—"].contains(normalized)
+                .filter { !$0.isEmpty }
+            guard !statuses.isEmpty else { return true }
+            return statuses.contains(where: { value in
+                ["unknown", "未知", "n/a", "null", "-", "—"].contains(value.lowercased())
+            })
         }
         if hasUnknown { return "未知" }
         let running = items.filter { $0.isOK }.count
@@ -1512,25 +1514,27 @@ struct ResourceView: View {
                         }
                     }
 
-                    SectionHeader(title: "AI Provider", trailing: res == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
+                    SectionHeader(title: "AI Provider", trailing: res?.providers == nil ? "—" : "\(providers.count) 个", symbol: "cpu.fill")
                     if providers.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载 Provider…")
                         } else if resError != nil {
                             ATEmptyState(symbol: "cpu.fill", message: res == nil ? "Provider 读取失败" : "Provider 刷新失败，列表为上次数据")
+                        } else if res?.providers == nil {
+                            ATEmptyState(symbol: "cpu.fill", message: "还没拿到 Provider 数据")
                         } else {
                             ATEmptyState(symbol: "cpu.fill", message: "还没有 Provider")
                         }
                     }
                     ForEach(providers) { p in ProviderQuotaCard(p: p) }
 
-                    SectionHeader(title: "New API 渠道", trailing: res == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
+                    SectionHeader(title: "New API 渠道", trailing: res?.channels == nil ? "—" : "\(channels.count) 个", symbol: "point.3.connected.trianglepath.dotted")
                     if channels.isEmpty {
                         if loading {
                             ATLoadingRow(text: "正在加载渠道…")
                         } else if resError != nil {
                             ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: res == nil ? "渠道读取失败" : "渠道刷新失败，列表为上次数据")
-                        } else if res == nil {
+                        } else if res?.channels == nil {
                             ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没拿到渠道数据")
                         } else {
                             ATEmptyState(symbol: "point.3.connected.trianglepath.dotted", message: "还没有渠道")
@@ -1555,11 +1559,10 @@ struct ResourceView: View {
                         V3Card {
                             VStack(alignment: .leading, spacing: 7) {
                                 ForEach(services.prefix(3)) { s in
-                                    let rawStatus = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
-                                    let statusText: String = rawStatus.map { (value: String) -> String in
-                                        let normalized = value.lowercased()
-                                        return ["unknown", "未知", "n/a", "null", "-", "—"].contains(normalized) ? "未知" : value
-                                    } ?? "未知"
+                                    let statuses = [s.activeState, s.status].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+                                    let statusText: String = statuses.contains(where: { value in
+                                        ["unknown", "未知", "n/a", "null", "-", "—"].contains(value.lowercased())
+                                    }) ? "未知" : (statuses.first ?? "未知")
                                     HStack(spacing: 7) {
                                         Text([s.label, s.unit, s.serviceId].compactMap { $0 }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "—")
                                             .font(.caption).lineLimit(1)
@@ -1708,6 +1711,7 @@ struct PendingOverviewCard: View {
                 else { return nil }
                 let sum = d + f + u
                 if hasPositiveDetail && sum == 0 { return nil }
+                if loadError != nil && sum == 0 { return nil }
                 return sum
             }
             return t
@@ -1715,7 +1719,7 @@ struct PendingOverviewCard: View {
         guard let d = decisionCount, let f = failedCount, let u = unackedCount
         else { return nil }
         let sum = d + f + u
-        if sum == 0 && !topItems.isEmpty { return nil }
+        if sum == 0 && (!topItems.isEmpty || loadError != nil) { return nil }
         return sum
     }
     private var emergencyStop: Bool { cockpit?.emergencyStop == true }

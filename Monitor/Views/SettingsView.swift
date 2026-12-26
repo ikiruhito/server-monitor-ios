@@ -705,9 +705,9 @@ struct QuietHoursSection: View {
                         }
                     }
                 } else {
-                    Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则暂时未获取")
+                    Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则读取失败，请稍后重试")
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
+                        .foregroundStyle(store.summary.error == nil ? Palette.dim : Palette.warn)
                     if store.summary.error != nil {
                         Button(isRefreshingRules ? "重试中…" : "重试") { Task { await retryRefresh() } }
                             .font(Typo.bodyText)
@@ -757,11 +757,15 @@ struct QuietHoursSection: View {
     ]
 
     private var statusText: String? {
-        quiet == nil ? nil : "已开启"
+        guard let quiet else { return nil }
+        if quiet.start == nil || quiet.end == nil { return "状态未知" }
+        return "已开启"
     }
 
     private var statusColor: Color {
-        quiet == nil ? Palette.dim : Palette.accent
+        guard let quiet else { return Palette.dim }
+        if quiet.start == nil || quiet.end == nil { return Palette.warn }
+        return Palette.accent
     }
 }
 

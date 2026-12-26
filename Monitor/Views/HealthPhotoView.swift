@@ -597,7 +597,7 @@ private extension PhotoForm {
         }
         valueText = HealthPhotoFormat.numberText(draft.value)
         let unit = HealthPhotoFormat.clean(draft.unit ?? "")
-        unitText = unit.isEmpty ? HealthPhotoFormat.defaultUnit(for: t) : unit
+        unitText = unit
         systolicText = HealthPhotoFormat.numberText(draft.systolic)
         diastolicText = HealthPhotoFormat.numberText(draft.diastolic)
         pulseText = HealthPhotoFormat.numberText(draft.pulse)
