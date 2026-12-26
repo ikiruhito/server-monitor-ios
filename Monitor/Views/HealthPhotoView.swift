@@ -40,12 +40,12 @@ struct PhotoFoodDraft: Decodable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        name = try? c.decode(String.self, forKey: .name)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
         caloriesKcal = Self.flex(c, .caloriesKcal)
         proteinG = Self.flex(c, .proteinG)
         carbsG = Self.flex(c, .carbsG)
         fatG = Self.flex(c, .fatG)
-        portion = try? c.decode(String.self, forKey: .portion)
+        portion = try c.decodeIfPresent(String.self, forKey: .portion)
     }
 
     /// 模型偶尔把数字写成字符串，宽松解析，避免整包解码失败。
@@ -79,19 +79,19 @@ struct PhotoDraft: Decodable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        type = try? c.decode(String.self, forKey: .type)
-        date = try? c.decode(String.self, forKey: .date)
-        time = try? c.decode(String.self, forKey: .time)
+        type = try c.decodeIfPresent(String.self, forKey: .type)
+        date = try c.decodeIfPresent(String.self, forKey: .date)
+        time = try c.decodeIfPresent(String.self, forKey: .time)
         value = Self.flex(c, .value)
-        unit = try? c.decode(String.self, forKey: .unit)
+        unit = try c.decodeIfPresent(String.self, forKey: .unit)
         systolic = Self.flex(c, .systolic)
         diastolic = Self.flex(c, .diastolic)
         pulse = Self.flex(c, .pulse)
-        context = try? c.decode(String.self, forKey: .context)
-        food = try? c.decode(PhotoFoodDraft.self, forKey: .food)
-        note = try? c.decode(String.self, forKey: .note)
+        context = try c.decodeIfPresent(String.self, forKey: .context)
+        food = try c.decodeIfPresent(PhotoFoodDraft.self, forKey: .food)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
         confidence = Self.flex(c, .confidence)
-        rawText = try? c.decode(String.self, forKey: .rawText)
+        rawText = try c.decodeIfPresent(String.self, forKey: .rawText)
     }
 
     private static func flex(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Double? {
@@ -112,8 +112,8 @@ struct PhotoExtractResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ok = try? c.decode(Bool.self, forKey: .ok)
-        error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         draft = try c.decodeIfPresent(PhotoDraft.self, forKey: .draft)
     }
 }
@@ -170,13 +170,13 @@ struct PhotoRecord: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = Self.stringValue(c, .id)
-        type = try? c.decode(String.self, forKey: .type)
-        date = try? c.decode(String.self, forKey: .date)
-        time = try? c.decode(String.self, forKey: .time)
-        note = try? c.decode(String.self, forKey: .note)
-        source = try? c.decode(String.self, forKey: .source)
-        createdAt = try? c.decode(String.self, forKey: .createdAt)
-        fields = try? c.decode([String: PhotoJSONValue].self, forKey: .fields)
+        type = try c.decodeIfPresent(String.self, forKey: .type)
+        date = try c.decodeIfPresent(String.self, forKey: .date)
+        time = try c.decodeIfPresent(String.self, forKey: .time)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        fields = try c.decodeIfPresent([String: PhotoJSONValue].self, forKey: .fields)
     }
 
     private static func stringValue(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
@@ -199,10 +199,10 @@ struct PhotoConfirmResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ok = try? c.decode(Bool.self, forKey: .ok)
-        error = try? c.decode(SuperAppErrorPayload.self, forKey: .error)
-        record = try? c.decode(PhotoRecord.self, forKey: .record)
-        kbWritten = try? c.decode(Bool.self, forKey: .kbWritten)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
+        error = try c.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
+        record = try c.decodeIfPresent(PhotoRecord.self, forKey: .record)
+        kbWritten = try c.decodeIfPresent(Bool.self, forKey: .kbWritten)
     }
 }
 

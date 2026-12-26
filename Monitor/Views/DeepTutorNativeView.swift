@@ -258,7 +258,16 @@ struct DTCourseResponse: Decodable {
         } else {
             // 容错：课程字段直接平铺在 data 层；避免把 {ok:true} 解成空课程。
             let flat = try? DTCourseDetail(from: decoder)
-            if flat?.id != nil || flat?.title != nil || flat?.name != nil || flat?.modules != nil || flat?.status != nil {
+            let hasFlatContent = flat?.id != nil ||
+                flat?.title != nil ||
+                flat?.name != nil ||
+                flat?.description != nil ||
+                flat?.status != nil ||
+                flat?.currentModuleID != nil ||
+                flat?.currentStage != nil ||
+                flat?.interactions != nil ||
+                flat?.modules != nil
+            if hasFlatContent {
                 course = flat
             } else {
                 course = nil
@@ -1000,8 +1009,8 @@ final class DeepTutorStore: ObservableObject {
         guard let api else {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
-            messages = localMessages
-            error = "尚未配置基础设施，请先在设置中配置"
+            messages = localMessages ?? []
+            error = localMessages == nil ? "读取对话失败" : "尚未配置基础设施，请先在设置中配置"
             return
         }
         do {
@@ -1015,23 +1024,24 @@ final class DeepTutorStore: ObservableObject {
             guard token == messageRequestID else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
+            let localList = localMessages ?? []
             if let message = r.data.error?.displayText,
                !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                messages = localMessages
+                messages = localList
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
-                messages = localMessages
+                messages = localList
                 error = "读取对话失败"
             } else if r.data.items == nil && r.data.messages == nil {
-                messages = localMessages
+                messages = localList
                 error = "读取对话失败"
             } else {
                 let serverMessages = r.data.list
-                messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
+                messages = mergeMessages(existing: serverMessages, incoming: localList, prepend: false)
                 let nextCursor = r.data.nextBefore?.value
                 messageBeforeCursor = nextCursor
                 messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
-                error = overviewError ?? coursesError ?? sessionsError
+                error = localMessages == nil ? "读取对话失败" : (overviewError ?? coursesError ?? sessionsError)
             }
         } catch is CancellationError {
             return
@@ -1041,7 +1051,7 @@ final class DeepTutorStore: ObservableObject {
             guard token == messageRequestID, !Task.isCancelled else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID, !Task.isCancelled else { return }
-            messages = localMessages
+            messages = localMessages ?? []
             report(error, "读取对话失败")
         }
     }
@@ -1117,14 +1127,14 @@ final class DeepTutorStore: ObservableObject {
         return "dt.chat.local.\(sessionID)"
     }
 
-    private func loadLocalDTMessages(_ sessionID: String) async -> [DTMessage] {
-        let stored: [DTLocalChatMessage] = await Task.detached(priority: .userInitiated) { [sessionID] in
+    private func loadLocalDTMessages(_ sessionID: String) async -> [DTMessage]? {
+        let stored: [DTLocalChatMessage]? = await Task.detached(priority: .userInitiated) { [sessionID] in
             Self.decodeLocalMessages(sessionID)
         }.value
-        return stored.map { $0.asDTMessage() }
+        return stored?.map { $0.asDTMessage() }
     }
 
-    private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+    private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage]? {
         guard let key = Self.localMessagesKey(sessionID),
               let data = UserDefaults.standard.data(forKey: key) else {
             return []
@@ -1133,11 +1143,11 @@ final class DeepTutorStore: ObservableObject {
             return try JSONDecoder().decode([DTLocalChatMessage].self, from: data)
         } catch {
             // 解码失败不删除旧本地数据，避免把旧数据误当真空并永久丢失。
-            return []
+            return nil
         }
     }
 
-    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage] {
+    private func loadLocalMessages(_ sessionID: String) -> [DTLocalChatMessage]? {
         Self.decodeLocalMessages(sessionID)
     }
 
@@ -1177,7 +1187,7 @@ final class DeepTutorStore: ObservableObject {
             content: content,
             createdAt: Date().timeIntervalSince1970
         )
-        var list = loadLocalMessages(sessionID)
+        guard var list = loadLocalMessages(sessionID) else { return "" }
         list.append(local)
         var droppedIDs = Set<String>()
         if list.count > 200 {

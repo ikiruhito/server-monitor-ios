@@ -1534,7 +1534,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected {
+                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.currentSource == nil {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1605,7 +1605,7 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if (store.fileListErrorText != nil || sourceDisconnected), !store.loading, !store.items.isEmpty {
+                if (store.fileListErrorText != nil || sourceDisconnected || store.currentSource == nil), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)

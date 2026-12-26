@@ -1236,7 +1236,7 @@ struct ChannelQuotaCard: View {
     private var callsValue: String {
         c.callsToday.map { "\(QuotaFmt.plain($0)) 次" } ?? "未知"
     }
-    private var tokensValue: String { tokensUnknown ? "未知" : QuotaFmt.num(c.tokensToday) }
+    private var tokensValue: String { tokensUnknown ? "未知" : (c.tokensToday.map { (v: Double) -> String in QuotaFmt.num(v) } ?? "未知") }
     private var remainValue: String { balanceUnknown ? "未知" : (c.balance.map(QuotaFmt.plain) ?? "未知") }
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
@@ -1316,7 +1316,7 @@ struct ChannelQuotaCard: View {
                 out.append("剩余 \(QuotaFmt.plain(b)) · 更新时间未知\(stale)")
             }
         } else {
-            out.append("剩余未知：\(c.balanceNote.flatMap { $0.isEmpty ? nil : $0 } ?? (c.balance != nil ? "质量未知" : "渠道未提供可用余额快照"))")
+            out.append("剩余未知：\(c.balanceNote.flatMap { (note: String) -> String? in note.isEmpty ? nil : note } ?? (c.balance != nil ? "质量未知" : "渠道未提供可用余额快照"))")
         }
         if let u = c.usedQuota { out.append("used_quota \(QuotaFmt.plain(u))") }
         if let n = c.usedQuotaNote, !n.isEmpty { out.append("used_quota 说明 \(n)") }
@@ -2153,7 +2153,7 @@ struct TaskDetailView: View {
     }
     private var unresolvedDepIds: [String] {
         let index = taskIndex
-        return Set(task.dependsOn ?? []).filter { id in
+        return Set(task.dependsOn ?? []).filter { (id: String) -> Bool in
             guard let key = v3Key(id) else { return true }
             return index[key] == nil
         }.sorted()

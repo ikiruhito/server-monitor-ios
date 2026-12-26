@@ -643,6 +643,9 @@ struct DashboardModuleView: View {
     }
 
     private var newsEmptyText: String {
+        if news?.todayCount == 0, lifeosStale || news?.error != nil || news?.ok == false || overview.error != nil {
+            return "上次结果：今日暂无新资讯"
+        }
         if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
@@ -892,7 +895,7 @@ struct OverviewStatusBanner: View {
             }())
         } else if let loadedAt = overview.lastLoadedAt {
             Label {
-                if (overview.overview?.staleSections ?? []).isEmpty {
+                if (overview.overview?.staleSections ?? []).isEmpty && Date().timeIntervalSince(loadedAt) <= 600 {
                     Text("更新于 \(loadedAt, style: .time)")
                         .monospacedDigit()
                 } else {
@@ -985,7 +988,9 @@ struct LifeOSModuleView: View {
                             Text("刷新失败，显示的是上次数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
-                        } else if overview.overview != nil, (overview.overview?.staleSections ?? []).contains("lifeos") {
+                        } else if overview.overview != nil,
+                                  ((overview.overview?.staleSections ?? []).contains("lifeos") ||
+                                   (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } == true)) {
                             Text("内容可能不是最新")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
@@ -1086,7 +1091,11 @@ struct LifeOSModuleView: View {
                        !(overview.overview?.staleSections ?? []).contains("lifeos") {
                         if let items = news.items {
                             if items.isEmpty {
-                                ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
+                                if news.todayCount == 0 || news.todayCount == nil {
+                                    ATEmptyState(symbol: "newspaper", message: "今天还没有新闻")
+                                } else {
+                                    ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
+                                }
                             } else {
                                 ForEach(items.prefix(5)) { item in
                                     Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
@@ -1102,11 +1111,8 @@ struct LifeOSModuleView: View {
                         ForEach(items.prefix(5)) { item in
                             Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
                         }
-                    } else if section?.news?.ok == true,
-                              section?.news?.error == nil,
-                              section?.error == nil,
-                              overview.error == nil,
-                              section?.news?.items?.isEmpty == true {
+                    } else if section?.news?.items?.isEmpty == true,
+                              section?.news?.todayCount == 0 {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
@@ -2796,6 +2802,7 @@ final class PlanStore: ObservableObject {
     @Published private(set) var pendingGoalIDs: Set<String> = []
     @Published private(set) var pendingKBIDs: Set<String> = []
     @Published var error: String?
+    @Published private(set) var loadError: String?
     @Published var notice: String?
     @Published var lastGeneratedItems: [PlanItem] = []
     @Published var lastGeneratedDay: String?
@@ -2828,7 +2835,11 @@ final class PlanStore: ObservableObject {
     func load(force: Bool = false) async {
         notice = nil
         guard force || !isLoading, !Task.isCancelled else { return }
-        guard let api = api() else { error = "尚未配置服务器"; return }
+        guard let api = api() else {
+            error = "尚未配置服务器"
+            loadError = "尚未配置服务器"
+            return
+        }
         loadSeq += 1
         let seq = loadSeq
         isLoading = true
@@ -2840,21 +2851,26 @@ final class PlanStore: ObservableObject {
             if Task.isCancelled || seq != loadSeq { return }
             guard r.data.ok == true else {
                 error = r.data.ok == nil ? "计划读取结果未确认，请重试" : "读取计划失败"
+                loadError = error
                 return
             }
             guard r.data.items != nil else {
                 error = "计划条目未上报，请重试"
+                loadError = error
                 return
             }
             today = r.data
             error = nil
+            loadError = nil
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             if Task.isCancelled || seq != loadSeq { return }
             error = e.message
+            loadError = e.message
         } catch {
             if Task.isCancelled || seq != loadSeq { return }
             self.error = "读取计划失败"
+            loadError = "读取计划失败"
         }
     }
 
@@ -2878,6 +2894,7 @@ final class PlanStore: ObservableObject {
             isLoading = false
             today = r.data
             error = nil
+            loadError = nil
             return true
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
@@ -3419,7 +3436,7 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
-        guard plan.today?.day == todayKey(), plan.error == nil else { return nil }
+        guard plan.today?.day == todayKey(), plan.loadError == nil else { return nil }
         return plan.today?.config
     }
 
@@ -3454,23 +3471,23 @@ struct PlanOverviewModuleView: View {
     private var displayDayText: String {
         guard let raw = plan.today?.day else {
             if plan.isLoading { return "读取中" }
-            return plan.error != nil ? "读取失败" : "状态未读取"
+            return plan.loadError != nil ? "读取失败" : "状态未读取"
         }
         guard let date = Self.dayFormatter.date(from: raw) else {
-            return plan.error != nil ? "读取失败" : "状态未读取"
+            return plan.loadError != nil ? "读取失败" : "状态未读取"
         }
         let currentYear = String(todayKey().prefix(4))
         let text = raw.hasPrefix(currentYear) ? Self.displayDayFormatter.string(from: date) : "\(String(raw.prefix(4)))年" + Self.displayDayFormatter.string(from: date)
         let base = raw == todayKey() ? text : "\(text)（非今日）"
-        return plan.error != nil ? "\(base)（上次数据）" : base
+        return plan.loadError != nil ? "\(base)（上次数据）" : base
     }
 
     private var diaryEntryStatusText: String {
         guard let today = plan.today else {
             if plan.isLoading { return "读取中" }
-            return plan.error != nil ? "读取失败" : "状态未读取"
+            return plan.loadError != nil ? "读取失败" : "状态未读取"
         }
-        guard let day = today.day else { return plan.error != nil ? "读取失败" : "状态未读取" }
+        guard let day = today.day else { return plan.loadError != nil ? "读取失败" : "状态未读取" }
         if day != todayKey() { return "非今日" }
         if plan.isSavingDiary {
             return "保存中"
@@ -3481,8 +3498,8 @@ struct PlanOverviewModuleView: View {
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return (diarySaveAttempted && plan.error != nil) ? "保存失败" : "有未保存草稿"
         }
-        guard let saved = today.diary else { return plan.error != nil ? "读取失败" : "状态未读取" }
-        if plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
+        guard let saved = today.diary else { return plan.loadError != nil ? "读取失败" : "状态未读取" }
+        if plan.loadError != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
