@@ -908,7 +908,7 @@ struct HealthPhotoView: View {
             if buildDraftBody() != nil {
                 batchItems[idx].error = nil
             } else if batchItems[idx].saveError == nil {
-                batchItems[idx].saveError = localError ?? "请核对必填字段后再保存"
+                batchItems[idx].saveError = HealthPhotoFormat.clean(localError ?? "").isEmpty ? "请核对必填字段后再保存" : (localError ?? "请核对必填字段后再保存")
             }
         }
         // 校验通过才清除识别错误；本地校验失败不覆盖已有的服务端保存失败或写入未确认提示。
@@ -990,7 +990,7 @@ struct HealthPhotoView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let localError {
-                        Label(localError, systemImage: "exclamationmark.circle.fill")
+                        Label(HealthPhotoFormat.clean(localError).isEmpty ? "请重试" : localError, systemImage: "exclamationmark.circle.fill")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1106,7 +1106,7 @@ struct HealthPhotoView: View {
                             Spacer(minLength: 0)
                         }
                         if let saveError = item.saveError {
-                            Label(saveError, systemImage: "exclamationmark.circle.fill")
+                            Label(HealthPhotoFormat.clean(saveError).isEmpty ? "请重试" : saveError, systemImage: "exclamationmark.circle.fill")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)

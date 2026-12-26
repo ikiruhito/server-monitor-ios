@@ -269,8 +269,8 @@ struct DashboardModuleView: View {
             return news?.todayCount == nil ? "暂未获取" : "上次结果"
         }
         guard let count = news?.todayCount else { return unavailableNote }
-        if lifeosStale { return "上次结果" }
         if news?.ok != true { return "暂未获取" }
+        if lifeosStale { return "上次结果" }
         return count == 0 ? "今日暂无新资讯" : "今日数量"
     }
 
@@ -1013,8 +1013,13 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
-                        .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                    if life.todos.isEmpty && (overview.overview == nil || overview.error != nil) {
+                        Text("待办暂未获取")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    } else {
+                        Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
+                            .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                    }
                     Button("去待办") { sub = "todo" }.font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -1239,7 +1244,7 @@ struct TeamModuleView: View {
                             let enabled = p.enabledCount.map { String($0) } ?? "未知"
                             return "\(total) 个（启用 \(enabled)）"
                         } ?? "未知")
-                        MetricRow(label: "wb2api 余额", value: r.wb2api.map { wb in wb.balance.map { String(format: "%.2f 积分", $0) } ?? "—" } ?? "暂无")
+                        MetricRow(label: "wb2api 余额", value: r.wb2api.map { wb in wb.balance.map { String(format: "%.2f 积分", $0) } ?? "—" } ?? "未知")
                         if let wb = r.wb2api {
                             let src = wb.source ?? ""
                             let rawUpdated = wb.updatedAt?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -1270,7 +1275,7 @@ struct TeamModuleView: View {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: "今日积分", symbol: "creditcard")
-                        MetricRow(label: "今日已用", value: p.todayUsed.map { used in p.teamBudget.map { String(format: "%.2f / %d", used, $0) } ?? String(format: "%.2f 分（预算未知）", used) } ?? "暂无")
+                        MetricRow(label: "今日已用", value: p.todayUsed.map { used in p.teamBudget.map { String(format: "%.2f / %d", used, $0) } ?? String(format: "%.2f 分（预算未知）", used) } ?? "暂未获取")
                         MetricRow(label: "宝宝额度", value: p.babyUsed.map { used in p.babyBudget.map { String(format: "%.2f / %d", used, $0) } ?? String(format: "%.2f 分（预算未知）", used) } ?? (p.babyBudget.map { "未单独记账 / \($0)" } ?? "未单独记账"))
                     }
                 }
@@ -1573,6 +1578,18 @@ struct CloudModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
+                    if overview.error != nil, overview.overview != nil {
+                        Text("刷新失败，显示的是上次数据")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    } else if overview.overview != nil, (overview.overview?.staleSections ?? []).contains("cloud") {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    if sources.isEmpty, overview.overview != nil, overview.overview?.cloud?.ok != true {
+                        ATEmptyState(symbol: "externaldrive", message: "云盘暂未获取")
+                    }
                     if !sources.isEmpty {
                         Picker("源", selection: $source) {
                             ForEach(sources) { s in

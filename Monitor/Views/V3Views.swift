@@ -2031,7 +2031,7 @@ struct PendingOverviewCard: View {
             VStack(spacing: 2) {
                 Text(value.map { "\($0) 项" } ?? "未知")
                     .font(Typo.mono(12, .semibold))
-                    .foregroundStyle((value ?? 0) > 0 ? color : Palette.text)
+                    .foregroundStyle(laneCountColor(value, color: color))
                 Text(label).font(Typo.auxText).foregroundStyle(Palette.dim)
                 if let detail {
                     Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Palette.dim)
@@ -2051,6 +2051,11 @@ struct PendingOverviewCard: View {
         let countText: String = value.map { (n: Int) -> String in "\(n) 项" } ?? "数量未知"
         let detailText: String = detail.map { (s: String) -> String in "，\(s)" } ?? ""
         return "\(label)，\(countText)\(detailText)"
+    }
+
+    private func laneCountColor(_ value: Int?, color: Color) -> Color {
+        guard let value else { return Palette.dim }
+        return value > 0 ? color : Palette.text
     }
 
     private func load() async {
@@ -2544,9 +2549,11 @@ struct BackupRestoreView: View {
             if restoring {
                 ATLoadingRow(text: "正在恢复，请稍候…")
             }
-            if let error, !loading, !restoring, !creating {
+            if let error, !restoring, !creating {
                 if backups.isEmpty {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                    if !loading {
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                    }
                 } else {
                     DataStateView(kind: .stale, text: "\(error)，显示上次数据")
                 }
@@ -2615,7 +2622,10 @@ struct BackupRestoreView: View {
     }
 
     private var conclusion: String {
-        if backups.isEmpty { return error != nil ? "备份列表读取失败" : (loadedOnce ? "暂无备份" : "备份") }
+        if backups.isEmpty {
+            if loading { return "备份" }
+            return error != nil ? "备份列表读取失败" : (loadedOnce ? "暂无备份" : "备份")
+        }
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime == 0 ? nil : backups.first?.mtime))"
     }
 

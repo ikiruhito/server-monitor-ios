@@ -204,7 +204,15 @@ struct CDFileListResponse: Decodable {
         }
         items = decodedItems
         path = cdStr(c, .path)
-        breadcrumb = try? c.decode([CDCrumb].self, forKey: .breadcrumb)
+        if c.contains(.breadcrumb), (try? c.decodeNil(forKey: .breadcrumb)) != true {
+            guard let lossyCrumbs = try? c.decode([CDLossy<CDCrumb>].self, forKey: .breadcrumb),
+                  !lossyCrumbs.contains(where: { $0.value == nil }) else {
+                throw CDError.message("文件列表数据不完整，请稍后重试")
+            }
+            breadcrumb = lossyCrumbs.compactMap(\.value)
+        } else {
+            breadcrumb = nil
+        }
         quota = try? c.decode(SuperAppCloudQuota.self, forKey: .quota)
         source = cdStr(c, .source)
     }
@@ -613,8 +621,14 @@ final class CloudDriveStore: ObservableObject {
             let res: (data: CDSourcesResponse, meta: SuperAppMeta?) = try await api.get("cloud/sources")
             let sourceError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if res.data.ok != true {
-                if !sourceError.isEmpty { sourcesErrorText = sourceError }
-                else { sourcesErrorText = res.data.ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试" }
+                let base = sourceError.isEmpty
+                    ? (res.data.ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试")
+                    : sourceError
+                if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+                    sourcesErrorText = base
+                } else {
+                    sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(base)"
+                }
                 syncErrorText()
                 return
             }
@@ -742,11 +756,14 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             if res.data.ok != true {
                 let shareError = res.data.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let base = shareError.isEmpty
+                    ? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
+                    : shareError
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
-                if shareError.isEmpty {
-                    sharesError = res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试"
+                if shares.isEmpty {
+                    sharesError = base
                 } else {
-                    sharesError = shareError
+                    sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(base)"
                 }
                 return false
             }
