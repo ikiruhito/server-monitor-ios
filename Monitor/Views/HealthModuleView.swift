@@ -1383,7 +1383,7 @@ struct HealthModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
-                if glucose.isLoading && glucose.list != nil {
+                if glucose.isLoading && (glucose.list != nil || !recentItems.isEmpty) {
                     ATLoadingRow(text: "正在更新…")
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {
@@ -1446,7 +1446,7 @@ struct HealthModuleView: View {
                 }
                 if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(glucose.list == nil ? (glucose.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((glucose.error?.contains("未知") == true) ? "\(glucose.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
+                        Label((glucose.list?.latest == nil && recentItems.isEmpty) ? (glucose.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((glucose.error?.contains("未知") == true) ? "\(glucose.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

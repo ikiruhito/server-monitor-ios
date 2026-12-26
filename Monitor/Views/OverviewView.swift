@@ -496,8 +496,8 @@ struct VitalsCard: View {
             ) {
                 BigStat(
                     title: "CPU",
-                    value: v?.cpuPct.display ?? "—",
-                    unit: v?.cpuPct.double?.isFinite == true ? "%" : "",
+                    value: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.cpuPct.display ?? "—") : "—",
+                    unit: (v?.cpuPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
                     caption: loadText,
                     color: cpuColor,
                     fraction: fraction(v?.cpuPct),
@@ -505,8 +505,8 @@ struct VitalsCard: View {
                 )
                 BigStat(
                     title: "内存",
-                    value: v?.memPct.display ?? "—",
-                    unit: v?.memPct.double?.isFinite == true ? "%" : "",
+                    value: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.memPct.display ?? "—") : "—",
+                    unit: (v?.memPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
                     caption: memCaption,
                     color: memColor,
                     fraction: fraction(v?.memPct),
@@ -515,7 +515,7 @@ struct VitalsCard: View {
                 BigStat(
                     title: "磁盘",
                     value: diskDisplayValue,
-                    unit: v?.diskPct.double?.isFinite == true || v?.diskPctDisplay.int != nil ? "%" : "",
+                    unit: diskDisplayValue == "—" ? "" : "%",
                     caption: diskCaption,
                     color: diskColor,
                     fraction: fraction(v?.diskPct),
@@ -523,8 +523,8 @@ struct VitalsCard: View {
                 )
                 BigStat(
                     title: "Swap",
-                    value: v?.swapPct.display ?? "—",
-                    unit: v?.swapPct.double?.isFinite == true ? "%" : "",
+                    value: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? (v?.swapPct.display ?? "—") : "—",
+                    unit: (v?.swapPct.double).map { (value: Double) -> Bool in value.isFinite && value >= 0 } == true ? "%" : "",
                     color: swapColor,
                     fraction: fraction(v?.swapPct),
                     meterColor: swapColor
@@ -535,7 +535,7 @@ struct VitalsCard: View {
     }
 
     private func fraction(_ flex: Flex?) -> Double? {
-        guard let value = flex?.double, value.isFinite else { return nil }
+        guard let value = flex?.double, value.isFinite, value >= 0 else { return nil }
         return min(max(value / 100, 0), 1)
     }
 
@@ -553,12 +553,12 @@ struct VitalsCard: View {
 
     /// 主数字取整数百分比，与 GNU df 的 Use% 一致（A02/V11-01）；API 的精确值只在 caption 里体现。
     private var diskDisplayValue: String {
-        if let rounded = v?.diskPctDisplay.int { return String(rounded) }
+        if let rounded = v?.diskPctDisplay.int, rounded >= 0 { return String(rounded) }
         // 后端没给 display 时按 df 的口径向上取整兜底，避免两处口径不一致
         if let raw = v?.diskPct.double {
-            guard raw.isFinite else { return "—" }
+            guard raw.isFinite, raw >= 0 else { return "—" }
             let rounded = raw.rounded(.up)
-            guard let value = Int(exactly: rounded) else { return "—" }
+            guard let value = Int(exactly: rounded), value >= 0 else { return "—" }
             return String(value)
         }
         return "—"
@@ -570,22 +570,22 @@ struct VitalsCard: View {
     }
 
     private var cpuColor: Color {
-        guard let p = v?.cpuPct.double, p.isFinite else { return Palette.dim }
+        guard let p = v?.cpuPct.double, p.isFinite, p >= 0 else { return Palette.dim }
         return p > 85 ? Palette.danger : (p > 60 ? Palette.warn : Palette.ok)
     }
 
     private var memColor: Color {
-        guard let avail = v?.memAvailablePct.double, avail.isFinite else { return Palette.dim }
+        guard let avail = v?.memAvailablePct.double, avail.isFinite, avail >= 0 else { return Palette.dim }
         return avail < 10 ? Palette.danger : (avail < 20 ? Palette.warn : Palette.ok)
     }
 
     private var diskColor: Color {
-        guard let p = v?.diskPct.double, p.isFinite else { return Palette.dim }
+        guard let p = v?.diskPct.double, p.isFinite, p >= 0 else { return Palette.dim }
         return p > 90 ? Palette.danger : (p > 80 ? Palette.warn : Palette.ok)
     }
 
     private var swapColor: Color {
-        guard let p = v?.swapPct.double, p.isFinite else { return Palette.dim }
+        guard let p = v?.swapPct.double, p.isFinite, p >= 0 else { return Palette.dim }
         return p > 80 ? Palette.warn : Palette.accent
     }
 }
@@ -1253,15 +1253,17 @@ struct QuotaSummaryCard: View {
                     .foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else if store.summary.error != nil {
-                ATEmptyState(
-                    symbol: "exclamationmark.triangle",
-                    message: "额度统计暂时读取失败，请稍后重试",
-                    actionTitle: "重试",
-                    action: { Task { await store.refreshAll(force: true) } }
-                )
+                if !hasAlertMetrics {
+                    ATEmptyState(
+                        symbol: "exclamationmark.triangle",
+                        message: "额度统计暂时读取失败，请稍后重试",
+                        actionTitle: "重试",
+                        action: { Task { await store.refreshAll(force: true) } }
+                    )
+                }
             } else if store.summary.isLoading || !store.summary.hasLoadedOnce {
                 ATLoadingRow(text: "正在读取额度统计…")
-            } else {
+            } else if store.summary.value?.alerts == nil {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
             if let llm = store.summary.value?.llm, llm.stale.bool == true, store.summary.error == nil || summaryText != nil || hasAlertMetrics {
@@ -1276,14 +1278,34 @@ struct QuotaSummaryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let pushed = store.summary.value?.alerts?.pushed24h, !pushed.isUnknown {
-                    TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
-                }
-                if let sil = store.summary.value?.alerts?.silenced24h, !sil.isUnknown {
-                    TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
-                }
-                if let m = store.summary.value?.alerts?.maintenance24h, !m.isUnknown {
-                    TagChip(text: "24h 告警维护 \(m.display)", color: Palette.warn)
+                if let alerts = store.summary.value?.alerts {
+                    if let pushed = alerts.pushed24h {
+                        if pushed.isUnknown {
+                            TagChip(text: "24h 告警推送 未知", color: Palette.dim)
+                        } else {
+                            TagChip(text: "24h 告警推送 \(pushed.display)", color: Palette.accent)
+                        }
+                    } else {
+                        TagChip(text: "24h 告警推送 未知", color: Palette.dim)
+                    }
+                    if let sil = alerts.silenced24h {
+                        if sil.isUnknown {
+                            TagChip(text: "24h 告警静默 未知", color: Palette.dim)
+                        } else {
+                            TagChip(text: "24h 告警静默 \(sil.display)", color: Palette.purple)
+                        }
+                    } else {
+                        TagChip(text: "24h 告警静默 未知", color: Palette.dim)
+                    }
+                    if let m = alerts.maintenance24h {
+                        if m.isUnknown {
+                            TagChip(text: "24h 告警维护 未知", color: Palette.dim)
+                        } else {
+                            TagChip(text: "24h 告警维护 \(m.display)", color: Palette.warn)
+                        }
+                    } else {
+                        TagChip(text: "24h 告警维护 未知", color: Palette.dim)
+                    }
                 }
             }
         }

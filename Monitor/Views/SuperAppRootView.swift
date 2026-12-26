@@ -1206,7 +1206,7 @@ struct TeamModuleView: View {
                             return "\(ok)/\(total) 正常"
                         }()
                         MetricRow(label: "核心服务", value: coreText)
-                        MetricRow(label: "DeepTutor", value: m.deeptutor?.error != nil ? "暂不可用" : (m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : (m.deeptutor?.ok == false ? "暂不可用" : "未知"))))
+                        MetricRow(label: "DeepTutor", value: (m.deeptutor?.error != nil || m.deeptutor?.ok == false) ? "暂不可用" : (m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : "未知")))
                         MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
                         MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
@@ -1435,7 +1435,7 @@ struct LearningModuleView: View {
     private var deeptutorStatusText: String {
         if learning?.deeptutor?.error != nil { return "连接异常" }
         if learning?.deeptutor?.ok == false { return "服务暂不可用" }
-        if overview.error != nil { return "读取失败" }
+        if learning?.deeptutor == nil, overview.error != nil { return "读取失败" }
         return "状态未知"
     }
 
@@ -1620,7 +1620,7 @@ struct LearningModuleView: View {
                     ATStatusDot(color: Palette.ok, text: "语言频道可用")
                 } else if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "语言频道加载中…")
-                } else if learning?.languageChannel?.error != nil, overview.error == nil {
+                } else if learning?.languageChannel?.error != nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(Palette.warn)
@@ -1629,7 +1629,7 @@ struct LearningModuleView: View {
                             Text("当前入口无法连接").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
-                } else if learning?.languageChannel != nil, overview.error == nil {
+                } else if learning?.languageChannel != nil {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "waveform").foregroundStyle(Palette.dim)
                         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1669,7 +1669,7 @@ struct LearningModuleView: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                if overview.error != nil, learning?.languageChannel?.available == true, learning?.languageChannel?.error == nil {
+                if overview.error != nil, learning?.languageChannel != nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
                 } else if overview.error == nil, learning?.languageChannel != nil, (overview.overview?.staleSections ?? []).contains("learning") {
                     Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.warn)

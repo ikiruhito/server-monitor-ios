@@ -562,7 +562,16 @@ final class CloudDriveStore: ObservableObject {
 
     /// 从外部持久化状态恢复当前位置（切 tab 视图重建后不丢来源/路径）
     func applyPersistedLocation(source: String, path: String) {
-        if !source.isEmpty { self.source = source }
+        let nextSource = source.isEmpty ? self.source : source
+        if nextSource != self.source || path != self.path {
+            items = []
+            breadcrumb = []
+            fileListQuota = nil
+            fileListErrorText = nil
+            syncErrorText()
+            loadGeneration += 1
+        }
+        self.source = nextSource
         self.path = path
     }
 
@@ -655,7 +664,6 @@ final class CloudDriveStore: ObservableObject {
             if let list = res.data.sources {
                 sources = list
                 if list.isEmpty {
-                    if section != nil { overviewErrorText = nil }
                     section = nil
                 }
             }
@@ -2413,7 +2421,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || (store.source != "server" && (store.currentSource == nil || store.currentSource != store.source)) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
+                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource?.id != store.source) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
