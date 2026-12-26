@@ -962,7 +962,7 @@ struct LearningHomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
                     HStack(spacing: Space.sm) {
-                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? (library.kbListNotice == "知识库清单为空，已降级为全库文件列表" ? "知识库分类为空，下面显示全部资料" : "知识库分类暂时没加载出来，下面显示全部资料") : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示已加载的知识库"), systemImage: "exclamationmark.triangle")
+                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? (library.kbListNotice == "知识库清单为空，已降级为全库文件列表" ? "知识库分类为空，下面显示全部资料" : "知识库分类暂时没加载出来，下面显示全部资料") : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示上次数据"), systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
@@ -1002,7 +1002,7 @@ struct LearningHomeView: View {
                                             return "\(max(total, loaded)) 个文件"
                                         }
                                         return "\(total) 个文件"
-                                    } ?? (lib.files?.isEmpty == false ? lib.files.map { "\($0.count) 个文件" } : nil)
+                                    } ?? (lib.files != nil ? lib.files.map { "\($0.count) 个文件" } : nil)
                                          ?? "文件数没拿到") : "文件数没拿到")
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
@@ -1149,7 +1149,7 @@ struct LearningHomeView: View {
                             return "\(stalePrefix)\(max(total, loaded)) 个文件"
                         }
                         return "\(stalePrefix)\(total) 个文件"
-                    } ?? (library.selectedKBFiles?.isEmpty == false ? library.selectedKBFiles.map { files in
+                    } ?? (library.selectedKBFiles != nil ? library.selectedKBFiles.map { files in
                         let stalePrefix = (library.selectedKBFilesError != nil || library.selectedKBFilesLoading) ? "· 上次 " : "· "
                         return "\(stalePrefix)\(files.count) 个文件"
                     } : nil) ?? "· 文件数暂未获取")

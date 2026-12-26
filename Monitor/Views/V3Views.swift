@@ -2596,11 +2596,7 @@ struct BackupRestoreView: View {
             if let error, !restoring, !creating {
                 if backups.isEmpty {
                     if !loading {
-                        if loadedOnce {
-                            DataStateView(kind: .stale, text: "\(error)，显示上次数据")
-                        } else {
-                            ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
-                        }
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
                     }
                 } else {
                     DataStateView(kind: .stale, text: "\(error)，显示上次数据")
@@ -2673,7 +2669,7 @@ struct BackupRestoreView: View {
         if backups.isEmpty {
             if loading { return "备份" }
             if error != nil {
-                return loadedOnce ? "刷新失败，显示上次数据" : "备份列表读取失败"
+                return "备份列表读取失败"
             }
             return loadedOnce ? "暂无备份" : "备份"
         }

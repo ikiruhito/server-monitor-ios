@@ -940,9 +940,9 @@ final class DeepTutorStore: ObservableObject {
         let token = courseRequestID
         isLoadingCourseDetail = true
         defer { if token == courseRequestID { isLoadingCourseDetail = false } }
+        courseDetail = nil
         guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
-        courseDetail = nil
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtCourse,
@@ -1000,7 +1000,11 @@ final class DeepTutorStore: ObservableObject {
         let token = messageRequestID
         isLoadingMessages = true
         defer { if token == messageRequestID { isLoadingMessages = false } }
-        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
+        guard !sessionID.isEmpty else {
+            messages = []
+            error = "对话标识缺失"
+            return
+        }
         activeSessionID = sessionID
         messageBeforeCursor = nil
         messageHasMoreBefore = false
@@ -1013,7 +1017,7 @@ final class DeepTutorStore: ObservableObject {
                 messages = localMessages
                 error = "尚未配置基础设施，请先在设置中配置"
             } else {
-                error = "读取对话失败"
+                error = "尚未配置基础设施，本地历史对话读取失败"
             }
             return
         }
@@ -1046,7 +1050,7 @@ final class DeepTutorStore: ObservableObject {
                     error = overviewError ?? coursesError ?? sessionsError
                 } else {
                     messages = serverMessages
-                    error = "读取对话失败"
+                    error = "本地历史对话读取失败"
                 }
                 let nextCursor = r.data.nextBefore?.value
                 messageBeforeCursor = nextCursor

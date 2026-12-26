@@ -416,7 +416,7 @@ final class ServerAIStore: ObservableObject {
         if Task.isCancelled { return }
         next.errors = newErrors
         next.errorRows = Self.makeErrorRows(newErrors)
-        if newErrors.count < 6 { next.fetchedAt = Date() }
+        if newErrors.isEmpty { next.fetchedAt = Date() }
         snapshot = next
     }
 
@@ -711,9 +711,8 @@ struct ServerAIModuleView: View {
         let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
-        let reportedDown = store.errors["services"] == nil
-            ? (store.servicesStats?.downCount ?? ov.services?.downCount)
-            : ov.services?.downCount
+        let reportedDown = (store.errors["services"] == nil ? store.servicesStats?.downCount : nil)
+            .flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (ov.services?.downCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, reportedDown ?? 0) : listedDownCount) : (reportedDown ?? 0)
         let downKnown = reportedDown != nil || (hasServiceList && reportedTotal != nil && !servicesTruncated)
         if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
@@ -731,9 +730,8 @@ struct ServerAIModuleView: View {
         if let coreCounts = coreCounts, coreCounts.ok < coreCounts.total {
             return .degraded
         }
-        let reportedUnknownServices = store.errors["services"] == nil
-            ? (store.servicesStats?.unknownCount ?? ov.services?.unknownCount)
-            : ov.services?.unknownCount
+        let reportedUnknownServices = (store.errors["services"] == nil ? store.servicesStats?.unknownCount : nil)
+            .flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (ov.services?.unknownCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let serviceListComplete = store.errors["services"] == nil
             && reportedTotal != nil
             && (reportedTotal ?? 0) <= store.services.count

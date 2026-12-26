@@ -1206,7 +1206,7 @@ struct TeamModuleView: View {
                             return "\(ok)/\(total) 正常"
                         }()
                         MetricRow(label: "核心服务", value: coreText)
-                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : (m.deeptutor?.ok == false ? "暂未获取" : "未知")))
+                        MetricRow(label: "DeepTutor", value: m.deeptutor?.overall ?? (m.deeptutor?.ok == true ? "ok" : (m.deeptutor?.ok == false ? "暂不可用" : "未知")))
                         MetricRow(label: "CPU", value: m.vitals.map { Fmt.pct($0.cpuPct) } ?? "—")
                         MetricRow(label: "内存", value: m.vitals.map { Fmt.pct($0.memPct) } ?? "—")
                         MetricRow(label: "磁盘", value: m.vitals.map { Fmt.pct($0.diskPct) } ?? "—")
@@ -1223,7 +1223,7 @@ struct TeamModuleView: View {
                     }
                 }
             } else if overview.error != nil || team?.ok == false {
-                ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: overview.error != nil ? "监控总览没加载出来" : "监控总览暂未获取") }
+                ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: overview.error != nil ? "监控总览没加载出来" : "监控总览读取失败") }
             } else if overview.overview != nil {
                 ATCard { ATEmptyState(symbol: "server.rack", message: "监控数据暂未获取") }
             } else {
@@ -1552,6 +1552,11 @@ struct LearningModuleView: View {
                         } else {
                             ATEmptyState(symbol: "chart.bar", message: stats?.error?.displayText ?? (stats?.ok == false ? "统计服务暂不可用" : (stats == nil ? (overview.error != nil ? "统计读取失败" : "统计暂未上报") : "统计状态未知")))
                         }
+                        if overview.error != nil, stats != nil {
+                            Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
+                        } else if overview.error == nil, stats != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                            Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
+                        }
                     }
                 }
             }
@@ -1573,7 +1578,7 @@ struct LearningModuleView: View {
                     }
                     .padding(.vertical, Space.xs)
                     .accessibilityLabel("DeepTutor 加载中")
-                } else if learning?.deeptutor?.ok == true {
+                } else if learning?.deeptutor?.ok == true, learning?.deeptutor?.error == nil {
                     ATStatusDot(color: Palette.ok, text: "服务可用")
                     Text("到期题卡与错题是 DeepTutor 的不同统计口径，分别计数、不作换算。")
                         .font(Typo.auxText)
@@ -1581,7 +1586,7 @@ struct LearningModuleView: View {
                 } else {
                     ATStatusDot(color: deeptutorStatusColor, text: deeptutorStatusText)
                 }
-                if learning?.deeptutor?.ok != true, let err = learning?.deeptutor?.error {
+                if let err = learning?.deeptutor?.error {
                     V22WriteError(text: err.displayText)
                 }
                 if overview.error != nil, learning?.deeptutor != nil {
@@ -1605,7 +1610,7 @@ struct LearningModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 8) {
                 ATSectionHeader(title: "语言频道", symbol: "waveform")
-                if learning?.languageChannel?.available == true {
+                if learning?.languageChannel?.available == true, learning?.languageChannel?.error == nil {
                     ATStatusDot(color: Palette.ok, text: "语言频道可用")
                 } else if overview.overview == nil && overview.error == nil {
                     ATLoadingRow(text: "语言频道加载中…")
@@ -1651,14 +1656,14 @@ struct LearningModuleView: View {
                         }
                     }
                 }
-                if learning?.languageChannel?.available == true, let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
+                if learning?.languageChannel?.available == true, learning?.languageChannel?.error == nil, let urlString = learning?.links?.languageChannel, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
                     Link("打开语言频道", destination: url)
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                if overview.error != nil, learning?.languageChannel?.available == true {
+                if overview.error != nil, learning?.languageChannel?.available == true, learning?.languageChannel?.error == nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
                 } else if overview.error == nil, learning?.languageChannel != nil, (overview.overview?.staleSections ?? []).contains("learning") {
                     Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -2218,7 +2223,7 @@ struct ClusterStatusPanel: View {
         let agentUnknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
-        let verdictTotalKnown = v?.total != nil
+        let verdictTotalKnown = (v?.total ?? -1) >= 0
         let verdictUnknown = (cluster.agents.isEmpty && verdictCountsKnown) ? ((v?.total).map { (total: Int) -> Int in max(0, total - knownVerdictCount) } ?? 0) : 0
         let unknown = agentUnknown + verdictUnknown
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
@@ -2283,8 +2288,14 @@ struct ClusterStatusPanel: View {
     }
 
     private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int) -> String {
-        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in member.idleSeconds }.map { $0 + elapsed }
-        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in member.heartbeatAgeSeconds }.map { $0 + elapsed }
+        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in
+            guard let value = member.idleSeconds, value >= 0 else { return nil }
+            return value + elapsed
+        }
+        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in
+            guard let value = member.heartbeatAgeSeconds, value >= 0 else { return nil }
+            return value + elapsed
+        }
         guard idleValues.count == members.count, heartbeatValues.count == members.count,
               let idle = idleValues.first, idleValues.allSatisfy({ $0 == idle }),
               let heartbeat = heartbeatValues.first, heartbeatValues.allSatisfy({ $0 == heartbeat }) else {
@@ -2295,8 +2306,14 @@ struct ClusterStatusPanel: View {
 
     private func idleGroupUniform(_ members: [ClusterAgent]) -> Bool {
         guard !members.isEmpty else { return false }
-        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in member.idleSeconds }
-        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in member.heartbeatAgeSeconds }
+        let idleValues = members.compactMap { (member: ClusterAgent) -> Int? in
+            guard let value = member.idleSeconds, value >= 0 else { return nil }
+            return value
+        }
+        let heartbeatValues = members.compactMap { (member: ClusterAgent) -> Int? in
+            guard let value = member.heartbeatAgeSeconds, value >= 0 else { return nil }
+            return value
+        }
         guard idleValues.count == members.count, let idle = idleValues.first,
               heartbeatValues.count == members.count, let heartbeat = heartbeatValues.first else { return false }
         return idleValues.allSatisfy({ $0 == idle }) && heartbeatValues.allSatisfy({ $0 == heartbeat })

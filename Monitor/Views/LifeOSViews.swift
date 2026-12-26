@@ -1365,9 +1365,9 @@ struct LifeOSLifeView: View {
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
-        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
-        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes == nil, store.healthLoading { return "读取中" }
+        if HKHealthStore.isHealthDataAvailable(), store.healthLoading { return "读取中" }
+        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
         return "未记录"
     }
     var body: some View {
@@ -1439,7 +1439,7 @@ struct LifeOSLifeView: View {
                             // 任一天缺字段则本周合计未知，显示「—」，不把缺失当成 0
                             let minsComplete = week.count == 7 && week.allSatisfy { $0.minutes != nil }
                             let reviewsComplete = week.count == 7 && week.allSatisfy { $0.reviews != nil }
-                            let minsText = minsComplete ? String(format: "%.0f", minsList.reduce(0, +)) : "—"
+                            let minsText = minsComplete ? String(format: "%.0f", Double(minsList.reduce(0, +))) : "—"
                             let reviewsText = reviewsComplete ? "\(reviewsList.reduce(0, +))" : "—"
                             Text("学习 \(minsText) 分钟 · 复习 \(reviewsText) 张")
                                 .font(Typo.bodyText).fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
