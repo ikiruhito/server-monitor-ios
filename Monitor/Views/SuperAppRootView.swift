@@ -3388,8 +3388,11 @@ struct PlanOverviewModuleView: View {
         if plan.isSavingDiary {
             return "保存中"
         }
+        if plan.diaryConflict {
+            return "服务端已有新版本"
+        }
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
-            return diarySaveAttempted ? "保存失败" : "有未保存草稿"
+            return (diarySaveAttempted && plan.error != nil) ? "保存失败" : "有未保存草稿"
         }
         guard let saved = today.diary else { return plan.error != nil ? "读取失败" : "状态未读取" }
         if plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
@@ -4048,7 +4051,7 @@ struct PlanOverviewModuleView: View {
                             Text("保存中…")
                         } else if plan.diaryConflict {
                             Text("服务端已有新版本")
-                        } else if diarySaveAttempted, diaryDraft != (plan.today?.diary ?? "") {
+                        } else if diarySaveAttempted, plan.error != nil, diaryDraft != (plan.today?.diary ?? "") {
                             Text("保存失败，内容已保留")
                         } else if diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
@@ -4140,7 +4143,7 @@ struct PlanOverviewModuleView: View {
                             .disabled(plan.today?.diary == nil)
                         }
                     }
-                } else if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
+                } else if diarySaveAttempted, plan.error != nil, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
                     V22WriteError(text: "保存失败，内容已保留。请稍后重试。")
                 }
                 HStack(spacing: Space.sm) {
@@ -4151,7 +4154,7 @@ struct PlanOverviewModuleView: View {
                             .foregroundStyle(Palette.dim)
                     }
                     Spacer()
-                    Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
+                    Button(plan.isSavingDiary ? "保存中…" : (diarySaveAttempted && plan.error != nil && !plan.diaryConflict && diaryDraft != (plan.today?.diary ?? "") ? "重试" : "保存")) {
                         saveDiaryWithExpected(diaryDraft, expected: diaryRevision >= 0 ? diaryRevision : nil)
                     }
                     .font(Typo.ui(13, .semibold))

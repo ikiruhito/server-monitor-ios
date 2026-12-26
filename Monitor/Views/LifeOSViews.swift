@@ -131,6 +131,7 @@ final class LifeOSStore: ObservableObject {
     @Published var loadError: String?
     @Published var loading = false
     @Published var todos: [LifeOSTodo] = []
+    @Published var localTodosError: String? = nil
     @Published var waterML: Int = 0
     @Published var dietKcal: Int = 0
     @Published var waterRecorded = false
@@ -203,18 +204,17 @@ final class LifeOSStore: ObservableObject {
     }
 
     // ---- 本地记录（待办/喝水/饮食/睡眠，按天存 UserDefaults）----
-    private func allStoredTodos() -> [LifeOSTodo] {
-        if let data = UserDefaults.standard.data(forKey: "lifeos.todos"),
-           let list = try? JSONDecoder().decode([LifeOSTodo].self, from: data) {
-            return list
-        }
-        return []
+    private func allStoredTodos() -> [LifeOSTodo]? {
+        guard let data = UserDefaults.standard.data(forKey: "lifeos.todos") else { return [] }
+        return try? JSONDecoder().decode([LifeOSTodo].self, from: data)
     }
     private func loadLocal() {
         let d = UserDefaults.standard
         let day = todayKey
         loadedDay = day
-        todos = allStoredTodos().filter { $0.day == day }
+        let storedTodos = allStoredTodos()
+        todos = (storedTodos ?? []).filter { $0.day == day }
+        localTodosError = storedTodos == nil ? "本地计划读取失败，请稍后重试" : nil
         let waterKey = "lifeos.water.\(day)"
         let dietKey = "lifeos.diet.\(day)"
         waterRecorded = d.object(forKey: waterKey) != nil
@@ -227,12 +227,13 @@ final class LifeOSStore: ObservableObject {
             manualSleepMinutes = nil
         }
     }
-    private func saveLocal() {
+    @discardableResult
+    private func saveLocal() -> Bool {
         // 以内存状态所属的 loadedDay 落盘，避免跨日瞬间丢弃刚完成的勾选/记录
         let day = loadedDay
         guard !day.isEmpty else {
             loadLocal()
-            return
+            return false
         }
         let d = UserDefaults.standard
         // 保留其它日期的待办，只替换今天的部分，实现按天持久化
@@ -244,13 +245,21 @@ final class LifeOSStore: ObservableObject {
             stored = []
         }
         let others = (stored ?? []).filter { $0.day != day }
+        var todoSaved = true
         if existing == nil || stored != nil,
            let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
+            localTodosError = nil
+        } else {
+            todoSaved = false
+            let reloaded = allStoredTodos()
+            todos = (reloaded ?? []).filter { $0.day == day }
+            localTodosError = reloaded == nil ? "本地计划读取失败，请稍后重试" : "本地计划保存失败，请稍后重试"
         }
         if waterRecorded { d.set(waterML, forKey: "lifeos.water.\(day)") }
         if dietRecorded { d.set(dietKcal, forKey: "lifeos.diet.\(day)") }
         d.set(manualSleepMinutes, forKey: "lifeos.sleep.\(day)")
+        return todoSaved
     }
     func addTodo(_ title: String) {
         refreshDayIfNeeded()
@@ -269,17 +278,21 @@ final class LifeOSStore: ObservableObject {
         }
         return false
     }
-    func deleteTodo(_ todo: LifeOSTodo) {
+    @discardableResult
+    func deleteTodo(_ todo: LifeOSTodo) -> Bool {
         refreshDayIfNeeded()
-        todos.removeAll { $0.id == todo.id }; saveLocal()
+        todos.removeAll { $0.id == todo.id }
+        return saveLocal()
     }
-    func restoreTodo(_ todo: LifeOSTodo) {
+    @discardableResult
+    func restoreTodo(_ todo: LifeOSTodo) -> Bool {
         refreshDayIfNeeded()
-        guard todo.day == loadedDay else { return }
-        guard !todos.contains(where: { $0.id == todo.id }) else { return }
+        guard todo.day == loadedDay else { return false }
+        guard !todos.contains(where: { $0.id == todo.id }) else { return true }
         var item = todo
         item.day = loadedDay
-        todos.append(item); saveLocal()
+        todos.append(item)
+        return saveLocal()
     }
     func addWater(_ ml: Int) {
         refreshDayIfNeeded()
@@ -451,7 +464,7 @@ final class LifeOSStore: ObservableObject {
                     cont.resume(returning: ([], err.localizedDescription)); return
                 }
                 guard let collection = collection else {
-                    cont.resume(returning: ([], nil)); return
+                    cont.resume(returning: ([], "查询结果为空")); return
                 }
                 var out: [LifeOSDailyMetric] = []
                 for offset in 0..<days {
@@ -500,7 +513,10 @@ final class LifeOSStore: ObservableObject {
                 if let err = err {
                     cont.resume(returning: (nil, err.localizedDescription)); return
                 }
-                guard let samples = samples as? [HKCategorySample], !samples.isEmpty else {
+                guard let samples = samples as? [HKCategorySample] else {
+                    cont.resume(returning: (nil, "睡眠样本类型异常")); return
+                }
+                guard !samples.isEmpty else {
                     cont.resume(returning: (nil, nil)); return
                 }
                 let asleep = samples.filter {
@@ -788,6 +804,9 @@ struct LifeOSHomeView: View {
                     if store.loadError != nil {
                         LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil ? "数据加载失败，请稍后重试" : "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
                     }
+                    if let localError = store.localTodosError {
+                        LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: localError, actionTitle: nil, action: nil) }
+                    }
                     LifeOSCard {
                         HStack(alignment: .top) {
                             ringColumn(icon: "book.fill", color: Palette.accent,
@@ -851,8 +870,9 @@ struct LifeOSHomeView: View {
                                         .lineLimit(1)
                                     Spacer()
                                     Button("撤销") {
-                                        store.restoreTodo(removed)
-                                        removedTodo = nil
+                                        if store.restoreTodo(removed) {
+                                            removedTodo = nil
+                                        }
                                     }
                                     .font(Typo.ui(13, .semibold))
                                     .foregroundStyle(Palette.accent)
@@ -894,12 +914,13 @@ struct LifeOSHomeView: View {
                         if let target = pendingDelete {
                             Button("移除", role: .destructive) {
                                 pendingDelete = nil
-                                removedTodo = target
-                                store.deleteTodo(target)
-                                Task {
-                                    try? await Task.sleep(nanoseconds: 4_000_000_000)
-                                    guard !Task.isCancelled, removedTodo?.id == target.id else { return }
-                                    removedTodo = nil
+                                if store.deleteTodo(target) {
+                                    removedTodo = target
+                                    Task {
+                                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                        guard !Task.isCancelled, removedTodo?.id == target.id else { return }
+                                        removedTodo = nil
+                                    }
                                 }
                             }
                         }

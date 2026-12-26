@@ -2963,7 +2963,7 @@ struct DTQuestionPracticeView: View {
             : Double(index + (resolved ? 1 : 0)) / Double(questions.count)
         return VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
-                Text("\(index + 1)/\(questions.count)")
+                Text(questions.isEmpty ? "题数未知" : "\(index + 1)/\(questions.count)")
                     .font(Typo.mono(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(filter.label)
@@ -2974,15 +2974,17 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
-            MeterBar(
-                fraction: fraction,
-                color: Palette.accent,
-                height: 5,
-                showTicks: false
-            )
+            if !questions.isEmpty {
+                MeterBar(
+                    fraction: fraction,
+                    color: Palette.accent,
+                    height: 5,
+                    showTicks: false
+                )
+            }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue("\(index + 1) / \(questions.count)")
+        .accessibilityValue(questions.isEmpty ? "题数未知" : "\(index + 1) / \(questions.count)")
     }
 
     @ViewBuilder
@@ -3006,7 +3008,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
-                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" : "题数未知")
+                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.overviewError != nil ? "（上次数据）" : "") : "题数未知")
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
@@ -3080,7 +3082,7 @@ struct DTQuestionPracticeView: View {
                 if let attempt = question.attemptCount {
                     metaPill("作答 \(attempt) 次", Palette.dim)
                 }
-                if let streak = question.practice?.streak {
+                if let streak = question.practice?.streak, streak > 0 {
                     metaPill("连对 \(streak)", Palette.ok)
                 }
                 if let result = question.result?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -3465,7 +3467,7 @@ struct DTQuestionPracticeView: View {
                                       text: "间隔 \(formatInterval(interval)) 天",
                                       color: Palette.purple))
         }
-        if let streak = practice.streak {
+        if let streak = practice.streak, streak > 0 {
             items.append(SchedulePill(id: "streak",
                                       text: "连对 \(streak)",
                                       color: Palette.ok))

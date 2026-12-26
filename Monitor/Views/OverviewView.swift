@@ -161,9 +161,15 @@ struct ServicesSummaryCard: View {
     }
     private var down: [ServiceItem] {
         items.filter { item in
-            if !item.isOK { return true }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state == "inactive" || state == "disabled" || state == "standby"
+            if state == "standby" { return false }
+            if !item.isOK { return true }
+            return state == "inactive" || state == "disabled"
+        }
+    }
+    private var hasStandby: Bool {
+        items.contains { item in
+            (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "standby"
         }
     }
     private var attentionDown: [ServiceItem] {
@@ -191,7 +197,7 @@ struct ServicesSummaryCard: View {
         if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
         if !attentionDown.isEmpty { return Palette.warn }
         if store.services.error != nil || (usesSummaryFallback && store.summary.error != nil) { return Palette.warn }
-        return down.isEmpty ? Palette.ok : Palette.dim
+        return down.isEmpty && !hasStandby ? Palette.ok : Palette.dim
     }
 
     var body: some View {
@@ -449,7 +455,7 @@ struct VitalsCard: View {
             HStack {
                 SectionHeader(title: "体征", symbol: "waveform.path.ecg")
                 if store.summary.error != nil {
-                    Text(v != nil ? "数据截至上次更新" : "暂未更新")
+                    Text(v != nil ? "刷新失败，数据截至上次更新" : "暂未更新")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else {
@@ -987,12 +993,23 @@ struct ServicesCard: View {
         return showAll ? ordered : Array(ordered.prefix(6))
     }
 
+    private var standbyCount: Int {
+        items.filter { item in
+            (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "standby"
+        }.count
+    }
+
     private var badCount: Int {
         items.filter { item in
-            if !item.isOK { return true }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state == "inactive" || state == "disabled" || state == "standby"
+            if state == "standby" { return false }
+            if !item.isOK { return true }
+            return state == "inactive" || state == "disabled"
         }.count
+    }
+
+    private var normalCount: Int {
+        max(0, items.count - badCount - standbyCount)
     }
 
     private var unknownCount: Int {
@@ -1029,14 +1046,14 @@ struct ServicesCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "服务",
-                trailing: items.isEmpty ? nil : (unknownCount > 0 ? (items.count - badCount == 0 ? "\(unknownCount) 项未知" : "\(items.count - badCount)/\(items.count) 正常，\(unknownCount) 项未知") : "\(items.count - badCount)/\(items.count) 正常"),
+                trailing: items.isEmpty ? nil : (unknownCount > 0 ? (normalCount == 0 ? "\(unknownCount) 项未知" : "\(normalCount)/\(items.count) 正常，\(unknownCount) 项未知") : "\(normalCount)/\(items.count) 正常"),
                 trailingColor: attentionBadCount > 0
                     ? (items.contains(where: { item in
                         guard !item.isOK, item.core == true else { return false }
                         let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                         return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
                     }) ? Palette.danger : Palette.warn)
-                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : (badCount > 0 ? Palette.dim : Palette.ok)),
+                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : ((badCount > 0 || standbyCount > 0) ? Palette.dim : Palette.ok)),
                 symbol: "square.stack.3d.up.fill"
             )
             if !secondaryDownText.isEmpty {

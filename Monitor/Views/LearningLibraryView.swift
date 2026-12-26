@@ -975,6 +975,12 @@ struct LearningHomeView: View {
                     if !showingKBSearchResults {
                         kbSelectedLibraryFiles
                     }
+                    if library.kbListNotice == nil,
+                       let err = library.kbFiles?.error?.displayText ?? library.kbError {
+                        Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText).foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 } else if library.kbListNotice != nil, let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
                         LazyVStack(alignment: .leading, spacing: Space.xxs) {
@@ -1052,7 +1058,7 @@ struct LearningHomeView: View {
                                     ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
                                 }
                                 if let updated = lib.lastUpdated, let text = kbUpdatedText(updated) {
-                                    Text(text)
+                                    Text((lib.ok == true && lib.error == nil ? "" : "上次") + text)
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }

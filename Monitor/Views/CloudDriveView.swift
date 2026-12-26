@@ -669,7 +669,7 @@ final class CloudDriveStore: ObservableObject {
     func loadFiles() async -> Bool {
         loadGeneration += 1
         let gen = loadGeneration
-        if items.isEmpty && !loading {
+        if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil && !loading {
             fileListErrorText = nil
             syncErrorText()
         }
@@ -767,7 +767,14 @@ final class CloudDriveStore: ObservableObject {
                 return false
             }
             shares = res.data.items
-            activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
+            let hasUnknownActive = res.data.items.contains { item in
+                item.active == nil && !item.isRevoked && !item.isExpired
+            }
+            if hasUnknownActive {
+                activeShareCount = nil
+            } else {
+                activeShareCount = res.data.items.reduce(0) { $0 + ($1.isActive ? 1 : 0) }
+            }
             sharesError = nil
             return true
         } catch {
