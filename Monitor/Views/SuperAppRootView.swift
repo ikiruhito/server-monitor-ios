@@ -636,8 +636,8 @@ struct DashboardModuleView: View {
         if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
         if news?.ok != true { return "资讯列表暂未加载" }
         if news?.items == nil { return "资讯列表暂未加载" }
-        if news?.todayCount == 0 { return "今日暂无新资讯" }
         if lifeosStale { return "资讯列表暂未加载" }
+        if news?.todayCount == 0 { return "今日暂无新资讯" }
         return "资讯列表暂未加载"
     }
 
@@ -678,9 +678,16 @@ struct DashboardModuleView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(DashboardGlassModifier())
             } else if let week = anki?.week, !week.isEmpty {
-                Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if ankiOld {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
             }
         }
     }

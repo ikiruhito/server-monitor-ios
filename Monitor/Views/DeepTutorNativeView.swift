@@ -465,7 +465,15 @@ struct DTQuestion: Decodable {
         correctAnswer = (correct?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ? correct : answer
         let expl = try c.decodeIfPresent(String.self, forKey: .explanation)
         let analysis = try c.decodeIfPresent(String.self, forKey: .analysis)
-        explanation = expl ?? analysis
+        let explTrimmed = expl?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let analysisTrimmed = analysis?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let e = explTrimmed, !e.isEmpty {
+            explanation = e
+        } else if let a = analysisTrimmed, !a.isEmpty {
+            explanation = a
+        } else {
+            explanation = nil
+        }
         difficulty = try c.decodeIfPresent(DTFlexibleText.self, forKey: .difficulty)?.value
         materialTitle = try c.decodeIfPresent(String.self, forKey: .materialTitle)
         sectionTitle = try c.decodeIfPresent(String.self, forKey: .sectionTitle)
@@ -771,6 +779,12 @@ final class DeepTutorStore: ObservableObject {
                 overviewError = message
             } else if r.data.error != nil || r.data.ok == false {
                 overviewError = "读取 DeepTutor 概览失败"
+            } else if r.data.courseCount == nil && r.data.sessionCount == nil &&
+                        r.data.questionCount == nil && r.data.dueCount == nil &&
+                        r.data.mistakeCount == nil && r.data.courseItems == nil &&
+                        r.data.sessionItems == nil {
+                // 空壳成功响应不代表真实全 0：保持旧概览并按失败标注。
+                overviewError = "读取 DeepTutor 概览失败"
             } else {
                 overview = r.data
                 overviewError = nil
@@ -911,11 +925,11 @@ final class DeepTutorStore: ObservableObject {
     func loadCourse(id: String) async {
         courseRequestID += 1
         let token = courseRequestID
-        courseDetail = nil
         isLoadingCourseDetail = true
         defer { if token == courseRequestID { isLoadingCourseDetail = false } }
         guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
+        courseDetail = nil
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
                 SuperAppEndpoint.dtCourse,
@@ -971,14 +985,14 @@ final class DeepTutorStore: ObservableObject {
     func loadMessages(sessionID: String) async {
         messageRequestID += 1
         let token = messageRequestID
+        isLoadingMessages = true
+        defer { if token == messageRequestID { isLoadingMessages = false } }
+        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         activeSessionID = sessionID
         messageBeforeCursor = nil
         messageHasMoreBefore = false
         isLoadingEarlierMessages = false
         messages = []
-        isLoadingMessages = true
-        defer { if token == messageRequestID { isLoadingMessages = false } }
-        guard !sessionID.isEmpty else { error = "对话标识缺失"; return }
         guard let api else {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
@@ -1114,7 +1128,7 @@ final class DeepTutorStore: ObservableObject {
         do {
             return try JSONDecoder().decode([DTLocalChatMessage].self, from: data)
         } catch {
-            UserDefaults.standard.removeObject(forKey: key)
+            // 解码失败不删除旧本地数据，避免把旧数据误当真空并永久丢失。
             return []
         }
     }
@@ -1195,6 +1209,7 @@ final class DeepTutorStore: ObservableObject {
         questionRequestID += 1
         let token = questionRequestID
         isLoadingQuestions = true
+        questionsKPFiltered = nil
         defer { if token == questionRequestID { isLoadingQuestions = false } }
         guard let api else { error = "尚未配置服务器"; return }
         do {

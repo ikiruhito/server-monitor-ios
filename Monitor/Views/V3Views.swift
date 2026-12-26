@@ -254,7 +254,7 @@ struct TasksView: View {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil && (!v3.loadedOnce || v3.tasksError != nil) {
             return "失败待处理 — · 历史归档 —"
         }
-        let tasksUnknown = (v3.tasksError != nil || !v3.loadedOnce) && v3.tasks.isEmpty
+        let tasksUnknown = v3.tasks.isEmpty && ((v3.tasksError != nil && v3.tasksGeneratedTs == nil) || !v3.loadedOnce)
         let archivedKnown = !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 || v3.failureSummary?.historicalArchivedCount != nil
         let archivedText = archivedKnown ? "\(archivedCount)" : "—"
         let failedText = tasksUnknown ? "—" : "\(failed.count)"
@@ -267,8 +267,8 @@ struct TasksView: View {
         let line = parts.joined(separator: " · ")
         return failureLineStale ? "上次 " + line : line
     }
-    /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
-    private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
+    /// 任务列表旧数据：刷新失败且仍有上次任务或上次空列表时间戳时成立，用于标注“上次”。
+    private var tasksStale: Bool { v3.tasksError != nil && (!v3.tasks.isEmpty || v3.tasksGeneratedTs != nil) }
     /// 历史归档/失败口径旧数据：刷新失败且仍有上次归档或失败口径时成立；全零口径也是上次数据，需标“上次”。
     private var archivedStale: Bool {
         guard v3.tasksError != nil else { return false }
@@ -287,7 +287,7 @@ struct TasksView: View {
         if !failed.isEmpty {
             return tasksStale ? "上次需处理 \(failed.count) 个失败" : "需处理 \(failed.count) 个失败"
         }
-        if v3.tasksError != nil && v3.tasks.isEmpty { return "任务状态 —" }
+        if v3.tasksError != nil && v3.tasks.isEmpty && v3.tasksGeneratedTs == nil { return "任务状态 —" }
         if !other.isEmpty {
             return tasksStale ? "上次任务状态 —" : "任务状态 —"
         }
@@ -297,7 +297,7 @@ struct TasksView: View {
     }
     /// 顶部计数行：旧数据加“上次”；加载未知时全为 —，不补 0。
     private var tasksSummaryLine: String {
-        let known = (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty
+        let known = (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty || (v3.tasksError != nil && v3.tasksGeneratedTs != nil)
         guard known else {
             return "执行中 — · 排队/等待 — · 待验收 — · 等输入/鉴权 — · 已完成/已取消 —"
         }
@@ -524,10 +524,12 @@ struct TasksView: View {
 
     /// 任务读取失败提示：明确区分无旧数据、保留任务、保留归档、保留失败口径。
     private func tasksErrorMessage(_ e: String) -> String {
-        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil {
+        if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil {
             return "任务读取失败：\(e)"
         }
-        if !v3.tasks.isEmpty { return "刷新失败，保留上次任务" }
+        if !v3.tasks.isEmpty || (v3.tasksGeneratedTs != nil && v3.archivedFailures.isEmpty && v3.failureSummary == nil) {
+            return "刷新失败，保留上次任务"
+        }
         if !v3.archivedFailures.isEmpty { return "刷新失败，保留上次归档数据" }
         return "刷新失败，保留上次失败口径"
     }

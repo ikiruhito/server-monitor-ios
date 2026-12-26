@@ -701,7 +701,7 @@ struct ServerAIModuleView: View {
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
         let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
         let reportedTotal: Int? = {
-            let serviceTotalValue = store.servicesStats?.total
+            let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
             let overviewTotalValue = ov.services?.total
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue
@@ -718,7 +718,7 @@ struct ServerAIModuleView: View {
             return .down
         }
         if store.errors["services"] == nil,
-           store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
+           store.services.contains(where: { $0.core == true && $0.status != "ok" && $0.status != "standby" }) {
             return .degraded
         }
         let activeAlerts = activeAlertCount(ov)
@@ -778,9 +778,10 @@ struct ServerAIModuleView: View {
                 return serviceTotalValue ?? overviewTotalValue
             }()
             let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? false
-            let cores = store.services.filter { service in service.core == true }
+            let allCores = store.services.filter { service in service.core == true }
+            let cores = allCores.filter { service in service.status != "standby" }
             let hasUnknownCoreStatus = cores.contains(where: { service in statusLabel(service.status) == "未知" })
-            if coversAllServices, !cores.isEmpty, !hasUnknownCoreStatus {
+            if coversAllServices, !allCores.isEmpty, !hasUnknownCoreStatus {
                 return (cores.filter { service in service.status == "ok" }.count, cores.count)
             }
         }
@@ -801,7 +802,7 @@ struct ServerAIModuleView: View {
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
         if store.errors["services"] == nil {
             let cores = store.services.filter { service in service.core == true }
-            let hasAbnormal = cores.contains(where: { service in statusLabel(service.status) != "未知" && service.status != "ok" })
+            let hasAbnormal = cores.contains(where: { service in statusLabel(service.status) != "未知" && service.status != "ok" && service.status != "standby" })
             if hasAbnormal { return "核心服务未全部正常" }
             if cores.contains(where: { service in statusLabel(service.status) == "未知" }) {
                 if let counts = coreServiceCounts(ov), counts.ok < counts.total {
@@ -811,6 +812,7 @@ struct ServerAIModuleView: View {
             }
         }
         guard let counts = coreServiceCounts(ov) else { return nil }
+        if counts.total == 0 { return nil }
         if counts.ok >= counts.total { return "核心服务正常" }
         return "核心服务未全部正常"
     }
@@ -952,7 +954,7 @@ struct ServerAIModuleView: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     HStack(spacing: Space.sm) {
-                        let knownStatuses = ["ok", "down", "disabled", "warn", "warning", "degraded"]
+                        let knownStatuses = ["ok", "down", "disabled", "standby", "warn", "warning", "degraded"]
                         let attentionCount = sorted.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
                         if attentionCount > 0 {
                             Text("需关注 \(attentionCount)").foregroundStyle(Palette.text)
@@ -1034,6 +1036,7 @@ struct ServerAIModuleView: View {
         case "down": return "已停"
         case "warn", "warning", "degraded": return "部分功能异常"
         case "unknown": return "未知"
+        case "standby": return "待命"
         case "disabled": return "停用"
         default: return "未知"
         }

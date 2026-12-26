@@ -1171,8 +1171,8 @@ struct LifeOSHealthView: View {
                         let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持")
                         let trendNeedsAuth = trendNote.hasPrefix("健康权限申请失败")
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { if trendNeedsAuth { await store.requestHealthAuthorization() } else { await store.refreshHealth() } } } : nil)
-                    }
-                    if !(store.trendNote ?? "").contains("失败"),
+                    } else if !store.healthLoading,
+                       !(store.trendNote ?? "").contains("失败"),
                        !(store.trendNote ?? "").contains("不支持"),
                        HKHealthStore.isHealthDataAvailable(),
                        !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {

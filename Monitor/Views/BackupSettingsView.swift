@@ -701,7 +701,7 @@ final class LocalBackupManager: ObservableObject {
         if skipped > 0 { notice += "，跳过 \(skipped) 项" }
         notice += "。恢复前的数据已存本地快照，可在本页回退。待办/健康等数据可能需要重启 App 后生效"
         lastNotice = notice
-        lastNoticeIsWarning = false
+        lastNoticeIsWarning = skipped > 0
         objectWillChange.send()
     }
 
@@ -1052,7 +1052,8 @@ struct BackupSettingsView: View {
                           value: manager.lastBackupDate.map { LocalBackupManager.displayDate($0) }
                               ?? (UserDefaults.standard.object(forKey: "alltime.backup.lastAt") == nil ? "从未" : "—"))
                     .monospacedDigit()
-                if let latest = manager.status?.latest {
+                if let latest = manager.status?.latest,
+                   manager.lastError != "服务器上还没有备份" {
                     MetricRow(label: "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
@@ -1111,8 +1112,9 @@ struct BackupSettingsView: View {
                     .frame(minHeight: 44)
                 }
                 if let count = manager.status?.versionCount,
-                   count > 0
-                    || (manager.status?.latest == nil
+                   (count > 0 && manager.lastError != "服务器上还没有备份")
+                    || (count == 0
+                        && manager.status?.latest == nil
                         && (manager.lastError == nil
                             || manager.lastError == "服务器上还没有备份"
                             || manager.lastError == "本机没什么可备份的")) {
@@ -1157,7 +1159,7 @@ struct BackupSettingsView: View {
                 if let error = manager.lastError,
                    !error.hasPrefix("读取备份状态失败"),
                    !error.hasPrefix("还没配置服务器，读不了备份状态"),
-                   !(error == "服务器上还没有备份" && manager.status != nil && manager.status?.latest == nil) {
+                   !(error == "服务器上还没有备份" && manager.status != nil) {
                     let isEmptyBackup = error == "服务器上还没有备份"
                     ResultBanner(symbol: isEmptyBackup ? "tray" : "exclamationmark.triangle.fill",
                                  color: isEmptyBackup ? Palette.warn : Palette.danger,

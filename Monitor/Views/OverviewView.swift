@@ -163,14 +163,14 @@ struct ServicesSummaryCard: View {
         items.filter { item in
             if !item.isOK { return true }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state == "inactive" || state == "disabled"
+            return state == "inactive" || state == "disabled" || state == "standby"
         }
     }
     private var attentionDown: [ServiceItem] {
         down.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if state.isEmpty || state == "unknown" { return false }
-            return state != "inactive" && state != "disabled"
+            return state != "inactive" && state != "disabled" && state != "standby"
         }
     }
     private var secondaryDownText: String {
@@ -259,7 +259,7 @@ struct ServicesSummaryCard: View {
         let ok = items.filter { item in
             guard item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state != "inactive" && state != "disabled"
+            return state != "inactive" && state != "disabled" && state != "standby"
         }.count
         let unknown = items.filter { item in
             guard !item.isOK else { return false }
@@ -991,7 +991,7 @@ struct ServicesCard: View {
         items.filter { item in
             if !item.isOK { return true }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state == "inactive" || state == "disabled"
+            return state == "inactive" || state == "disabled" || state == "standby"
         }.count
     }
 
@@ -1127,11 +1127,12 @@ struct ServiceRowView: View {
 
     private var isSecondaryStopped: Bool {
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return raw == "inactive" || raw == "disabled"
+        return raw == "inactive" || raw == "disabled" || raw == "standby"
     }
 
     private var statusText: String {
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if raw == "standby" { return "待命" }
         if raw == "disabled" { return "已停用" }
         if raw == "inactive" { return "已停" }
         return StatusPalette.label(for: status)
