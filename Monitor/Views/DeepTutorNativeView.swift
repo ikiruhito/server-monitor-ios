@@ -3008,7 +3008,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
-                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.overviewError != nil ? "（上次数据）" : "") : "题数未知")
+                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : "题数未知")
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)

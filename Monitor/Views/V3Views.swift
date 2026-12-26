@@ -1198,6 +1198,7 @@ struct ChannelQuotaCard: View {
     }
     private var statusText: String {
         guard let enabled = c.enabled else { return "状态未知" }
+        if c.enabled == nil { return "未知" }
         if !enabled { return "停用" }
         return unverified ? "启用 · 未验证可用" : "启用 · 已测试"
     }

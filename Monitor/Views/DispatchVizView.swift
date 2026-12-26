@@ -491,21 +491,35 @@ private enum DispatchFmt {
         return clockFormatter.string(from: d)
     }
 
+    private static let yearClockFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy年M月d日 HH:mm"
+        return f
+    }()
+
     static func dayClock(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty, let d = SuperAppTime.date(raw) else { return nil }
         if Calendar.current.isDateInToday(d) { return clockFormatter.string(from: d) }
-        return dayClockFormatter.string(from: d)
+        if Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) {
+            return dayClockFormatter.string(from: d)
+        }
+        return yearClockFormatter.string(from: d)
     }
 
     static func timeRange(start: String?, finish: String?) -> String? {
         guard let startDate = SuperAppTime.date(start) else { return nil }
-        let fullStart = dayClockFormatter.string(from: startDate)
-        let startText = Calendar.current.isDateInToday(startDate) ? clockFormatter.string(from: startDate) : fullStart
+        let startFull = Calendar.current.isDate(startDate, equalTo: Date(), toGranularity: .year)
+            ? dayClockFormatter.string(from: startDate)
+            : yearClockFormatter.string(from: startDate)
+        let startText = Calendar.current.isDateInToday(startDate) ? clockFormatter.string(from: startDate) : startFull
         guard let finishDate = SuperAppTime.date(finish) else { return "始于 \(startText)" }
         if Calendar.current.isDate(startDate, inSameDayAs: finishDate) {
             return "\(startText) → \(clockFormatter.string(from: finishDate))"
         }
-        return "\(fullStart) → \(dayClockFormatter.string(from: finishDate))"
+        let finishFull = Calendar.current.isDate(finishDate, equalTo: Date(), toGranularity: .year)
+            ? dayClockFormatter.string(from: finishDate)
+            : yearClockFormatter.string(from: finishDate)
+        return "\(startFull) → \(finishFull)"
     }
 
     /// 秒数 -> 45秒 / 12分钟 / 1小时5分钟 / 2天3小时
@@ -747,6 +761,7 @@ struct DispatchVizView: View {
     private func statusBand(_ p: DispatchPayload) -> some View {
         let queueCount: Int? = p.queue.flatMap { queue -> Int? in
             if let reported = queue.count {
+                guard reported >= 0 else { return nil }
                 let count = max(reported, queue.items?.count ?? 0)
                 if p.ok != true && count == 0 { return nil }
                 return count
@@ -756,11 +771,11 @@ struct DispatchVizView: View {
             return p.ok == true ? items.count : nil
         }
         let stats = p.stats
-        let runningCount: Int? = stats?.running.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
-        let todayCompletedCount: Int? = stats?.todayCompleted.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
-        let todayTotalCount: Int? = stats?.todayTotal.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
-        let successPercentValue: Double? = stats?.successPercent.flatMap { value -> Double? in (p.ok == true || value > 0) ? value : nil }
-        let avgDurationValue: Double? = stats?.avgDurationSeconds.flatMap { value -> Double? in (p.ok == true || value > 0) ? value : nil }
+        let runningCount: Int? = stats?.running.flatMap { value -> Int? in value >= 0 && (p.ok == true || value > 0) ? value : nil }
+        let todayCompletedCount: Int? = stats?.todayCompleted.flatMap { value -> Int? in value >= 0 && (p.ok == true || value > 0) ? value : nil }
+        let todayTotalCount: Int? = stats?.todayTotal.flatMap { value -> Int? in value >= 0 && (p.ok == true || value > 0) ? value : nil }
+        let successPercentValue: Double? = stats?.successPercent.flatMap { value -> Double? in value.isFinite && value >= 0 && (p.ok == true || value > 0) ? value : nil }
+        let avgDurationValue: Double? = stats?.avgDurationSeconds.flatMap { value -> Double? in value.isFinite && value >= 0 && (p.ok == true || value > 0) ? value : nil }
         let memberWorking = p.members.flatMap { list -> Int? in
             if list.isEmpty { return p.ok == true ? 0 : nil }
             guard list.allSatisfy({ member in

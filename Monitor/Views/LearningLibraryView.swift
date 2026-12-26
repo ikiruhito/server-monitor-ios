@@ -1684,16 +1684,20 @@ struct LearningKBFileViewer: View {
                 action: { Task { await load() } }
             )
         } else {
-            if content.truncated == true {
-                Label("文件太大，只显示一部分", systemImage: "exclamationmark.triangle")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let text = content.content {
                 if text.isEmpty {
-                    ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
+                    if content.truncated == true {
+                        ATEmptyState(symbol: "doc", message: "文件内容暂未获取", actionTitle: "重试", action: { Task { await load() } })
+                    } else {
+                        ATEmptyState(symbol: "doc", message: "这个文件是空的", actionTitle: nil, action: {})
+                    }
                 } else {
+                    if content.truncated == true {
+                        Label("文件太大，只显示一部分", systemImage: "exclamationmark.triangle")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ATCard {
                         Text(text)
                             .font(Typo.bodyText)

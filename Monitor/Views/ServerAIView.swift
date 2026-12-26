@@ -1134,10 +1134,13 @@ struct ServerAIModuleView: View {
     private var alertsPanel: some View {
         let active = store.activeAlerts
         let overviewActive = store.errors["overview"] == nil ? store.overview?.alerts?.active : nil
-        let baseActive = store.alerts?.active ?? overviewActive
+        let alertActive = (store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        let validOverviewActive = overviewActive.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let reportedActive: Int?
-        if let baseActive {
-            reportedActive = max(max(baseActive, active.count), overviewActive ?? 0)
+        if let alertActive {
+            reportedActive = max(max(alertActive, active.count), validOverviewActive ?? 0)
+        } else if let validOverviewActive {
+            reportedActive = max(validOverviewActive, active.count)
         } else {
             reportedActive = active.isEmpty ? nil : active.count
         }
@@ -1293,17 +1296,17 @@ struct ServerAIModuleView: View {
                         spacing: Space.md
                     ) {
                         metricText("队列", queueCountValue(d.queue).map(String.init) ?? "—")
-                        metricText("运行中", d.stats?.running.map(String.init) ?? "—")
-                        metricText("今日订单", d.stats?.todayTotal.map(String.init) ?? "—")
+                        metricText("运行中", d.stats?.running.flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")
+                        metricText("今日订单", d.stats?.todayTotal.flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text("完成/失败").font(Typo.auxText).foregroundStyle(Palette.dim)
                             HStack(spacing: Space.xxs) {
-                                Text(d.stats?.todayCompleted.map(String.init) ?? "—")
+                                Text(d.stats?.todayCompleted.flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")
                                     .font(Typo.mono(16, .semibold)).foregroundStyle(Palette.text)
                                 Text("/").font(Typo.mono(16, .semibold)).foregroundStyle(Palette.dim)
-                                Text(d.stats?.todayFailed.map(String.init) ?? "—")
+                                Text(d.stats?.todayFailed.flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")
                                     .font(Typo.mono(16, .semibold))
-                                    .foregroundStyle(d.stats?.todayFailed.map { failed in failed > 0 ? Palette.danger : Palette.text } ?? Palette.dim)
+                                    .foregroundStyle(d.stats?.todayFailed.flatMap { (value: Int) -> Color? in value >= 0 ? (value > 0 ? Palette.danger : Palette.text) : nil } ?? Palette.dim)
                             }
                             .monospacedDigit()
                             .lineLimit(1)
@@ -1312,7 +1315,8 @@ struct ServerAIModuleView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
                     }
-                    if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget > 0 {
+                    if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
+                       used.isFinite, budget.isFinite, budget > 0 {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1332,11 +1336,12 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("今日积分")
                         .accessibilityValue("已使用 " + String(format: "%.2f", used) + "，总额 " + String(format: "%.0f", budget))
-                    } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget, budget == 0 {
+                    } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
+                              used.isFinite, budget.isFinite, budget == 0 {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
-                    } else if let used = d.points?.todayUsed {
+                    } else if let used = d.points?.todayUsed, used.isFinite {
                         metricText("今日积分", String(format: "%.2f / —", used))
-                    } else if let budget = d.points?.teamBudget {
+                    } else if let budget = d.points?.teamBudget, budget.isFinite {
                         metricText("今日积分", String(format: "— / %.0f", budget))
                     }
                     HStack(spacing: Space.sm) {
@@ -1445,15 +1450,15 @@ struct ServerAIModuleView: View {
                 ATSectionHeader(title: "AI 资源", symbol: "sparkles")
 
                 if let r = store.resources, r.ok == true, store.errors["resources"] == nil {
-                    let providerUnknown = r.providers?.unknownCount
-                    let channelUnknown = r.newApiChannels?.unknownCount
+                    let providerUnknown = (r.providers?.unknownCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+                    let channelUnknown = (r.newApiChannels?.unknownCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
                     LazyVGrid(
                         columns: [GridItem(.flexible(), spacing: Space.sm), GridItem(.flexible(), spacing: Space.sm), GridItem(.flexible(), spacing: Space.sm)],
                         alignment: .leading,
                         spacing: Space.md
                     ) {
-                        metricText("服务商", r.providers?.total.map(String.init) ?? "—")
-                        metricText("渠道已启用", "\(r.newApiChannels?.enabledCount.map(String.init) ?? "—")/\(r.newApiChannels?.total.map(String.init) ?? "—")")
+                        metricText("服务商", (r.providers?.total).flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")
+                        metricText("渠道已启用", "\((r.newApiChannels?.enabledCount).flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")/\((r.newApiChannels?.total).flatMap { (value: Int) -> String? in value >= 0 ? String(value) : nil } ?? "—")")
                         metricText("wb2api 余额", r.wb2api?.ok == true ? balanceText(r.wb2api) : "—")
                     }
                     if let providerUnknown, providerUnknown > 0 {

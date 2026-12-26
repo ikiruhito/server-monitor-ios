@@ -2139,7 +2139,11 @@ struct ClusterStatusPanel: View {
             if error > 0 { return "\(error) 位成员出错" }
             if stale > 0 { return "\(stale) 位成员超时无响应" }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
-            if working > 0 { return "\(working) 位成员正在工作" }
+            if working > 0 {
+                if unknown > 0 { return "\(working) 位成员正在工作，\(unknown) 位状态未知" }
+                if cluster.agents.isEmpty && !verdictCountsKnown { return "\(working) 位成员正在工作，其余状态未知" }
+                return "\(working) 位成员正在工作"
+            }
             if cluster.agents.isEmpty && cluster.verdict == nil { return "暂无成员状态数据" }
             if cluster.agents.isEmpty && !verdictCountsKnown {
                 return v?.working == nil ? "成员状态未上报，干活人数待确认" : "状态未知"
@@ -2229,7 +2233,7 @@ struct ClusterStatusPanel: View {
         }
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
-        let workingPart = workingCount > 0 ? "正在干活 \(workingCount) 人" : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil && cluster.fetchedAt == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && cluster.verdict?.working == nil ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -2354,7 +2358,7 @@ struct ClusterStatusPanel: View {
                                 let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
                                 let ageValues = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }
                                 let maxAge = ageValues.count == members.count ? ageValues.max() : nil
-                                let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? ""
+                                let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? " · 最久心跳未上报"
                                 Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)
                                 ForEach(members) { agent in
@@ -3326,7 +3330,13 @@ struct PlanOverviewModuleView: View {
     }
     private var doneCount: Int { items.filter { $0.done }.count }
     private var confirmedGoalSummary: String {
-        if !plan.goalsLoaded || plan.goalsError != nil {
+        if let err = plan.goalsError {
+            if err.contains("未确认") || err.contains("未上报") {
+                return "确认状态未知"
+            }
+            return "确认状态读取失败"
+        }
+        if !plan.goalsLoaded {
             return "确认状态未知"
         }
         if plan.goals.contains(where: { goal in goal.confirmed == nil }) {
@@ -3369,13 +3379,15 @@ struct PlanOverviewModuleView: View {
 
     private var displayDayText: String {
         guard let raw = plan.today?.day else {
-            return "状态未读取"
+            if plan.isLoading { return "读取中" }
+            return plan.error != nil ? "读取失败" : "状态未读取"
         }
         guard let date = Self.dayFormatter.date(from: raw) else {
-            return "状态未读取"
+            return plan.error != nil ? "读取失败" : "状态未读取"
         }
         let text = Self.displayDayFormatter.string(from: date)
-        return raw == todayKey() ? text : "\(text)（非今日）"
+        let base = raw == todayKey() ? text : "\(text)（非今日）"
+        return plan.error != nil ? "\(base)（上次数据）" : base
     }
 
     private var diaryEntryStatusText: String {
@@ -3383,7 +3395,7 @@ struct PlanOverviewModuleView: View {
             if plan.isLoading { return "读取中" }
             return plan.error != nil ? "读取失败" : "状态未读取"
         }
-        guard let day = today.day else { return "状态未读取" }
+        guard let day = today.day else { return plan.error != nil ? "读取失败" : "状态未读取" }
         if day != todayKey() { return "非今日" }
         if plan.isSavingDiary {
             return "保存中"

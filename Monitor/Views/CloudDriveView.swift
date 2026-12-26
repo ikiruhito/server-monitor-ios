@@ -1652,7 +1652,7 @@ struct CloudDriveModuleView: View {
                                         }
                                     }
                                     if uploadFailures.contains(where: { pending in pending.id == failure.id && pending.message.contains("上传结果未能确认") }),
-                                       store.errorText == nil, store.items.isEmpty, !store.loading {
+                                       store.errorText == nil, store.fileListErrorText == nil, store.items.isEmpty, !store.loading {
                                         store.errorText = "刷新核对失败，请重试"
                                     }
                                 } else {
