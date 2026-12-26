@@ -504,12 +504,12 @@ struct DTPracticeReviewResponse: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         ok = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .ok))
-        error = try? container.decode(SuperAppErrorPayload.self, forKey: .error)
+        error = try container.decodeIfPresent(SuperAppErrorPayload.self, forKey: .error)
         isCorrect = dtBool(try container.decodeIfPresent(DTJSONValue.self, forKey: .isCorrect))
         result = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .result)))
         correctAnswer = dtCorrectAnswerText(try container.decodeIfPresent(DTJSONValue.self, forKey: .correctAnswer))
         explanation = dtClean(dtText(try container.decodeIfPresent(DTJSONValue.self, forKey: .explanation)))
-        practice = try? container.decode(DTPracticeState.self, forKey: .practice)
+        practice = try container.decodeIfPresent(DTPracticeState.self, forKey: .practice)
     }
 }
 
@@ -1202,7 +1202,7 @@ struct DTPendingQuestionCard: View {
         case .nextQuestion:
             if let retained = retainedGrade, store.submittedAnswer != nil {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    skipNoticeView("下一题加载失败，下面保留上次作答结果，可点“下一题”重试。")
+                    skipNoticeView("\(message)下面保留上次作答结果，可点“下一题”重试。")
                     gradedView(retained)
                 }
             } else {

@@ -1182,8 +1182,6 @@ final class DeepTutorStore: ObservableObject {
     func loadQuestions(filter: String, type: String? = nil, course: String? = nil, limit: Int = 50, knowledgePointID: String? = nil, knowledgePointName: String? = nil) async {
         questionRequestID += 1
         let token = questionRequestID
-        questions = []
-        questionsKPFiltered = nil
         isLoadingQuestions = true
         defer { if token == questionRequestID { isLoadingQuestions = false } }
         guard let api else { error = "尚未配置服务器"; return }
@@ -1202,13 +1200,10 @@ final class DeepTutorStore: ObservableObject {
             )
             guard token == questionRequestID else { return }
             if let message = r.data.error?.displayText, !message.isEmpty {
-                questions = []
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
-                questions = []
                 error = "读取题卡失败"
             } else if r.data.items == nil && r.data.questions == nil {
-                questions = []
                 error = "读取题卡失败"
             } else {
                 let all = r.data.list
@@ -1245,7 +1240,6 @@ final class DeepTutorStore: ObservableObject {
         } catch {
             guard token == questionRequestID else { return }
             if Task.isCancelled { return }
-            questions = []
             report(error, "读取题卡失败")
         }
     }

@@ -1907,7 +1907,7 @@ struct CloudDriveModuleView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if store.actionError != nil || !(store.actionInfo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if store.busyText == nil && (store.actionError != nil || !(store.actionInfo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 if let e = store.actionError {
                     Label(e.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "操作失败" : e, systemImage: "exclamationmark.triangle.fill")
@@ -2346,6 +2346,7 @@ private struct FileDetailSheet: View {
 
     private func download() async {
         localError = nil
+        downloadedURL = nil
         busyText = "准备下载…"
         do {
             let url = try await store.download(item: item)

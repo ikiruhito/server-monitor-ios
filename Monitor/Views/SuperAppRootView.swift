@@ -211,7 +211,8 @@ struct DashboardModuleView: View {
         if overview.error != nil { return true }
         if lifeos?.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
-        guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else { return false }
+        guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"],
+              updatedAt.timeIntervalSince1970 > 0 else { return false }
         return Date().timeIntervalSince(updatedAt) > 600
     }
 
@@ -3131,7 +3132,6 @@ struct PlanOverviewModuleView: View {
     @SceneStorage("perf3.plan.newKBCategory") private var newKBCategory = "other"
 
     private var items: [PlanItem] {
-        guard plan.today?.day == todayKey() else { return [] }
         return plan.today?.items ?? []
     }
     private var doneCount: Int { items.filter { $0.done }.count }
@@ -3142,7 +3142,6 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
-        guard plan.today?.day == todayKey() else { return nil }
         return plan.today?.config
     }
 
@@ -3185,7 +3184,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var diaryEntryStatusText: String {
-        guard let today = plan.today, today.day == todayKey() else {
+        guard let today = plan.today else {
             return plan.isLoading ? "读取中" : "状态未读取"
         }
         let day = today.day
@@ -3476,7 +3475,7 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if plan.error != nil, plan.today?.day == todayKey(), plan.today?.items != nil {
+                if plan.error != nil, plan.today?.items != nil {
                     HStack(spacing: Space.sm) {
                         Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
@@ -3785,7 +3784,7 @@ struct PlanOverviewModuleView: View {
 
     private func saveDiaryWithExpected(_ text: String, expected: Int?) {
         let submitted = text
-        let submittedDay = todayKey()
+        let submittedDay = plan.today?.day ?? todayKey()
         diarySaveAttempted = true
         Task {
             let ok = await plan.saveDiary(submitted, expectedRevision: expected)
@@ -3825,7 +3824,7 @@ struct PlanOverviewModuleView: View {
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Group {
-                        if plan.today == nil || diaryLoadedDay != plan.today?.day || plan.today?.day != todayKey() {
+                        if plan.today == nil || diaryLoadedDay != plan.today?.day {
                             Text(plan.isLoading ? "读取中…" : "状态未读取")
                         } else if plan.isSavingDiary {
                             Text("保存中…")
@@ -3849,7 +3848,7 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
-                if plan.error != nil, plan.today?.day == todayKey(), !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
+                if plan.error != nil, plan.today != nil, !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
                     Text("操作未成功，当前内容已保留")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
@@ -3937,7 +3936,7 @@ struct PlanOverviewModuleView: View {
                     }
                     .font(Typo.ui(13, .semibold))
                     .buttonStyle(LuxuryButtonStyle())
-                    .disabled(plan.isSavingDiary || plan.today?.day != todayKey() || diaryLoadedDay != plan.today?.day || plan.today?.diary == nil || diaryDraft == (plan.today?.diary ?? "") || plan.diaryConflict)
+                    .disabled(plan.isSavingDiary || diaryLoadedDay != plan.today?.day || plan.today?.diary == nil || diaryDraft == (plan.today?.diary ?? "") || plan.diaryConflict)
                 }
             }
         }

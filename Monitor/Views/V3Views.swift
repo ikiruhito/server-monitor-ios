@@ -96,8 +96,12 @@ final class V3Store: ObservableObject {
             let tr = try await store.client.v3Tasks(config: store.config)
             let generatedTs = tr.generatedTs
             tasks = tr.items; tasksGeneratedTs = (generatedTs == 0 ? nil : generatedTs)
-            failureSummary = tr.failureSummary
-            archivedFailures = tr.archivedFailures ?? []
+            if let summary = tr.failureSummary {
+                if summary.historicalArchivedCount != nil || failureSummary?.historicalArchivedCount == nil {
+                    failureSummary = summary
+                }
+            }
+            if let archived = tr.archivedFailures { archivedFailures = archived }
             tasksError = nil
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1435,6 +1439,19 @@ struct ResourceView: View {
     private var providers: [V3Provider] { res?.providers ?? [] }
     private var channels: [V3Channel] { res?.channels ?? [] }
     private var services: [ServiceItem] { store.services.value?.items ?? [] }
+    private var serviceRunSummary: String {
+        guard let items = store.services.value?.items else { return "未知" }
+        let hasUnknown = items.contains { s in
+            let hasStatus = [s.activeState, s.status]
+                .compactMap { $0 }
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .contains { !$0.isEmpty }
+            return !hasStatus
+        }
+        if hasUnknown { return "未知" }
+        let running = items.filter { $0.isOK }.count
+        return "\(running)/\(items.count) 运行"
+    }
     private var timers: [TimerItem] {
         (store.timers.value?.timers ?? []).sorted {
             let l = $0.nextTs.double.flatMap { $0 > 0 ? $0 : nil } ?? .greatestFiniteMagnitude
@@ -1448,11 +1465,10 @@ struct ResourceView: View {
             ScrollView {
                 LazyVStack(spacing: Space.md) {
                     let sortedTimers = timers
-                    let runningServiceCount = services.filter { $0.isOK }.count
                     V3Card {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("正在消耗什么").font(Typo.moduleTitle)
-                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : "\(runningServiceCount)/\(services.count) 运行")")
+                            Text(res == nil ? (loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败") : "今日 \(providers.count) 个 Provider · \(channels.count) 个渠道 · 服务 \(store.services.value?.items == nil ? "—" : serviceRunSummary)")
                                 .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
 
                         }
@@ -1494,7 +1510,7 @@ struct ResourceView: View {
                     ForEach(channels) { c in ChannelQuotaCard(c: c) }
                     NavigationLink { APIView() } label: { linkRow("额度 / Key 详情").frame(minHeight: 44) }
 
-                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : "\(runningServiceCount)/\(services.count) 运行"), symbol: "server.rack")
+                    SectionHeader(title: "服务注册表", trailing: loading && services.isEmpty ? "加载中…" : (store.services.value?.items == nil ? "未知" : serviceRunSummary), symbol: "server.rack")
                     if let e = store.services.error, !services.isEmpty {
                         DataStateView(kind: .stale, text: "服务数据刷新失败，显示上次数据：\(e.localizedDescription)")
                     }
@@ -2215,7 +2231,7 @@ struct BackupRestoreView: View {
     @State private var pendingRestore: V3Backup?
     @State private var restoring = false
     @State private var creating = false
-    @State private var result: (ok: Bool, text: String)?
+    @State private var result: (ok: Bool?, text: String)?
 
     var body: some View {
         ScreenScaffold(title: "备份恢复") { await load() } content: {
@@ -2308,11 +2324,11 @@ struct BackupRestoreView: View {
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime))"
     }
 
-    private func banner(ok: Bool, text: String) -> some View {
+    private func banner(ok: Bool?, text: String) -> some View {
         V3Card {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(ok ? Palette.ok : Palette.danger)
+                Image(systemName: ok == true ? "checkmark.circle.fill" : (ok == false ? "exclamationmark.triangle.fill" : "questionmark.circle"))
+                    .foregroundStyle(ok == true ? Palette.ok : (ok == false ? Palette.danger : Palette.warn))
                 Text(text).font(Typo.ui(12)).foregroundStyle(Palette.text)
             }
             .accessibilityElement(children: .combine)
@@ -2344,11 +2360,11 @@ struct BackupRestoreView: View {
             } else if r.ok == false {
                 result = (false, "备份失败：\(errMsg.isEmpty ? "服务器没说明原因" : errMsg)")
             } else {
-                result = (false, "备份结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)，请查看列表确认。")
+                result = (nil, "备份结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)，请查看列表确认。")
             }
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            result = (false, "备份结果未知：\(msg.isEmpty ? "请稍后重试" : msg)，请查看列表确认。")
+            result = (nil, "备份结果未知：\(msg.isEmpty ? "请稍后重试" : msg)，请查看列表确认。")
         }
         await load()
     }
@@ -2369,11 +2385,11 @@ struct BackupRestoreView: View {
             } else if r.ok == false {
                 result = (false, "恢复失败：\(errMsg.isEmpty ? "服务器没说明原因" : errMsg)。当前数据没有被改动。")
             } else {
-                result = (false, "恢复结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)。请刷新列表确认当前状态。")
+                result = (nil, "恢复结果未知：\(errMsg.isEmpty ? "服务器未返回结果" : errMsg)。请刷新列表确认当前状态。")
             }
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            result = (false, "恢复结果未知：\(msg.isEmpty ? "请稍后重试" : msg)。请刷新列表确认当前状态。")
+            result = (nil, "恢复结果未知：\(msg.isEmpty ? "请稍后重试" : msg)。请刷新列表确认当前状态。")
         }
         await load()
     }
