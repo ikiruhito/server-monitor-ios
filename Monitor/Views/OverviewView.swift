@@ -1277,12 +1277,7 @@ struct QuotaSummaryCard: View {
     }
 
     private var hasAlertMetrics: Bool {
-        if let alerts = store.summary.value?.alerts {
-            if !alerts.pushed24h.isUnknown, let v = alerts.pushed24h.double, v.isFinite, v >= 0 { return true }
-            if !alerts.silenced24h.isUnknown, let v = alerts.silenced24h.double, v.isFinite, v >= 0 { return true }
-            if !alerts.maintenance24h.isUnknown, let v = alerts.maintenance24h.double, v.isFinite, v >= 0 { return true }
-        }
-        return false
+        store.summary.value?.alerts != nil
     }
 
     var body: some View {

@@ -1227,7 +1227,16 @@ struct TeamModuleView: View {
                         }
                     }
                 }
-            } else if overview.error != nil || team?.ok == false {
+                if overview.error != nil || team?.error != nil || team?.ok == false {
+                    Text("刷新失败，显示的是上次数据")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.warn)
+                } else if (overview.overview?.staleSections ?? []).contains("team") {
+                    Text("内容可能不是最新")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
+            } else if overview.error != nil || team?.error != nil || team?.ok == false {
                 ATCard { ATEmptyState(symbol: "exclamationmark.triangle", message: overview.error != nil ? "监控总览没加载出来" : "监控总览读取失败") }
             } else if overview.overview != nil {
                 ATCard { ATEmptyState(symbol: "server.rack", message: "监控数据暂未获取") }
@@ -2235,13 +2244,14 @@ struct ClusterStatusPanel: View {
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
         let verdictTotalKnown = (v?.total ?? -1) >= 0
-        let verdictUnknown = (cluster.agents.isEmpty && verdictCountsKnown) ? ((v?.total).map { (total: Int) -> Int in max(0, total - knownVerdictCount) } ?? 0) : 0
-        let unknown = agentUnknown + verdictUnknown
+        let verdictUnknown: Int? = (cluster.agents.isEmpty && verdictCountsKnown) ? (v?.total).map { (total: Int) -> Int in max(0, total - knownVerdictCount) } : nil
+        let unknown = agentUnknown + (verdictUnknown ?? 0)
+        let verdictIncomplete = cluster.agents.isEmpty && (!verdictCountsKnown || verdictUnknown == nil)
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
         let headline: String = {
-            if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : "\(waiting) 位成员等你处理" }
-            if error > 0 { return unknown > 0 ? "\(error) 位成员出错，\(unknown) 位状态未知" : "\(error) 位成员出错" }
-            if stale > 0 { return unknown > 0 ? "\(stale) 位成员超时无响应，\(unknown) 位状态未知" : "\(stale) 位成员超时无响应" }
+            if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : (verdictIncomplete ? "\(waiting) 位成员等你处理，其余状态未知" : "\(waiting) 位成员等你处理") }
+            if error > 0 { return unknown > 0 ? "\(error) 位成员出错，\(unknown) 位状态未知" : (verdictIncomplete ? "\(error) 位成员出错，其余状态未知" : "\(error) 位成员出错") }
+            if stale > 0 { return unknown > 0 ? "\(stale) 位成员超时无响应，\(unknown) 位状态未知" : (verdictIncomplete ? "\(stale) 位成员超时无响应，其余状态未知" : "\(stale) 位成员超时无响应") }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 {
                 if unknown > 0 { return "\(working) 位成员正在工作，\(unknown) 位状态未知" }

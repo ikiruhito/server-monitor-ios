@@ -1115,7 +1115,7 @@ struct LifeOSStudyView: View {
         }
     }
     private func weekChart(_ week: [LifeOSSummary.WeekDay]) -> some View {
-        let maxMin = max(week.compactMap { $0.minutes }.max() ?? 0, 1)
+        let maxMin = max(week.compactMap { (d: LifeOSSummary.WeekDay) -> Double? in d.minutes }.max() ?? 0, 1)
         return HStack(alignment: .bottom, spacing: Space.sm) {
             ForEach(week) { d in
                 let mins = d.minutes

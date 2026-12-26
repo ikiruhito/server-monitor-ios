@@ -1615,7 +1615,11 @@ struct ResourceView: View {
         let channelText: String = current.channels.map { (items: [V3Channel]) -> String in String(items.count) } ?? "—"
         let serviceText: String
         if store.services.value?.items == nil {
-            serviceText = (store.services.error != nil && store.services.value != nil) ? "上次 —" : "—"
+            if store.services.error != nil {
+                serviceText = store.services.value != nil ? "上次 —" : "读取失败"
+            } else {
+                serviceText = "—"
+            }
         } else if store.services.error != nil {
             serviceText = "上次 \(serviceRunSummary)"
         } else {
@@ -1763,26 +1767,38 @@ struct ResourceView: View {
     private var servicesTrailing: String {
         if loading && services.isEmpty { return "加载中…" }
         if store.services.value?.items == nil {
-            return (store.services.error != nil && store.services.value != nil) ? "上次 未知" : "未知"
+            if store.services.error != nil {
+                return store.services.value != nil ? "上次 未知" : "读取失败"
+            }
+            return "未知"
         }
         return store.services.error != nil ? "上次 \(serviceRunSummary)" : serviceRunSummary
     }
     private var timersTrailing: String {
         if loading && timers.isEmpty { return "加载中…" }
         if store.timers.value?.timers == nil {
-            return (store.timers.error != nil && store.timers.value != nil) ? "上次 未知" : "未知"
+            if store.timers.error != nil {
+                return store.timers.value != nil ? "上次 未知" : "读取失败"
+            }
+            return "未知"
         }
         return store.timers.error != nil ? "上次 \(timers.count) 个" : "\(timers.count) 个"
     }
     private var providerTrailing: String {
         if res?.providers == nil {
-            return (resError != nil && res != nil) ? "上次 —" : "—"
+            if resError != nil {
+                return res != nil ? "上次 —" : "读取失败"
+            }
+            return "—"
         }
         return resError != nil ? "上次 \(providers.count) 个" : "\(providers.count) 个"
     }
     private var channelTrailing: String {
         if res?.channels == nil {
-            return (resError != nil && res != nil) ? "上次 —" : "—"
+            if resError != nil {
+                return res != nil ? "上次 —" : "读取失败"
+            }
+            return "—"
         }
         return resError != nil ? "上次 \(channels.count) 个" : "\(channels.count) 个"
     }

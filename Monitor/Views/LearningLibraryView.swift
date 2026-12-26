@@ -936,7 +936,7 @@ struct LearningHomeView: View {
                             .disabled(library.isLoading)
                         }
                     }
-                } else if library.isLoading && library.courses == nil && library.coursesError == nil {
+                } else if library.isLoading && library.coursesError == nil {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
                     ATEmptyState(
@@ -1002,13 +1002,13 @@ struct LearningHomeView: View {
                                 HStack(spacing: Space.sm) {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
-                                    Text((lib.ok == true && lib.error == nil) ? (lib.fileCount.map { total in
+                                    Text((library.kbError != nil ? "上次 " : "") + ((lib.ok == true && lib.error == nil) ? (lib.fileCount.map { total in
                                         if let loaded = lib.files?.count {
                                             return "\(max(total, loaded)) 个文件"
                                         }
                                         return "\(total) 个文件"
                                     } ?? (lib.files != nil ? lib.files.map { "\($0.count) 个文件" } : nil)
-                                         ?? "文件数没拿到") : "文件数没拿到")
+                                         ?? "文件数没拿到") : "文件数没拿到"))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
@@ -1064,10 +1064,10 @@ struct LearningHomeView: View {
                                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                                             .fixedSize(horizontal: false, vertical: true)
                                     } else if files.isEmpty {
-                                        ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
+                                        ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时还没有文件" : "这个库还没有文件", actionTitle: nil, action: {})
                                     }
                                 } else if lib.fileCount == 0 {
-                                    ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
+                                    ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时还没有文件" : "这个库还没有文件", actionTitle: nil, action: {})
                                 } else {
                                     ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
                                 }

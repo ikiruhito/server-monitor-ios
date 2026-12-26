@@ -2175,7 +2175,7 @@ struct HealthPhotoView: View {
             batchTotal = batchProgress
             if !batchItems.isEmpty {
                 if batchItems.allSatisfy({ item in item.error != nil }) {
-                    localError = "批量识别失败，请重试"
+                    localError = wasCancelled ? "已取消识别，可重试或重新选图" : "批量识别失败，请重试"
                     stage = .failed
                 } else {
                     stage = .editing
@@ -2286,7 +2286,7 @@ struct HealthPhotoView: View {
 
     @ViewBuilder
     private var batchSaveBar: some View {
-        if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil {
+        if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil || !batchItems.isEmpty {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : (savableBatchCount > 0 ? "待保存 \(savableBatchCount) 条" : (batchItems.isEmpty ? "当前没有可保存项" : "当前有 \(batchItems.count - savableBatchCount) 条失败项，暂无保存项")))

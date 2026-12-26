@@ -2171,10 +2171,15 @@ private struct DTKnowledgePointDetailSheet: View {
                         Text("类型：\(typeText)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
+                    } else {
+                        Text("类型未知")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
                     }
 
-                    if let moduleName = item.moduleName, !moduleName.isEmpty {
-                        Text("所属模块：\(moduleName)")
+                    if let moduleName = item.moduleName,
+                       !moduleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("所属模块：\(moduleName.trimmingCharacters(in: .whitespacesAndNewlines))")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     } else {
