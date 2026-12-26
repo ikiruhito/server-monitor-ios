@@ -475,14 +475,20 @@ struct DashboardModuleView: View {
         if let minutes = anki?.todayMinutes ?? rings?.studyMinutes {
             parts.append("今日学习 \(Int(minutes.rounded())) 分钟")
         }
-        return parts.isEmpty ? "学习数据暂未获取" : parts.joined(separator: " · ")
+        guard !parts.isEmpty else { return "学习数据暂未获取" }
+        let dueStale = anki?.dueReview != nil && dataIsStale
+        let minutesStale = (anki?.todayMinutes ?? rings?.studyMinutes) != nil && ((anki?.todayMinutes != nil) ? dataIsStale : lifeosStale)
+        let summary = parts.joined(separator: " · ")
+        return (dueStale || minutesStale) ? summary + " · 上次结果" : summary
     }
 
     private var healthSummary: String {
         var parts: [String] = []
         if let steps = rings?.steps { parts.append("步数 \(intText(steps))") }
         if let kcal = rings?.activeKcal { parts.append("活动 \(Int(kcal.rounded())) kcal") }
-        return parts.isEmpty ? "健康数据暂未同步" : parts.joined(separator: " · ")
+        guard !parts.isEmpty else { return "健康数据暂未同步" }
+        let summary = parts.joined(separator: " · ")
+        return lifeosStale ? summary + " · 上次结果" : summary
     }
 
     private var infrastructureSummary: String {
@@ -514,8 +520,8 @@ struct DashboardModuleView: View {
         if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
         let teamStale = overview.overview?.staleSections.contains("team") == true
         let cloudStale = overview.overview?.staleSections.contains("cloud") == true
-        if overview.overview != nil && (!store.isConfigured || (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale)) {
-            parts.append("数据可能不是最新")
+        if overview.overview != nil && (!store.isConfigured || overview.error != nil || (teamOk == true && !teamError && teamStale) || (cloudOk == true && cloudStale)) {
+            parts.append(overview.error != nil ? "上次结果" : "数据可能不是最新")
         }
         return parts.joined(separator: " · ")
     }

@@ -1127,11 +1127,11 @@ struct LifeOSHealthView: View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: store.activeKcal.map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗"))
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗"))
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: store.steps.map { "\($0)" } ?? store.healthUnavailableText(for: "步数"))
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" } ?? store.healthUnavailableText(for: "步数"))
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? store.sleepMinutes).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠"))
+                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠"))
             }
             if let note = store.healthNote, !note.isEmpty {
                 LifeOSCard {
@@ -1144,10 +1144,11 @@ struct LifeOSHealthView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
-                        let trendFailed = trendNote == "近 7 日步数读取失败，请检查健康权限后重试"
+                        let trendFailed = trendNote.contains("失败")
                         ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed ? "重试" : nil, action: trendFailed ? { Task { await store.refreshHealth() } } : nil)
                     }
-                    if store.trendNote != "近 7 日步数读取失败，请检查健康权限后重试",
+                    if !(store.trendNote ?? "").contains("失败"),
+                       HKHealthStore.isHealthDataAvailable(),
                        !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
                     } else if (store.trendNote ?? "").isEmpty {
@@ -1295,14 +1296,14 @@ struct LifeOSLifeView: View {
         sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
     }
     private var sleepText: String {
-        guard let m = store.manualSleepMinutes ?? store.sleepMinutes else {
+        guard let m = store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil) else {
             return store.healthUnavailableText(for: "睡眠") ?? "暂无"
         }
         return "\(m / 60)h \(m % 60)min"
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
-        if store.sleepMinutes != nil { return "健康 App" }
+        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
         return "未记录"
     }
@@ -1343,7 +1344,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes ?? store.sleepMinutes) == nil ? Palette.dim : Palette.text)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)) == nil ? Palette.dim : Palette.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1353,7 +1354,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
-                                .disabled(store.manualSleepMinutes == nil && store.sleepMinutes == nil)
+                                .disabled((store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)) == nil)
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }

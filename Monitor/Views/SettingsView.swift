@@ -704,6 +704,10 @@ struct QuietHoursSection: View {
                                 .disabled(isRefreshingRules)
                         }
                     }
+                } else if store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce) {
+                    Text("正在读取夜间静默规则…")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else {
                     Text(store.summary.error == nil ? "暂未获取夜间静默规则" : "夜间规则读取失败，请稍后重试")
                         .font(Typo.auxText)

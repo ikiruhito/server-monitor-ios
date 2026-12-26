@@ -248,7 +248,7 @@ struct TasksView: View {
         if let archived = s.historicalArchivedCount, archived != 0 { return false }
         if let needs = s.needsAttentionCount, needs != 0 { return false }
         if let cats = s.categories, cats.values.contains(where: { $0 != 0 }) { return false }
-        return s.historicalArchivedCount == 0 && s.needsAttentionCount == 0
+        return s.historicalRawFailedTotal == 0 && s.historicalArchivedCount == 0 && s.needsAttentionCount == 0
     }
     private var failureSummaryLine: String {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil && (!v3.loadedOnce || v3.tasksError != nil) {
@@ -270,7 +270,7 @@ struct TasksView: View {
     /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
     private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
     /// 历史归档/失败口径旧数据：刷新失败但仍保留上次归档或口径时成立。
-    private var archivedStale: Bool { v3.tasksError != nil && (!v3.archivedFailures.isEmpty || v3.failureSummary != nil) }
+    private var archivedStale: Bool { v3.tasksError != nil && (!v3.archivedFailures.isEmpty || v3.failureSummary != nil || v3.buckets.archivedInTasksCount > 0) }
     /// 失败口径行是否展示旧数据。
     private var failureLineStale: Bool { tasksStale || archivedStale }
     /// 执行中计数：存在显式未知/A2A 状态时显示 —，不把未知并入或掩盖运行数。

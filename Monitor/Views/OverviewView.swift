@@ -102,7 +102,7 @@ struct HistoryTrendEntryCard: View {
     private var pointCountText: String {
         if let history = store.history.value {
             if history.range != store.historyRange.rawValue {
-                if store.history.error != nil { return "暂未获取" }
+                if store.history.error != nil { return "读取失败" }
                 return store.history.isLoading ? "读取中" : "待更新"
             }
             let count: Int
@@ -114,11 +114,11 @@ struct HistoryTrendEntryCard: View {
             if count > 0 {
                 return store.history.error != nil ? "\(count) 个有效采样点，刷新失败" : "\(count) 个有效采样点"
             }
-            if store.history.error != nil { return "暂未获取" }
+            if store.history.error != nil { return "读取失败" }
             if store.history.isLoading { return "读取中" }
             return history.points.isEmpty ? "暂无有效采样" : "暂未获取"
         }
-        if store.history.error != nil { return "暂未获取" }
+        if store.history.error != nil { return "读取失败" }
         return store.history.isLoading || !store.history.hasLoadedOnce ? "读取中" : "—"
     }
 
@@ -136,7 +136,7 @@ struct HistoryTrendEntryCard: View {
                         .foregroundStyle(Palette.text)
                     Text(pointCountText)
                         .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
+                        .foregroundStyle(store.history.error != nil ? Palette.warn : Palette.dim)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -1250,7 +1250,7 @@ struct FooterStamp: View {
             Spacer()
             Text("版本 \(AppVersion.display)").font(Typo.auxText)
             if let v = store.summary.value?.selfInfo?.version {
-                Text("· 服务端 \(v)").font(Typo.auxText)
+                Text(store.summary.error != nil ? "· 服务端 \(v)（上次）" : "· 服务端 \(v)").font(Typo.auxText)
             }
         }
         .foregroundStyle(Palette.dim)

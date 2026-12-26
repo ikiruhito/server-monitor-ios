@@ -920,7 +920,8 @@ final class DeepTutorStore: ObservableObject {
                 query: [URLQueryItem(name: "id", value: id)]
             )
             guard token == courseRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 courseDetail = nil
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
@@ -1062,7 +1063,8 @@ final class DeepTutorStore: ObservableObject {
                 ]
             )
             guard token == messageRequestID, activeSessionID == sessionID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 error = message
                 return
             }
@@ -1207,7 +1209,8 @@ final class DeepTutorStore: ObservableObject {
                 query: query
             )
             guard token == questionRequestID else { return }
-            if let message = r.data.error?.displayText, !message.isEmpty {
+            if let message = r.data.error?.displayText,
+               !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
                 error = "读取题卡失败"
@@ -1553,10 +1556,11 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                if store.coursesError == nil && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
+                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil
+                if !coursesUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
-                    ATEmptyState(symbol: store.coursesError != nil ? "exclamationmark.triangle" : "graduationcap", message: store.coursesError != nil ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: coursesUnavailable ? "exclamationmark.triangle" : "graduationcap", message: coursesUnavailable ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
                 }
             } else {
                 if store.coursesError != nil {

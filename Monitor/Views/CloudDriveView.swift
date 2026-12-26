@@ -585,7 +585,12 @@ final class CloudDriveStore: ObservableObject {
             overviewErrorText = nil
             syncErrorText()
         } catch {
-            overviewErrorText = describeError(error)
+            let detail = describeError(error)
+            if section == nil && sources.isEmpty {
+                overviewErrorText = "云盘概览加载失败：\(detail)"
+            } else {
+                overviewErrorText = "刷新失败，当前显示的是上次云盘概览，可能已过期：\(detail)"
+            }
             syncErrorText()
         }
     }
@@ -612,7 +617,12 @@ final class CloudDriveStore: ObservableObject {
             sourcesErrorText = nil
             syncErrorText()
         } catch {
-            sourcesErrorText = describeError(error)
+            let detail = describeError(error)
+            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+                sourcesErrorText = "云盘来源加载失败：\(detail)"
+            } else {
+                sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(detail)"
+            }
             syncErrorText()
         }
     }
@@ -687,7 +697,12 @@ final class CloudDriveStore: ObservableObject {
         } catch {
             guard gen == loadGeneration else { return false }
             // 刷新失败保留已有文件，配合上方内联错误与重试行；首次加载时 items 仍为空
-            fileListErrorText = describeError(error)
+            let detail = describeError(error)
+            if items.isEmpty && breadcrumb.isEmpty {
+                fileListErrorText = "文件列表加载失败：\(detail)"
+            } else {
+                fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(detail)"
+            }
             syncErrorText()
             return false
         }
@@ -728,7 +743,12 @@ final class CloudDriveStore: ObservableObject {
         } catch {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
-            sharesError = describeError(error)
+            let detail = describeError(error)
+            if shares.isEmpty {
+                sharesError = "分享列表加载失败：\(detail)"
+            } else {
+                sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(detail)"
+            }
             return false
         }
     }
@@ -904,6 +924,7 @@ final class CloudDriveStore: ObservableObject {
             }
             actionInfo = "已删除「\(item.name)」"
             await loadFiles()
+            await loadShares()
         } catch {
             actionError = describeError(error)
         }
