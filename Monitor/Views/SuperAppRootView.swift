@@ -1540,7 +1540,7 @@ struct CloudModuleView: View {
                     } else if overview.overview == nil && overview.error == nil {
                         ATCard { ATLoadingRow(text: "读取云盘源…") }
                     } else {
-                        ATCard { ATEmptyState(symbol: "externaldrive", message: (overview.error != nil || overview.overview?.cloud?.ok == false) ? "云盘源读取失败" : ((overview.overview?.cloud?.ok == true && overview.overview?.cloud?.sources != nil) ? "暂无可用云盘源" : "云盘数据暂未获取")) }
+                        ATCard { ATEmptyState(symbol: "externaldrive", message: (overview.error != nil || overview.overview?.cloud?.ok == false) ? "云盘源读取失败" : ((overview.overview?.cloud?.ok == true && overview.overview?.cloud?.sources.map { $0.isEmpty } == true) ? "暂无可用云盘源" : "云盘数据暂未获取")) }
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
@@ -1601,7 +1601,7 @@ struct SettingsModuleView: View {
 
     private var budgetPage: some View {
         Group {
-            if let b = settings?.budget {
+            if store.isConfigured, let b = settings?.budget {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.md) {
                         ATSectionHeader(title: "今日积分预算", symbol: "creditcard.fill")
@@ -2013,8 +2013,8 @@ struct ClusterStatusPanel: View {
         let error = v?.error ?? localCount("error")
         let waiting = v?.waitingHuman ?? localCount("waiting_human")
         let c = cluster.concurrency
-        let liveConn = c?.ok == false ? 0 : (c?.wb2apiEstablished ?? 0)
-        let liveCalls = c?.ok == false ? 0 : (c?.calls5m ?? 0)
+        let liveConn: Int? = c?.ok == false ? nil : c?.wb2apiEstablished
+        let liveCalls: Int? = c?.ok == false ? nil : c?.calls5m
         let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = v?.working != nil && v?.idle != nil && v?.stale != nil && v?.error != nil && v?.waitingHuman != nil
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
@@ -2024,9 +2024,9 @@ struct ClusterStatusPanel: View {
             if stale > 0 { return "\(stale) 位成员超时无响应" }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 { return "\(working) 位成员正在工作" }
-            if cluster.agents.isEmpty { return "暂无成员状态数据" }
-            if liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
-            if liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
+            if cluster.agents.isEmpty && !(verdictCountsKnown && idle > 0) { return "暂无成员状态数据" }
+            if let liveCalls = liveCalls, liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
+            if let liveConn = liveConn, liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
             return "集群待命"
         }()
         VStack(alignment: .leading, spacing: 6) {

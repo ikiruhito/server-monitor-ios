@@ -950,12 +950,14 @@ final class LocalBackupManager: ObservableObject {
 
     static func displayTime(_ iso: String?) -> String {
         guard let iso, !iso.isEmpty else { return "—" }
-        guard let date = Self.isoFractional.date(from: iso) ?? Self.isoPlain.date(from: iso) else { return "—" }
+        guard let date = Self.isoFractional.date(from: iso) ?? Self.isoPlain.date(from: iso),
+              date.timeIntervalSince1970 > 0 else { return "—" }
         return displayDate(date)
     }
 
     static func displayDate(_ date: Date?) -> String {
         guard let date else { return "从未" }
+        guard date.timeIntervalSince1970 > 0 else { return "—" }
         if Calendar.current.isDateInToday(date) {
             return "今天 " + Self.timeFormatter.string(from: date)
         }
@@ -1041,7 +1043,8 @@ struct BackupSettingsView: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
                 MetricRow(label: "本机上次备份成功",
-                          value: LocalBackupManager.displayDate(manager.lastBackupDate))
+                          value: manager.lastBackupDate.map { LocalBackupManager.displayDate($0) }
+                              ?? (UserDefaults.standard.object(forKey: "alltime.backup.lastAt") == nil ? "从未" : "—"))
                     .monospacedDigit()
                 if let latest = manager.status?.latest {
                     MetricRow(label: "服务器最新备份",

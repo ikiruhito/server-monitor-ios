@@ -156,7 +156,7 @@ struct CompanyView: View {
                                     store.focusAgentName = nil
                                     selected = employee
                                 } label: {
-                                    TeamMemberCard(employee: employee, stale: company?.isStale == true || store.company.error != nil)
+                                    TeamMemberCard(employee: employee, stale: company?.isStale == true)
                                 }
                                 .buttonStyle(.plain)
                                 .contentShape(Rectangle())
@@ -661,7 +661,7 @@ struct TeamMemberDetailView: View {
         }
         let older = Array(events.dropFirst(min(3, recent.count)))
         let stale = (store.company.value?.isStale == true) || (store.company.error != nil)
-        let dataStale = stale || memberMissingFromLatestRoster || store.company.value == nil
+        let dataStale = (store.company.value?.isStale == true) || memberMissingFromLatestRoster || store.company.value == nil
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {

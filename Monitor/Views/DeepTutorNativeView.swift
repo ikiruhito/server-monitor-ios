@@ -1667,7 +1667,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                let sessionsUnavailable = store.sessionsError != nil
+                let sessionsUnavailable = store.sessionsError != nil || (store.overview == nil && store.overviewError != nil)
                 if !sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
@@ -2651,7 +2651,7 @@ struct DTQuestionPracticeView: View {
                 .pickerStyle(.segmented)
                 .disabled(isSubmitting)
 
-                if let error = store.error, !finished, current != nil {
+                if let error = store.error, !finished, !store.isLoading, didInitialPracticeLoad, current != nil {
                     let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
                     Text("以下为上次加载的题卡：" + (trimmedError.isEmpty ? "题卡加载失败，请重试" : trimmedError))
                         .font(Typo.ui(12, .medium))
@@ -2670,7 +2670,7 @@ struct DTQuestionPracticeView: View {
                                 .foregroundStyle(Palette.text)
                         }
                     }
-                    if store.isLoading {
+                    if store.isLoading || !didInitialPracticeLoad {
                         ATLoadingRow(text: "正在加载题卡…")
                     } else if store.error == nil, let filtered = store.questionsKPFiltered {
                         if filtered {
@@ -2689,8 +2689,12 @@ struct DTQuestionPracticeView: View {
                     }
                 }
 
-                if finished {
+                if finished && didInitialPracticeLoad {
                     summaryPanel
+                } else if store.isLoading || !didInitialPracticeLoad {
+                    if !hasKnowledgePointContext {
+                        ATLoadingRow(text: "题卡加载中…")
+                    }
                 } else if let question = current {
                     progressRow
                     questionCard(question)
@@ -2816,11 +2820,13 @@ struct DTQuestionPracticeView: View {
         pendingRequestID = nil
         pendingAnswer = nil
         pendingRating = nil
+        pendingResponseTime = nil
         scoredCount = 0
         correctCount = 0
         unscoredCount = 0
         finished = false
         didRefreshSummary = false
+        totalQuestionCount = 0
         questionShownAt = Date()
         await store.loadQuestions(
             filter: filter.rawValue,
@@ -2846,6 +2852,7 @@ struct DTQuestionPracticeView: View {
         pendingRequestID = nil
         pendingAnswer = nil
         pendingRating = nil
+        pendingResponseTime = nil
         questionShownAt = Date()
     }
 

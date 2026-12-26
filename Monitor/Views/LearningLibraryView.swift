@@ -315,6 +315,7 @@ final class LearningLibraryStore: ObservableObject {
             kbError = "还没配置服务器"
             kbListNotice = "还没配置服务器"
             selectedKBFilesError = "还没配置服务器"
+            clearKBSearch()
             return
         }
         isLoading = true
@@ -449,6 +450,7 @@ final class LearningLibraryStore: ObservableObject {
         selectedKB = nil
         selectedKBFiles = nil
         selectedKBFilesError = nil
+        clearKBSearch()
         kbListNotice = message
     }
 
@@ -533,7 +535,10 @@ final class LearningLibraryStore: ObservableObject {
             } else if r.data.singleLibrary == nil, let directFiles = r.data.files {
                 files = directFiles
             } else if let single = r.data.singleLibrary {
-                if single.ok != true || single.error != nil {
+                if single.name != kb {
+                    libraryError = "响应中未找到知识库「\(kb)」的文件列表"
+                    files = nil
+                } else if single.ok != true || single.error != nil {
                     let rawMsg = single.error?.displayText.trimmingCharacters(in: .whitespacesAndNewlines)
                     libraryError = (rawMsg?.isEmpty == false ? rawMsg : nil)
                         ?? (single.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
@@ -1030,7 +1035,7 @@ struct LearningHomeView: View {
                             }
                         }
                     }
-                    if let err = library.kbError {
+                    if let err = library.kbFiles?.error?.displayText ?? library.kbError {
                         Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1041,8 +1046,10 @@ struct LearningHomeView: View {
                     ATEmptyState(
                         symbol: "folder",
                         message: library.kbFiles?.error?.displayText ?? library.kbError
-                            ?? (library.kbFiles == nil ? "知识库状态未知"
-                                : (library.kbFiles?.libraries == nil ? "知识库列表未知" : "还没有知识库文件")),
+                            ?? (library.kbListNotice == "还没配置服务器" ? "还没配置服务器"
+                                : (library.kbFiles == nil ? "知识库状态未知"
+                                    : (library.kbFiles?.libraries == nil ? "知识库列表未知"
+                                        : (library.kbListNotice != nil ? "知识库分类暂时没加载出来" : "还没有知识库文件")))),
                         actionTitle: (library.kbError != nil || library.kbFiles?.error != nil) ? "重试" : nil,
                         action: { Task { await library.load() } }
                     )

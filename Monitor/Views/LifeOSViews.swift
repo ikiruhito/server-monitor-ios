@@ -579,15 +579,20 @@ private struct RollingNumberText: View, Animatable {
         get { value }
         set { value = newValue }
     }
-    private var displayValue: Int {
-        guard value.isFinite else { return 0 }
+    private var displayValue: Int? {
+        guard value.isFinite else { return nil }
         if value >= Double(Int.max) { return Int.max }
         if value <= Double(Int.min) { return Int.min }
         return Int(value.rounded())
     }
     var body: some View {
-        Text("\(displayValue) \(suffix)")
-            .monospacedDigit()
+        if let displayValue {
+            Text("\(displayValue) \(suffix)")
+                .monospacedDigit()
+        } else {
+            Text("—")
+                .monospacedDigit()
+        }
     }
 }
 
@@ -755,7 +760,8 @@ struct LifeOSHomeView: View {
         guard let a = store.summary?.anki, a.ok == true,
               (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               a.stale != true else { return nil }
-        return a.todayMinutes
+        guard let minutes = a.todayMinutes, minutes.isFinite else { return nil }
+        return minutes
     }
     private var studyFallback: String {
         if store.summary == nil { return store.loadError == nil ? "读取中" : "加载失败" }
@@ -1163,7 +1169,7 @@ struct LifeOSHealthView: View {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {
-                            ATEmptyState(symbol: "tray", message: "近 7 日步数暂未获取", actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: HKHealthStore.isHealthDataAvailable() ? "近 7 日步数暂未获取" : (store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取"), actionTitle: nil, action: nil)
                         }
                     }
                 }
