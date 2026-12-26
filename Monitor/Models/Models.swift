@@ -762,7 +762,11 @@ struct HistoryPoint: Decodable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        ts = c.flexOpt(Flex.self, forKey: .ts)?.int.map { Int64($0) } ?? 0
+        guard let decodedTs = c.flexOpt(Flex.self, forKey: .ts)?.int.map({ Int64($0) }), decodedTs > 0 else {
+            throw DecodingError.dataCorruptedError(forKey: .ts, in: c,
+                                                   debugDescription: "missing or invalid ts")
+        }
+        ts = decodedTs
         value = c.flexOpt(Double.self, forKey: .value)
         rx = c.flexOpt(Double.self, forKey: .rx)
         tx = c.flexOpt(Double.self, forKey: .tx)

@@ -878,6 +878,7 @@ struct DispatchVizView: View {
                         guard !list.isEmpty else { return nil }
                         let known = list.filter { !($0.status ?? "").isEmpty }
                         guard !known.isEmpty else { return "状态未知" }
+                        if store.error != nil { return "部分成员状态暂未确认" }
                         let attention = list.filter(\.needsAttention).count
                         if attention > 0 { return "\(attention) 名成员需要处理" }
                         let working = list.filter(\.isWorking).count
@@ -1312,7 +1313,7 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "积分",
-                    trailing: points == nil ? "暂未获取" : ("今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + ((points?.todayUsed ?? 0) > (budget ?? .infinity) ? " · 已超预算" : "")),
+                    trailing: points == nil ? "暂未获取" : ("今日 \(DispatchFmt.points(points?.todayUsed))" + (budget.map { " / 预算 \(DispatchFmt.points($0))" } ?? "") + (((points?.todayUsed).flatMap { used in budget.map { limit in used > limit } } ?? false) ? " · 已超预算" : "")),
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 if points == nil {
@@ -1452,15 +1453,17 @@ struct DispatchVizView: View {
             Chart {
                 ForEach(Array(series.enumerated()), id: \.offset) { pair in
                     let item = pair.element
-                    BarMark(
-                        x: .value("日期", item.label),
-                        y: .value("积分", item.used ?? 0)
-                    )
-                    .foregroundStyle(Palette.accent.opacity(0.85))
-                    .annotation(position: .top) {
-                        Text(DispatchFmt.points(item.used))
-                            .font(Typo.mono(11))
-                            .foregroundStyle(Palette.dim)
+                    if let used = item.used {
+                        BarMark(
+                            x: .value("日期", item.label),
+                            y: .value("积分", used)
+                        )
+                        .foregroundStyle(Palette.accent.opacity(0.85))
+                        .annotation(position: .top) {
+                            Text(DispatchFmt.points(used))
+                                .font(Typo.mono(11))
+                                .foregroundStyle(Palette.dim)
+                        }
                     }
                 }
             }

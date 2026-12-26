@@ -1977,6 +1977,12 @@ struct TaskDetailView: View {
     }
     private var unresolvedDepCount: Int { unresolvedDepIds.count }
 
+    private var dependencyTitle: String {
+        guard let dependsOn = task.dependsOn else { return "依赖 未知" }
+        let uniqueCount: Int = Set(dependsOn).count
+        return "依赖 \(uniqueCount) 项"
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.md) {
@@ -2015,7 +2021,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("依赖 " + (task.dependsOn.map { "\(Set($0).count) 项" } ?? "未知")).font(Typo.moduleTitle).monospacedDigit()
+                        Text(dependencyTitle).font(Typo.moduleTitle).monospacedDigit()
                         if let depIds = task.dependsOn, depIds.isEmpty {
                             ATEmptyState(symbol: "checklist", message: "无依赖")
                         } else if task.dependsOn == nil {
@@ -2399,7 +2405,7 @@ struct BackupRestoreView: View {
         V3Card {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: ok == true ? "checkmark.circle.fill" : (ok == false ? "exclamationmark.triangle.fill" : "questionmark.circle"))
-                    .foregroundStyle(ok == true ? Palette.ok : (ok == false ? Palette.danger : Palette.warn))
+                    .foregroundStyle(ok == true ? Palette.ok : (ok == false ? Palette.danger : Palette.dim))
                 Text(text).font(Typo.ui(12)).foregroundStyle(Palette.text)
             }
             .accessibilityElement(children: .combine)

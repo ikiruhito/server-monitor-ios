@@ -536,7 +536,7 @@ struct KeyManagementView: View {
             }
             if !externalRows.isEmpty {
                 if let externalError = data?.externalErrorText {
-                    V22WriteError(text: externalError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "外部服务 Key 读取失败" : externalError.trimmingCharacters(in: .whitespacesAndNewlines))
+                    V22WriteError(text: (externalError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "外部服务 Key 读取失败" : externalError.trimmingCharacters(in: .whitespacesAndNewlines)) + "；以下为上次读取的数据")
                 }
                 ForEach(externalRows) { row in
                     ATCard {

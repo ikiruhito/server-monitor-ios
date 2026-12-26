@@ -506,6 +506,9 @@ struct HealthModuleView: View {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "其他健康记录", symbol: "clock.arrow.circlepath")
+                        if isLoadingHealthRecords && !healthRecords.isEmpty {
+                            ATLoadingRow(text: "正在更新…")
+                        }
                         if healthRecordsFailed {
                             HStack(spacing: Space.sm) {
                                 Label(healthRecords.isEmpty ? "其他健康记录读取失败" : "本次未更新，以下为上次记录", systemImage: "exclamationmark.circle")
@@ -792,6 +795,9 @@ struct HealthModuleView: View {
                         let latestDate = items.last?.date
                         let average = Int((Double(recorded.reduce(0, +)) / Double(recorded.count)).rounded())
                         let maxSteps = max(recorded.max() ?? 0, 1)
+                        if life.healthLoading {
+                            ATLoadingRow(text: "正在更新…")
+                        }
                         HStack(alignment: .firstTextBaseline) {
                             Text("\(Self.dayLabel(selected.date)) · \(selected.value.map { Self.groupedInt($0) } ?? "无数据")\(selected.value == nil ? "" : " 步")")
                                 .font(Typo.ui(14, .semibold))
@@ -928,6 +934,9 @@ struct HealthModuleView: View {
                     Text("暂无体重记录")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                }
+                if weight.isLoading && weight.list != nil {
+                    ATLoadingRow(text: "正在更新…")
                 }
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("今日体重").font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1356,6 +1365,9 @@ struct HealthModuleView: View {
                     Text("暂无血糖记录")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
+                }
+                if glucose.isLoading && glucose.list != nil {
+                    ATLoadingRow(text: "正在更新…")
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {
                     Picker("测量场景", selection: $glucoseContext) {

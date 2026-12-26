@@ -402,14 +402,15 @@ final class LearningLibraryStore: ObservableObject {
             if summaries.isEmpty {
                 if entries.isEmpty {
                     kbLibraries = []
-                    if kbFiles == nil && kbError == nil {
-                        kbFiles = LearningKBFiles(ok: true, error: nil, libraries: [])
-                    }
                     selectedKB = nil
                     selectedKBFiles = nil
                     selectedKBFilesError = nil
                     clearKBSearch()
-                    kbListNotice = nil
+                    if let libraries = kbFiles?.libraries, !libraries.isEmpty {
+                        kbListNotice = "知识库清单为空，已降级为全库文件列表"
+                    } else {
+                        kbListNotice = nil
+                    }
                 } else {
                     applyKBListFallback(message: "知识库清单为空，已降级为全库文件列表", preserveExisting: true)
                 }
@@ -483,7 +484,6 @@ final class LearningLibraryStore: ObservableObject {
         kbFilesToken += 1
         let token = kbFilesToken
         selectedKBFilesLoading = true
-        selectedKBFilesError = nil
         defer { if token == kbFilesToken { selectedKBFilesLoading = false } }
         do {
             let r: (data: LearningKBFilesByKB, meta: SuperAppMeta?) =

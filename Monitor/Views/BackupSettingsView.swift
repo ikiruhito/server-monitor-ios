@@ -482,6 +482,8 @@ final class LocalBackupManager: ObservableObject {
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true { return }
             if status?.latest != nil {
                 recordFailure("本机没什么可备份的，服务器上已有备份，不会上传空数据。请先点「恢复最新」把数据恢复到本机。")
+            } else if status?.versionCount != 0 {
+                recordFailure("本机没什么可备份的，服务器备份状态暂未确认，未上传空数据")
             } else {
                 recordFailure("本机没什么可备份的")
             }
@@ -1062,11 +1064,14 @@ struct BackupSettingsView: View {
                             .monospacedDigit()
                     }
                 } else if manager.status != nil,
+                          !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
+                            && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           manager.lastError == "服务器上还没有备份"
-                            || (manager.lastError == nil && manager.status?.versionCount == 0) {
+                            || manager.status?.versionCount == 0 {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.status != nil,
-                          manager.lastError == nil {
+                          !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
+                            && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true) {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法确认服务器备份状态",
                                  detail: "服务器返回的备份状态不完整，不会把未知当作没有备份。")
@@ -1098,7 +1103,8 @@ struct BackupSettingsView: View {
                     .foregroundStyle(Palette.accent)
                     .frame(minHeight: 44)
                 }
-                if let count = manager.status?.versionCount {
+                if let count = manager.status?.versionCount,
+                   count > 0 || manager.status?.latest == nil {
                     MetricRow(label: "服务器版本数", value: "\(count)")
                         .monospacedDigit()
                 }
@@ -1122,6 +1128,12 @@ struct BackupSettingsView: View {
                 if let warning = manager.conflictWarning {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "备份冲突", detail: warning)
+                }
+                if let failure = manager.lastFailure,
+                   manager.lastError != failure.reason {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.danger,
+                                 title: "上次操作未完成",
+                                 detail: "\(LocalBackupManager.displayDate(failure.date))：\(failure.reason)")
                 }
                 if let notice = manager.lastNotice {
                     ResultBanner(

@@ -999,6 +999,9 @@ struct LifeOSStudyView: View {
     @ObservedObject var store: LifeOSStore
     var body: some View {
         LifeOSScreen(title: "学习", icon: "chart.bar.fill") {
+            if store.loadError != nil && store.summary != nil {
+                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
+            }
             if let a = store.summary?.anki, a.ok == true,
                (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 LifeOSCard {
@@ -1323,6 +1326,9 @@ struct LifeOSLifeView: View {
     }
     var body: some View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {
+            if store.loadError != nil && store.summary != nil {
+                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
+            }
             VStack(alignment: .leading, spacing: Space.md) {
                 LifeOSCard {
                     VStack(spacing: Space.xs) {
@@ -1432,6 +1438,9 @@ struct LifeOSMeView: View {
     @State private var sheet: LifeOSMeSheet?
     var body: some View {
         LifeOSScreen(title: "我的", icon: "person.crop.circle.fill") {
+            if store.loadError != nil && store.summary != nil {
+                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
+            }
             LifeOSCard {
                 HStack(spacing: Space.md) {
                     Image(systemName: "cat.fill").font(.title).foregroundStyle(Palette.text).accessibilityHidden(true)

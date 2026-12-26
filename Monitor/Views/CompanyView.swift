@@ -9,10 +9,14 @@ final class AgentCardStore: ObservableObject {
     static let shared = AgentCardStore()
     @Published private(set) var backendCards: [V3AgentCard] = []
     @Published private(set) var backendWatchEdges: [V3CooperationEdge]?
+    @Published private(set) var loadFailed = false
     private var loadAttempted = false
 
     var isBackend: Bool { !backendCards.isEmpty || backendWatchEdges != nil }
-    var sourceLabel: String { !backendCards.isEmpty ? "后端 Agent Card" : "静态定义（后端未下发）" }
+    var sourceLabel: String {
+        if !backendCards.isEmpty { return "后端 Agent Card" }
+        return loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"
+    }
 
     func card(for name: String?) -> V3AgentCard? {
         guard let name else { return nil }
@@ -37,6 +41,7 @@ final class AgentCardStore: ObservableObject {
 
     /// 合作接口顺带下发的 Card/触发边直接入账，不再多打一枪。
     func ingest(cooperation resp: V3CooperationResponse) {
+        loadFailed = false
         if let cards = resp.agentCards {
             backendCards = cards.filter(\.isValid)
         }
@@ -66,7 +71,9 @@ final class AgentCardStore: ObservableObject {
                     && members.contains($0.toName.lowercased())
             }
             backendWatchEdges = edges
+            loadFailed = false
         } else {
+            loadFailed = true
             loadAttempted = false
         }
         // 404/未上线：静默保持静态定义，来源标注会说清。
