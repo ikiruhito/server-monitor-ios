@@ -159,7 +159,13 @@ struct ServicesSummaryCard: View {
     private var usesSummaryFallback: Bool {
         store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
-    private var down: [ServiceItem] { items.filter { !$0.isOK } }
+    private var down: [ServiceItem] {
+        items.filter { item in
+            if !item.isOK { return true }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state == "inactive" || state == "disabled"
+        }
+    }
     private var attentionDown: [ServiceItem] {
         down.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -250,7 +256,11 @@ struct ServicesSummaryCard: View {
             }
             return "0 项服务"
         }
-        let ok = items.filter { $0.isOK }.count
+        let ok = items.filter { item in
+            guard item.isOK else { return false }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state != "inactive" && state != "disabled"
+        }.count
         let unknown = items.filter { item in
             guard !item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -958,19 +968,32 @@ struct ServicesCard: View {
     private var visible: [ServiceItem] {
         // 先展示需处理的异常与核心服务，已停/停用项放最后；展开后同样保持该顺序
         let stopped = items.filter { item in
-            guard !item.isOK else { return false }
-            return ["inactive", "disabled"].contains((item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state == "inactive" || state == "disabled"
         }
         let bad = items.filter { item in
-            !item.isOK && !["inactive", "disabled"].contains((item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return !item.isOK && state != "inactive" && state != "disabled"
         }
-        let core = items.filter { $0.isOK && ($0.core == true) }
-        let rest = items.filter { $0.isOK && ($0.core != true) }
+        let core = items.filter { item in
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return item.isOK && state != "inactive" && state != "disabled" && item.core == true
+        }
+        let rest = items.filter { item in
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return item.isOK && state != "inactive" && state != "disabled" && item.core != true
+        }
         let ordered = bad + core + rest + stopped
         return showAll ? ordered : Array(ordered.prefix(6))
     }
 
-    private var badCount: Int { items.filter { !$0.isOK }.count }
+    private var badCount: Int {
+        items.filter { item in
+            if !item.isOK { return true }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return state == "inactive" || state == "disabled"
+        }.count
+    }
 
     private var unknownCount: Int {
         items.filter { item in
@@ -990,8 +1013,8 @@ struct ServicesCard: View {
     }
 
     private var secondaryDownText: String {
-        let stopped = items.filter { !$0.isOK && ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "inactive" }.count
-        let disabled = items.filter { !$0.isOK && ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "disabled" }.count
+        let stopped = items.filter { ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "inactive" }.count
+        let disabled = items.filter { ($0.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "disabled" }.count
         var parts: [String] = []
         if stopped > 0 { parts.append("\(stopped) 项已停") }
         if disabled > 0 { parts.append("\(disabled) 项已停用") }
@@ -1095,24 +1118,22 @@ struct ServiceRowView: View {
     let item: ServiceItem
 
     private var status: String {
-        if item.isOK { return "active" }
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if raw == "inactive" || raw == "disabled" { return "inactive" }
+        if item.isOK { return "active" }
         if raw.isEmpty || raw == "unknown" { return "unknown" }
-        return raw == "disabled" ? "inactive" : raw
+        return raw
     }
 
     private var isSecondaryStopped: Bool {
-        guard !item.isOK else { return false }
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return raw == "inactive" || raw == "disabled"
     }
 
     private var statusText: String {
-        if !item.isOK {
-            let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if raw == "disabled" { return "已停用" }
-            if raw == "inactive" { return "已停" }
-        }
+        let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if raw == "disabled" { return "已停用" }
+        if raw == "inactive" { return "已停" }
         return StatusPalette.label(for: status)
     }
 

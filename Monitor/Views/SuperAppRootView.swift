@@ -3376,7 +3376,6 @@ struct PlanOverviewModuleView: View {
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return diarySaveAttempted ? "保存失败" : "有未保存草稿"
         }
-        if diarySaveAttempted { return "保存失败" }
         guard let saved = today.diary else { return plan.error != nil ? "读取失败" : "状态未读取" }
         if plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"

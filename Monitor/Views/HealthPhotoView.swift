@@ -1591,7 +1591,7 @@ struct HealthPhotoView: View {
                 if let draft {
                     batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft), base64: payload.base64))
                 } else {
-                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "请重试", base64: payload.base64))
+                    batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试"), base64: payload.base64))
                 }
             } catch {
                 guard generation == queueGeneration else { return }
@@ -1678,7 +1678,7 @@ struct HealthPhotoView: View {
                             form = batchItems[currentIndex].form
                         }
                     } else {
-                        batchItems[currentIndex].error = store.error ?? "请重试"
+                        batchItems[currentIndex].error = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试")
                         batchItems[currentIndex].saveError = nil
                     }
                 }
@@ -1752,7 +1752,7 @@ struct HealthPhotoView: View {
                 localError = "已取消识别，可重试这张或重新选图"
                 stage = .failed
             } else {
-                localError = store.error ?? "请重试"
+                localError = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试")
                 stage = .failed
             }
         }
@@ -1839,7 +1839,7 @@ struct HealthPhotoView: View {
                     stage = .done
                 }
             } else {
-                let message = store.error ?? "保存失败"
+                let message = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "保存失败" : (store.error ?? "保存失败")
                 if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
                     batchItems[idx].saveError = message
                     if message.contains("保存请求已失效") {
@@ -2134,7 +2134,7 @@ struct HealthPhotoView: View {
                     batchItems.append(BatchPhotoItem(
                         preview: item.image,
                         form: PhotoForm(),
-                        error: store.error ?? "请重试",
+                        error: HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试"),
                         base64: item.base64
                     ))
                 }
@@ -2343,7 +2343,7 @@ struct HealthPhotoView: View {
                         kbUnknownCount += 1
                     }
                 } else {
-                    let message = store.error ?? "保存未成功，请核对后重试"
+                    let message = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "保存未成功，请核对后重试" : (store.error ?? "保存未成功，请核对后重试")
                     batchItems[index].saveError = message
                     if message.contains("保存请求已失效") {
                         batchItems[index].confirmKey = nil

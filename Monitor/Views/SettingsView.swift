@@ -677,7 +677,7 @@ struct QuietHoursSection: View {
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     if q.neverSilenced.isEmpty {
-                        Text("当前没有标记为夜间仍会推送的告警类型")
+                        Text(store.summary.error != nil ? "上次数据中没有标记为夜间仍会推送的告警类型" : "当前没有标记为夜间仍会推送的告警类型")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -972,7 +972,13 @@ struct AboutSection: View {
 
     private var inlineStatus: String {
         if store.isConfigured, isChecking { return "正在检查" }
-        if updateAvailable { return "有新版本 \(latest?.latestVersion ?? "—")" }
+        if updateAvailable {
+            if let latestVersion = latest?.latestVersion,
+               !latestVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return "有新版本 \(latestVersion)"
+            }
+            return "有新版本，版本号暂未获取"
+        }
         if store.isConfigured, let error = store.version.error {
             let trimmed = error.message.trimmingCharacters(in: .whitespacesAndNewlines)
             return "检查失败：\(trimmed.isEmpty ? "稍后重试" : error.message)"
@@ -1117,9 +1123,13 @@ struct AboutSection: View {
 
         guard !Task.isCancelled, checkGeneration == generation else { return }
         guard store.version.error == nil, let v = store.version.value else {
-            let message = store.version.error?.message ?? ""
-            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-            checkResult = "版本检查失败：\(trimmed.isEmpty ? "稍后重试" : message)"
+            if let error = store.version.error {
+                let message = error.message
+                let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                checkResult = "版本检查失败：\(trimmed.isEmpty ? "稍后重试" : message)"
+            } else {
+                checkResult = "服务器未返回版本信息"
+            }
             downloadURL = nil
             return
         }

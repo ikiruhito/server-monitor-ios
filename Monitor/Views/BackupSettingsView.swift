@@ -454,10 +454,14 @@ final class LocalBackupManager: ObservableObject {
             }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) || generation != statusGeneration { return }
-            lastError = "读取备份状态失败：服务器响应异常，请稍后重试"
+            lastError = status != nil
+                ? "读取备份状态失败，显示上次备份状态：服务器响应异常，请稍后重试"
+                : "读取备份状态失败：服务器响应异常，请稍后重试"
         } catch {
             if Self.isCancellation(error) || generation != statusGeneration { return }
-            lastError = "读取备份状态失败：未能连接服务器，请稍后重试"
+            lastError = status != nil
+                ? "读取备份状态失败，显示上次备份状态：未能连接服务器，请稍后重试"
+                : "读取备份状态失败：未能连接服务器，请稍后重试"
         }
     }
 

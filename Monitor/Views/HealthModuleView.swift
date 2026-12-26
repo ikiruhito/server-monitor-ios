@@ -78,7 +78,7 @@ final class HealthWeightStore: ObservableObject {
                 apply(r.data)
                 error = nil
             } else {
-                error = "体重数据不可用"
+                error = "体重数据状态未知"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -131,7 +131,7 @@ final class HealthWeightStore: ObservableObject {
                 error = nil
                 return true
             } else {
-                error = "体重数据不可用"
+                error = "保存结果未知"
                 return false
             }
         } catch let e as SuperAppAPIError {
@@ -162,7 +162,7 @@ final class HealthWeightStore: ObservableObject {
                 apply(r.data)
                 error = nil
             } else {
-                error = "体重数据不可用"
+                error = "删除结果未知"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -242,7 +242,7 @@ final class HealthGlucoseStore: ObservableObject {
                 apply(r.data)
                 error = nil
             } else {
-                error = "血糖数据不可用"
+                error = "血糖数据状态未知"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -286,7 +286,7 @@ final class HealthGlucoseStore: ObservableObject {
                 error = nil
                 return true
             } else {
-                error = "血糖数据不可用"
+                error = "保存结果未知"
                 return false
             }
         } catch let e as SuperAppAPIError {
@@ -317,7 +317,7 @@ final class HealthGlucoseStore: ObservableObject {
                 apply(r.data)
                 error = nil
             } else {
-                error = "血糖数据不可用"
+                error = "删除结果未知"
             }
         } catch let e as SuperAppAPIError {
             error = e.message
@@ -500,8 +500,8 @@ struct HealthModuleView: View {
                 healthRecordsFailed = false
                 healthRecordsUnknown = false
             } else {
-                healthRecordsFailed = true
-                healthRecordsUnknown = false
+                healthRecordsFailed = false
+                healthRecordsUnknown = true
             }
         } catch {
             healthRecordsFailed = true

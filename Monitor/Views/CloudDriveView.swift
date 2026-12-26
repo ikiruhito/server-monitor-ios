@@ -449,7 +449,7 @@ final class CloudDriveStore: ObservableObject {
     @Published var items: [CDFileItem] = []
     @Published var breadcrumb: [CDCrumb] = []
     @Published var shares: [CDShareItem] = []
-    @Published private(set) var activeShareCount: Int = 0
+    @Published private(set) var activeShareCount: Int? = nil
     @Published var fileListQuota: SuperAppCloudQuota?
     @Published var loading: Bool = false
     @Published var sharesLoading: Bool = true
@@ -737,6 +737,7 @@ final class CloudDriveStore: ObservableObject {
             sharesLoading = false
             if shares.isEmpty {
                 sharesError = "尚未配置服务器地址"
+                activeShareCount = nil
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：尚未配置服务器地址"
             }
@@ -759,6 +760,7 @@ final class CloudDriveStore: ObservableObject {
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
                 if shares.isEmpty {
                     sharesError = base
+                    activeShareCount = nil
                 } else {
                     sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(base)"
                 }
@@ -774,6 +776,7 @@ final class CloudDriveStore: ObservableObject {
             let detail = describeError(error)
             if shares.isEmpty {
                 sharesError = "分享列表加载失败：\(detail)"
+                activeShareCount = nil
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(detail)"
             }

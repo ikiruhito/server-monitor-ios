@@ -592,13 +592,25 @@ struct ServerAIModuleView: View {
                     let health = healthState(for: ov)
                     statusHeader(health)
                     let nonCoreDown = nonCoreFailureCount(ov)
-                    let servicesTruncated = (store.servicesStats?.total ?? ov.services?.total ?? 0) > store.services.count
-                    let servicesTotalUnknown = (store.servicesStats?.total ?? ov.services?.total) == nil
+                    let reportedServiceTotal: Int? = {
+                        let serviceTotalValue = store.servicesStats?.total
+                        let overviewTotalValue = ov.services?.total
+                        if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+                        return serviceTotalValue ?? overviewTotalValue
+                    }()
+                    let servicesTruncated = (reportedServiceTotal ?? 0) > store.services.count
+                    let servicesTotalUnknown = reportedServiceTotal == nil
                     let listedCoreDown = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : 0
-                    let overviewOnlyDownNote: String? = (health != .healthy && nonCoreDown == 0 && listedCoreDown == 0 && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
+                    let overviewOnlyDownNote: String? = (health != .healthy && (nonCoreDown == nil || nonCoreDown == 0) && listedCoreDown == 0 && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
                     let auxParts = [
-                        nonCoreDown > 0 ? (servicesTruncated ? "非核心服务失败至少 \(nonCoreDown) 项" : (servicesTotalUnknown ? "已返回服务中非核心失败 \(nonCoreDown) 项" : "非核心服务失败 \(nonCoreDown) 项")) : nil,
-                        degradedReminderCount > 0 ? (servicesTruncated ? "服务健康提醒至少 \(degradedReminderCount) 项" : (servicesTotalUnknown ? "已返回服务中健康提醒 \(degradedReminderCount) 项" : "服务健康提醒 \(degradedReminderCount) 项")) : nil,
+                        nonCoreDown.flatMap { (count: Int) -> String? in
+                            guard count > 0 else { return nil }
+                            return servicesTruncated ? "非核心服务失败至少 \(count) 项" : (servicesTotalUnknown ? "已返回服务中非核心失败 \(count) 项" : "非核心服务失败 \(count) 项")
+                        },
+                        degradedReminderCount.flatMap { (count: Int) -> String? in
+                            guard count > 0 else { return nil }
+                            return servicesTruncated ? "服务健康提醒至少 \(count) 项" : (servicesTotalUnknown ? "已返回服务中健康提醒 \(count) 项" : "服务健康提醒 \(count) 项")
+                        },
                         overviewOnlyDownNote,
                         coreServiceStatusText(ov),
                         sampleAgeText(ov)
@@ -649,11 +661,9 @@ struct ServerAIModuleView: View {
         return nil
     }
 
-    private var degradedReminderCount: Int {
-        if store.errors["services"] == nil, !store.services.isEmpty {
-            return store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
-        }
-        return 0
+    private var degradedReminderCount: Int? {
+        guard store.errors["services"] == nil, store.servicesLoaded else { return nil }
+        return store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
     }
 
     private enum ServerHealthState {
@@ -690,7 +700,12 @@ struct ServerAIModuleView: View {
 
     private func healthState(for ov: MonitorOverviewData) -> ServerHealthState {
         let hasServiceList = store.errors["services"] == nil && !store.services.isEmpty
-        let reportedTotal = store.servicesStats?.total ?? ov.services?.total
+        let reportedTotal: Int? = {
+            let serviceTotalValue = store.servicesStats?.total
+            let overviewTotalValue = ov.services?.total
+            if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+            return serviceTotalValue ?? overviewTotalValue
+        }()
         let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
@@ -727,7 +742,7 @@ struct ServerAIModuleView: View {
         let serviceListMissing = store.errors["services"] == nil
             && store.services.isEmpty
             && (reportedTotal == nil || (reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
-        if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil
+        if downCount > 0 || (degradedReminderCount.map { (count: Int) -> Bool in count > 0 } ?? true) || activeAlerts == nil || coreCounts == nil
             || !downKnown || hasUnknownService || serviceListMissing
             || store.errors["services"] != nil || store.errors["alerts"] != nil {
             return .degraded
@@ -756,7 +771,12 @@ struct ServerAIModuleView: View {
 
     private func coreServiceCounts(_ ov: MonitorOverviewData) -> (ok: Int, total: Int)? {
         if store.errors["services"] == nil, !store.services.isEmpty {
-            let reportedTotal = store.servicesStats?.total ?? ov.services?.total
+            let reportedTotal: Int? = {
+                let serviceTotalValue = store.servicesStats?.total
+                let overviewTotalValue = ov.services?.total
+                if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+                return serviceTotalValue ?? overviewTotalValue
+            }()
             let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? false
             let cores = store.services.filter { service in service.core == true }
             let hasUnknownCoreStatus = cores.contains(where: { service in statusLabel(service.status) == "未知" })
@@ -801,8 +821,8 @@ struct ServerAIModuleView: View {
         return "采样 \(seconds) 秒前"
     }
 
-    private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int {
-        guard store.errors["services"] == nil, !store.services.isEmpty else { return 0 }
+    private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int? {
+        guard store.errors["services"] == nil, store.servicesLoaded else { return nil }
         return store.services.filter { $0.status == "down" && $0.core != true }.count
     }
 
@@ -893,7 +913,12 @@ struct ServerAIModuleView: View {
         let searching = !query.isEmpty
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
-        let reportedTotal = store.servicesStats?.total ?? liveOverviewServices?.total
+        let reportedTotal: Int? = {
+            let serviceTotalValue = store.servicesStats?.total
+            let overviewTotalValue = liveOverviewServices?.total
+            if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+            return serviceTotalValue ?? overviewTotalValue
+        }()
         let servicesTruncated = (reportedTotal ?? 0) > sorted.count
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
@@ -1221,7 +1246,7 @@ struct ServerAIModuleView: View {
                     }
                 } else if store.processes == nil {
                     ATLoadingRow(text: "读取进程列表…")
-                } else if store.processes?.topMemory == nil || (store.processes?.topMemory?.isEmpty == true && store.processes?.topCpu?.isEmpty == false) {
+                } else if store.processes?.topMemory == nil || (store.processes?.topMemory?.isEmpty == true && (store.processes?.topCpu == nil || store.processes?.topCpu?.isEmpty == false)) {
                     ATEmptyState(symbol: "memorychip", message: "进程列表暂未获取", actionTitle: nil, action: nil)
                 } else {
                     ATEmptyState(symbol: "memorychip", message: "还没有进程数据", actionTitle: nil, action: nil)
@@ -1422,7 +1447,11 @@ struct ServerAIModuleView: View {
                                 .disabled(store.inFlight)
                         }
                     }
-                    let updated = r.wb2api?.ok == true ? r.wb2api?.updatedAt.flatMap { value in humanTime(value) } : nil
+                    let updatedTsText = r.wb2api?.updatedTs.flatMap { (ts: Int) -> String? in
+                        guard ts > 0 else { return nil }
+                        return ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(ts)))
+                    }
+                    let updated = r.wb2api?.ok == true ? (r.wb2api?.updatedAt.flatMap { value in humanTime(value) } ?? updatedTsText.flatMap { (value: String) -> String? in humanTime(value) }) : nil
                     Text((["来源 wb2api 控制台（直连）"] + (updated.map { ["更新于 \($0)"] } ?? [])).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .monospacedDigit()

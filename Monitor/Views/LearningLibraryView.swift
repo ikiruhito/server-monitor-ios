@@ -895,7 +895,7 @@ struct LearningHomeView: View {
                         .accessibilityHint("轻点两下查看课程详情")
                         .buttonStyle(.plain)
                     }
-                    if let err = library.coursesError {
+                    if let err = library.courses?.error?.displayText ?? library.coursesError {
                         HStack(spacing: Space.sm) {
                             Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                                 .font(Typo.auxText).foregroundStyle(Palette.warn)
@@ -1058,7 +1058,7 @@ struct LearningHomeView: View {
                             ?? (library.kbListNotice == "还没配置服务器" ? "还没配置服务器"
                                 : (library.kbFiles == nil ? "知识库状态未知"
                                     : (library.kbFiles?.libraries == nil ? "知识库列表未知"
-                                        : (library.kbListNotice != nil ? "知识库分类暂时没加载出来" : "还没有知识库文件")))),
+                                        : ((library.kbListNotice != nil || library.kbFiles?.libraries?.isEmpty == false) ? "知识库分类暂时没加载出来" : "还没有知识库文件")))),
                         actionTitle: (library.kbError != nil || library.kbFiles?.error != nil) ? "重试" : nil,
                         action: { Task { await library.load() } }
                     )
@@ -1608,7 +1608,7 @@ struct LearningKBFileViewer: View {
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    if isLoading && (content == nil || content?.ok == false || content?.error != nil) {
+                    if isLoading {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
                         if let loaded = content, loaded.ok == true, loaded.error == nil, loaded.content != nil {
