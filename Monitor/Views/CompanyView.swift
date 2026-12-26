@@ -661,6 +661,7 @@ struct TeamMemberDetailView: View {
         }
         let older = Array(events.dropFirst(min(3, recent.count)))
         let stale = (store.company.value?.isStale == true) || (store.company.error != nil)
+        let dataStale = stale || memberMissingFromLatestRoster || store.company.value == nil
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
@@ -668,6 +669,11 @@ struct TeamMemberDetailView: View {
                         TeamStaleBanner(company: company)
                     } else if stale {
                         Text("团队数据刷新失败，以下为上次读取的信息")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if store.company.value == nil {
+                        Text("团队名册状态暂未获取，以下为上次读取的信息")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -695,11 +701,11 @@ struct TeamMemberDetailView: View {
                             }
 
                             if employee.isWorking {
-                                WorkDurationText(startTs: employee.workStartTs, stale: stale)
+                                WorkDurationText(startTs: employee.workStartTs, stale: dataStale)
                             } else if employee.isResting {
-                                Text(stale ? "连续工作数据已过期" : "连续工作已清零")
+                                Text(dataStale ? "连续工作数据已过期" : "连续工作已清零")
                                     .font(Typo.auxText)
-                                    .foregroundStyle(stale ? Palette.warn : Palette.dim)
+                                    .foregroundStyle(dataStale ? Palette.warn : Palette.dim)
                             }
 
                         }

@@ -966,13 +966,13 @@ struct AboutSection: View {
     }
 
     private var inlineStatus: String {
-        if isChecking { return "正在检查" }
+        if store.isConfigured, isChecking { return "正在检查" }
         if updateAvailable { return "有新版本 \(latest?.latestVersion ?? "—")" }
-        if let error = store.version.error {
+        if store.isConfigured, let error = store.version.error {
             let trimmed = error.message.trimmingCharacters(in: .whitespacesAndNewlines)
             return "检查失败：\(trimmed.isEmpty ? "稍后重试" : error.message)"
         }
-        if let checkResult {
+        if store.isConfigured, let checkResult {
             if checkResult.contains("已是最新") { return "已是最新" }
             return checkResult
         }
@@ -984,6 +984,7 @@ struct AboutSection: View {
     }
 
     private var inlineColor: Color {
+        if !store.isConfigured { return Palette.dim }
         if store.version.error != nil || checkResult?.contains("失败") == true { return Palette.warn }
         if updateAvailable { return Palette.accent }
         return Palette.dim

@@ -104,7 +104,7 @@ struct V3Cockpit: Decodable {
     /// needs_you 形状未知，解不出当未下发，不拖垮总览其余计数。
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         version = c.flexOpt(String.self, forKey: .version)
         health = c.flexOpt(Health.self, forKey: .health)
         pending = c.flexOpt(Pending.self, forKey: .pending)
@@ -341,7 +341,7 @@ struct V3TasksResponse: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = c.flexOpt(Int64.self, forKey: .generatedTs)
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         let itemResult = decodeLossyArray(V3Task.self, c, .items)
         items = itemResult.values
         itemsDropped = itemResult.dropped
@@ -400,7 +400,7 @@ struct V3EventsResponse: Decodable {
     private struct LossyEvent: Decodable { let value: V3Event?; init(from decoder: Decoder) throws { value = try? V3Event(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         let itemResult = decodeLossyArray(V3Event.self, c, .items)
         items = itemResult.values
         itemsDropped = itemResult.dropped
@@ -582,7 +582,7 @@ struct V3BackupsResponse: Decodable {
     private struct LossyBackup: Decodable { let value: V3Backup?; init(from decoder: Decoder) throws { value = try? V3Backup(from: decoder) } }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         let itemResult = decodeLossyArray(V3Backup.self, c, .items)
         items = itemResult.values
         itemsDropped = itemResult.dropped
@@ -631,7 +631,7 @@ struct V3Quality: Decodable {
         quality = c.flexOpt(String.self, forKey: .quality)
         source = c.flexOpt(String.self, forKey: .source)
         reason = c.flexOpt(String.self, forKey: .reason)
-        collectedTs = (try? c.decodeIfPresent(Int64.self, forKey: .collectedTs)) ?? nil
+        collectedTs = c.flexOpt(Flex.self, forKey: .collectedTs)?.int.map { Int64($0) }
     }
     var label: String {
         let raw = (quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1235,7 +1235,7 @@ struct V3CooperationResponse: Decodable {
     /// 不让真实合作边跟着一起失败。
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        generatedTs = (try? c.decodeIfPresent(Int64.self, forKey: .generatedTs)) ?? nil
+        generatedTs = c.flexOpt(Flex.self, forKey: .generatedTs)?.int.map { Int64($0) }
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil
         let edgeResult = decodeLossyArray(V3CooperationEdge.self, c, .edges)
         edges = (edgeResult.partial && edgeResult.values.isEmpty) ? nil : edgeResult.values

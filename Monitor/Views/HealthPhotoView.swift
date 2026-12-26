@@ -1528,6 +1528,7 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func loadPickedItems(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
         batchItems = []
         batchProgress = 0
         batchTotal = items.count
@@ -1568,10 +1569,6 @@ struct HealthPhotoView: View {
             } catch {
                 batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
             }
-        }
-        if items.isEmpty {
-            stage = .pick
-            return
         }
         batchProgress = batchTotal
         if batchItems.allSatisfy({ $0.error != nil }) {
@@ -2240,6 +2237,7 @@ struct HealthPhotoView: View {
         if let idx = currentBatchIndex, batchItems.indices.contains(idx) {
             batchItems[idx].form = form
         }
+        let currentItemID = currentBatchIndex.flatMap { batchItems.indices.contains($0) ? batchItems[$0].id : nil }
         let ids = batchItems.filter { $0.error == nil }.map(\.id)
         guard !ids.isEmpty else { return }
         isBatchSaving = true
@@ -2292,12 +2290,21 @@ struct HealthPhotoView: View {
                 }
                 batchSaveProgress += 1
             }
-            form = PhotoForm()
-            preview = nil
-            pendingBase64 = nil
-            pendingMime = "image/jpeg"
-            currentBatchIndex = nil
-            result = nil
+            if let currentItemID, let idx = batchItems.firstIndex(where: { $0.id == currentItemID }) {
+                currentBatchIndex = idx
+                form = batchItems[idx].form
+                preview = batchItems[idx].preview
+                pendingBase64 = batchItems[idx].base64
+                pendingMime = "image/jpeg"
+                result = nil
+            } else {
+                form = PhotoForm()
+                preview = nil
+                pendingBase64 = nil
+                pendingMime = "image/jpeg"
+                currentBatchIndex = nil
+                result = nil
+            }
             localError = nil
             isBatchSaving = false
             if savedCount > 0 { onConfirmed?() }

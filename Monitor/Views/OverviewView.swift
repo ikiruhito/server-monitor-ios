@@ -511,7 +511,7 @@ struct VitalsCard: View {
     }
 
     private var memCaption: String {
-        guard let used = v?.memUsedMb, let total = v?.memTotalMb else { return "—" }
+        guard let used = v?.memUsedMb, let total = v?.memTotalMb, !used.isUnknown, !total.isUnknown else { return "—" }
         return "\(Fmt.mb(used)) / \(Fmt.mb(total))"
     }
 
@@ -529,7 +529,7 @@ struct VitalsCard: View {
     }
 
     private var diskCaption: String {
-        guard let used = v?.diskUsedGb, let total = v?.diskTotalGb else { return "—" }
+        guard let used = v?.diskUsedGb, let total = v?.diskTotalGb, !used.isUnknown, !total.isUnknown else { return "—" }
         return "\(Fmt.gb(used)) / \(Fmt.gb(total))"
     }
 
@@ -1204,8 +1204,13 @@ struct QuotaSummaryCard: View {
             } else {
                 ATEmptyState(symbol: "gauge.with.dots.needle.33percent", message: "还没拿到额度统计")
             }
-            if store.summary.value?.llm?.stale.bool == true {
-                Label("统计日期 \(store.summary.value?.llm?.statsDate ?? "未知")，不是今天；今日调用量未知", systemImage: "clock.badge.exclamationmark")
+            if let llm = store.summary.value?.llm, llm.stale.bool == true {
+                Label("统计日期 \(llm.statsDate ?? "未知")，不是今天；今日调用量未知", systemImage: "clock.badge.exclamationmark")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if store.summary.error == nil, let llm = store.summary.value?.llm, llm.stale.bool == nil {
+                Label("统计日期 \(llm.statsDate ?? "未知")，是否最新未知；今日调用量未知", systemImage: "clock.badge.exclamationmark")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)

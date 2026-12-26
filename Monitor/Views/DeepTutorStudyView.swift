@@ -266,9 +266,15 @@ struct DTPendingQuestion: Decodable {
         questionType = try dtClean((container.decodeIfPresent(DTJSONValue.self, forKey: .questionType))?.stringValue)
             ?? dtClean((container.decodeIfPresent(DTJSONValue.self, forKey: .type))?.stringValue)
 
-        if let optionsValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .options),
-           case .array(let array) = optionsValue {
-            options = array.enumerated().map { dtOption(from: $0.element, index: $0.offset) }
+        if let optionsValue = try container.decodeIfPresent(DTJSONValue.self, forKey: .options) {
+            if case .array(let array) = optionsValue {
+                options = array.enumerated().map { dtOption(from: $0.element, index: $0.offset) }
+            } else {
+                throw DecodingError.typeMismatch(
+                    [DTPendingOption].self,
+                    DecodingError.Context(codingPath: container.codingPath, debugDescription: "options 字段不是数组")
+                )
+            }
         } else {
             options = []
         }
@@ -631,6 +637,7 @@ final class DTPendingStore: ObservableObject {
             } else {
                 pending = nil
                 emptyHint = "暂无待答题目"
+                attemptToken += 1
                 phase = .empty
             }
         } catch {
@@ -742,6 +749,10 @@ final class DTPendingStore: ObservableObject {
             return
         }
 
+        if submittedAnswer == nil {
+            pending = nil
+            attemptToken += 1
+        }
         let seq = nextSequence()
         phase = .generating
         skipNotice = nil
@@ -787,6 +798,7 @@ final class DTPendingStore: ObservableObject {
                 masteryBefore = response.masteryFraction
                 lastKnownMastery = response.masteryFraction ?? lastKnownMastery
                 emptyHint = "这会儿没有新题，稍后再来看看。"
+                attemptToken += 1
                 phase = .empty
             }
         } catch {

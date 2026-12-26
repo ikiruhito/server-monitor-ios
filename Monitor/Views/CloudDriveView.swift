@@ -1565,6 +1565,14 @@ struct CloudDriveModuleView: View {
                         .disabled(store.loading)
                     }
                     .frame(minHeight: 44)
+                } else if store.loading, !store.items.isEmpty {
+                    HStack(spacing: Space.sm) {
+                        Text("正在刷新，当前显示的是上次读取的文件")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                        Spacer()
+                    }
+                    .frame(minHeight: 44)
                 }
                 if let busy = store.busyText {
                     HStack(spacing: Space.sm) {
@@ -1940,6 +1948,14 @@ struct CloudDriveModuleView: View {
                         .buttonStyle(.plain)
                         .disabled(store.sharesLoading)
                     }
+                } else if !store.shares.isEmpty, store.sharesLoading {
+                    HStack(spacing: Space.sm) {
+                        Text("正在刷新，当前显示的是上次读取的分享")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                        Spacer()
+                    }
+                    .frame(minHeight: 44)
                 }
                 if store.shares.isEmpty, let err = store.sharesError {
                     ATEmptyState(symbol: "exclamationmark.triangle", message: err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "分享列表暂时读不到" : err, actionTitle: "重试", action: {

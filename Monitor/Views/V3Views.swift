@@ -2329,7 +2329,7 @@ struct BackupRestoreView: View {
                 V3Card {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(Fmt.dayTime(backup.mtime)) · \(Fmt.ago(backup.mtime))")
+                            Text("\(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime)) · \(Fmt.ago(backup.mtime == 0 ? nil : backup.mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
                             Text("\(Fmt.bytes(backup.size)) · \(backup.filename)")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
@@ -2346,7 +2346,7 @@ struct BackupRestoreView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .disabled(!backup.canRestore || restoring || creating)
-                            .accessibilityLabel("恢复备份 \(Fmt.dayTime(backup.mtime))")
+                            .accessibilityLabel("恢复备份 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime))")
                     }
                 }
             }
@@ -2363,14 +2363,14 @@ struct BackupRestoreView: View {
             Button("取消", role: .cancel) { pendingRestore = nil }
         } message: {
             if let backup = pendingRestore {
-                Text("将恢复到 \(Fmt.dayTime(backup.mtime))（\(Fmt.ago(backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
+                Text("将恢复到 \(Fmt.dayTime(backup.mtime == 0 ? nil : backup.mtime))（\(Fmt.ago(backup.mtime == 0 ? nil : backup.mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
             }
         }
     }
 
     private var conclusion: String {
         if backups.isEmpty { return error != nil ? "备份列表读取失败" : (loadedOnce ? "暂无备份" : "备份") }
-        return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime))"
+        return "共 \(backups.count) 份 · 最新 \(Fmt.ago(backups.first?.mtime == 0 ? nil : backups.first?.mtime))"
     }
 
     private func banner(ok: Bool?, text: String) -> some View {
