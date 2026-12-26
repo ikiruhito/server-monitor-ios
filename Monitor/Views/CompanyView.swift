@@ -163,7 +163,7 @@ struct CompanyView: View {
                                     store.focusAgentName = nil
                                     selected = employee
                                 } label: {
-                                    TeamMemberCard(employee: employee, stale: company?.isStale == true)
+                                    TeamMemberCard(employee: employee, stale: company?.isStale == true || store.company.error != nil)
                                 }
                                 .buttonStyle(.plain)
                                 .contentShape(Rectangle())
@@ -197,6 +197,11 @@ struct CompanyView: View {
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                                 .fixedSize(horizontal: false, vertical: true)
+                        } else if store.priority.value == nil {
+                            Text("优先级状态暂未获取")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.top, Space.sm)
@@ -207,6 +212,17 @@ struct CompanyView: View {
                         .frame(minHeight: 44)
                 }
                 .tint(Palette.accent)
+
+                if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil, !store.company.isLoading, company == nil {
+                    ATCard {
+                        ATEmptyState(
+                            symbol: "person.3",
+                            message: "团队名册状态暂未获取",
+                            actionTitle: nil,
+                            action: nil
+                        )
+                    }
+                }
 
                 if employees.isEmpty, store.company.hasLoadedOnce, store.company.error == nil, !store.company.isLoading, company?.isStale == false {
                     ATCard {
@@ -538,7 +554,7 @@ struct AgentCardSummaryView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "Agent Card", symbol: "person.text.rectangle")
-                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : "静态定义（后端未下发）")
+                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : (agentCards.loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"))
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     if !card.skillsLine.isEmpty {
@@ -548,7 +564,7 @@ struct AgentCardSummaryView: View {
                         summaryRow(label: "约束", value: card.constraintsLine)
                     }
                     if !watchLine.isEmpty {
-                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? watchLine : "静态定义 · \(watchLine)")
+                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? watchLine : (agentCards.loadFailed ? "静态定义（后端读取失败） · \(watchLine)" : "静态定义 · \(watchLine)"))
                     }
                 }
             }
@@ -668,7 +684,7 @@ struct TeamMemberDetailView: View {
         }
         let older = Array(events.dropFirst(min(3, recent.count)))
         let stale = (store.company.value?.isStale == true) || (store.company.error != nil)
-        let dataStale = (store.company.value?.isStale == true) || memberMissingFromLatestRoster || store.company.value == nil
+        let dataStale = (store.company.value?.isStale == true) || (store.company.error != nil) || memberMissingFromLatestRoster || store.company.value == nil
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
@@ -999,7 +1015,10 @@ struct TeamMemberDetailView: View {
 
     private var recentEvents: [CompanyEvent] {
         let cutoff = Int64(Date().timeIntervalSince1970) - 24 * 60 * 60
-        return sortedEvents.filter { ($0.ts ?? 0) >= cutoff }
+        return sortedEvents.filter { event in
+            guard let ts = event.ts else { return false }
+            return ts >= cutoff
+        }
     }
 
     private var olderEvents: [CompanyEvent] {

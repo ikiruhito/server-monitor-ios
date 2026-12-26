@@ -269,11 +269,11 @@ struct TasksView: View {
     }
     /// 任务列表旧数据：仅刷新失败且仍有上次任务时成立，用于标注“上次”。
     private var tasksStale: Bool { v3.tasksError != nil && !v3.tasks.isEmpty }
-    /// 历史归档/失败口径旧数据：刷新失败且仍有上次归档或非零口径时成立；全零口径不误标“上次”。
+    /// 历史归档/失败口径旧数据：刷新失败且仍有上次归档或失败口径时成立；全零口径也是上次数据，需标“上次”。
     private var archivedStale: Bool {
         guard v3.tasksError != nil else { return false }
         if !v3.archivedFailures.isEmpty || v3.buckets.archivedInTasksCount > 0 { return true }
-        return v3.failureSummary != nil && !failureSummaryZero
+        return v3.failureSummary != nil
     }
     /// 失败口径行是否展示旧数据。
     private var failureLineStale: Bool { tasksStale || archivedStale }

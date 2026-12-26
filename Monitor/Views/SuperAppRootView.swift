@@ -1592,9 +1592,7 @@ struct CloudModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
-                    if sources.isEmpty, overview.overview != nil, overview.overview?.cloud?.ok != true {
-                        ATEmptyState(symbol: "externaldrive", message: "云盘暂未获取")
-                    }
+                    // 云盘源为空时由下方分支区分读取失败/暂无源/未获取
                     if !sources.isEmpty {
                         Picker("源", selection: $source) {
                             ForEach(sources) { s in

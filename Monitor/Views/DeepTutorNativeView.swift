@@ -2012,7 +2012,7 @@ private struct DTKnowledgePointRow: View {
                             .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
                     Spacer(minLength: 0)
-                    Text(DTFormat.percent(point.masteryFraction))
+                    Text(point.masteryFraction.map { DTFormat.percent($0) } ?? "—")
                         .font(Typo.mono(11, .medium))
                         .foregroundStyle(masteryColor(point.masteryFraction))
                     Image(systemName: "chevron.right")
@@ -2030,7 +2030,7 @@ private struct DTKnowledgePointRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(point.displayName)，掌握度 \(DTFormat.percent(point.masteryFraction))")
+        .accessibilityLabel("\(point.displayName)，掌握度 \(point.masteryFraction.map { DTFormat.percent($0) } ?? "—")")
         .accessibilityHint("打开知识点详情") 
         .sheet(item: $selectedItem) { item in
             DTKnowledgePointDetailSheet(
@@ -2648,6 +2648,8 @@ struct DTQuestionPracticeView: View {
     }
 
     var body: some View {
+        let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        let hasCurrentSignature = practiceContextKey.hasPrefix(context + "||DTCTX||")
         ScrollView {
             VStack(alignment: .leading, spacing: Space.md) {
                 Picker("题卡范围", selection: filterBinding) {
@@ -2658,7 +2660,7 @@ struct DTQuestionPracticeView: View {
                 .pickerStyle(.segmented)
                 .disabled(isSubmitting)
 
-                if let error = store.error, !finished, !store.isLoading, didInitialPracticeLoad, current != nil {
+                if let error = store.error, !finished, !store.isLoading, didInitialPracticeLoad, current != nil, hasCurrentSignature {
                     let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
                     Text("以下为上次加载的题卡：" + (trimmedError.isEmpty ? "题卡加载失败，请重试" : trimmedError))
                         .font(Typo.ui(12, .medium))
@@ -2702,7 +2704,7 @@ struct DTQuestionPracticeView: View {
                     if !hasKnowledgePointContext {
                         ATLoadingRow(text: "题卡加载中…")
                     }
-                } else if let question = current {
+                } else if let question = current, !(store.error != nil && !hasCurrentSignature) {
                     progressRow
                     questionCard(question)
                     if let response = resultResponse {

@@ -767,7 +767,7 @@ struct QuietHoursSection: View {
 
     private var statusText: String? {
         guard let quiet else { return nil }
-        if quiet.start == nil || quiet.end == nil { return "状态未知" }
+        if quiet.start == nil || quiet.end == nil { return store.summary.error != nil ? "上次：状态未知" : "状态未知" }
         return store.summary.error != nil ? "上次：已开启" : "已开启"
     }
 

@@ -686,9 +686,12 @@ struct DispatchVizView: View {
 
     private func queueForEmpty(_ p: DispatchPayload) -> DispatchPayload.Queue? {
         guard p.ok == true else {
-            if p.queue?.count == 0 { return nil }
-            if let items = p.queue?.items, items.isEmpty { return nil }
-            return p.queue
+            if let count = p.queue?.count {
+                if count > 0 { return p.queue }
+                return nil
+            }
+            if p.queue?.items == nil { return p.queue }
+            return nil
         }
         return p.queue
     }
@@ -763,12 +766,14 @@ struct DispatchVizView: View {
             if p.ok != true && working == 0 { return nil }
             return working
         }
-        let memberIdle: Int? = p.members.flatMap { list in
+        let memberIdle: Int? = p.members.flatMap { list -> Int? in
             guard !list.isEmpty, list.allSatisfy({ member in
                 let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 return !status.isEmpty && status != "unknown"
             }) else { return nil }
-            return list.filter { !$0.isWorking }.count
+            let idle = list.filter { !$0.isWorking }.count
+            if p.ok != true && idle == 0 { return nil }
+            return idle
         }
         let attention = p.members?.filter(\.needsAttention).count ?? 0
         return ATCard {

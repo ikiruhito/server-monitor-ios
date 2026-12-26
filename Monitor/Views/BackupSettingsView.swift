@@ -1067,14 +1067,17 @@ struct BackupSettingsView: View {
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           manager.lastError == "服务器上还没有备份"
-                            || manager.status?.versionCount == 0 {
+                            || (manager.status?.versionCount == 0
+                                && (manager.lastError == nil || manager.lastError == "本机没什么可备份的")) {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.status != nil,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true) {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法确认服务器备份状态",
-                                 detail: "服务器返回的备份状态不完整，不会把未知当作没有备份。")
+                                 detail: manager.status?.versionCount == 0
+                                    ? "上次获取到服务器还没有备份，当前尚未确认最新状态。"
+                                    : "服务器返回的备份状态不完整，不会把未知当作没有备份。")
                     Button("重新读取备份状态") {
                         Task { await manager.refreshStatus() }
                     }
@@ -1104,7 +1107,11 @@ struct BackupSettingsView: View {
                     .frame(minHeight: 44)
                 }
                 if let count = manager.status?.versionCount,
-                   count > 0 || manager.status?.latest == nil {
+                   count > 0
+                    || (manager.status?.latest == nil
+                        && (manager.lastError == nil
+                            || manager.lastError == "服务器上还没有备份"
+                            || manager.lastError == "本机没什么可备份的")) {
                     MetricRow(label: "服务器版本数", value: "\(count)")
                         .monospacedDigit()
                 }

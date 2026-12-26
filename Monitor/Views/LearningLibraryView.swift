@@ -1115,13 +1115,13 @@ struct LearningHomeView: View {
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(selectedSummary?.fileCount.map { total in
-                        let stalePrefix = (library.selectedKBFiles != nil && library.selectedKBFilesError != nil) ? "· 上次 " : "· "
+                        let stalePrefix = (library.selectedKBFiles != nil && (library.selectedKBFilesError != nil || library.selectedKBFilesLoading)) ? "· 上次 " : "· "
                         if let loaded = library.selectedKBFiles?.count {
                             return "\(stalePrefix)\(max(total, loaded)) 个文件"
                         }
                         return "\(stalePrefix)\(total) 个文件"
                     } ?? library.selectedKBFiles.map { files in
-                        let stalePrefix = library.selectedKBFilesError != nil ? "· 上次 " : "· "
+                        let stalePrefix = (library.selectedKBFilesError != nil || library.selectedKBFilesLoading) ? "· 上次 " : "· "
                         return "\(stalePrefix)\(files.count) 个文件"
                     } ?? "· 文件数暂未获取")
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1173,7 +1173,7 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        ATEmptyState(symbol: "doc", message: library.selectedKBFilesError == nil ? "这个库还没有文件" : "上次获取时这个库没有文件", actionTitle: nil, action: {})
+                        ATEmptyState(symbol: "doc", message: (library.selectedKBFilesError == nil && !library.selectedKBFilesLoading) ? "这个库还没有文件" : "上次获取时这个库没有文件", actionTitle: nil, action: {})
                     }
                 } else {
                     ForEach(files) { file in
