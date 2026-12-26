@@ -1495,7 +1495,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.fileListErrorText != nil || store.loading || sourceDisconnected {
+                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1504,7 +1504,7 @@ struct CloudDriveModuleView: View {
                 Text("正在读取容量…")
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-            } else if store.fileListErrorText == nil {
+            } else if store.fileListErrorText == nil && store.errorText == nil {
                 HStack(spacing: Space.sm) {
                     Text("容量暂未获取")
                         .font(Typo.auxText)

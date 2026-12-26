@@ -1550,6 +1550,7 @@ struct HealthPhotoView: View {
     @MainActor
     private func loadPickedItems(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
+        let generation = queueGeneration
         batchItems = []
         batchProgress = 0
         batchTotal = items.count
@@ -1563,15 +1564,19 @@ struct HealthPhotoView: View {
         batchSaveMessage = nil
         stage = .extracting
         for (index, item) in items.enumerated() {
+            guard generation == queueGeneration else { return }
             batchProgress = index
             do {
                 guard let data = try await item.loadTransferable(type: Data.self) else {
+                    guard generation == queueGeneration else { return }
                     batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "无法读取所选图片"))
                     continue
                 }
+                guard generation == queueGeneration else { return }
                 let processed = await Task.detached(priority: .userInitiated) {
                     HealthPhotoImage.process(data: data)
                 }.value
+                guard generation == queueGeneration else { return }
                 guard let boxedImage = processed.image else {
                     batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "无法读取所选图片"))
                     continue
@@ -1582,15 +1587,18 @@ struct HealthPhotoView: View {
                     continue
                 }
                 let draft = await store.extract(imageBase64: payload.base64, mime: payload.mime)
+                guard generation == queueGeneration else { return }
                 if let draft {
                     batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(draft: draft), base64: payload.base64))
                 } else {
                     batchItems.append(BatchPhotoItem(preview: image, form: PhotoForm(), error: store.error ?? "请重试", base64: payload.base64))
                 }
             } catch {
+                guard generation == queueGeneration else { return }
                 batchItems.append(BatchPhotoItem(preview: nil, form: PhotoForm(), error: "读取相册图片失败：\(error.localizedDescription)"))
             }
         }
+        guard generation == queueGeneration else { return }
         batchProgress = batchTotal
         if batchItems.allSatisfy({ $0.error != nil }) {
             localError = "批量识别失败，请重试"
@@ -1602,6 +1610,7 @@ struct HealthPhotoView: View {
 
     @MainActor
     private func loadPickedItem(_ item: PhotosPickerItem) async {
+        let generation = queueGeneration
         stage = .extracting
         batchItems = []
         batchProgress = 0
@@ -1616,20 +1625,26 @@ struct HealthPhotoView: View {
         batchSaveMessage = nil
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
+                guard generation == queueGeneration else { return }
                 localError = "无法读取所选图片"
                 stage = .pick
                 return
             }
+            guard generation == queueGeneration else { return }
             let processed = await Task.detached(priority: .userInitiated) {
                 HealthPhotoImage.process(data: data)
             }.value
+            guard generation == queueGeneration else { return }
             guard let boxedImage = processed.image else {
+                guard generation == queueGeneration else { return }
                 localError = "所选文件不是可用图片"
                 stage = .pick
                 return
             }
+            guard generation == queueGeneration else { return }
             handlePicked(boxedImage.value)
         } catch {
+            guard generation == queueGeneration else { return }
             localError = "读取相册图片失败：\(error.localizedDescription)"
             stage = .pick
         }

@@ -184,6 +184,7 @@ struct ServicesSummaryCard: View {
         }
         if attentionDown.contains(where: { $0.core == true }) { return Palette.danger }
         if !attentionDown.isEmpty { return Palette.warn }
+        if store.services.error != nil || (usesSummaryFallback && store.summary.error != nil) { return Palette.warn }
         return down.isEmpty ? Palette.ok : Palette.dim
     }
 
@@ -1012,7 +1013,7 @@ struct ServicesCard: View {
                         let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                         return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled"
                     }) ? Palette.danger : Palette.warn)
-                    : (badCount > 0 ? Palette.dim : Palette.ok),
+                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : (badCount > 0 ? Palette.dim : Palette.ok)),
                 symbol: "square.stack.3d.up.fill"
             )
             if !secondaryDownText.isEmpty {

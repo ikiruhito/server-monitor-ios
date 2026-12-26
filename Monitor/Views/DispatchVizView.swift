@@ -759,7 +759,9 @@ struct DispatchVizView: View {
                 let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 return !status.isEmpty && status != "unknown"
             }) else { return nil }
-            return list.filter(\.isWorking).count
+            let working = list.filter(\.isWorking).count
+            if p.ok != true && working == 0 { return nil }
+            return working
         }
         let memberIdle: Int? = p.members.flatMap { list in
             guard !list.isEmpty, list.allSatisfy({ member in
@@ -891,27 +893,28 @@ struct DispatchVizView: View {
                     title: "成员",
                     trailing: members.flatMap { list -> String? in
                         guard !list.isEmpty else { return nil }
+                        let oldPrefix = store.error == nil ? "" : "上次读取："
                         let known = list.filter { member in
                             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                             return !status.isEmpty && status != "unknown"
                         }
-                        guard !known.isEmpty else { return "状态未知" }
-                        if store.error != nil || store.payload?.ok != true { return "部分成员状态暂未确认" }
+                        guard !known.isEmpty else { return oldPrefix + "状态未知" }
+                        if store.payload?.ok != true { return oldPrefix + "部分成员状态暂未确认" }
                         let unknownCount = list.filter { member in
                             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                             return status.isEmpty || status == "unknown"
                         }.count
-                        if unknownCount == list.count { return "状态未知" }
+                        if unknownCount == list.count { return oldPrefix + "状态未知" }
                         let attention = list.filter(\.needsAttention).count
                         if attention > 0 {
-                            return unknownCount > 0 ? "\(attention) 名成员需要处理，\(unknownCount) 名状态未确认" : "\(attention) 名成员需要处理"
+                            return oldPrefix + (unknownCount > 0 ? "\(attention) 名成员需要处理，\(unknownCount) 名状态未确认" : "\(attention) 名成员需要处理")
                         }
                         let working = list.filter(\.isWorking).count
                         if working > 0 {
-                            return unknownCount > 0 ? "\(working) 名成员正在工作，\(unknownCount) 名状态未确认" : "\(working) 名成员正在工作"
+                            return oldPrefix + (unknownCount > 0 ? "\(working) 名成员正在工作，\(unknownCount) 名状态未确认" : "\(working) 名成员正在工作")
                         }
                         let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").lowercased()) }.count
-                        return standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认"
+                        return oldPrefix + (standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认")
                     },
                     symbol: "person.3.fill"
                 )
@@ -986,7 +989,7 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let statusesKnown = members.allSatisfy { member in
+        let statusesKnown = store.payload?.ok == true && members.allSatisfy { member in
             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return !status.isEmpty && status != "unknown"
         }
@@ -1344,7 +1347,7 @@ struct DispatchVizView: View {
         var text = "今日 \(DispatchFmt.points(points.todayUsed))"
         if let limit = budget { text += " / 预算 \(DispatchFmt.points(limit))" }
         if let used = points.todayUsed, let limit = budget, used > limit { text += " · 已超预算" }
-        return text
+        return store.error == nil ? text : "上次读取：\(text)"
     }
 
     private func hourlySeriesUnknown(_ points: DispatchPayload.Points?, cumulativeEmpty: Bool) -> Bool {

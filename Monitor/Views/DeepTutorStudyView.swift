@@ -600,10 +600,8 @@ final class DTPendingStore: ObservableObject {
             return
         }
 
-        if masteryCourseID != cid {
-            masteryCourseID = cid
-            lastKnownMastery = nil
-        }
+        masteryCourseID = cid
+        lastKnownMastery = nil
 
         phase = .loading
         skipNotice = nil

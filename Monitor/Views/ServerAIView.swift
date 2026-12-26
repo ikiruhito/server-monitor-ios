@@ -728,7 +728,8 @@ struct ServerAIModuleView: View {
             && store.services.isEmpty
             && (reportedTotal == nil || (reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
         if downCount > 0 || degradedReminderCount > 0 || activeAlerts == nil || coreCounts == nil
-            || !downKnown || hasUnknownService || serviceListMissing || store.errors["services"] != nil {
+            || !downKnown || hasUnknownService || serviceListMissing
+            || store.errors["services"] != nil || store.errors["alerts"] != nil {
             return .degraded
         }
         if ov.ok == false {
