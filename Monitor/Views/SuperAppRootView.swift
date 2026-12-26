@@ -2123,21 +2123,21 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var verdictHeader: some View {
         let v = cluster.verdict
-        let working = v?.working ?? localCount("working")
-        let idle = v?.idle ?? localCount("idle")
-        let stale = v?.stale ?? localCount("stale")
-        let error = v?.error ?? localCount("error")
-        let waiting = v?.waitingHuman ?? localCount("waiting_human")
+        let working = (v?.working).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("working"))
+        let idle = (v?.idle).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("idle"))
+        let stale = (v?.stale).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("stale"))
+        let error = (v?.error).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("error"))
+        let waiting = (v?.waitingHuman).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("waiting_human"))
         let c = cluster.concurrency
         let liveConn: Int? = c?.ok == true ? c?.wb2apiEstablished : nil
         let liveCalls: Int? = c?.ok == true ? c?.calls5m : nil
         let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
-        let verdictCountsKnown = v?.working != nil && v?.idle != nil && v?.stale != nil && v?.error != nil && v?.waitingHuman != nil
+        let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
         let headline: String = {
-            if waiting > 0 { return "\(waiting) 位成员等你处理" }
-            if error > 0 { return "\(error) 位成员出错" }
-            if stale > 0 { return "\(stale) 位成员超时无响应" }
+            if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : "\(waiting) 位成员等你处理" }
+            if error > 0 { return unknown > 0 ? "\(error) 位成员出错，\(unknown) 位状态未知" : "\(error) 位成员出错" }
+            if stale > 0 { return unknown > 0 ? "\(stale) 位成员超时无响应，\(unknown) 位状态未知" : "\(stale) 位成员超时无响应" }
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 {
                 if unknown > 0 { return "\(working) 位成员正在工作，\(unknown) 位状态未知" }
@@ -2295,8 +2295,9 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ForEach(visibleStages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
-                let countUnknown = stage.count == nil && members.isEmpty && (stage.names?.isEmpty ?? true)
-                let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
+                let reportedCount = (stage.count).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+                let countUnknown = reportedCount == nil && members.isEmpty && (stage.names?.isEmpty ?? true)
+                let count = max(reportedCount ?? 0, max(members.count, stage.names?.count ?? 0))
                 if count > 0 || !members.isEmpty || countUnknown {
                     VStack(alignment: .leading, spacing: 6) {
                         if countUnknown {
@@ -2387,7 +2388,7 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var queueView: some View {
         let items = cluster.workflow?.queueItems ?? []
-        let reportedCount = cluster.workflow?.queueCount
+        let reportedCount = (cluster.workflow?.queueCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let q = max(reportedCount ?? 0, items.count)
         let countUnknown = reportedCount == nil
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
@@ -2415,8 +2416,8 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private func agentRow(_ agent: ClusterAgent, showIdleMeta: Bool = true) -> some View {
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let heartbeatKnown = agent.heartbeatAgeSeconds != nil
-        let age = max(0, (agent.heartbeatAgeSeconds ?? 0) + elapsed)
+        let heartbeatKnown = agent.heartbeatAgeSeconds.map { (value: Int) -> Bool in value >= 0 } ?? false
+        let age = heartbeatKnown ? max(0, (agent.heartbeatAgeSeconds ?? 0) + elapsed) : 0
         let stage = normalizedStage(agent)
         let stageColor: Color = stage == "stale" || stage == "error" ? Palette.danger : (stage == "working" ? Palette.ok : (stage == "waiting_human" ? Palette.warn : Palette.dim))
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -2460,15 +2461,16 @@ struct ClusterStatusPanel: View {
                 }
             }
             if stage == "working" {
-                if let p = agent.progress {
+                if let p = agent.progress, p.isFinite {
+                    let clamped = min(max(p, 0), 100)
                     HStack(spacing: 6) {
-                        ProgressView(value: min(max(p, 0), 100), total: 100)
+                        ProgressView(value: clamped, total: 100)
                             .frame(width: 90).tint(Palette.ok)
-                        Text("\(Int(min(max(p, 0), 100).rounded()))%")
+                        Text("\(Int(clamped.rounded()))%")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Text("进度未上报")
+                    Text(agent.progress == nil ? "进度未上报" : "进度 —")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }
@@ -3385,7 +3387,8 @@ struct PlanOverviewModuleView: View {
         guard let date = Self.dayFormatter.date(from: raw) else {
             return plan.error != nil ? "读取失败" : "状态未读取"
         }
-        let text = Self.displayDayFormatter.string(from: date)
+        let currentYear = String(todayKey().prefix(4))
+        let text = raw.hasPrefix(currentYear) ? Self.displayDayFormatter.string(from: date) : "\(String(raw.prefix(4)))年" + Self.displayDayFormatter.string(from: date)
         let base = raw == todayKey() ? text : "\(text)（非今日）"
         return plan.error != nil ? "\(base)（上次数据）" : base
     }
@@ -3703,9 +3706,9 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if plan.error != nil, plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
+                if (plan.error != nil || plan.today?.day != todayKey()), plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
                     HStack(spacing: Space.sm) {
-                        Text(items.isEmpty ? "操作未成功，当前内容已保留" : "操作未成功，仍显示上次内容")
+                        Text(items.isEmpty ? "操作未成功，当前内容已保留" : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容"))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
@@ -3962,7 +3965,7 @@ struct PlanOverviewModuleView: View {
         } else if planConfig?.autoEnabled == false {
             statusText = "不会自动生成"
         } else {
-            statusText = "设置暂未读取"
+            statusText = plan.error != nil ? "读取失败" : "设置暂未读取"
         }
         return HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: 2) {

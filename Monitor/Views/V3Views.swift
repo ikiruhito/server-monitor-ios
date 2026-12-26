@@ -647,7 +647,7 @@ struct EventsView: View {
                     let visibleEvents = filtered
                     V3Card {
                         VStack(alignment: .leading, spacing: Space.md) {
-                            Text("刚才发生了什么")
+                            Text((v3.eventsError != nil && (!v3.events.isEmpty || v3.eventsGeneratedTs != nil)) ? "上次发生了什么" : "刚才发生了什么")
                                 .font(Typo.moduleTitle)
                                 .foregroundStyle(Palette.text)
                             UpdatedStamp(ts: v3.eventsGeneratedTs)
@@ -733,7 +733,7 @@ struct EventsView: View {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取事件…")
                     } else if let e = v3.eventsError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: v3.events.isEmpty ? "事件读取失败：\(e)" : "刷新失败，保留上次事件", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: ((!v3.events.isEmpty || v3.eventsGeneratedTs != nil) ? "刷新失败，保留上次事件" : "事件读取失败：\(e)"), actionTitle: "重试", action: { Task { await v3.load(store) } })
                     } else if visibleEvents.isEmpty && v3.loadedOnce {
                         ATEmptyState(symbol: "tray", message: v3.events.isEmpty ? "还没有收到事件" : "这个筛选下没有事件")
                     }

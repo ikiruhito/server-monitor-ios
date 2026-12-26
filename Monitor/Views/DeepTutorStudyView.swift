@@ -993,7 +993,7 @@ final class DTPendingStore: ObservableObject {
                     skipNotice = "已跳过，已换一题。"
                 }
             } else if case .empty = phase {
-                let hint = dtClean(store.emptyHint)
+                let hint = dtClean(emptyHint)
                 if hint == nil || hint == "暂无待答题目" {
                     skipNotice = "已跳过，暂无下一题。"
                 } else {

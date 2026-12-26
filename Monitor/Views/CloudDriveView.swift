@@ -630,7 +630,10 @@ final class CloudDriveStore: ObservableObject {
             }
             if let list = res.data.sources {
                 sources = list
-                if list.isEmpty { section = nil }
+                if list.isEmpty {
+                    if section != nil { overviewErrorText = nil }
+                    section = nil
+                }
             }
             sourcesErrorText = nil
             syncErrorText()
@@ -735,7 +738,7 @@ final class CloudDriveStore: ObservableObject {
         sharesGeneration += 1
         guard let api = api else {
             sharesLoading = false
-            if shares.isEmpty {
+            if shares.isEmpty && activeShareCount == nil {
                 sharesError = "尚未配置服务器地址"
                 activeShareCount = nil
             } else {
@@ -758,7 +761,7 @@ final class CloudDriveStore: ObservableObject {
                     ? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
                     : shareError
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
-                if shares.isEmpty {
+                if shares.isEmpty && activeShareCount == nil {
                     sharesError = base
                     activeShareCount = nil
                 } else {
@@ -781,7 +784,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
-            if shares.isEmpty {
+            if shares.isEmpty && activeShareCount == nil {
                 sharesError = "分享列表加载失败：\(detail)"
                 activeShareCount = nil
             } else {

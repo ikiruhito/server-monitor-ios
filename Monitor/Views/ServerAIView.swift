@@ -653,8 +653,10 @@ struct ServerAIModuleView: View {
     }
 
     private func activeAlertCount(_ ov: MonitorOverviewData) -> Int? {
-        if store.errors["alerts"] != nil { return ov.alerts?.active }
-        if let reported = store.alerts?.active ?? ov.alerts?.active {
+        let overviewActive = (ov.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        if store.errors["alerts"] != nil { return overviewActive }
+        let alertsActive = (store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        if let reported = alertsActive ?? overviewActive {
             return max(reported, store.activeAlerts.count)
         }
         if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
@@ -933,8 +935,8 @@ struct ServerAIModuleView: View {
         let matches: [MonitorServiceItem] = searching ? sorted.filter { serviceName($0).localizedCaseInsensitiveContains(query) } : []
         let visible: [MonitorServiceItem] = searching ? matches : (showAllServices ? sorted : Array(sorted.prefix(7)))
         let reportedTotal: Int? = {
-            let serviceTotalValue = store.errors["services"] == nil ? store.servicesStats?.total : nil
-            let overviewTotalValue = liveOverviewServices?.total
+            let serviceTotalValue = store.errors["services"] == nil ? (store.servicesStats?.total).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } : nil
+            let overviewTotalValue = (liveOverviewServices?.total).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue
         }()

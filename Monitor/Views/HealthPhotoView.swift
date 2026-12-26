@@ -1326,11 +1326,12 @@ struct HealthPhotoView: View {
             }
 
             if let e = localError {
-                Label(e, systemImage: "exclamationmark.circle.fill")
+                let message = HealthPhotoFormat.clean(e).isEmpty ? "请重试" : e
+                Label(message, systemImage: "exclamationmark.circle.fill")
                     .font(Typo.bodyText)
                     .foregroundStyle(Palette.danger)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("错误：\(e)")
+                    .accessibilityLabel("错误：\(message)")
             }
 
             Text(saveDestinationText)
