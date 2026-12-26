@@ -2066,7 +2066,7 @@ struct TaskDetailView: View {
                                         }
                                     }
                                 }
-                                Text("\(Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })) → \(run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : "进行中"))")
+                                Text("\(Fmt.dayTime(run.startedTs.flatMap { $0 > 0 ? $0 : nil })) → \(run.endedTs.flatMap { $0 > 0 ? Fmt.dayTime($0) : nil } ?? ((run.state == "completed" || run.state == "failed") ? "结束时间未知" : (run.state == "running" ? "进行中" : "状态未知")))")
                                     .font(.caption2).foregroundStyle(Palette.dim)
                                 if let sum = run.summary, !sum.isEmpty {
                                     Text(sum).font(Typo.auxText).lineLimit(3)
@@ -2137,7 +2137,9 @@ struct TaskDetailView: View {
 
     private func runDuration(_ run: V3Task.Run) -> String {
         guard let s = run.startedTs, s > 0 else { return "时长未知" }
-        let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? ((run.state == "completed" || run.state == "failed") ? nil : Int64(Date().timeIntervalSince1970))
+        let terminal = run.state == "completed" || run.state == "failed"
+        let active = run.state == "running"
+        let end: Int64? = run.endedTs.flatMap { $0 > 0 ? $0 : nil } ?? (terminal ? nil : (active ? Int64(Date().timeIntervalSince1970) : nil))
         guard let end = end else { return "时长未知" }
         guard end >= s else { return "时长未知" }
         let mins = Int(end - s) / 60

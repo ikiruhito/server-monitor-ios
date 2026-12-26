@@ -1777,9 +1777,11 @@ struct DTCourseDetailView: View {
                 headerPanel
                 if detail != nil, detailLoadFailed {
                     HStack(spacing: Space.sm) {
-                        Text("更新失败，显示的是上次数据")
+                        let detailError = (store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        Text(detailError.isEmpty ? "更新失败，显示的是上次数据" : "更新失败，显示的是上次数据：" + detailError)
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button("重试") {
                             Task { await loadDetail() }
@@ -1881,6 +1883,7 @@ struct DTCourseDetailView: View {
             loadedCourseID = nil
             loadedDetail = nil
             isLoadingDetail = false
+            detailLoadFailed = false
         }
         .refreshable {
             await loadDetail()
@@ -2875,12 +2878,21 @@ struct DTQuestionPracticeView: View {
             knowledgePointName: knowledgePointName
         )
         let questionsError = store.error
+        let courseError: String?
         if let courseID, !courseID.isEmpty {
             await store.loadCourse(id: courseID)
+            courseError = store.error
+        } else {
+            courseError = nil
         }
-        if store.error == nil {
-            store.error = questionsError ?? overviewFailure
+        let summaryErrors: [String] = [questionsError, overviewFailure, courseError].compactMap { (value: String?) -> String? in
+            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+            return trimmed
         }
+        let uniqueErrors = summaryErrors.reduce(into: [String]()) { (result, value) in
+            if !result.contains(value) { result.append(value) }
+        }
+        store.error = uniqueErrors.isEmpty ? nil : uniqueErrors.joined(separator: "；")
     }
 
     private var progressRow: some View {
@@ -3539,9 +3551,9 @@ struct DTQuestionPracticeView: View {
         guard let entryID = question.reviewEntryID,
               let requestID = pendingRequestID,
               let answer = pendingAnswer,
-              let rating = pendingRating else { return }
+              let rating = pendingRating,
+              let elapsed = pendingResponseTime else { return }
         submitState = .submitting
-        let elapsed = pendingResponseTime ?? 0
         Task {
             await performSubmit(
                 entryID: entryID,
@@ -4482,8 +4494,12 @@ struct DTBooksSection: View {
             return
         } catch {
             guard generation == loadGeneration else { return }
-            let rawError = ((error as? SuperAppAPIError)?.message ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawError: String
+            if let apiError = error as? SuperAppAPIError {
+                rawError = apiError.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                rawError = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             errorText = rawError.isEmpty ? "读取学习资料失败" : rawError
         }
     }
@@ -4731,8 +4747,12 @@ struct DTBookReaderView: View {
             errorText = "加载已取消，请重试"
             return
         } catch {
-            let rawError = ((error as? SuperAppAPIError)?.message ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawError: String
+            if let apiError = error as? SuperAppAPIError {
+                rawError = apiError.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                rawError = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             errorText = rawError.isEmpty ? "读取资料失败" : rawError
         }
     }

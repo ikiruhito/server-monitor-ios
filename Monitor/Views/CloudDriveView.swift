@@ -574,7 +574,11 @@ final class CloudDriveStore: ObservableObject {
 
     func loadOverview() async {
         guard let api = api else {
-            overviewErrorText = "尚未配置服务器地址"
+            if section == nil {
+                overviewErrorText = "尚未配置服务器地址"
+            } else {
+                overviewErrorText = "刷新失败，当前显示的是上次云盘概览，可能已过期：尚未配置服务器地址"
+            }
             syncErrorText()
             return
         }
@@ -586,7 +590,7 @@ final class CloudDriveStore: ObservableObject {
             syncErrorText()
         } catch {
             let detail = describeError(error)
-            if section == nil && sources.isEmpty {
+            if section == nil {
                 overviewErrorText = "云盘概览加载失败：\(detail)"
             } else {
                 overviewErrorText = "刷新失败，当前显示的是上次云盘概览，可能已过期：\(detail)"
@@ -597,7 +601,11 @@ final class CloudDriveStore: ObservableObject {
 
     func loadSources() async {
         guard let api = api else {
-            sourcesErrorText = "尚未配置服务器地址"
+            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+                sourcesErrorText = "尚未配置服务器地址"
+            } else {
+                sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：尚未配置服务器地址"
+            }
             syncErrorText()
             return
         }
@@ -651,14 +659,19 @@ final class CloudDriveStore: ObservableObject {
     func loadFiles() async -> Bool {
         loadGeneration += 1
         let gen = loadGeneration
-        fileListQuota = nil
+        if items.isEmpty && breadcrumb.isEmpty {
+            fileListQuota = nil
+        }
         if items.isEmpty {
             fileListErrorText = nil
             syncErrorText()
         }
         guard let api = api else {
-            sourcesErrorText = "尚未配置服务器地址"
-            fileListErrorText = nil
+            if items.isEmpty && breadcrumb.isEmpty {
+                fileListErrorText = "尚未配置服务器地址"
+            } else {
+                fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：尚未配置服务器地址"
+            }
             syncErrorText()
             return false
         }
@@ -713,7 +726,11 @@ final class CloudDriveStore: ObservableObject {
         sharesGeneration += 1
         guard let api = api else {
             sharesLoading = false
-            sharesError = "尚未配置服务器地址"
+            if shares.isEmpty {
+                sharesError = "尚未配置服务器地址"
+            } else {
+                sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：尚未配置服务器地址"
+            }
             return false
         }
         let gen = sharesGeneration
@@ -2231,6 +2248,7 @@ private struct FileDetailSheet: View {
                         if let e = store.actionError {
                             localError = e
                         } else {
+                            store.items.removeAll { existing in existing.itemId == item.itemId }
                             dismiss()
                         }
                     }
@@ -2265,7 +2283,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "修改时间", value: timeText)
                 }
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil {
+                if store.errorText != nil || store.loading {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

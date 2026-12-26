@@ -2167,12 +2167,22 @@ struct ClusterStatusPanel: View {
         VStack(alignment: .leading, spacing: Space.sm) {
             ForEach(visibleStages) { stage in
                 let members = cluster.agents.filter { normalizedStage($0) == stage.key }
+                let countUnknown = stage.count == nil && members.isEmpty && (stage.names?.isEmpty ?? true)
                 let count = max(stage.count ?? 0, max(members.count, stage.names?.count ?? 0))
-                if count > 0 || !members.isEmpty {
+                if count > 0 || !members.isEmpty || countUnknown {
                     VStack(alignment: .leading, spacing: 6) {
-                        if stage.key == "idle" {
+                        if countUnknown {
+                            HStack(spacing: 6) {
+                                Text(stage.label ?? stageDefaultLabel(stage.key))
+                                    .font(Typo.ui(12, .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text("状态未知")
+                                    .font(Typo.mono(11.5, .medium)).foregroundStyle(Palette.dim)
+                            }
+                        } else if stage.key == "idle" {
                             let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-                            let maxIdle = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }.max()
+                            let idleValues = members.compactMap { $0.idleSeconds }.map { $0 + elapsed }
+                            let maxIdle = idleValues.count == members.count ? idleValues.max() : nil
                             Button {
                                 showIdleMembers.toggle()
                             } label: {
@@ -2218,7 +2228,8 @@ struct ClusterStatusPanel: View {
                             }
                             if stage.key == "stale" {
                                 let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-                                let maxAge = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }.max()
+                                let ageValues = members.compactMap { $0.heartbeatAgeSeconds }.map { $0 + elapsed }
+                                let maxAge = ageValues.count == members.count ? ageValues.max() : nil
                                 let agePart = maxAge.map { " · 最久心跳 \(ageText(max(0, $0)))前" } ?? ""
                                 Text("\(count) 人已超时\(agePart)")
                                     .font(Typo.ui(11.5)).foregroundStyle(Palette.danger)

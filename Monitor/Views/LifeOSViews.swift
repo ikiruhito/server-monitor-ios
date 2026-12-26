@@ -199,7 +199,6 @@ final class LifeOSStore: ObservableObject {
             weekSteps = []
             healthNote = nil
             trendNote = nil
-            healthDay = todayKey
         }
     }
 
@@ -319,6 +318,7 @@ final class LifeOSStore: ObservableObject {
             weekSteps = []
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
+            healthDay = todayKey
             return
         }
         let stepType = HKQuantityType(.stepCount)
@@ -333,6 +333,7 @@ final class LifeOSStore: ObservableObject {
             weekSteps = []
             healthNote = "健康权限申请失败，请在系统设置中允许访问健康数据"
             trendNote = "健康权限申请失败，无法查询近 7 日步数"
+            healthDay = todayKey
             return
         }
         await refreshHealth()
@@ -347,7 +348,11 @@ final class LifeOSStore: ObservableObject {
         healthLoading = true
         healthRefreshPending = false
         healthNote = nil
-        trendNote = nil
+        trendNote = "读取中"
+        steps = nil
+        activeKcal = nil
+        sleepMinutes = nil
+        weekSteps = []
         defer { healthLoading = false }
         guard HKHealthStore.isHealthDataAvailable() else {
             steps = nil
@@ -356,6 +361,7 @@ final class LifeOSStore: ObservableObject {
             weekSteps = []
             healthNote = "此设备不支持 HealthKit"
             trendNote = "此设备不支持 HealthKit"
+            healthDay = todayKey
             return
         }
         let stepType = HKQuantityType(.stepCount)
@@ -419,7 +425,9 @@ final class LifeOSStore: ObservableObject {
             if note.hasPrefix("健康权限申请失败") { return "读取失败" }
             if note.hasPrefix("此设备不支持 HealthKit") { return "不可用" }
         }
-        return healthItemFailed(name) ? "读取失败" : nil
+        if healthDay != todayKey { return "暂未获取" }
+        if healthItemFailed(name) { return "读取失败" }
+        return nil
     }
 
     /// 近 N 日（含今天）每日步数合计，按日期升序。当天无样本时为 nil，不补 0。
@@ -1145,7 +1153,7 @@ struct LifeOSHealthView: View {
                     ATSectionHeader(title: "近 7 日步数趋势", symbol: "chart.line.uptrend.xyaxis")
                     if let trendNote = store.trendNote, !trendNote.isEmpty {
                         let trendFailed = trendNote.contains("失败")
-                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed ? "重试" : nil, action: trendFailed ? { Task { await store.refreshHealth() } } : nil)
+                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { await store.refreshHealth() } } : nil)
                     }
                     if !(store.trendNote ?? "").contains("失败"),
                        HKHealthStore.isHealthDataAvailable(),
