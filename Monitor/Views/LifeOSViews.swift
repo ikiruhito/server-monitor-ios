@@ -219,15 +219,13 @@ final class LifeOSStore: ObservableObject {
         localTodosError = storedTodos == nil ? "本地计划读取失败，请稍后重试" : nil
         let waterKey = "lifeos.water.\(day)"
         let dietKey = "lifeos.diet.\(day)"
-        waterRecorded = d.object(forKey: waterKey) != nil
-        dietRecorded = d.object(forKey: dietKey) != nil
-        waterML = d.integer(forKey: waterKey)
-        dietKcal = d.integer(forKey: dietKey)
-        if d.object(forKey: "lifeos.sleep.\(day)") != nil {
-            manualSleepMinutes = d.integer(forKey: "lifeos.sleep.\(day)")
-        } else {
-            manualSleepMinutes = nil
-        }
+        let waterValue = d.object(forKey: waterKey) as? Int
+        let dietValue = d.object(forKey: dietKey) as? Int
+        waterRecorded = waterValue != nil
+        dietRecorded = dietValue != nil
+        waterML = waterValue ?? 0
+        dietKcal = dietValue ?? 0
+        manualSleepMinutes = d.object(forKey: "lifeos.sleep.\(day)") as? Int
     }
     @discardableResult
     private func saveLocal() -> Bool {
@@ -480,16 +478,20 @@ final class LifeOSStore: ObservableObject {
                     cont.resume(returning: ([], "查询结果为空")); return
                 }
                 var out: [LifeOSDailyMetric] = []
+                var hadInvalid = false
                 for offset in 0..<days {
                     guard let day = cal.date(byAdding: .day, value: offset, to: first) else { continue }
                     let sum = collection.statistics(for: day)?.sumQuantity()?.doubleValue(for: .count())
                     let value: Int? = sum.flatMap { raw in
-                        guard raw.isFinite else { return nil }
+                        guard raw.isFinite else { hadInvalid = true; return nil }
                         if raw >= Double(Int.max) { return Int.max }
                         if raw <= Double(Int.min) { return Int.min }
                         return Int(raw.rounded())
                     }
                     out.append(LifeOSDailyMetric(date: day, value: value))
+                }
+                if hadInvalid && out.allSatisfy({ $0.value == nil }) {
+                    cont.resume(returning: ([], "数据异常")); return
                 }
                 cont.resume(returning: (out, nil))
             }
@@ -507,7 +509,7 @@ final class LifeOSStore: ObservableObject {
                 }
                 if let sum = stats?.sumQuantity() {
                     let raw = sum.doubleValue(for: unit)
-                    guard raw.isFinite else { cont.resume(returning: (nil, nil)); return }
+                    guard raw.isFinite else { cont.resume(returning: (nil, "数据异常")); return }
                     let value = raw >= Double(Int.max) ? Int.max
                         : (raw <= Double(Int.min) ? Int.min : Int(raw.rounded()))
                     cont.resume(returning: (value, nil))
@@ -551,7 +553,7 @@ final class LifeOSStore: ObservableObject {
                 }
                 secs += curEnd.timeIntervalSince(curStart)
                 let minutes = secs / 60
-                guard minutes.isFinite else { cont.resume(returning: (nil, nil)); return }
+                guard minutes.isFinite else { cont.resume(returning: (nil, "睡眠样本类型异常")); return }
                 let value = minutes >= Double(Int.max) ? Int.max
                     : (minutes <= Double(Int.min) ? Int.min : Int(minutes))
                 cont.resume(returning: (value, nil))

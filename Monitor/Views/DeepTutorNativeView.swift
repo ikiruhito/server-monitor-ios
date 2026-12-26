@@ -207,7 +207,7 @@ struct DTModule: Decodable {
     var points: [DTKnowledgePoint] { knowledgePoints ?? [] }
     var averageMastery: Double? {
         guard let points = knowledgePoints, !points.isEmpty else { return nil }
-        let vals = points.compactMap { $0.masteryFraction }
+        let vals: [Double] = points.compactMap { (point: DTKnowledgePoint) -> Double? in point.masteryFraction }
         guard vals.count == points.count else { return nil }
         return vals.reduce(0, +) / Double(vals.count)
     }
@@ -534,7 +534,7 @@ struct DTQuestion: Decodable {
         // 形态一：{"A": "...", "B": "..."}，值兼容数字/布尔等标量。
         if let dict = try? c.decodeIfPresent([String: DTJSONValue].self, forKey: .options),
            !dict.isEmpty {
-            return dict.compactMap { key, value in
+            return dict.compactMap { (key: String, value: DTJSONValue) -> DTOption? in
                 guard let label = value.stringValue else { return nil }
                 return DTOption(key: key, label: label)
             }.sorted { $0.key < $1.key }
@@ -1009,8 +1009,12 @@ final class DeepTutorStore: ObservableObject {
         guard let api else {
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID else { return }
-            messages = localMessages ?? []
-            error = localMessages == nil ? "读取对话失败" : "尚未配置基础设施，请先在设置中配置"
+            if let localMessages {
+                messages = localMessages
+                error = "尚未配置基础设施，请先在设置中配置"
+            } else {
+                error = "读取对话失败"
+            }
             return
         }
         do {
@@ -1037,11 +1041,16 @@ final class DeepTutorStore: ObservableObject {
                 error = "读取对话失败"
             } else {
                 let serverMessages = r.data.list
-                messages = mergeMessages(existing: serverMessages, incoming: localList, prepend: false)
+                if let localMessages {
+                    messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
+                    error = overviewError ?? coursesError ?? sessionsError
+                } else {
+                    messages = serverMessages
+                    error = "读取对话失败"
+                }
                 let nextCursor = r.data.nextBefore?.value
                 messageBeforeCursor = nextCursor
                 messageHasMoreBefore = (r.data.hasMoreBefore ?? (nextCursor != nil)) && nextCursor != nil
-                error = localMessages == nil ? "读取对话失败" : (overviewError ?? coursesError ?? sessionsError)
             }
         } catch is CancellationError {
             return
@@ -1051,14 +1060,18 @@ final class DeepTutorStore: ObservableObject {
             guard token == messageRequestID, !Task.isCancelled else { return }
             let localMessages = await loadLocalDTMessages(sessionID)
             guard token == messageRequestID, !Task.isCancelled else { return }
-            messages = localMessages ?? []
-            report(error, "读取对话失败")
+            if let localMessages {
+                messages = localMessages
+                report(error, "读取对话失败")
+            } else {
+                self.error = "读取对话失败"
+            }
         }
     }
 
     private func mergeMessages(existing: [DTMessage], incoming: [DTMessage], prepend: Bool) -> [DTMessage] {
         var merged = existing
-        var seen = Set(existing.compactMap { $0.id?.value }.filter { !$0.isEmpty })
+        var seen = Set(existing.compactMap { (message: DTMessage) -> String? in message.id?.value }.filter { !$0.isEmpty })
         var unique: [DTMessage] = []
         for message in incoming {
             if let id = message.id?.value, !id.isEmpty {
@@ -1209,7 +1222,12 @@ final class DeepTutorStore: ObservableObject {
     }
 
     func removeLocalMessage(sessionID: String, localID: String) {
-        var list = loadLocalMessages(sessionID)
+        guard var list = loadLocalMessages(sessionID) else {
+            if activeSessionID == sessionID {
+                messages.removeAll { $0.id?.value == localID }
+            }
+            return
+        }
         list.removeAll { $0.id == localID }
         saveLocalMessages(list, sessionID: sessionID)
         if activeSessionID == sessionID {

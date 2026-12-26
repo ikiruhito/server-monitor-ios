@@ -1240,6 +1240,10 @@ struct TeamModuleView: View {
                 Text("刷新失败，显示的是上次数据")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
+            } else if (team?.company != nil || team?.tasks != nil), (overview.overview?.staleSections ?? []).contains("team") {
+                Text("内容可能不是最新")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
             }
             if team?.company == nil && team?.tasks == nil {
                 if overview.overview == nil && overview.error == nil && team?.error == nil {
@@ -1302,6 +1306,10 @@ struct TeamModuleView: View {
                 Text("刷新失败，显示的是上次数据")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
+            } else if ((team?.resources != nil && (overview.overview?.staleSections ?? []).contains("team")) || (overview.overview?.settings?.budget != nil && (overview.overview?.staleSections ?? []).contains("settings"))) {
+                Text("内容可能不是最新")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
             }
             if let r = team?.resources {
                 ATCard {
@@ -1362,6 +1370,10 @@ struct TeamModuleView: View {
                 Text("刷新失败，显示的是上次数据")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
+            } else if team?.events != nil, (overview.overview?.staleSections ?? []).contains("team") {
+                Text("内容可能不是最新")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
             }
             if let e = team?.events {
                 GlassPanel {
@@ -1841,10 +1853,9 @@ struct SettingsModuleView: View {
                                 .font(Typo.ui(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             if let babyTotal = b.babyBudget, babyTotal > 0 {
-                                let babyUsed = b.babyUsed ?? 0
-                                let babyRatio = min(1, max(0, babyUsed / Double(babyTotal)))
-                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { _ in "\(String(format: "%.2f", babyUsed)) / \(babyTotal) 分" } ?? "—")
-                                if b.babyUsed != nil {
+                                MetricRow(label: b.babyUsed == nil ? "使用记录" : "已用", value: b.babyUsed.map { (used: Double) -> String in "\(String(format: "%.2f", used)) / \(babyTotal) 分" } ?? "—")
+                                if let babyUsed = b.babyUsed {
+                                    let babyRatio = min(1, max(0, babyUsed / Double(babyTotal)))
                                     MetricRow(label: "剩余", value: String(format: "%.2f 分", max(0, Double(babyTotal) - babyUsed)))
                                     GeometryReader { geo in
                                         ZStack(alignment: .leading) {
@@ -2294,14 +2305,14 @@ struct ClusterStatusPanel: View {
         let failed = c?.ok == false
         let confirmed = c?.ok == true
         let missing = failed ? "读取失败" : "未上报"
-        let established = confirmed ? (c?.wb2apiEstablished.map { "\($0)" } ?? "未上报") : missing
+        let established = confirmed ? (c?.wb2apiEstablished.flatMap { (value: Int) -> String? in value >= 0 ? "\(value)" : nil } ?? "未上报") : missing
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let last = confirmed ? (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? "未上报") : missing
+        let last = confirmed ? (c?.lastCallAgeSeconds.flatMap { (value: Int) -> String? in value >= 0 ? "\(ageText(max(0, value + elapsed)))前" : nil } ?? "未上报") : missing
         let note = (confirmed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
             callsPart = "近 5 分钟调用读取失败"
-        } else if confirmed, let calls = c?.calls5m {
+        } else if confirmed, let calls = c?.calls5m, calls >= 0 {
             callsPart = "近 5 分钟调用 \(calls) 次"
         } else {
             callsPart = "近 5 分钟调用未上报"

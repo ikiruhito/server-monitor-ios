@@ -2076,7 +2076,7 @@ struct CloudDriveModuleView: View {
                 } else if store.sharesLoading && store.shares.isEmpty {
                     ATLoadingRow(text: "正在加载分享…")
                 } else if store.shares.isEmpty {
-                    ATEmptyState(symbol: "link", message: store.shareNeedsVerification ? "分享结果待核对" : "暂无分享")
+                    ATEmptyState(symbol: "link", message: store.shareNeedsVerification ? "分享结果待核对" : (store.activeShareCount.map { $0 == 0 } == true ? "暂无分享" : "有效状态未知"))
                 } else {
                     LazyVStack(spacing: Space.sm) {
                         ForEach(store.shares) { share in

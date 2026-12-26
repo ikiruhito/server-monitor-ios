@@ -2841,7 +2841,6 @@ struct AIAskView: View {
                 Text(answerText.isEmpty ? "没有结论" : answerText).font(Typo.bodyText).foregroundStyle(Palette.text)
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
-                let all = a.evidence ?? []
                 let citedIds = Set(cited.map(\.id))
                 if a.evidence == nil && cited.isEmpty {
                     Text("证据未上报").font(Typo.ui(11)).foregroundStyle(Palette.dim)
@@ -2851,7 +2850,7 @@ struct AIAskView: View {
                     Text("依据").font(Typo.ui(11, .semibold)).foregroundStyle(Palette.dim)
                     ForEach(cited) { ev in evidenceRow(ev) }
                 }
-                if all.count > cited.count {
+                if let all = a.evidence, all.count > cited.count {
                     Button(showAllEvidence ? "收起全部证据" : "看全部证据（\(all.count) 条）") {
                         showAllEvidence.toggle()
                     }

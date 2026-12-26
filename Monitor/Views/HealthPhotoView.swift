@@ -1649,7 +1649,7 @@ struct HealthPhotoView: View {
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 guard generation == queueGeneration else { return }
                 localError = "无法读取所选图片"
-                stage = .pick
+                stage = .failed
                 return
             }
             guard generation == queueGeneration else { return }
@@ -1660,7 +1660,7 @@ struct HealthPhotoView: View {
             guard let boxedImage = processed.image else {
                 guard generation == queueGeneration else { return }
                 localError = "所选文件不是可用图片"
-                stage = .pick
+                stage = .failed
                 return
             }
             guard generation == queueGeneration else { return }
@@ -1668,7 +1668,7 @@ struct HealthPhotoView: View {
         } catch {
             guard generation == queueGeneration else { return }
             localError = "读取相册图片失败：\(error.localizedDescription)"
-            stage = .pick
+            stage = .failed
         }
     }
 
@@ -2186,7 +2186,7 @@ struct HealthPhotoView: View {
                 } else {
                     localError = "批量识别失败，请重试"
                 }
-                stage = .pick
+                stage = .failed
             }
         }
     }
