@@ -756,6 +756,11 @@ struct DispatchVizView: View {
             return p.ok == true ? items.count : nil
         }
         let stats = p.stats
+        let runningCount: Int? = stats?.running.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
+        let todayCompletedCount: Int? = stats?.todayCompleted.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
+        let todayTotalCount: Int? = stats?.todayTotal.flatMap { value -> Int? in (p.ok == true || value > 0) ? value : nil }
+        let successPercentValue: Double? = stats?.successPercent.flatMap { value -> Double? in (p.ok == true || value > 0) ? value : nil }
+        let avgDurationValue: Double? = stats?.avgDurationSeconds.flatMap { value -> Double? in (p.ok == true || value > 0) ? value : nil }
         let memberWorking = p.members.flatMap { list -> Int? in
             if list.isEmpty { return p.ok == true ? 0 : nil }
             guard list.allSatisfy({ member in
@@ -775,20 +780,20 @@ struct DispatchVizView: View {
             if p.ok != true && idle == 0 { return nil }
             return idle
         }
-        let attention = p.members?.filter(\.needsAttention).count ?? 0
+        let attention = p.members?.filter(\.needsAttention).count
         return ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
                 HStack(alignment: .top, spacing: Space.sm) {
-                    statCell(label: "执行中任务", value: stats?.running.map(Double.init),
-                             color: (stats?.running ?? 0) > 0 ? Palette.accent : Palette.text)
+                    statCell(label: "执行中任务", value: runningCount.map(Double.init),
+                             color: (runningCount ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "干活成员", value: memberWorking.map(Double.init),
                              color: (memberWorking ?? 0) > 0 ? Palette.accent : Palette.text)
                     statCell(label: "队列积压", value: queueCount.map(Double.init),
                              color: (queueCount ?? 0) > 0 ? Palette.warn : Palette.text)
-                    statCell(label: "今日完成", value: stats?.todayCompleted.map(Double.init),
-                             color: (stats?.todayCompleted ?? 0) > 0 ? Palette.ok : Palette.text)
+                    statCell(label: "今日完成", value: todayCompletedCount.map(Double.init),
+                             color: (todayCompletedCount ?? 0) > 0 ? Palette.ok : Palette.text)
                 }
-                if let memberIdle {
+                if let memberIdle, let attention {
                     let summary = memberIdle > 0
                         ? (attention > 0
                            ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
@@ -801,19 +806,19 @@ struct DispatchVizView: View {
                 }
                 Divider().overlay(Palette.stroke.opacity(0.6))
                 HStack(alignment: .top, spacing: Space.sm) {
-                    statCell(label: "成功率", value: stats?.successPercent,
+                    statCell(label: "成功率", value: successPercentValue,
                              decimals: 1, suffix: "%",
-                             color: (stats?.successPercent ?? 0) > 0 ? Palette.accent : Palette.text,
+                             color: (successPercentValue ?? 0) > 0 ? Palette.accent : Palette.text,
                              compact: true)
-                    statCell(label: "今日总计", value: stats?.todayTotal.map(Double.init), compact: true)
+                    statCell(label: "今日总计", value: todayTotalCount.map(Double.init), compact: true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("平均时长")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
-                        Text(DispatchFmt.duration(stats?.avgDurationSeconds) ?? "暂无")
+                        Text(DispatchFmt.duration(avgDurationValue) ?? "暂无")
                             .font(Typo.ui(20, .semibold))
                             .monospacedDigit()
-                            .foregroundStyle(stats?.avgDurationSeconds == nil ? Palette.dim : Palette.text)
+                            .foregroundStyle(avgDurationValue == nil ? Palette.dim : Palette.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }

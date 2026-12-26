@@ -14,7 +14,9 @@ final class AgentCardStore: ObservableObject {
 
     var isBackend: Bool { !backendCards.isEmpty || backendWatchEdges != nil }
     var sourceLabel: String {
-        if !backendCards.isEmpty { return "后端 Agent Card" }
+        if !backendCards.isEmpty {
+            return loadFailed ? "上次后端 Agent Card（刷新失败）" : "后端 Agent Card"
+        }
         return loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"
     }
 
@@ -554,7 +556,7 @@ struct AgentCardSummaryView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "Agent Card", symbol: "person.text.rectangle")
-                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? "后端 Agent Card" : (agentCards.loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"))
+                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? (agentCards.loadFailed ? "上次后端 Agent Card（刷新失败）" : "后端 Agent Card") : (agentCards.loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"))
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     if !card.skillsLine.isEmpty {
@@ -564,7 +566,7 @@ struct AgentCardSummaryView: View {
                         summaryRow(label: "约束", value: card.constraintsLine)
                     }
                     if !watchLine.isEmpty {
-                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? watchLine : (agentCards.loadFailed ? "静态定义（后端读取失败） · \(watchLine)" : "静态定义 · \(watchLine)"))
+                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? (agentCards.loadFailed ? "上次后端 Watch（刷新失败） · \(watchLine)" : watchLine) : (agentCards.loadFailed ? "静态定义（后端读取失败） · \(watchLine)" : "静态定义 · \(watchLine)"))
                     }
                 }
             }
@@ -909,7 +911,12 @@ struct TeamMemberDetailView: View {
                             VStack(alignment: .leading, spacing: Space.sm) {
                                 ATSectionHeader(title: "最近事件", symbol: "clock.arrow.circlepath")
                                 if recent.isEmpty {
-                                    if !events.contains(where: { event in event.ts == nil }) {
+                                    if events.contains(where: { event in event.ts == nil }) {
+                                        Text("部分事件时间未知，无法判断 24 小时内是否有事件")
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.dim)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    } else {
                                         ATEmptyState(
                                             symbol: "clock",
                                             message: "24 小时内没有事件",

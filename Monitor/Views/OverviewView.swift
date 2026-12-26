@@ -1252,7 +1252,7 @@ struct QuotaSummaryCard: View {
             } else if store.summary.error != nil {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
-                    message: "额度统计暂未获取",
+                    message: "额度统计暂时读取失败，请稍后重试",
                     actionTitle: "重试",
                     action: { Task { await store.refreshAll(force: true) } }
                 )

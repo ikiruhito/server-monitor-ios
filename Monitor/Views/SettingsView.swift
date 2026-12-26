@@ -663,9 +663,13 @@ struct QuietHoursSection: View {
                 if let q = quiet {
                     MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { end in "\(Self.paddedHour(start))–\(Self.paddedHour(end))" } } ?? "暂未获取").monospacedDigit()
                     MetricRow(label: "当前状态",
-                              value: q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知"),
+                              value: store.summary.error != nil
+                                ? (q.inQuiet == true ? "上次：正在静默" : (q.inQuiet == false ? "上次：未静默" : "上次：状态未知"))
+                                : (q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知")),
                               valueColor: q.inQuiet == true ? Palette.accent : Palette.dim)
-                    MetricRow(label: "维护窗口", value: q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知"))
+                    MetricRow(label: "维护窗口", value: store.summary.error != nil
+                        ? (q.inMaintenance == true ? "上次：处于维护时段" : (q.inMaintenance == false ? "上次：不在维护时段" : "上次：状态未知"))
+                        : (q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知")))
                     if q.inMaintenance == true,
                        let rawWindow = store.summary.value?.policy?.maintenanceWindow,
                        !rawWindow.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -803,7 +807,9 @@ struct AlertPolicySection: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Spacer(minLength: Space.xs)
-                                Text(rule.title == "内存告急" ? (store.summary.value?.quietHours.map { q in q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送" } ?? "暂未获取") : "规则说明")
+                                Text(rule.title == "内存告急" ? (store.summary.value?.quietHours.map { q in
+                                    (store.summary.error != nil ? "上次：" : "") + (q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送")
+                                } ?? "暂未获取") : "规则说明")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }

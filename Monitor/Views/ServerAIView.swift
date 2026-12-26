@@ -773,19 +773,24 @@ struct ServerAIModuleView: View {
         if store.errors["services"] == nil, !store.services.isEmpty {
             let reportedTotal: Int? = {
                 let serviceTotalValue = store.servicesStats?.total
-                let overviewTotalValue = ov.services?.total
+                let overviewTotalValue = store.errors["overview"] == nil ? ov.services?.total : nil
                 if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
                 return serviceTotalValue ?? overviewTotalValue
             }()
-            let coversAllServices = reportedTotal.map { $0 <= store.services.count } ?? false
+            let coversAllServices = reportedTotal.map { total in total >= 0 && total <= store.services.count } ?? false
             let allCores = store.services.filter { service in service.core == true }
             let cores = allCores.filter { service in service.status != "standby" }
             let hasUnknownCoreStatus = cores.contains(where: { service in statusLabel(service.status) == "未知" })
             if coversAllServices, !allCores.isEmpty, !hasUnknownCoreStatus {
+                if cores.isEmpty { return nil }
                 return (cores.filter { service in service.status == "ok" }.count, cores.count)
             }
         }
-        guard let ok = ov.coreOk, let total = ov.coreTotal, total > 0 else { return nil }
+        guard store.errors["overview"] == nil,
+              let ok = ov.coreOk,
+              let total = ov.coreTotal,
+              ok >= 0,
+              total > 0 else { return nil }
         return (ok, total)
     }
 
@@ -825,7 +830,19 @@ struct ServerAIModuleView: View {
 
     private func nonCoreFailureCount(_ ov: MonitorOverviewData) -> Int? {
         guard store.errors["services"] == nil, store.servicesLoaded else { return nil }
-        return store.services.filter { $0.status == "down" && $0.core != true }.count
+        let serviceTotalValue = store.servicesStats?.total
+        let overviewTotalValue = store.errors["overview"] == nil ? ov.services?.total : nil
+        let reportedTotal: Int? = {
+            if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+            return serviceTotalValue ?? overviewTotalValue
+        }()
+        let downCount = store.services.filter { service in service.status == "down" && service.core != true }.count
+        if downCount > 0 { return downCount }
+        if store.services.isEmpty {
+            return reportedTotal == 0 ? 0 : nil
+        }
+        guard let reportedTotal, reportedTotal >= 0, reportedTotal <= store.services.count else { return nil }
+        return 0
     }
 
     private func metricText(_ label: String, _ value: String) -> some View {
@@ -1236,11 +1253,14 @@ struct ServerAIModuleView: View {
                                 .font(Typo.bodyText).foregroundStyle(Palette.text).lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)
-                            if let cpu = proc.cpuPct {
+                            if let cpu = proc.cpuPct, cpu.isFinite, cpu >= 0 {
                                 Text(String(format: "CPU %.1f%%", cpu))
                                     .font(Typo.mono(11)).monospacedDigit().foregroundStyle(Palette.dim)
                             }
-                            Text(proc.rssMb.map { String(format: "%.0fMB", $0) } ?? "—")
+                            Text(proc.rssMb.flatMap { (value: Double) -> String? in
+                                guard value.isFinite, value >= 0 else { return nil }
+                                return String(format: "%.0fMB", value)
+                            } ?? "—")
                                 .font(Typo.mono(12, .medium)).monospacedDigit().foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: true, vertical: false)
                         }
@@ -1377,7 +1397,7 @@ struct ServerAIModuleView: View {
 
     private func queueCountValue(_ queue: TeamDispatchQueue?) -> Int? {
         guard let queue else { return nil }
-        if let reported = queue.count {
+        if let reported = queue.count, reported >= 0 {
             return max(reported, queue.items?.count ?? 0)
         }
         guard let items = queue.items, !items.isEmpty else { return nil }
@@ -1408,7 +1428,13 @@ struct ServerAIModuleView: View {
         guard let date else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "M月d日 HH:mm"
+        if Calendar.current.isDateInToday(date) {
+            formatter.dateFormat = "HH:mm"
+        } else if Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year) {
+            formatter.dateFormat = "M月d日 HH:mm"
+        } else {
+            formatter.dateFormat = "yyyy年M月d日 HH:mm"
+        }
         return formatter.string(from: date)
     }
 
@@ -1455,7 +1481,8 @@ struct ServerAIModuleView: View {
                         return ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(ts)))
                     }
                     let updated = r.wb2api?.ok == true ? (r.wb2api?.updatedAt.flatMap { value in humanTime(value) } ?? updatedTsText.flatMap { (value: String) -> String? in humanTime(value) }) : nil
-                    Text((["来源 wb2api 控制台（直连）"] + (updated.map { ["更新于 \($0)"] } ?? [])).joined(separator: " · "))
+                    let updatedParts: [String] = updated.map { (value: String) -> [String] in ["更新于 \(value)"] } ?? (r.wb2api?.ok == true ? ["更新时间暂未获取"] : [])
+                    Text((["来源 wb2api 控制台（直连）"] + updatedParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, alignment: .leading)

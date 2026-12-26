@@ -205,7 +205,9 @@ final class LifeOSStore: ObservableObject {
 
     // ---- 本地记录（待办/喝水/饮食/睡眠，按天存 UserDefaults）----
     private func allStoredTodos() -> [LifeOSTodo]? {
-        guard let data = UserDefaults.standard.data(forKey: "lifeos.todos") else { return [] }
+        let d = UserDefaults.standard
+        guard d.object(forKey: "lifeos.todos") != nil else { return [] }
+        guard let data = d.data(forKey: "lifeos.todos") else { return nil }
         return try? JSONDecoder().decode([LifeOSTodo].self, from: data)
     }
     private func loadLocal() {
@@ -237,16 +239,19 @@ final class LifeOSStore: ObservableObject {
         }
         let d = UserDefaults.standard
         // 保留其它日期的待办，只替换今天的部分，实现按天持久化
+        let hasExisting = d.object(forKey: "lifeos.todos") != nil
         let existing = d.data(forKey: "lifeos.todos")
         let stored: [LifeOSTodo]?
         if let existing = existing {
             stored = try? JSONDecoder().decode([LifeOSTodo].self, from: existing)
+        } else if hasExisting {
+            stored = nil
         } else {
             stored = []
         }
         let others = (stored ?? []).filter { $0.day != day }
         var todoSaved = true
-        if existing == nil || stored != nil,
+        if !hasExisting || stored != nil,
            let data = try? JSONEncoder().encode(others + todos) {
             d.set(data, forKey: "lifeos.todos")
             localTodosError = nil
@@ -1180,8 +1185,9 @@ struct LifeOSHealthView: View {
                        value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠"))
             }
             if let note = store.healthNote, !note.isEmpty {
+                let healthFailed = note.contains("失败") || note.contains("不支持") || note.contains("不可用") || note.contains("未授权")
                 LifeOSCard {
-                    ATEmptyState(symbol: "exclamationmark.triangle", message: note,
+                    ATEmptyState(symbol: healthFailed ? "exclamationmark.triangle" : "tray", message: note,
                                  actionTitle: HKHealthStore.isHealthDataAvailable() ? "授权并刷新健康数据" : nil,
                                  action: HKHealthStore.isHealthDataAvailable() ? { Task { await store.requestHealthAuthorization() } } : nil)
                 }
