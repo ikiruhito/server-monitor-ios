@@ -250,7 +250,10 @@ struct ServicesSummaryCard: View {
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state.isEmpty || state == "unknown"
         }.count
-        if unknown > 0 { return "\(ok)/\(items.count) 正常，\(unknown) 项未知" }
+        if unknown > 0 {
+            if ok == 0 { return "\(unknown) 项未知" }
+            return "\(ok)/\(items.count) 正常，\(unknown) 项未知"
+        }
         return "\(ok)/\(items.count) 正常"
     }
 }
@@ -997,7 +1000,7 @@ struct ServicesCard: View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "服务",
-                trailing: items.isEmpty ? nil : (unknownCount > 0 ? "\(items.count - badCount)/\(items.count) 正常，\(unknownCount) 项未知" : "\(items.count - badCount)/\(items.count) 正常"),
+                trailing: items.isEmpty ? nil : (unknownCount > 0 ? (items.count - badCount == 0 ? "\(unknownCount) 项未知" : "\(items.count - badCount)/\(items.count) 正常，\(unknownCount) 项未知") : "\(items.count - badCount)/\(items.count) 正常"),
                 trailingColor: attentionBadCount > 0
                     ? (items.contains(where: { item in
                         guard !item.isOK, item.core == true else { return false }
@@ -1030,7 +1033,7 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce)) {
+                if store.services.isLoading || !store.services.hasLoadedOnce || (store.services.value?.items == nil && (store.summary.isLoading || (store.summary.error == nil && !store.summary.hasLoadedOnce))) {
                     ATLoadingRow(text: "正在读取服务…")
                 } else if store.services.value?.items == nil && store.summary.error != nil {
                     ATEmptyState(

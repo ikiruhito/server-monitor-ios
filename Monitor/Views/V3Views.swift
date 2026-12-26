@@ -96,12 +96,8 @@ final class V3Store: ObservableObject {
             let tr = try await store.client.v3Tasks(config: store.config)
             let generatedTs = tr.generatedTs
             tasks = tr.items; tasksGeneratedTs = (generatedTs == 0 ? nil : generatedTs)
-            if let summary = tr.failureSummary {
-                if summary.historicalArchivedCount != nil || failureSummary?.historicalArchivedCount == nil {
-                    failureSummary = summary
-                }
-            }
-            if let archived = tr.archivedFailures { archivedFailures = archived }
+            failureSummary = tr.failureSummary
+            archivedFailures = tr.archivedFailures ?? []
             tasksError = nil
         } catch {
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -311,7 +307,7 @@ struct TasksView: View {
                     if v3.loading && !v3.loadedOnce {
                         ATLoadingRow(text: "读取任务…")
                     } else if let e = v3.tasksError {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: (v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil) ? "任务读取失败：\(e)" : "刷新失败，保留上次任务", actionTitle: "重试", action: { Task { await v3.load(store) } })
+                        ATEmptyState(symbol: "exclamationmark.triangle", message: (v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil) ? "任务读取失败：\(e)" : (v3.tasks.isEmpty ? "刷新失败，保留上次归档数据" : "刷新失败，保留上次任务"), actionTitle: "重试", action: { Task { await v3.load(store) } })
                     }
                     if let ae = v3.actionError {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: ae, actionTitle: "重试", action: { Task { await v3.load(store) } })

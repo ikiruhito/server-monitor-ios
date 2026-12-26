@@ -1663,10 +1663,11 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                if store.sessionsError == nil && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
+                let sessionsUnavailable = store.sessionsError != nil || store.overviewError != nil
+                if !sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil)) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
-                    ATEmptyState(symbol: store.sessionsError != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.sessionsError != nil ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
+                    ATEmptyState(symbol: sessionsUnavailable ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: sessionsUnavailable ? "暂时无法确认对话列表，可点上方重试" : "还没有对话", actionTitle: nil, action: nil)
                 }
             } else {
                 if store.sessionsError != nil {
@@ -1855,7 +1856,7 @@ struct DTCourseDetailView: View {
                 } else if detail == nil && !courseID.isEmpty && !detailLoadFailed && loadedCourseID != courseID {
                     ATLoadingRow(text: "课程详情加载中…")
                 } else {
-                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? (store.error ?? "课程详情加载失败，请重试") : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
+                    ATEmptyState(symbol: detail == nil && detailLoadFailed ? "exclamationmark.triangle" : "square.stack.3d.up", message: detail == nil ? (courseID.isEmpty ? "课程编号缺失，无法加载课程详情" : (detailLoadFailed ? ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "课程详情加载失败，请重试" : (store.error ?? "课程详情加载失败，请重试")) : "课程信息暂未获取")) : (detail?.modules == nil ? "模块信息暂未获取" : "还没有模块数据"), actionTitle: detail == nil && detailLoadFailed ? "重试" : nil, action: detail == nil && detailLoadFailed ? { Task { await loadDetail() } } : nil)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -2228,11 +2229,11 @@ struct DTChatView: View {
                         .disabled(store.isLoadingEarlierMessages)
                     }
                     if messages.isEmpty {
-                        if store.isLoadingMessages || store.activeSessionID != sessionID || (loadedSessionID != sessionID && store.error == nil) {
+                        if store.isLoadingMessages || (store.error == nil && (store.activeSessionID != sessionID || loadedSessionID != sessionID)) {
                             ATLoadingRow(text: "对话加载中…")
                                 .padding(.top, Space.lg)
                         } else {
-                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? (store.error ?? "对话加载失败，请重试") : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
+                            ATEmptyState(symbol: store.error != nil ? "exclamationmark.triangle" : "bubble.left.and.bubble.right", message: store.error != nil ? ((store.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "对话加载失败，请重试" : (store.error ?? "对话加载失败，请重试")) : (loadedSessionID == sessionID ? "还没有消息" : "对话加载中…"), actionTitle: store.error != nil ? "重试" : nil, action: store.error != nil ? {
                                 Task {
                                     await store.loadMessages(sessionID: sessionID)
                                     if store.error == nil, !store.isLoading, store.activeSessionID == sessionID { loadedSessionID = sessionID }

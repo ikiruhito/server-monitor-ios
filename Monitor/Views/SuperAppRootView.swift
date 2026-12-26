@@ -2626,7 +2626,8 @@ final class PlanStore: ObservableObject {
             error = nil
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
-            if seq == loadSeq { error = e.message }
+            if Task.isCancelled || seq != loadSeq { return }
+            error = e.message
         } catch {
             if Task.isCancelled || seq != loadSeq { return }
             self.error = "读取计划失败"
@@ -3228,6 +3229,7 @@ struct PlanOverviewModuleView: View {
             return diarySaveAttempted ? "保存失败" : "有未保存草稿"
         }
         guard let saved = today.diary else { return "状态未读取" }
+        if plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
@@ -3954,7 +3956,7 @@ struct PlanOverviewModuleView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.plain)
-                            .disabled(plan.today?.diary == nil || plan.error != nil)
+                            .disabled(plan.today?.diary == nil)
                         }
                     }
                 } else if diarySaveAttempted, !plan.isSavingDiary, diaryDraft != (plan.today?.diary ?? "") {
@@ -4285,7 +4287,7 @@ struct PlanOverviewModuleView: View {
                 } else {
                     if plan.kbError != nil {
                         HStack(spacing: Space.sm) {
-                            Text("知识库暂时无法更新，仍显示当前内容")
+                            Text("知识库暂时无法更新，仍显示上次内容")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
                             Spacer()

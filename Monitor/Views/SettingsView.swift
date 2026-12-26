@@ -759,11 +759,12 @@ struct QuietHoursSection: View {
     private var statusText: String? {
         guard let quiet else { return nil }
         if quiet.start == nil || quiet.end == nil { return "状态未知" }
-        return "已开启"
+        return store.summary.error != nil ? "上次：已开启" : "已开启"
     }
 
     private var statusColor: Color {
         guard let quiet else { return Palette.dim }
+        if store.summary.error != nil { return Palette.warn }
         if quiet.start == nil || quiet.end == nil { return Palette.warn }
         return Palette.accent
     }

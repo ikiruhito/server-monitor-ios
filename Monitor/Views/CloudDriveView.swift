@@ -1442,7 +1442,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.errorText != nil {
+                if store.errorText != nil || store.loading {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1602,7 +1602,7 @@ struct CloudDriveModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text("文件列表暂时读不到")
+                        Text((store.errorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到" : (store.errorText ?? ""))
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.text)
                         Spacer()
@@ -1614,6 +1614,8 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
+                } else if store.items.isEmpty, uploadFailures.contains(where: { pending in pending.message.contains("上传结果未能确认") }) {
+                    EmptyView()
                 } else if store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "folder")
@@ -1990,7 +1992,8 @@ struct CloudDriveModuleView: View {
         store.actionError = nil
         await store.uploadPicked(url: failure.url, refresh: true)
         if let message = store.actionError {
-            uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: message, source: failure.source, path: failure.path))
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            uploadFailures.append(CDUploadFailure(name: failure.name, url: failure.url, message: trimmed.isEmpty ? "上传失败" : message, source: failure.source, path: failure.path))
             store.actionError = nil
         }
     }
