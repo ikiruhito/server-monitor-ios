@@ -1938,7 +1938,7 @@ struct DTCourseDetailView: View {
                 SectionHeader(
                     title: module.displayName,
                     trailing: isCurrent ? "当前模块"
-                        : DTFormat.percent(module.averageMastery),
+                        : (module.averageMastery.map { DTFormat.percent($0) } ?? "—"),
                     trailingColor: isCurrent ? Palette.accent : Palette.dim,
                     symbol: isCurrent ? "location.fill" : "square.stack.3d.up.fill"
                 )
@@ -2835,7 +2835,11 @@ struct DTQuestionPracticeView: View {
     private func reload() async {
         let context = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
         let contextPrefix = context + "||DTCTX||"
-        practiceContextKey = context
+        let storedContext = practiceContextKey
+        let sameContext = storedContext == context || storedContext.hasPrefix(contextPrefix)
+        if !sameContext {
+            practiceContextKey = context
+        }
         didInitialPracticeLoad = false
         index = 0
         selectedKey = nil

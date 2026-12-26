@@ -2025,12 +2025,18 @@ struct PendingOverviewCard: View {
     }
     private var conclusionColor: Color {
         guard let total else { return Palette.dim }
-        if total == 0 && !emergencyStop { return Palette.ok }
+        if total == 0 {
+            if loadError != nil { return Palette.dim }
+            return emergencyStop ? Palette.warn : Palette.ok
+        }
         return Palette.warn
     }
     private var conclusion: String {
+        if loadError != nil && (total == nil || total == 0) {
+            return "需处理数量未知（部分数据读取失败）"
+        }
         guard let total else {
-            return loadError != nil ? "需处理数量未知（部分数据读取失败）" : "需处理数量未知（后端未下发完整计数）"
+            return "需处理数量未知（后端未下发完整计数）"
         }
         if total == 0 { return "无事需你处理" }
         var parts: [String] = []

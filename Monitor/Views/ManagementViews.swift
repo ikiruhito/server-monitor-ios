@@ -571,6 +571,8 @@ struct KeyManagementView: View {
                 V22WriteError(text: externalError.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "外部服务 Key 读取失败" : externalError.trimmingCharacters(in: .whitespacesAndNewlines))
             } else if store.keys.isLoading {
                 ATCard { ATLoadingRow(text: "读取外部 Key…") }
+            } else if store.keys.error == nil, data?.externalRows == nil {
+                ATEmptyState(symbol: "key.horizontal.fill", message: "外部服务 Key 列表未下发，状态未知", actionTitle: nil, action: nil)
             } else if let rows = data?.externalRows, rows.isEmpty, store.keys.error == nil, data?.quotaReportPresent == true, data?.quotaReportKnown == true {
                 ATEmptyState(symbol: "key.horizontal.fill", message: "这里还没有外部服务的 Key。", actionTitle: nil, action: nil)
             }

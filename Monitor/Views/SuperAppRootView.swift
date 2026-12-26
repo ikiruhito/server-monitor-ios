@@ -3376,7 +3376,8 @@ struct PlanOverviewModuleView: View {
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return diarySaveAttempted ? "保存失败" : "有未保存草稿"
         }
-        guard let saved = today.diary else { return "状态未读取" }
+        if diarySaveAttempted { return "保存失败" }
+        guard let saved = today.diary else { return plan.error != nil ? "读取失败" : "状态未读取" }
         if plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"
     }
@@ -3920,7 +3921,7 @@ struct PlanOverviewModuleView: View {
     }
 
     private var tomorrowSettingsRow: some View {
-        let enabled = planConfig?.autoEnabled ?? false
+        let enabled = planConfig?.autoEnabled == true
         let timeText = planConfig?.autoTime.flatMap { value in Self.timeFormatter.date(from: value) }.map { value in Self.timeFormatter.string(from: value) }
         let statusText: String
         if planConfig?.autoEnabled == true {
@@ -4038,7 +4039,7 @@ struct PlanOverviewModuleView: View {
                         } else if diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
-                            Text("状态未读取")
+                            Text(plan.error != nil ? "读取失败" : "状态未读取")
                         } else if plan.error != nil {
                             Text((plan.today?.diary ?? "").isEmpty ? "上次未写" : "上次已写")
                         } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {
@@ -4053,7 +4054,7 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
-                if plan.error != nil, plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, !diarySaveAttempted {
+                if plan.error != nil, plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, (!diarySaveAttempted || diaryDraft == (plan.today?.diary ?? "")) {
                     Text("操作未成功，当前内容已保留")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)

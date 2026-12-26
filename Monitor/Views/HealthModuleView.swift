@@ -348,6 +348,7 @@ struct HealthModuleView: View {
     @State private var postprandialDuration = ""
     @State private var healthRecords: [HealthRecordItem] = []
     @State private var healthRecordsFailed = false
+    @State private var healthRecordsUnknown = false
     @State private var isLoadingHealthRecords = false
     @State private var isRefreshingAll = false
 
@@ -472,6 +473,7 @@ struct HealthModuleView: View {
         guard !isLoadingHealthRecords else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             healthRecordsFailed = true
+            healthRecordsUnknown = false
             return
         }
         isLoadingHealthRecords = true
@@ -479,8 +481,12 @@ struct HealthModuleView: View {
         do {
             let r: (data: HealthRecordsResponse, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.healthRecords)
-            if r.data.ok != true || r.data.error != nil {
+            if r.data.ok == nil && r.data.error == nil {
+                healthRecordsFailed = false
+                healthRecordsUnknown = true
+            } else if r.data.ok != true || r.data.error != nil {
                 healthRecordsFailed = true
+                healthRecordsUnknown = false
             } else if let items = r.data.items {
                 let otherRecords = items.filter { $0.type != "weight" && $0.type != "glucose" }
                 healthRecords = Array(otherRecords.sorted { lhs, rhs in
@@ -492,26 +498,29 @@ struct HealthModuleView: View {
                     return leftTime == rightTime ? lhs.id > rhs.id : leftTime > rightTime
                 }.prefix(10))
                 healthRecordsFailed = false
+                healthRecordsUnknown = false
             } else {
                 healthRecordsFailed = true
+                healthRecordsUnknown = false
             }
         } catch {
             healthRecordsFailed = true
+            healthRecordsUnknown = false
         }
     }
 
     private var healthRecordsPanel: some View {
         Group {
-            if !healthRecords.isEmpty || healthRecordsFailed {
+            if !healthRecords.isEmpty || healthRecordsFailed || healthRecordsUnknown {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "其他健康记录", symbol: "clock.arrow.circlepath")
                         if isLoadingHealthRecords && !healthRecords.isEmpty {
                             ATLoadingRow(text: "正在更新…")
                         }
-                        if healthRecordsFailed {
+                        if healthRecordsFailed || healthRecordsUnknown {
                             HStack(spacing: Space.sm) {
-                                Label(healthRecords.isEmpty ? "其他健康记录读取失败" : "本次未更新，以下为上次记录", systemImage: "exclamationmark.circle")
+                                Label(healthRecordsFailed ? (healthRecords.isEmpty ? "其他健康记录读取失败" : "本次未更新，以下为上次记录") : (healthRecords.isEmpty ? "其他健康记录状态未知" : "本次状态未知，以下为上次记录"), systemImage: "exclamationmark.circle")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
                                 Spacer(minLength: Space.xs)
@@ -964,7 +973,7 @@ struct HealthModuleView: View {
                 }
                 if weight.error != nil {
                     HStack {
-                        Label(weight.list == nil ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
+                        Label(weight.list == nil ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((weight.error?.contains("未知") == true) ? "\(weight.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1429,7 +1438,7 @@ struct HealthModuleView: View {
                 }
                 if glucose.error != nil {
                     HStack(spacing: Space.sm) {
-                        Label(glucose.list == nil ? (glucose.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : "操作未完成，当前为上次成功数据", systemImage: "exclamationmark.circle")
+                        Label(glucose.list == nil ? (glucose.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((glucose.error?.contains("未知") == true) ? "\(glucose.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
