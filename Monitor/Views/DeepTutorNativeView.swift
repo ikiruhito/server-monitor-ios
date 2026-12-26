@@ -2670,7 +2670,7 @@ struct DTQuestionPracticeView: View {
                                 .foregroundStyle(Palette.text)
                         }
                     }
-                    if store.isLoading || !didInitialPracticeLoad {
+                    if !didInitialPracticeLoad {
                         ATLoadingRow(text: "正在加载题卡…")
                     } else if store.error == nil, let filtered = store.questionsKPFiltered {
                         if filtered {
@@ -2691,7 +2691,7 @@ struct DTQuestionPracticeView: View {
 
                 if finished && didInitialPracticeLoad {
                     summaryPanel
-                } else if store.isLoading || !didInitialPracticeLoad {
+                } else if !didInitialPracticeLoad {
                     if !hasKnowledgePointContext {
                         ATLoadingRow(text: "题卡加载中…")
                     }
@@ -2770,11 +2770,6 @@ struct DTQuestionPracticeView: View {
             totalQuestionCount = 0
             resetQuestionState()
         }
-        if finished {
-            didInitialPracticeLoad = true
-            questionShownAt = Date()
-            return
-        }
         await store.loadQuestions(
             filter: filter.rawValue,
             type: nil,
@@ -2812,6 +2807,7 @@ struct DTQuestionPracticeView: View {
     @MainActor
     private func reload() async {
         practiceContextKey = [filterRaw, courseID ?? "", knowledgePointID ?? "", knowledgePointName ?? ""].joined(separator: "|")
+        didInitialPracticeLoad = false
         index = 0
         selectedKey = nil
         draftAnswer = ""
@@ -2839,6 +2835,7 @@ struct DTQuestionPracticeView: View {
         if store.error == nil {
             totalQuestionCount = store.questions.count
         }
+        didInitialPracticeLoad = true
         questionShownAt = Date()
     }
 
@@ -2932,7 +2929,7 @@ struct DTQuestionPracticeView: View {
 
     @ViewBuilder
     private var emptyPanel: some View {
-        if store.isLoading || !didInitialPracticeLoad {
+        if !didInitialPracticeLoad {
             ATLoadingRow(text: "题卡加载中…")
         } else {
             let hasError = store.error != nil
@@ -3402,7 +3399,7 @@ struct DTQuestionPracticeView: View {
                                       text: "下次到期 \(dueText)",
                                       color: Palette.accent))
         }
-        if let interval = practice.intervalDays {
+        if let interval = practice.intervalDays, interval > 0 {
             items.append(SchedulePill(id: "interval",
                                       text: "间隔 \(formatInterval(interval)) 天",
                                       color: Palette.purple))
@@ -3608,6 +3605,9 @@ struct DTQuestionPracticeView: View {
             pendingRequestID = nil
             pendingAnswer = nil
             pendingRating = nil
+            pendingResponseTime = nil
+            selectedKey = nil
+            draftAnswer = ""
         } catch {
             guard pendingRequestID == requestID else { return }
             let message: String
@@ -4060,8 +4060,12 @@ struct DTNewChatView: View {
                 isSending = false
                 return
             }
-            let rawMessage = ((error as? SuperAppAPIError)?.message ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawMessage: String
+            if let apiError = error as? SuperAppAPIError {
+                rawMessage = apiError.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                rawMessage = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             let msg = rawMessage.isEmpty ? "发送失败，请重试" : rawMessage
             rollback(text: text, error: msg)
         }
@@ -4069,7 +4073,7 @@ struct DTNewChatView: View {
     }
 
     private func rollback(text: String, error: String?) {
-        if Task.isCancelled || error == nil || error == "发送失败，请重试" {
+        if Task.isCancelled || error == nil {
             errorText = "发送结果未知，请核对是否已送达"
             return
         }

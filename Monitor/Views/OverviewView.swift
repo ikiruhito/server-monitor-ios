@@ -112,7 +112,7 @@ struct HistoryTrendEntryCard: View {
                 count = history.points.filter { point in point.value != nil }.count
             }
             if count > 0 {
-                return store.history.error != nil ? "\(count) 个有效采样点，刷新失败" : "\(count) 个有效采样点"
+                return store.history.error != nil ? "\(count) 个有效采样点，刷新失败（上次数据）" : "\(count) 个有效采样点"
             }
             if store.history.error != nil { return "读取失败" }
             if store.history.isLoading { return "读取中" }

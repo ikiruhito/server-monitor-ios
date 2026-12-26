@@ -133,9 +133,10 @@ enum PhotoJSONValue: Decodable {
         case .number(let d): return HealthPhotoFormat.numberText(d)
         case .bool(let b): return b ? "true" : "false"
         case .null: return "—"
-        case .array(let a): return a.map(\.displayText).joined(separator: ", ")
+        case .array(let a):
+            return a.isEmpty ? "—" : a.map(\.displayText).joined(separator: ", ")
         case .object(let o):
-            return o.keys.sorted().map { "\($0): \(o[$0]?.displayText ?? "—")" }.joined(separator: ", ")
+            return o.isEmpty ? "—" : o.keys.sorted().map { "\($0): \(o[$0]?.displayText ?? "—")" }.joined(separator: ", ")
         }
     }
 }
@@ -631,7 +632,7 @@ private extension PhotoForm {
             let d = HealthPhotoFormat.clean(diastolicText)
             let sText = s.isEmpty ? "—" : s
             let dText = d.isEmpty ? "—" : d
-            if !s.isEmpty || !d.isEmpty { parts.append("\(sText)/\(dText) mmHg") }
+            parts.append("\(sText)/\(dText) mmHg")
             let p = HealthPhotoFormat.clean(pulseText)
             if !p.isEmpty { parts.append("脉搏 \(p) bpm") }
         case "food":
@@ -641,7 +642,9 @@ private extension PhotoForm {
             if !kcal.isEmpty { parts.append("\(kcal) kcal") }
         default:
             let v = HealthPhotoFormat.clean(valueText)
-            if !v.isEmpty {
+            if v.isEmpty {
+                parts.append("—")
+            } else {
                 let u = HealthPhotoFormat.clean(unitText)
                 parts.append(u.isEmpty ? v : "\(v) \(u)")
             }
@@ -1215,7 +1218,7 @@ struct HealthPhotoView: View {
                 ATSectionHeader(title: (localError ?? "").hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
-                             message: localError ?? "没读出来，换张更清晰的图或重试。",
+                             message: HealthPhotoFormat.clean(localError ?? "").isEmpty ? "没读出来，换张更清晰的图或重试。" : (localError ?? ""),
                              actionTitle: pendingBase64 == nil ? "重新选图" : "重试识别") {
                     if pendingBase64 == nil {
                         resetToPick()
@@ -1381,9 +1384,8 @@ struct HealthPhotoView: View {
     }
 
     private var confidenceText: String? {
-        guard let c = form.confidence else { return nil }
-        let clamped = max(0, min(1, c))
-        return String(format: "置信度 %.0f%%", clamped * 100)
+        guard let c = form.confidence, c.isFinite, c >= 0, c <= 1 else { return nil }
+        return String(format: "置信度 %.0f%%", c * 100)
     }
 
     @ViewBuilder

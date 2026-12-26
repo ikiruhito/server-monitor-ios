@@ -800,6 +800,7 @@ final class CloudDriveStore: ObservableObject {
         }
         items = []
         breadcrumb = []
+        fileListQuota = nil
         await loadFiles()
     }
 
@@ -808,6 +809,7 @@ final class CloudDriveStore: ObservableObject {
         path = crumb.path ?? ""
         items = []
         breadcrumb = []
+        fileListQuota = nil
         await loadFiles()
     }
 
@@ -816,6 +818,7 @@ final class CloudDriveStore: ObservableObject {
         path = ""
         items = []
         breadcrumb = []
+        fileListQuota = nil
         await loadFiles()
     }
 
@@ -826,6 +829,7 @@ final class CloudDriveStore: ObservableObject {
         path = comps.joined(separator: "/")
         items = []
         breadcrumb = []
+        fileListQuota = nil
         await loadFiles()
     }
 

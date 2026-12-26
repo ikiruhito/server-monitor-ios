@@ -362,8 +362,12 @@ final class ServerAIStore: ObservableObject {
             let r: (data: MonitorAlertsData, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.monitorAlerts,
                                   query: [URLQueryItem(name: "limit", value: "20")])
-            next.alerts = r.data
-            next.activeAlerts = Self.filterActiveAlerts(r.data.items ?? [])
+            if let items = r.data.items {
+                next.alerts = r.data
+                next.activeAlerts = Self.filterActiveAlerts(items)
+            } else {
+                newErrors["alerts"] = "告警列表暂未获取"
+            }
         } catch {
             if Task.isCancelled || Self.isCancellation(error) { return }
             newErrors["alerts"] = Self.message(error, "读取告警失败")
@@ -400,6 +404,8 @@ final class ServerAIStore: ObservableObject {
                 try await api.get(SuperAppEndpoint.base + "/monitor/processes")
             if r.data.ok != true {
                 newErrors["processes"] = "进程列表探测未通过"
+            } else if r.data.topCpu == nil && r.data.topMemory == nil {
+                newErrors["processes"] = "进程列表暂未获取"
             } else {
                 next.processes = r.data
             }
@@ -440,8 +446,10 @@ final class ServerAIStore: ObservableObject {
     private static func sortServices(_ services: [MonitorServiceItem]) -> [MonitorServiceItem] {
         let order = serviceStatusOrder
         return services.sorted {
-            let a = order[$0.status ?? ""] ?? 4
-            let b = order[$1.status ?? ""] ?? 4
+            let sa = ($0.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let sb = ($1.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let a = order[sa] ?? (sa.isEmpty ? 2 : 4)
+            let b = order[sb] ?? (sb.isEmpty ? 2 : 4)
             if a != b { return a < b }
             if ($0.core ?? false) != ($1.core ?? false) { return ($0.core ?? false) }
             let la = $0.label ?? ""

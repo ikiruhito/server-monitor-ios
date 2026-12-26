@@ -309,6 +309,7 @@ struct DTPendingQuestion: Decodable {
         case "medium": return "中等"
         case "hard": return "困难"
         default:
+            if let value = Double(rawDifficulty), value == 0 { return nil }
             return rawDifficulty.range(of: "^[A-Za-z _-]+$", options: .regularExpression) == nil ? rawDifficulty : nil
         }
     }
@@ -749,8 +750,9 @@ final class DTPendingStore: ObservableObject {
             return
         }
 
+        pending = nil
         if submittedAnswer == nil {
-            pending = nil
+            masteryBefore = nil
             attemptToken += 1
         }
         let seq = nextSequence()
@@ -1048,10 +1050,11 @@ struct DTPendingQuestionCard: View {
             await store.load(courseID: trimmedCourseID)
         }
         .onChange(of: store.attemptToken) { _, _ in
+            let hadRetainedGrade = retainedGrade != nil
             retainedGrade = nil
             let qid = dtClean(store.pending?.questionID) ?? ""
             let draftKey = qid.isEmpty ? "" : "\(trimmedCourseID)|\(qid)"
-            if draftQuestionID != draftKey {
+            if draftQuestionID != draftKey || hadRetainedGrade {
                 selectedOptionIndex = nil
                 textAnswer = ""
             }

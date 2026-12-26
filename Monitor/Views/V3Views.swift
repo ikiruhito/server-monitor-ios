@@ -882,10 +882,10 @@ struct ProviderQuotaCard: View {
         if worst.severity >= 4 && !allUnknown { return "部分未知" }
         return worst.label
     }
-    private var callsUnknown: Bool { p.callsToday?.isUnknownValue ?? true }
-    private var tokensUnknown: Bool { p.tokensToday?.isUnknownValue ?? true }
-    private var cacheUnknown: Bool { p.cacheHitRate?.isUnknownValue ?? true }
-    private var remainUnknown: Bool { p.remaining?.isUnknownValue ?? true }
+    private var callsUnknown: Bool { (p.callsToday?.isUnknownValue ?? true) || p.callsToday?.value.double == nil }
+    private var tokensUnknown: Bool { (p.tokensToday?.isUnknownValue ?? true) || p.tokensToday?.value.double == nil }
+    private var cacheUnknown: Bool { (p.cacheHitRate?.isUnknownValue ?? true) || p.cacheHitRate?.value.double == nil }
+    private var remainUnknown: Bool { (p.remaining?.isUnknownValue ?? true) || p.remaining?.value.double == nil }
     private var latencyUnknown: Bool { p.lastLatencyMs == nil }
     /// 3.0.13/3.0.14 口径：响应时间戳缺失或超过 1 小时即视为已过期。
     private var latencyStale: Bool {
@@ -1176,7 +1176,9 @@ struct ChannelQuotaCard: View {
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
-        c.verification != "tested"
+        guard let v = c.verification?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !v.isEmpty else { return false }
+        if v == "unknown" { return false }
+        return v != "tested"
     }
     private var latencyReason: String {
         if neverTested { return "未测试或未通过，无 response_time 记录" }
@@ -1185,7 +1187,8 @@ struct ChannelQuotaCard: View {
     }
     /// 非结构性未知或过期：缓存无字段属结构性未知，不触发 amber。
     private var anyUnknown: Bool {
-        callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown || balanceStale || qualityStale
+        let q = (c.quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return callsUnknown || tokensUnknown || balanceUnknown || latencyUnknown || balanceStale || qualityStale || q.isEmpty || q == "unknown"
     }
     private var balanceShortReason: String {
         if balanceStale { return "已过期" }
@@ -1200,7 +1203,9 @@ struct ChannelQuotaCard: View {
     /// 一句短说明：结构性缓存未知写“渠道无缓存字段”，其余给短因；完整原因在详情。
     private var summaryLine: String {
         var parts: [String] = ["渠道无缓存字段"]
+        let q = (c.quality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if qualityStale { parts.append("口径(过期)") }
+        else if q.isEmpty || q == "unknown" { parts.append("口径(未知)") }
         if callsUnknown { parts.append("调用(后端未提供)") }
         if tokensUnknown { parts.append("Token(后端未提供)") }
         if balanceUnknown || balanceStale { parts.append("剩余(\(balanceShortReason))") }
@@ -1282,7 +1287,7 @@ struct ChannelQuotaCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         detailRow("口径", "\(QuotaFmt.qualityLabel(c.quality)) · \(caliberDetail)")
 
-                        detailRow("状态", statusText + (unverified ? " · 从未测试成功" : ""))
+                        detailRow("状态", statusText + (neverTested ? " · 从未测试成功" : ""))
                         detailRow("采集时间", c.collectedTs == 0 ? "未知" : Fmt.clock(c.collectedTs) + " · " + Fmt.ago(c.collectedTs))
                         detailRow("今日调用", "\(callsValue)" + (c.quotaUnitsToday.map { " · \(QuotaFmt.plain($0)) 单位" } ?? ""))
                         detailRow("今日 Token", tokensValue)
@@ -1297,7 +1302,7 @@ struct ChannelQuotaCard: View {
                                 detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(QuotaFmt.num(m.tokensTotal))")
                             }
                         }
-                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? (c.verification == "tested" ? "时间未知" : "未测试或未通过"))
+                        detailRow("最近测试", c.lastTestTs.flatMap { ts in ts > 0 ? "\(Fmt.dayTime(ts)) · \(Fmt.ago(ts))" : nil } ?? ((c.verification ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "tested" ? "时间未知" : (neverTested ? "未测试或未通过" : "验证状态未知")))
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
                         if let m = modelsLine { detailRow("models", m) }
 

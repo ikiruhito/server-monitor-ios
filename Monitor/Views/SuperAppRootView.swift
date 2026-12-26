@@ -2013,8 +2013,8 @@ struct ClusterStatusPanel: View {
         let error = v?.error ?? localCount("error")
         let waiting = v?.waitingHuman ?? localCount("waiting_human")
         let c = cluster.concurrency
-        let liveConn: Int? = c?.ok == false ? nil : c?.wb2apiEstablished
-        let liveCalls: Int? = c?.ok == false ? nil : c?.calls5m
+        let liveConn: Int? = c?.ok == true ? c?.wb2apiEstablished : nil
+        let liveCalls: Int? = c?.ok == true ? c?.calls5m : nil
         let unknown = cluster.agents.filter { !["working", "waiting_human", "error", "stale", "idle"].contains(normalizedStage($0)) }.count
         let verdictCountsKnown = v?.working != nil && v?.idle != nil && v?.stale != nil && v?.error != nil && v?.waitingHuman != nil
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty)
@@ -2093,15 +2093,16 @@ struct ClusterStatusPanel: View {
     private var concurrencyRow: some View {
         let c = cluster.concurrency
         let failed = c?.ok == false
+        let confirmed = c?.ok == true
         let missing = failed ? "读取失败" : "未上报"
-        let established = failed ? missing : (c?.wb2apiEstablished.map { "\($0)" } ?? missing)
+        let established = confirmed ? (c?.wb2apiEstablished.map { "\($0)" } ?? "未上报") : missing
         let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let last = failed ? missing : (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? missing)
-        let note = (c?.ok == true && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
+        let last = confirmed ? (c?.lastCallAgeSeconds.map { "\(ageText(max(0, $0 + elapsed)))前" } ?? "未上报") : missing
+        let note = (confirmed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
             callsPart = "近 5 分钟调用读取失败"
-        } else if let calls = c?.calls5m {
+        } else if confirmed, let calls = c?.calls5m {
             callsPart = "近 5 分钟调用 \(calls) 次"
         } else {
             callsPart = "近 5 分钟调用未上报"
@@ -3077,10 +3078,12 @@ final class PlanStore: ObservableObject {
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             await load(force: true)
+            if error != nil, today?.items == nil { today = previousToday }
             error = e.message
         } catch {
             if Task.isCancelled { return }
             await load(force: true)
+            if error != nil, today?.items == nil { today = previousToday }
             self.error = "AI 生成明日计划失败"
         }
     }
@@ -3100,27 +3103,31 @@ final class PlanStore: ObservableObject {
             return
         }
         let day = lastGeneratedDay ?? today?.day ?? dayKey
+        let previousToday = today
         do {
             let r: (data: PlanToday, meta: SuperAppMeta?) =
                 try await api.post(SuperAppEndpoint.planItemDelete,
                                    body: ["day": day, "id": item.id], timeout: 30)
             guard r.data.ok == true else {
                 await load(force: true)
+                if error != nil, today?.items == nil { today = previousToday }
                 error = r.data.ok == nil ? "移除结果未确认，请刷新后核对" : "移除失败，请稍后重试"
                 return
             }
             lastGeneratedItems.removeAll { $0.id == item.id }
-            if r.data.day == today?.day, r.data.items != nil { today = r.data }
+            if let responseDay = r.data.day, let todayDay = today?.day, responseDay == todayDay, r.data.items != nil { today = r.data }
             if lastGeneratedItems.isEmpty { lastGeneratedDay = nil }
             error = nil
             await load(force: true)
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return }
             await load(force: true)
+            if error != nil, today?.items == nil { today = previousToday }
             error = e.message
         } catch {
             if Task.isCancelled { return }
             await load(force: true)
+            if error != nil, today?.items == nil { today = previousToday }
             self.error = "移除失败，请稍后重试"
         }
     }
@@ -3139,12 +3146,14 @@ final class PlanStore: ObservableObject {
             var body: [String: Any] = [:]
             if let autoEnabled = autoEnabled { body["auto_enabled"] = autoEnabled }
             if let autoTime = autoTime { body["auto_time"] = autoTime }
+            let previousToday = self.today
             do {
                 struct ConfigAck: Decodable { let ok: Bool? }
                 let r: (data: ConfigAck, meta: SuperAppMeta?) =
                     try await api.post(SuperAppEndpoint.planConfig, body: body, timeout: 30)
                 guard r.data.ok == true else {
                     await self.load(force: true)
+                    if self.error != nil, self.today?.items == nil { self.today = previousToday }
                     self.error = r.data.ok == nil ? "保存结果未确认，请核对开关与时间" : "保存自动生成配置失败"
                     return
                 }
@@ -3152,10 +3161,12 @@ final class PlanStore: ObservableObject {
             } catch let e as SuperAppAPIError {
                 if case .cancelled = e { return }
                 await self.load(force: true)
+                if self.error != nil, self.today?.items == nil { self.today = previousToday }
                 self.error = e.message
             } catch {
                 if Task.isCancelled { return }
                 await self.load(force: true)
+                if self.error != nil, self.today?.items == nil { self.today = previousToday }
                 self.error = "保存自动生成配置失败"
             }
         }
@@ -3201,6 +3212,7 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
+        guard plan.today?.day == todayKey() else { return nil }
         return plan.today?.config
     }
 
@@ -3248,8 +3260,8 @@ struct PlanOverviewModuleView: View {
             if plan.isLoading { return "读取中" }
             return plan.error != nil ? "读取失败" : "状态未读取"
         }
-        let day = today.day
-        if let day, day != todayKey() { return "非今日" }
+        guard let day = today.day else { return "状态未读取" }
+        if day != todayKey() { return "非今日" }
         if plan.isSavingDiary {
             return "保存中"
         }
