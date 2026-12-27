@@ -661,7 +661,11 @@ struct QuietHoursSection: View {
                 )
 
                 if let q = quiet {
-                    MetricRow(label: "静默时段", value: q.start.flatMap { start in q.end.map { end in "\(Self.paddedHour(start))–\(Self.paddedHour(end))" } } ?? "暂未获取").monospacedDigit()
+                    MetricRow(label: "静默时段", value: {
+                        let range = q.start.flatMap { start in q.end.map { end in "\(Self.paddedHour(start))–\(Self.paddedHour(end))" } }
+                        if let range { return store.summary.error != nil ? "上次：\(range)" : range }
+                        return store.summary.error != nil ? "上次：暂未获取" : "暂未获取"
+                    }()).monospacedDigit()
                     MetricRow(label: "当前状态",
                               value: store.summary.error != nil
                                 ? (q.inQuiet == true ? "上次：正在静默" : (q.inQuiet == false ? "上次：未静默" : "上次：状态未知"))
@@ -673,11 +677,11 @@ struct QuietHoursSection: View {
                     if q.inMaintenance == true,
                        let rawWindow = store.summary.value?.policy?.maintenanceWindow,
                        !rawWindow.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        MetricRow(label: "维护时段", value: rawWindow.trimmingCharacters(in: .whitespacesAndNewlines))
+                        MetricRow(label: "维护时段", value: (store.summary.error != nil ? "上次：" : "") + rawWindow.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
 
                     Divider().overlay(Palette.stroke.opacity(0.6))
-                    Text("夜间仍会通知")
+                    Text(store.summary.error != nil ? "上次：夜间仍会通知" : "夜间仍会通知")
                         .font(Typo.bodyText)
                         .foregroundStyle(Palette.text)
                     if q.neverSilenced.isEmpty {
@@ -809,7 +813,7 @@ struct AlertPolicySection: View {
                                 Spacer(minLength: Space.xs)
                                 Text(rule.title == "内存告急" ? (store.summary.value?.quietHours.map { q in
                                     (store.summary.error != nil ? "上次：" : "") + (q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送")
-                                } ?? "暂未获取") : "规则说明")
+                                } ?? ((store.summary.error != nil && policy != nil) ? "上次：暂未获取" : "暂未获取")) : "规则说明")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
                             }
@@ -823,18 +827,29 @@ struct AlertPolicySection: View {
 
                     Divider().overlay(Palette.stroke.opacity(0.6))
                     MetricRow(label: "去重窗口", value: dedupeText).monospacedDigit()
-                    MetricRow(label: "恢复通知", value: policy?.recoveryNotify.map { raw -> String in
-                        switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-                        case "true", "1": return "告警恢复后通知一次"
-                        case "false", "0": return "不发送恢复通知"
-                        default: return "状态未知"
+                    MetricRow(label: "恢复通知", value: {
+                        let prefix = (policy != nil && store.summary.error != nil) ? "上次：" : ""
+                        if let raw = policy?.recoveryNotify {
+                            switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+                            case "true", "1": return prefix + "告警恢复后通知一次"
+                            case "false", "0": return prefix + "不发送恢复通知"
+                            default: return prefix + "状态未知"
+                            }
                         }
-                    } ?? "暂未获取")
-                    MetricRow(label: "非核心服务", value: policy?.nonCorePush.map { $0 ? "提醒并推送" : "仅显示提醒" } ?? "暂未获取")
+                        return prefix + "暂未获取"
+                    }())
+                    MetricRow(label: "非核心服务", value: {
+                        let prefix = (policy != nil && store.summary.error != nil) ? "上次：" : ""
+                        if let push = policy?.nonCorePush {
+                            return prefix + (push ? "提醒并推送" : "仅显示提醒")
+                        }
+                        return prefix + "暂未获取"
+                    }())
                     MetricRow(label: "维护窗口", value: {
                         let raw = policy?.maintenanceWindow ?? ""
                         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                        return text.isEmpty ? "暂未获取" : text
+                        let prefix = (policy != nil && store.summary.error != nil) ? "上次：" : ""
+                        return prefix + (text.isEmpty ? "暂未获取" : text)
                     }()).monospacedDigit()
                 }
                 .padding(.top, Space.sm)
@@ -855,8 +870,11 @@ struct AlertPolicySection: View {
     }
 
     private var dedupeText: String {
-        if let m = policy?.dedupeMinutes.int { return "同一告警 \(m) 分钟内只推一次" }
-        return "暂未获取"
+        let prefix = (policy != nil && store.summary.error != nil) ? "上次：" : ""
+        if policy?.dedupeMinutes.isUnknown == false, let m = policy?.dedupeMinutes.int {
+            return "\(prefix)同一告警 \(m) 分钟内只推一次"
+        }
+        return prefix + "暂未获取"
     }
 
     struct Rule {

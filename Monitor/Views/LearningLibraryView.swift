@@ -405,12 +405,7 @@ final class LearningLibraryStore: ObservableObject {
             let nonEmptyLists = rawLists.compactMap { (list: [LearningKBListEntry]?) -> [LearningKBListEntry]? in
                 list
             }.filter { !$0.isEmpty }
-            let entries = nonEmptyLists.first(where: { list in
-                list.contains(where: { entry in
-                    guard let name = entry.name else { return false }
-                    return !name.isEmpty
-                })
-            }) ?? nonEmptyLists.first ?? []
+            let entries = firstKBEntryList(from: nonEmptyLists) ?? []
             let summaries = entries.compactMap { entry -> LearningKBSummary? in
                 guard let name = entry.name, !name.isEmpty else { return nil }
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
@@ -455,6 +450,17 @@ final class LearningLibraryStore: ObservableObject {
         } catch {
             applyKBListFallback(message: "知识库清单不可用，已降级为全库文件列表")
         }
+    }
+
+    private func firstKBEntryList(from lists: [[LearningKBListEntry]]) -> [LearningKBListEntry]? {
+        for list in lists {
+            let hasNamedEntry = list.contains { (entry: LearningKBListEntry) -> Bool in
+                guard let name = entry.name else { return false }
+                return !name.isEmpty
+            }
+            if hasNamedEntry { return list }
+        }
+        return lists.first
     }
 
     private func applyKBListFallback(message: String, preserveExisting: Bool = true) {
@@ -643,22 +649,8 @@ final class LearningLibraryStore: ObservableObject {
                 return
             }
             let hits = arrays.first(where: { !$0.isEmpty }) ?? []
-            func firstNonBlank(_ values: [String?]) -> String? {
-                for value in values {
-                    if let value,
-                       !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        return value
-                    }
-                }
-                return nil
-            }
-            kbSearchResults = hits.map { hit in
-                return LearningKBSearchResult(
-                    name: firstNonBlank([hit.name, hit.file, hit.path]),
-                    library: firstNonBlank([hit.library, hit.kb, selectedKB]),
-                    snippet: firstNonBlank([hit.snippet, hit.preview, hit.excerpt, hit.content]),
-                    score: hit.score
-                )
+            kbSearchResults = hits.map { (hit: LearningKBSearchHit) -> LearningKBSearchResult in
+                makeSearchResult(from: hit)
             }
         } catch let e as SuperAppAPIError {
             guard token == kbSearchToken else { return }
@@ -668,6 +660,25 @@ final class LearningLibraryStore: ObservableObject {
             guard token == kbSearchToken else { return }
             kbSearchError = "搜索知识库失败"
         }
+    }
+
+    private func firstNonBlankSearchValue(_ values: [String?]) -> String? {
+        for value in values {
+            if let value,
+               !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return value
+            }
+        }
+        return nil
+    }
+
+    private func makeSearchResult(from hit: LearningKBSearchHit) -> LearningKBSearchResult {
+        LearningKBSearchResult(
+            name: firstNonBlankSearchValue([hit.name, hit.file, hit.path]),
+            library: firstNonBlankSearchValue([hit.library, hit.kb, selectedKB]),
+            snippet: firstNonBlankSearchValue([hit.snippet, hit.preview, hit.excerpt, hit.content]),
+            score: hit.score
+        )
     }
 
     func clearKBSearch() {
@@ -881,6 +892,19 @@ struct LearningHomeView: View {
         }
     }
 
+    private func deeptutorStatusColor(available: Bool, failed: Bool) -> Color {
+        if available { return Palette.ok }
+        if failed { return Palette.danger }
+        return Palette.dim
+    }
+
+    private func deeptutorStatusText(available: Bool, failed: Bool) -> String {
+        if learning == nil || learning?.deeptutor == nil { return "状态未知" }
+        if available { return "服务可用" }
+        if failed { return "连接异常" }
+        return "状态未知"
+    }
+
     // 入口一：DeepTutor 课程
     private var coursesPanel: some View {
         LearningFlatPanel {
@@ -890,12 +914,8 @@ struct LearningHomeView: View {
                 let deeptutorFailed = deeptutor?.ok == false || deeptutor?.error != nil
                 ATSectionHeader(title: "DeepTutor 课程", symbol: "graduationcap.fill")
                 ATStatusDot(
-                    color: deeptutorAvailable ? Palette.ok
-                        : (deeptutorFailed ? Palette.danger : Palette.dim),
-                    text: learning == nil ? "状态未知"
-                        : (deeptutor == nil ? "状态未知"
-                            : (deeptutorAvailable ? "服务可用"
-                                : (deeptutorFailed ? "连接异常" : "状态未知")))
+                    color: deeptutorStatusColor(available: deeptutorAvailable, failed: deeptutorFailed),
+                    text: deeptutorStatusText(available: deeptutorAvailable, failed: deeptutorFailed)
                 )
                 if let items = library.courses?.items, !items.isEmpty {
                     ForEach(items) { course in
@@ -909,7 +929,7 @@ struct LearningHomeView: View {
                                     Text(courseTitleText(course.title))
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text((course.status == "active" ? "进行中" : "—") + " · " + (course.interactions.map { $0 == 0 ? "尚未互动" : "已互动 \($0) 次" } ?? "互动数暂未获取"))
+                                    Text(courseMetaText(course))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                                 Spacer(minLength: 0)
@@ -960,6 +980,17 @@ struct LearningHomeView: View {
     private func courseTitleText(_ raw: String) -> String {
         raw.replacingOccurrences(of: "topik", with: "TOPIK", options: .caseInsensitive)
             .replacingOccurrences(of: "TOPIK3", with: "TOPIK 3")
+    }
+
+    private func courseMetaText(_ course: LearningCourse) -> String {
+        let statusText = course.status == "active" ? "进行中" : "—"
+        let interactionText: String
+        if let interactions = course.interactions {
+            interactionText = interactions == 0 ? "尚未互动" : "已互动 \(interactions) 次"
+        } else {
+            interactionText = "互动数暂未获取"
+        }
+        return statusText + " · " + interactionText
     }
 
     private func kbFileCountText(
@@ -1184,9 +1215,11 @@ struct LearningHomeView: View {
         let isSelectedStale = library.selectedKBFilesError != nil || library.selectedKBFilesLoading
         let selectedCountText: String
         if let total = selectedSummary?.fileCount {
-            let prefix = (library.selectedKBFiles != nil && isSelectedStale) ? "· 上次 " : "· "
+            let hasLoadedFiles = library.selectedKBFiles != nil
+            let prefix = (hasLoadedFiles && isSelectedStale) ? "· 上次 " : "· "
             if let loaded = library.selectedKBFiles?.count {
-                selectedCountText = "\(prefix)\(isSelectedStale ? loaded : max(total, loaded)) 个文件"
+                let count = isSelectedStale ? loaded : max(total, loaded)
+                selectedCountText = "\(prefix)\(count) 个文件"
             } else {
                 selectedCountText = "\(prefix)\(total) 个文件"
             }

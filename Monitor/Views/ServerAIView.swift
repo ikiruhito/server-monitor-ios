@@ -1477,7 +1477,7 @@ struct ServerAIModuleView: View {
     private var resourcesPanel: some View {
         luxuryPanel(delay: 0.28) {
             VStack(alignment: .leading, spacing: Space.sm) {
-                ATSectionHeader(title: "AI 资源", symbol: "sparkles")
+                SectionHeader(title: "AI 资源", trailing: nil, symbol: "sparkles")
 
                 if let r = store.resources, r.ok == true, store.errors["resources"] == nil {
                     let providerUnknown = (r.providers?.unknownCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
@@ -1528,7 +1528,16 @@ struct ServerAIModuleView: View {
                     let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let staleMarkers = ["stale", "old", "expired", "cached", "cache"]
-                    let isStale = r.wb2api?.ok == true && (staleMarkers.contains { (marker: String) -> Bool in qualityRaw.contains(marker) || sourceRaw.contains(marker) } || (r.wb2api?.updatedTs.map { (ts: Int) -> Bool in ts > 0 && Date().timeIntervalSince1970 - TimeInterval(ts) > 600 } ?? false) || (updatedDate.map { (date: Date) -> Bool in Date().timeIntervalSince(date) > 600 } ?? false))
+                    let markerStale = staleMarkers.contains { (marker: String) -> Bool in
+                        qualityRaw.contains(marker) || sourceRaw.contains(marker)
+                    }
+                    let updatedTsStale: Bool = r.wb2api?.updatedTs.map { (ts: Int) -> Bool in
+                        ts > 0 && Date().timeIntervalSince1970 - TimeInterval(ts) > 600
+                    } ?? false
+                    let updatedDateStale: Bool = updatedDate.map { (date: Date) -> Bool in
+                        Date().timeIntervalSince(date) > 600
+                    } ?? false
+                    let isStale = r.wb2api?.ok == true && (markerStale || updatedTsStale || updatedDateStale)
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
                     Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

@@ -1309,7 +1309,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = store.error == nil ? "" : "上次读取："
-                        let missing = routing.routes == nil || routing.ok == false || routing.wb2apiOk == false || routing.dispatchOk == false || store.payload?.ok != true
+                        let missing = routing.routes == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "路由表暂未获取" : "暂无路由配置"), systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1336,7 +1336,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = store.error == nil ? "" : "上次读取："
-                        let missing = routing.providers == nil || routing.ok == false || routing.wb2apiOk == false || routing.dispatchOk == false || store.payload?.ok != true
+                        let missing = routing.providers == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "服务商信息暂未获取" : "暂无服务商信息"), systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1493,7 +1493,7 @@ struct DispatchVizView: View {
 
     @ViewBuilder
     private func cumulativeChart(_ series: [CumulativePoint], budget: Double?, emptyMessage: String) -> some View {
-        let peak = max(1, budget ?? 0, series.map { $0.cumulative }.max() ?? 0)
+        let peak: Double = max(1, max(budget ?? 0, series.map { $0.cumulative }.max() ?? 0))
         if series.isEmpty {
             ATEmptyState(symbol: "chart.line.uptrend.xyaxis", message: emptyMessage, actionTitle: nil, action: nil)
         } else {

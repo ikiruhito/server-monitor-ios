@@ -247,11 +247,11 @@ struct TasksView: View {
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryZero: Bool {
         guard let s = v3.failureSummary else { return false }
-        if let raw = s.historicalRawFailedTotal, raw != 0 { return false }
-        if let archived = s.historicalArchivedCount, archived != 0 { return false }
-        if let needs = s.needsAttentionCount, needs != 0 { return false }
+        guard let raw = s.historicalRawFailedTotal, raw == 0,
+              let archived = s.historicalArchivedCount, archived == 0,
+              let needs = s.needsAttentionCount, needs == 0 else { return false }
         if let cats = s.categories, cats.values.contains(where: { $0 != 0 }) { return false }
-        return s.historicalRawFailedTotal == 0 && s.historicalArchivedCount == 0 && s.needsAttentionCount == 0
+        return true
     }
     private var failureSummaryLine: String {
         if v3.tasks.isEmpty && v3.archivedFailures.isEmpty && v3.failureSummary == nil && v3.tasksGeneratedTs == nil && (!v3.loadedOnce || v3.tasksError != nil) {
@@ -1002,7 +1002,7 @@ struct ProviderQuotaCard: View {
         let sourceText = p.source ?? ""
         let src = sourceText.isEmpty ? "v3/resources" : sourceText
         var line = "口径 \(caliberText) · 来源 \(src)"
-        if (p.remainingDetail?.snapshotUpdatedTs ?? 0) > 0 { line += " · 剩余为官方快照(非实时)" }
+        if let snap = p.remainingDetail?.snapshotUpdatedTs, snap > 0 { line += " · 剩余为官方快照(非实时)" }
         return line
     }
     /// 指标口径：逐项列出 5 项指标各自的来源口径，未知标未知，响应区分实测值/未记录。
@@ -1119,12 +1119,12 @@ struct ProviderQuotaCard: View {
         if let ts = p.lastActivityTs, ts > 0 {
             s.append("上次活动 \(Fmt.dayTime(ts)) · \(Fmt.ago(ts))")
         }
-        if !callsUnknown, (p.callsToday?.value.double ?? -1) == 0 { s.append("今日 0 为真实值") }
+        if !callsUnknown, let calls = p.callsToday?.value.double, calls == 0 { s.append("今日 0 为真实值") }
         return s.isEmpty ? nil : s.joined(separator: " · ")
     }
     private var modelsLine: String? {
-        guard let ms = p.models, !ms.isEmpty else { return nil }
-        return ms.joined(separator: " · ")
+        guard let ms = p.models else { return "未知" }
+        return ms.isEmpty ? nil : ms.joined(separator: " · ")
     }
     private var latencyDetail: String {
         var s = ["上次响应 \(latencyValue)"]
