@@ -3454,8 +3454,13 @@ struct DTQuestionPracticeView: View {
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                } else {
+                } else if response.correctAnswer == nil && question.correctAnswer == nil {
                     Text("正确答案未知")
+                        .font(Typo.ui(14, .medium))
+                        .foregroundStyle(Palette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("还没有参考答案")
                         .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)

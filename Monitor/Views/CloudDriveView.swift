@@ -2676,7 +2676,8 @@ private struct FileDetailSheet: View {
                     previewState = .failed("图片预览加载失败，文件大小 \(Fmt.bytes(Int64(data.count)))，可下载后查看。")
                 }
             } else {
-                previewState = .note("该类型暂不支持内联预览，文件大小 \(Fmt.bytes(Int64(data.count)))。")
+                let sizeText = item.sizeBytes.map { size in Fmt.bytes(size) } ?? "—"
+                previewState = .note("该类型暂不支持内联预览，文件大小 \(sizeText)。")
             }
         } catch {
             let message = store.describeError(error)

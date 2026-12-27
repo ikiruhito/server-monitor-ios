@@ -1205,6 +1205,7 @@ struct LifeOSModuleView: View {
                               section?.news?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
                     } else if section?.news?.items?.isEmpty == true,
+                              (section?.news?.ok == true || section?.news?.ok == nil),
                               section?.news?.error == nil,
                               section?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
@@ -1264,7 +1265,7 @@ struct TeamModuleView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Space.groupGap) {
                             OverviewStatusBanner()
-                            if overview.error != nil, overview.overview != nil {
+                            if (overview.error != nil || team?.error != nil || team?.ok == false), overview.overview != nil {
                                 Text("刷新失败，显示的是上次数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
@@ -1824,11 +1825,13 @@ struct CloudModuleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
-                    if overview.error != nil, !sources.isEmpty {
+                    if (overview.error != nil || overview.overview?.cloud?.ok == false), !sources.isEmpty {
                         Text("刷新失败，显示的是上次数据")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
-                    } else if overview.error == nil, !sources.isEmpty, (overview.overview?.staleSections ?? []).contains("cloud") {
+                    } else if overview.error == nil,
+                              (overview.overview?.cloud?.ok == true || overview.overview?.cloud?.ok == nil),
+                              (overview.overview?.staleSections ?? []).contains("cloud") {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -2371,11 +2374,11 @@ struct ClusterStatusPanel: View {
             if working == 0, unknown > 0 { return "\(unknown) 位成员状态未知" }
             if working > 0 {
                 if unknown > 0 { return "\(working) 位成员正在工作，\(unknown) 位状态未知" }
-                if cluster.agents.isEmpty && (!verdictCountsKnown || !verdictTotalKnown) { return "\(working) 位成员正在工作，其余状态未知" }
+                if cluster.agents.isEmpty && verdictIncomplete { return "\(working) 位成员正在工作，其余状态未知" }
                 return "\(working) 位成员正在工作"
             }
             if cluster.agents.isEmpty && cluster.verdict == nil { return "暂无成员状态数据" }
-            if cluster.agents.isEmpty && (!verdictCountsKnown || !verdictTotalKnown) {
+            if cluster.agents.isEmpty && verdictIncomplete {
                 return v?.working == nil ? "成员状态未上报，干活人数待确认" : "状态未知"
             }
             if cluster.agents.isEmpty && idle == 0 { return "暂无成员状态数据" }
