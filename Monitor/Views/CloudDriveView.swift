@@ -697,8 +697,8 @@ final class CloudDriveStore: ObservableObject {
     private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
-    private var fileListLoadedSource: String?
-    private var fileListLoadedPath: String?
+    var fileListLoadedSource: String?
+    var fileListLoadedPath: String?
     private var sourcesLoaded = false
     private(set) var fileListErrorText: String?
     private var sourcesErrorText: String?
@@ -1403,8 +1403,17 @@ struct CloudDriveModuleView: View {
             }
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
-                    guard failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件") else { return false }
-                    guard failure.source == store.source, failure.path == store.path, store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
+                    let messageMatched = failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件")
+                    guard messageMatched else { return false }
+                    let sameSource = failure.source == store.source
+                    let samePath = failure.path == store.path
+                    let loadedSourceMatches = store.fileListLoadedSource == store.source
+                    let loadedPathMatches = store.fileListLoadedPath == store.path
+                    let fileListErrorAbsent = store.fileListErrorText == nil
+                    let errorAbsent = store.errorText == nil
+                    let notLoading = !store.loading
+                    let sourceConnected = !sourceDisconnected
+                    guard sameSource, samePath, loadedSourceMatches, loadedPathMatches, fileListErrorAbsent, errorAbsent, notLoading, sourceConnected else { return false }
                     return items.contains { $0.name == failure.name && $0.isDirectory == false }
                 }
             }
