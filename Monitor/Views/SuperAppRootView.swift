@@ -1188,7 +1188,9 @@ struct LifeOSModuleView: View {
                         } else {
                             ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                         }
-                    } else if section?.news?.items == nil,
+                    } else if overview.error == nil,
+                              (!store.isConfigured || overview.overview != nil),
+                              section?.news?.items == nil,
                               section?.news?.error == nil,
                               section?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
@@ -1204,7 +1206,8 @@ struct LifeOSModuleView: View {
                               section?.news?.ok == true,
                               section?.news?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
-                    } else if section?.news?.items?.isEmpty == true,
+                    } else if overview.error == nil,
+                              section?.news?.items?.isEmpty == true,
                               (section?.news?.ok == true || section?.news?.ok == nil),
                               section?.news?.error == nil,
                               section?.error == nil {

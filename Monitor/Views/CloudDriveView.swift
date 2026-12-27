@@ -568,6 +568,8 @@ final class CloudDriveStore: ObservableObject {
             breadcrumb = []
             fileListQuota = nil
             fileListErrorText = nil
+            fileListLoadedSource = nil
+            fileListLoadedPath = nil
             syncErrorText()
             loadGeneration += 1
         }
@@ -584,10 +586,11 @@ final class CloudDriveStore: ObservableObject {
         await loadSources()
         if sourceOffline {
             let offlineText = "当前来源离线，无法加载文件列表"
-            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
-                fileListErrorText = offlineText
-            } else {
+            let sameLocation = fileListLoadedSource == source && fileListLoadedPath == path
+            if sameLocation || !(items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil) {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(offlineText)"
+            } else {
+                fileListErrorText = offlineText
             }
             syncErrorText()
         } else {
@@ -719,8 +722,6 @@ final class CloudDriveStore: ObservableObject {
         let gen = loadGeneration
         if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
             fileListErrorText = nil
-            fileListLoadedSource = nil
-            fileListLoadedPath = nil
             syncErrorText()
         }
         guard let api = api else {
@@ -861,6 +862,8 @@ final class CloudDriveStore: ObservableObject {
         breadcrumb = []
         fileListQuota = nil
         fileListErrorText = nil
+        fileListLoadedSource = nil
+        fileListLoadedPath = nil
         syncErrorText()
         actionError = nil
         actionInfo = nil
@@ -887,6 +890,8 @@ final class CloudDriveStore: ObservableObject {
         items = []
         breadcrumb = []
         fileListQuota = nil
+        fileListLoadedSource = nil
+        fileListLoadedPath = nil
         await loadFiles()
     }
 
@@ -896,6 +901,8 @@ final class CloudDriveStore: ObservableObject {
         items = []
         breadcrumb = []
         fileListQuota = nil
+        fileListLoadedSource = nil
+        fileListLoadedPath = nil
         await loadFiles()
     }
 

@@ -3152,7 +3152,7 @@ struct DTQuestionPracticeView: View {
                    !kp.isEmpty {
                     metaPill(kp, Palette.accent)
                 }
-                if let attempt = question.attemptCount {
+                if let attempt = question.attemptCount?.value {
                     metaPill("作答 \(attempt) 次", Palette.dim)
                 }
                 if let streak = question.practice?.streak, streak > 0 {
