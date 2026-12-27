@@ -811,11 +811,21 @@ struct AlertPolicySection: View {
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
                                 Spacer(minLength: Space.xs)
-                                Text(rule.title == "内存告急" ? (store.summary.value?.quietHours.map { q in
-                                    (store.summary.error != nil ? "上次：" : "") + (q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送")
-                                } ?? ((store.summary.error != nil && policy != nil) ? "上次：暂未获取" : "暂未获取")) : "规则说明")
-                                    .font(Typo.auxText)
-                                    .foregroundStyle(Palette.dim)
+                                if rule.title == "内存告急" {
+                                    if let q = store.summary.value?.quietHours {
+                                        Text((store.summary.error != nil ? "上次：" : "") + (q.neverSilenced.contains("mem_low") ? "夜间仍会推送" : "夜间不推送"))
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.dim)
+                                    } else {
+                                        Text((store.summary.error != nil && policy != nil) ? "上次：暂未获取" : "暂未获取")
+                                            .font(Typo.auxText)
+                                            .foregroundStyle(Palette.dim)
+                                    }
+                                } else {
+                                    Text("规则说明")
+                                        .font(Typo.auxText)
+                                        .foregroundStyle(Palette.dim)
+                                }
                             }
                             Text(rule.detail)
                                 .font(Typo.auxText)
@@ -1064,8 +1074,8 @@ struct AboutSection: View {
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
-                    if let size = ipa?.sizeBytes, !size.isUnknown, let bytes = size.double {
-                        Text("安装包大小 \(Fmt.bytes(Int64(bytes)))")
+                    if let size = ipa?.sizeBytes, !size.isUnknown {
+                        Text("安装包大小 \(Fmt.bytes(Int64(size.double)))")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)

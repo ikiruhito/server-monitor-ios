@@ -1723,7 +1723,7 @@ struct DTPendingQuestionCard: View {
             correct.caseInsensitiveCompare(candidate.label) == .orderedSame || correct == candidate.body
         } ?? false)
         let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true && !hasMatchedCorrect)
-        let isGraded = response.graded != false && response.isCorrect != nil
+        let isGraded = (response.graded == true || response.graded == nil) && response.isCorrect != nil
         let stateDescription: String
         if !isGraded {
             stateDescription = isSelected ? "已选择" : ""

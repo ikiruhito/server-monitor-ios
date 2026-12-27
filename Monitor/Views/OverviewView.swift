@@ -171,6 +171,7 @@ struct ServicesSummaryCard: View {
         items.filter { item in
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if state == "standby" { return false }
+            if state.isEmpty || state == "unknown" { return true }
             if !item.isOK { return true }
             return state == "inactive" || state == "disabled"
         }
@@ -261,18 +262,20 @@ struct ServicesSummaryCard: View {
     private var summaryText: String {
         if items.isEmpty {
             if store.services.value?.items != nil {
-                if store.services.error != nil { return "读取失败" }
+                if store.services.error != nil { return "0 项服务（上次数据）" }
                 if store.services.isLoading { return "读取中" }
                 return "0 项服务"
             }
             if store.services.error != nil {
-                if store.summary.value?.services != nil && store.summary.error == nil { return "0 项服务" }
+                if store.summary.value?.services != nil {
+                    return store.summary.error == nil ? "0 项服务" : "0 项服务（上次数据）"
+                }
                 return "读取失败"
             }
             if store.services.isLoading { return "读取中" }
             if store.services.value?.items == nil {
                 if store.summary.value?.services != nil {
-                    if store.summary.error != nil { return "读取失败" }
+                    if store.summary.error != nil { return "0 项服务（上次数据）" }
                     if store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce { return "读取中" }
                     return "0 项服务"
                 }
@@ -285,13 +288,12 @@ struct ServicesSummaryCard: View {
         let ok = items.filter { item in
             guard item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return state != "inactive" && state != "disabled" && state != "standby"
+            return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
         }.count
         let standby = items.filter { item in
             (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "standby"
         }.count
         let unknown = items.filter { item in
-            guard !item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state.isEmpty || state == "unknown"
         }.count
@@ -422,7 +424,7 @@ struct DeepTutorCard: View {
             SectionHeader(
                 title: "学习助手",
                 trailing: isInitialLoading ? "读取中" : (store.summary.error != nil && dt?.overall == nil && dt?.frontend == nil && dt?.backend == nil ? "读取失败" : StatusPalette.label(for: dt?.overall)),
-                trailingColor: isInitialLoading ? Palette.dim : StatusPalette.color(for: dt?.overall),
+                trailingColor: isInitialLoading ? Palette.dim : (store.summary.error != nil && dt?.overall == nil && dt?.frontend == nil && dt?.backend == nil ? Palette.warn : StatusPalette.color(for: dt?.overall)),
                 symbol: "graduationcap.fill"
             )
             if isInitialLoading {
@@ -1079,12 +1081,15 @@ struct ServicesCard: View {
     }
 
     private var normalCount: Int {
-        max(0, items.count - badCount - standbyCount)
+        items.filter { item in
+            guard item.isOK else { return false }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
+        }.count
     }
 
     private var unknownCount: Int {
         items.filter { item in
-            guard !item.isOK else { return false }
             let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return state.isEmpty || state == "unknown"
         }.count
@@ -1131,7 +1136,7 @@ struct ServicesCard: View {
                         let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                         return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
                     }) ? Palette.danger : Palette.warn)
-                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : ((badCount > 0 || standbyCount > 0) ? Palette.dim : Palette.ok)),
+                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : ((badCount > 0 || unknownCount > 0 || standbyCount > 0) ? Palette.dim : Palette.ok)),
                 symbol: "square.stack.3d.up.fill"
             )
             if !secondaryDownText.isEmpty {

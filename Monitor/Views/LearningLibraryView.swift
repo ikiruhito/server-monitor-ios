@@ -1207,6 +1207,20 @@ struct LearningHomeView: View {
         }
     }
 
+    private func kbSelectedFileCount(total: Int, loaded: Int, isStale: Bool) -> Int {
+        isStale ? loaded : max(total, loaded)
+    }
+
+    private func kbSelectedFilesStatusText(total: Int) -> String {
+        if library.selectedKBFilesLoading {
+            return "正在获取文件列表…"
+        }
+        if library.selectedKBFilesError != nil {
+            return "文件列表刷新失败，上次共 \(total) 个文件"
+        }
+        return "文件列表不全，只显示 0/\(total) 个文件"
+    }
+
     private var kbSelectedLibraryFiles: some View {
         let selectedName = library.selectedKB
         let selectedSummary = selectedName.flatMap { name in
@@ -1218,14 +1232,18 @@ struct LearningHomeView: View {
             let hasLoadedFiles = library.selectedKBFiles != nil
             let prefix = (hasLoadedFiles && isSelectedStale) ? "· 上次 " : "· "
             if let loaded = library.selectedKBFiles?.count {
-                let count = isSelectedStale ? loaded : max(total, loaded)
+                let count = kbSelectedFileCount(total: total, loaded: loaded, isStale: isSelectedStale)
                 selectedCountText = "\(prefix)\(count) 个文件"
             } else {
                 selectedCountText = "\(prefix)\(total) 个文件"
             }
         } else if let files = library.selectedKBFiles {
-            let prefix = isSelectedStale ? "· 上次 " : "· "
-            selectedCountText = "\(prefix)\(files.count) 个文件"
+            if files.isEmpty && !isSelectedStale {
+                selectedCountText = "· 文件数暂未获取"
+            } else {
+                let prefix = isSelectedStale ? "· 上次 " : "· "
+                selectedCountText = "\(prefix)\(files.count) 个文件"
+            }
         } else {
             selectedCountText = "· 文件数暂未获取"
         }
@@ -1281,9 +1299,7 @@ struct LearningHomeView: View {
                 if files.isEmpty {
                     if let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
-                        let statusText: String = library.selectedKBFilesLoading
-                            ? "正在获取文件列表…"
-                            : (library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : "文件列表不全，只显示 0/\(total) 个文件")
+                        let statusText = kbSelectedFilesStatusText(total: total)
                         Label(statusText, systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1511,32 +1527,46 @@ struct LearningHomeView: View {
     }
 
     // 入口三：Anki
+    private var ankiPanelStatusColor: Color {
+        let review = learning?.anki?.review
+        let stats = learning?.anki?.stats
+        if review?.ok == true {
+            return stats?.ok == true ? Palette.ok : Palette.warn
+        }
+        if review?.ok == false {
+            return Palette.warn
+        }
+        return Palette.dim
+    }
+
+    private var ankiPanelStatusText: String {
+        let review = learning?.anki?.review
+        let stats = learning?.anki?.stats
+        if review?.ok == true {
+            return stats?.ok == true ? "服务正常" : "部分数据未获取"
+        }
+        if review?.ok == false {
+            return "连接异常"
+        }
+        if overview.overview == nil {
+            return "获取中"
+        }
+        if learning == nil {
+            return "状态未知"
+        }
+        if learning?.anki == nil {
+            return "未接入"
+        }
+        return "状态未知"
+    }
+
     private var ankiPanel: some View {
         LearningFlatPanel {
             VStack(alignment: .leading, spacing: Space.md) {
                 let review = learning?.anki?.review
                 let stats = learning?.anki?.stats
-                let ankiStatusColor: Color = review?.ok == true
-                    ? (stats?.ok == true ? Palette.ok : Palette.warn)
-                    : (review?.ok == false ? Palette.warn : Palette.dim)
-                let ankiStatusText: String = {
-                    if review?.ok == true {
-                        return stats?.ok == true ? "服务正常" : "部分数据未获取"
-                    }
-                    if review?.ok == false {
-                        return "连接异常"
-                    }
-                    if overview.overview == nil {
-                        return "获取中"
-                    }
-                    if learning == nil {
-                        return "状态未知"
-                    }
-                    if learning?.anki == nil {
-                        return "未接入"
-                    }
-                    return "状态未知"
-                }()
+                let ankiStatusColor = ankiPanelStatusColor
+                let ankiStatusText = ankiPanelStatusText
                 HStack(spacing: Space.sm) {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
@@ -1810,13 +1840,26 @@ struct LearningKBFileViewer: View {
         }
     }
 
+    private func kbFileErrorText(_ content: LearningKBFileContent, messageText: String?) -> String {
+        if let messageText = messageText, !messageText.isEmpty {
+            return messageText
+        }
+        if content.ok == nil && content.error == nil {
+            return "文件读取状态未确认"
+        }
+        return "读取文件失败"
+    }
+
+    private func kbFileCanRetry(_ content: LearningKBFileContent) -> Bool {
+        content.error?.retryable == true || (content.ok != true && content.error == nil)
+    }
+
     @ViewBuilder
     private func contentBody(_ content: LearningKBFileContent) -> some View {
         let rawErrorMessage = content.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
         let messageText: String? = rawErrorMessage?.isEmpty == false ? rawErrorMessage : nil
-        let errorText: String = messageText
-            ?? (content.ok == nil && content.error == nil ? "文件读取状态未确认" : "读取文件失败")
-        let canRetry: Bool = content.error?.retryable == true || (content.ok != true && content.error == nil)
+        let errorText = kbFileErrorText(content, messageText: messageText)
+        let canRetry = kbFileCanRetry(content)
         if content.ok != true || content.error != nil {
             ATEmptyState(
                 symbol: content.error?.code == "UNSUPPORTED_TYPE" ? "doc.badge.gearshape" : "exclamationmark.triangle",

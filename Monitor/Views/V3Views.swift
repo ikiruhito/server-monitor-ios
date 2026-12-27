@@ -2000,7 +2000,7 @@ struct PendingOverviewCard: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack {
                     SectionHeader(title: "需处理", symbol: "tray.full.fill")
-                    UpdatedStamp(ts: cockpit?.generatedTs == 0 ? nil : cockpit?.generatedTs)
+                    UpdatedStamp(ts: cockpit.flatMap { (c: V3Cockpit) -> Int64? in c.generatedTs == 0 ? nil : c.generatedTs })
                 }
                 if emergencyStop {
                     HStack(spacing: 6) {
@@ -2628,7 +2628,7 @@ struct BackupRestoreView: View {
                     Text(conclusion).font(Typo.bodyText).fontWeight(.semibold).foregroundStyle(Palette.text)
                     Text("备份不含 Token 和密钥，恢复前会自动备份当前状态。")
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
-                    UpdatedStamp(ts: generatedTs == 0 ? nil : generatedTs)
+                    UpdatedStamp(ts: generatedTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil })
                 }
             }
             if let result {
@@ -2640,7 +2640,11 @@ struct BackupRestoreView: View {
             if let error, !restoring, !creating {
                 if backups.isEmpty {
                     if !loading {
-                        ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                        if loadedOnce {
+                            DataStateView(kind: .stale, text: "\(error)，显示上次数据")
+                        } else {
+                            ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
+                        }
                     }
                 } else {
                     DataStateView(kind: .stale, text: "\(error)，显示上次数据")
@@ -2716,7 +2720,7 @@ struct BackupRestoreView: View {
         if backups.isEmpty {
             if loading { return "备份" }
             if error != nil {
-                return "备份列表读取失败"
+                return loadedOnce ? "刷新失败，显示上次数据" : "备份列表读取失败"
             }
             return loadedOnce ? "暂无备份" : "备份"
         }

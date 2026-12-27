@@ -613,9 +613,12 @@ final class CloudDriveStore: ObservableObject {
         do {
             let res: (data: SuperAppCloudSection, meta: SuperAppMeta?) = try await api.get("cloud/overview")
             section = res.data
-            if let list = res.data.sources, sources.isEmpty {
-                sources = list
-                sourcesErrorText = nil
+            if let list = res.data.sources {
+                sourcesLoaded = true
+                if sources.isEmpty {
+                    sources = list
+                    sourcesErrorText = nil
+                }
             }
             overviewErrorText = nil
             syncErrorText()
@@ -635,7 +638,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if !sourcesLoaded && sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "尚未配置服务器地址"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：尚未配置服务器地址"
@@ -667,6 +670,7 @@ final class CloudDriveStore: ObservableObject {
                     section = nil
                 }
             }
+            sourcesLoaded = true
             sourcesErrorText = nil
             syncErrorText()
         } catch {
@@ -674,7 +678,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if !sourcesLoaded && sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "云盘来源加载失败：\(detail)"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(detail)"
@@ -687,6 +691,9 @@ final class CloudDriveStore: ObservableObject {
     private var sharesGeneration = 0
     private var loadFilesActive = 0
     private var loadingOwnedByReload = false
+    private var fileListLoadedSource: String?
+    private var fileListLoadedPath: String?
+    private var sourcesLoaded = false
     private(set) var fileListErrorText: String?
     private var sourcesErrorText: String?
     private var overviewErrorText: String?
@@ -712,10 +719,11 @@ final class CloudDriveStore: ObservableObject {
             syncErrorText()
         }
         guard let api = api else {
-            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
-                fileListErrorText = "尚未配置服务器地址"
-            } else {
+            let sameLocation = fileListLoadedSource == source && fileListLoadedPath == path
+            if sameLocation || !(items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil) {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：尚未配置服务器地址"
+            } else {
+                fileListErrorText = "尚未配置服务器地址"
             }
             syncErrorText()
             return false
@@ -751,6 +759,8 @@ final class CloudDriveStore: ObservableObject {
                 breadcrumb = crumbs
             }
             fileListQuota = res.data.quota
+            fileListLoadedSource = reqSource
+            fileListLoadedPath = reqPath
             fileListErrorText = nil
             syncErrorText()
             return true
@@ -758,10 +768,11 @@ final class CloudDriveStore: ObservableObject {
             guard gen == loadGeneration else { return false }
             // 刷新失败保留已有文件，配合上方内联错误与重试行；首次加载时 items 仍为空
             let detail = describeError(error)
-            if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
-                fileListErrorText = "文件列表加载失败：\(detail)"
-            } else {
+            let sameLocation = fileListLoadedSource == reqSource && fileListLoadedPath == reqPath
+            if sameLocation || !(items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil) {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(detail)"
+            } else {
+                fileListErrorText = "文件列表加载失败：\(detail)"
             }
             syncErrorText()
             return false
@@ -774,7 +785,7 @@ final class CloudDriveStore: ObservableObject {
         defer { syncErrorText() }
         guard let api = api else {
             sharesLoading = false
-            if shares.isEmpty {
+            if shares.isEmpty && activeShareCount == nil {
                 sharesError = "尚未配置服务器地址"
                 activeShareCount = nil
             } else {
@@ -820,7 +831,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
-            if shares.isEmpty {
+            if shares.isEmpty && activeShareCount == nil {
                 sharesError = "分享列表加载失败：\(detail)"
                 activeShareCount = nil
             } else {
