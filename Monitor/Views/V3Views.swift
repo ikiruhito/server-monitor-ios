@@ -693,7 +693,7 @@ struct EventsView: View {
                                     do {
                                         let answer = try await store.client.v3Analysis(config: store.config, q: q).answer
                                         guard q == query else { return }
-                                        let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        let trimmed = (answer ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                                         v3.analysis = trimmed.isEmpty ? nil : trimmed
                                         v3.analysisError = v3.analysis == nil ? "AI 还没有结论" : nil
                                     } catch {
