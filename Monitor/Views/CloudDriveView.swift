@@ -613,7 +613,7 @@ final class CloudDriveStore: ObservableObject {
         do {
             let res: (data: SuperAppCloudSection, meta: SuperAppMeta?) = try await api.get("cloud/overview")
             section = res.data
-            if let list = res.data.sources {
+            if let list = res.data.sources, sources.isEmpty {
                 sources = list
                 sourcesErrorText = nil
             }
@@ -693,7 +693,7 @@ final class CloudDriveStore: ObservableObject {
 
     private func syncErrorText() {
         var messages: [String] = []
-        for value in [fileListErrorText, sourcesErrorText, overviewErrorText] {
+        for value in [fileListErrorText, sourcesErrorText, overviewErrorText, sharesError] {
             if let text = value?.trimmingCharacters(in: .whitespacesAndNewlines),
                !text.isEmpty,
                !messages.contains(text) {
@@ -771,9 +771,10 @@ final class CloudDriveStore: ObservableObject {
     @discardableResult
     func loadShares() async -> Bool {
         sharesGeneration += 1
+        defer { syncErrorText() }
         guard let api = api else {
             sharesLoading = false
-            if shares.isEmpty && activeShareCount == nil {
+            if shares.isEmpty {
                 sharesError = "尚未配置服务器地址"
                 activeShareCount = nil
             } else {
@@ -796,7 +797,7 @@ final class CloudDriveStore: ObservableObject {
                     ? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
                     : shareError
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
-                if shares.isEmpty && activeShareCount == nil {
+                if shares.isEmpty {
                     sharesError = base
                     activeShareCount = nil
                 } else {
@@ -819,7 +820,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
-            if shares.isEmpty && activeShareCount == nil {
+            if shares.isEmpty {
                 sharesError = "分享列表加载失败：\(detail)"
                 activeShareCount = nil
             } else {

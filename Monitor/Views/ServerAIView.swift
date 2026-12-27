@@ -600,8 +600,8 @@ struct ServerAIModuleView: View {
                     }()
                     let servicesTruncated = (reportedServiceTotal ?? 0) > store.services.count
                     let servicesTotalUnknown = reportedServiceTotal == nil
-                    let listedCoreDown = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : 0
-                    let overviewOnlyDownNote: String? = (health != .healthy && (nonCoreDown == nil || nonCoreDown == 0) && listedCoreDown == 0 && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
+                    let listedCoreDown: Int? = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : nil
+                    let overviewOnlyDownNote: String? = (health != .healthy && (nonCoreDown == nil || nonCoreDown == 0) && (listedCoreDown == nil || listedCoreDown == 0) && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
                     let auxParts = [
                         nonCoreDown.flatMap { (count: Int) -> String? in
                             guard count > 0 else { return nil }
@@ -744,7 +744,7 @@ struct ServerAIModuleView: View {
         let serviceListMissing = store.errors["services"] == nil
             && store.services.isEmpty
             && (reportedTotal == nil || (reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
-        if downCount > 0 || (degradedReminderCount.map { (count: Int) -> Bool in count > 0 } ?? true) || activeAlerts == nil || coreCounts == nil
+        if downCount > 0 || (degradedReminderCount.map { (count: Int) -> Bool in count > 0 } ?? true) || !serviceListComplete || activeAlerts == nil || coreCounts == nil
             || !downKnown || hasUnknownService || serviceListMissing
             || store.errors["services"] != nil || store.errors["alerts"] != nil {
             return .degraded
@@ -1009,7 +1009,15 @@ struct ServerAIModuleView: View {
                     ATLoadingRow(text: "读取服务列表…")
                 } else if store.services.isEmpty {
                     if let total = reportedTotal, total > 0 {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: "有 \(total) 个服务，但没拿到列表", actionTitle: nil, action: nil)
+                        HStack(spacing: Space.sm) {
+                            Circle().fill(Palette.warn).frame(width: 8, height: 8)
+                            Text("有 \(total) 个服务，但没拿到列表").font(Typo.bodyText).foregroundStyle(Palette.text)
+                            Spacer(minLength: 0)
+                            Button("重试") { Task { await store.load() } }
+                                .font(Typo.bodyText).foregroundStyle(Palette.accent)
+                                .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                                .disabled(store.inFlight)
+                        }
                     } else if reportedTotal == nil {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "服务列表为空，服务总数暂未获取", actionTitle: nil, action: nil)
                     } else {

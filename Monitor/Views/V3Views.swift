@@ -561,8 +561,8 @@ struct TasksView: View {
                             Text(taskMetaText(t))
                                 .font(Typo.ui(12)).monospacedDigit().foregroundStyle(Palette.dim)
                             if t.state == "running" {
-                                let runningRuns: [V3Task.Run]? = t.runs?.filter { $0.state == "running" }
-                                let startedTs: Int64? = runningRuns?.compactMap { $0.startedTs }.filter { ts in ts > 0 }.min()
+                                let runningRuns: [V3Task.Run]? = t.runs?.filter { (run: V3Task.Run) in run.state == "running" }
+                                let startedTs: Int64? = runningRuns?.compactMap { (run: V3Task.Run) -> Int64? in run.startedTs }.filter { (ts: Int64) in ts > 0 }.min()
                                 let startedLabel: String = startedTs.map { Fmt.ago($0) } ?? "未知"
                                 let elapsedLabel: String = startedTs.map { ts in
                                     let mins = max(0, Int64(Date().timeIntervalSince1970) - ts) / 60
@@ -938,7 +938,7 @@ struct ProviderQuotaCard: View {
     }
     private var caliberText: String {
         if qualities.contains(where: { $0 == nil }) && !allUnknown { return "部分未知" }
-        let worst = qualities.compactMap { $0 }.max { $0.severity < $1.severity }
+        let worst = qualities.compactMap { (q: V3Quality?) -> V3Quality? in q }.max { (a: V3Quality, b: V3Quality) in a.severity < b.severity }
         guard let worst else { return "未知" }
         if worst.severity >= 4 && !allUnknown { return "部分未知" }
         return worst.label
@@ -1042,8 +1042,8 @@ struct ProviderQuotaCard: View {
     private var remainDetailLines: [String] {
         var out: [String] = []
         let d = p.remainingDetail
-        if let unit = [d?.unit, p.remainingUnit].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("单位 \(unit)") }
-        if let n = [d?.note, p.remainNote].compactMap({ $0 }).first(where: { !$0.isEmpty }) { out.append("说明 \(n)") }
+        if let unit = [d?.unit, p.remainingUnit].compactMap({ (value: String?) -> String? in value }).first(where: { (value: String) in !value.isEmpty }) { out.append("单位 \(unit)") }
+        if let n = [d?.note, p.remainNote].compactMap({ (value: String?) -> String? in value }).first(where: { (value: String) in !value.isEmpty }) { out.append("说明 \(n)") }
         if remainUnknown { return out }
         if let used = d?.usedCredits, let size = d?.sizeCredits {
             out.append("已用 \(QuotaFmt.plain(used)) / 总量 \(QuotaFmt.plain(size))")

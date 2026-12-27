@@ -980,6 +980,32 @@ struct LearningHomeView: View {
     }
 
     // 入口二：学习类知识库文件（个人库不在此展示）
+    private var kbListNoticeText: String {
+        guard let notice = library.kbListNotice else { return "" }
+        if notice == "还没配置服务器" { return "还没配置服务器" }
+        if !library.kbLibraries.isEmpty { return "知识库分类暂未刷新，下面显示上次数据" }
+        if library.kbFiles?.libraries?.isEmpty == false {
+            if notice == "知识库清单为空，已降级为全库文件列表" {
+                return "知识库分类为空，下面显示全部资料"
+            }
+            return "知识库分类暂时没加载出来，下面显示全部资料"
+        }
+        return "知识库分类暂时没加载出来"
+    }
+
+    private var kbEmptyStateMessage: String {
+        if let err = library.kbFiles?.error?.displayText ?? library.kbError {
+            return err
+        }
+        if library.kbListNotice == "还没配置服务器" { return "还没配置服务器" }
+        if library.kbFiles == nil { return "知识库状态未知" }
+        if library.kbFiles?.libraries == nil { return "知识库列表未知" }
+        if library.kbListNotice != nil || library.kbFiles?.libraries?.isEmpty == false {
+            return "知识库分类暂时没加载出来"
+        }
+        return "还没有知识库文件"
+    }
+
     private var kbPanel: some View {
         LearningFlatPanel {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
@@ -987,7 +1013,7 @@ struct LearningHomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 if library.kbListNotice != nil {
                     HStack(spacing: Space.sm) {
-                        Label(library.kbListNotice == "还没配置服务器" ? "还没配置服务器" : (library.kbLibraries.isEmpty ? (library.kbFiles?.libraries?.isEmpty == false ? (library.kbListNotice == "知识库清单为空，已降级为全库文件列表" ? "知识库分类为空，下面显示全部资料" : "知识库分类暂时没加载出来，下面显示全部资料") : "知识库分类暂时没加载出来") : "知识库分类暂未刷新，下面显示上次数据"), systemImage: "exclamationmark.triangle")
+                        Label(kbListNoticeText, systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
@@ -1102,11 +1128,7 @@ struct LearningHomeView: View {
                 } else {
                     ATEmptyState(
                         symbol: "folder",
-                        message: library.kbFiles?.error?.displayText ?? library.kbError
-                            ?? (library.kbListNotice == "还没配置服务器" ? "还没配置服务器"
-                                : (library.kbFiles == nil ? "知识库状态未知"
-                                    : (library.kbFiles?.libraries == nil ? "知识库列表未知"
-                                        : ((library.kbListNotice != nil || library.kbFiles?.libraries?.isEmpty == false) ? "知识库分类暂时没加载出来" : "还没有知识库文件")))),
+                        message: kbEmptyStateMessage,
                         actionTitle: (library.kbError != nil || library.kbFiles?.error != nil) ? "重试" : nil,
                         action: { Task { await library.load() } }
                     )

@@ -617,6 +617,7 @@ final class DTPendingStore: ObservableObject {
 
         phase = .loading
         skipNotice = nil
+        emptyHint = "暂无待答题目"
         isSkipping = false
         pending = nil
         masteryBefore = nil
@@ -798,6 +799,7 @@ final class DTPendingStore: ObservableObject {
         let seq = nextSequence()
         phase = .generating
         skipNotice = nil
+        emptyHint = "暂无待答题目"
 
         guard let client = api else {
             phase = .failed("服务配置不可用，无法出题。请检查后重试。", .nextQuestion)
@@ -1182,7 +1184,12 @@ struct DTPendingQuestionCard: View {
     }
 
     private func skipNoticeView(_ notice: String, forceProblem: Bool = false) -> some View {
-        let isProblem = forceProblem || notice.contains("失败") || notice.contains("无法") || notice.contains("缺少") || notice.contains("取消") || notice.contains("未更换") || notice.contains("仍返回") || notice.contains("已切换") || notice.contains("未确认") || notice.contains("未计入") || notice.contains("未返回") || notice.contains("异常") || notice.contains("错误") || notice.contains("无效") || notice.contains("不完整") || notice.contains("不存在") || notice.contains("未提供")
+        let problemKeywords = [
+            "失败", "无法", "缺少", "取消", "未更换", "仍返回", "已切换",
+            "未确认", "未计入", "未返回", "异常", "错误", "无效", "不完整",
+            "不存在", "未提供"
+        ]
+        let isProblem = forceProblem || problemKeywords.contains { notice.contains($0) }
         let color = isProblem ? Palette.warn : Palette.accent
 
         return HStack(alignment: .top, spacing: Space.xs) {
