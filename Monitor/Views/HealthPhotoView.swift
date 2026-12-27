@@ -1705,8 +1705,12 @@ struct HealthPhotoView: View {
                             form = batchItems[currentIndex].form
                         }
                     } else {
-                        batchItems[currentIndex].error = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试")
+                        let message = HealthPhotoFormat.clean(store.error ?? "").isEmpty ? "请重试" : (store.error ?? "请重试")
+                        batchItems[currentIndex].error = message
                         batchItems[currentIndex].saveError = nil
+                        if currentBatchIndex == currentIndex {
+                            localError = message
+                        }
                     }
                 }
             }
@@ -2289,7 +2293,7 @@ struct HealthPhotoView: View {
         pendingBase64 = item.base64
         pendingMime = "image/jpeg"
         result = nil
-        localError = item.error
+        localError = item.error ?? item.saveError
         batchSaveMessage = nil
         stage = .editing
     }
@@ -2409,6 +2413,7 @@ struct HealthPhotoView: View {
                 pendingBase64 = batchItems[idx].base64
                 pendingMime = "image/jpeg"
                 result = nil
+                localError = batchItems[idx].error ?? batchItems[idx].saveError
             } else {
                 form = PhotoForm()
                 preview = nil
@@ -2416,8 +2421,8 @@ struct HealthPhotoView: View {
                 pendingMime = "image/jpeg"
                 currentBatchIndex = nil
                 result = nil
+                localError = nil
             }
-            localError = nil
             isBatchSaving = false
             if savedCount > 0 { onConfirmed?() }
             let kbNote = (kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : "") +

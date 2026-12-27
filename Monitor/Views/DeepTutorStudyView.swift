@@ -1740,7 +1740,7 @@ struct DTPendingQuestionCard: View {
             }
         }()
         let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true && !hasMatchedCorrect)
-        let isGraded = (response.graded == true || response.graded == nil) && response.isCorrect != nil
+        let isGraded = response.graded == true && response.isCorrect != nil
         let stateDescription: String
         if !isGraded {
             stateDescription = isSelected ? "已选择" : ""
@@ -1792,6 +1792,15 @@ struct DTPendingQuestionCard: View {
                 "minus.circle",
                 Palette.dim,
                 "本题按规则不计分，不计入答对或答错。"
+            )
+        }
+
+        if response.graded == nil {
+            return (
+                "已提交，计分结果未返回",
+                "minus.circle",
+                Palette.dim,
+                "服务端未返回可确认的计分结果，暂无法判断答对或答错。"
             )
         }
 

@@ -1302,7 +1302,7 @@ final class DeepTutorStore: ObservableObject {
                     questions = all
                     questionsKPFiltered = nil
                 }
-                error = nil
+                error = overviewError ?? coursesError ?? sessionsError
             }
         } catch is CancellationError {
             return

@@ -210,14 +210,14 @@ struct ServicesSummaryCard: View {
     }
 
     private var serviceWarningVisible: Bool {
-        if store.services.error != nil && (store.services.value?.items != nil || store.summary.value?.services != nil) {
+        if store.services.error != nil && (store.services.value?.items != nil || !(store.summary.value?.services ?? []).isEmpty) {
             return true
         }
-        return store.summary.error != nil && store.services.value?.items == nil && store.summary.value?.services != nil
+        return store.summary.error != nil && store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
 
     private var serviceWarningText: String {
-        if store.services.value?.items == nil && store.summary.value?.services != nil {
+        if store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty {
             return store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据"
         }
         return "服务数据刷新失败，以下为上次数据"
@@ -285,18 +285,10 @@ struct ServicesSummaryCard: View {
                 return "0 项服务"
             }
             if store.services.error != nil {
-                if store.summary.value?.services != nil {
-                    return store.summary.error == nil ? "0 项服务" : "0 项服务（上次数据）"
-                }
                 return "读取失败"
             }
             if store.services.isLoading { return "读取中" }
             if store.services.value?.items == nil {
-                if store.summary.value?.services != nil {
-                    if store.summary.error != nil { return "0 项服务（上次数据）" }
-                    if store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce { return "读取中" }
-                    return "0 项服务"
-                }
                 if store.summary.error != nil { return "读取失败" }
                 if store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce { return "读取中" }
                 return "状态未知"
@@ -1194,7 +1186,7 @@ struct ServicesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if store.services.error != nil, items.isEmpty, store.services.value?.items == nil, store.summary.value?.services == nil {
+            if store.services.error != nil, items.isEmpty, store.services.value?.items == nil, (store.summary.value?.services ?? []).isEmpty {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
                     message: "服务状态暂时读取失败，请稍后重试",
@@ -1202,24 +1194,24 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.error != nil || (store.services.value?.items == nil && store.summary.error != nil && store.summary.value?.services != nil) {
-                    Label((store.services.value?.items == nil && store.summary.value?.services != nil) ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
+                if store.services.error != nil || (store.services.value?.items == nil && store.summary.error != nil && !(store.summary.value?.services ?? []).isEmpty) {
+                    Label((store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty) ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
                 if store.services.isLoading || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce)) {
                     ATLoadingRow(text: "正在读取服务…")
-                } else if store.services.value?.items == nil && store.summary.error != nil && store.summary.value?.services == nil {
+                } else if store.services.value?.items == nil && store.summary.error != nil && (store.summary.value?.services ?? []).isEmpty {
                     ATEmptyState(
                         symbol: "exclamationmark.triangle",
                         message: "服务状态暂时读取失败，请稍后重试",
                         actionTitle: "重试",
                         action: { Task { await store.refreshAll(force: true) } }
                     )
-                } else if store.services.value?.items == nil && store.summary.value?.services == nil {
+                } else if store.services.value?.items == nil && (store.summary.value?.services ?? []).isEmpty {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
                 } else if (store.services.error != nil)
-                            || (store.services.value?.items == nil && store.summary.value?.services != nil && store.summary.error != nil) {
+                            || (store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty && store.summary.error != nil) {
                     ATEmptyState(
                         symbol: "exclamationmark.triangle",
                         message: "服务状态暂时读取失败，请稍后重试",

@@ -667,6 +667,9 @@ final class CloudDriveStore: ObservableObject {
             if let list = res.data.sources {
                 sources = list
                 if list.isEmpty {
+                    if section != nil {
+                        overviewErrorText = nil
+                    }
                     section = nil
                 }
             }
@@ -716,6 +719,8 @@ final class CloudDriveStore: ObservableObject {
         let gen = loadGeneration
         if items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil {
             fileListErrorText = nil
+            fileListLoadedSource = nil
+            fileListLoadedPath = nil
             syncErrorText()
         }
         guard let api = api else {
@@ -818,7 +823,14 @@ final class CloudDriveStore: ObservableObject {
             }
             shares = res.data.items
             let hasUnknownActive = res.data.items.contains { item in
-                item.active == nil && !item.isRevoked && !item.isExpired
+                guard !item.isRevoked, !item.isExpired else { return false }
+                if item.active == nil { return true }
+                if item.active == true,
+                   let raw = item.expiresAt?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !raw.isEmpty {
+                    return cdDateText(raw) == nil
+                }
+                return false
             }
             if hasUnknownActive {
                 activeShareCount = nil
@@ -1522,7 +1534,7 @@ struct CloudDriveModuleView: View {
                     .foregroundColor(Palette.accent)
                     .frame(minWidth: 44, minHeight: 44)
                 }
-                if store.currentLastSeenText != "未知" {
+                if !store.currentLastSeenText.isEmpty && store.currentLastSeenText != "未知" {
                     Text("最近在线 \(store.currentLastSeenText)")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -2035,6 +2047,9 @@ struct CloudDriveModuleView: View {
         })
         let hasUnknown = store.shareNeedsVerification || store.sharesError != nil || store.sharesLoading || hasUnknownShare
         guard let count = store.activeShareCount else { return "有效状态未知" }
+        if store.sharesError != nil || store.sharesLoading {
+            return "有效状态未知"
+        }
         if hasUnknown {
             return count == 0 ? "有效状态未知" : "\(count) 个有效 · 另有状态未知"
         }

@@ -1442,8 +1442,8 @@ struct LifeOSLifeView: View {
                     if let a = store.summary?.anki, a.ok == true,
                        (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                        let week = a.week, !week.isEmpty {
-                        let minsList = week.compactMap { $0.minutes }
-                        let reviewsList = week.compactMap { $0.reviews }
+                        let minsList = week.compactMap { (d: LifeOSSummary.WeekDay) -> Double? in d.minutes }
+                        let reviewsList = week.compactMap { (d: LifeOSSummary.WeekDay) -> Int? in d.reviews }
                         if minsList.isEmpty && reviewsList.isEmpty {
                             ATEmptyState(symbol: "tray", message: a.stale == true ? "本周学习数据可能已过期" : "本周学习明细暂未获取", actionTitle: nil, action: nil)
                         } else {
