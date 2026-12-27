@@ -1202,11 +1202,7 @@ struct ServicesCard: View {
                     action: { Task { await store.loadServices() } }
                 )
             } else if items.isEmpty {
-                if store.services.error != nil || (store.services.value?.items == nil && store.summary.error != nil && !(store.summary.value?.services ?? []).isEmpty) {
-                    Label((store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty) ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.warn)
-                }
+
                 if store.services.error == nil && (store.services.isLoading || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce))) {
                     ATLoadingRow(text: "正在读取服务…")
                 } else if store.services.value?.items == nil && store.summary.error != nil && (store.summary.value?.services ?? []).isEmpty {

@@ -552,9 +552,15 @@ struct DashboardModuleView: View {
             parts.append("团队暂未获取")
         } else if let ok = teamOk {
             parts.append(ok ? "团队正常" : "团队暂未获取")
+        } else if overview.overview?.team != nil {
+            parts.append("团队暂未获取")
         }
         let cloudOk = overview.overview?.cloud?.ok
-        if let ok = cloudOk { parts.append(ok ? "云盘正常" : "云盘暂未获取") }
+        if let ok = cloudOk {
+            parts.append(ok ? "云盘正常" : "云盘暂未获取")
+        } else if overview.overview?.cloud != nil {
+            parts.append("云盘暂未获取")
+        }
         let teamStale = overview.overview?.staleSections.contains("team") == true
         let cloudStale = overview.overview?.staleSections.contains("cloud") == true
         let teamShown = !teamError && (teamOk != nil || overview.overview?.team?.monitor != nil)
@@ -1022,7 +1028,7 @@ struct LifeOSModuleView: View {
             part.totalHours = a.totalHours
             part.streakDays = a.streakDays
             part.week = a.week?.map { w in
-                var d = LifeOSSummary.WeekDay(date: w.date ?? "", reviews: w.reviews, minutes: w.minutes)
+                var d = LifeOSSummary.WeekDay(date: w.date ?? "—", reviews: w.reviews, minutes: w.minutes)
                 return d
             }
             s.anki = part
@@ -1182,6 +1188,10 @@ struct LifeOSModuleView: View {
                         } else {
                             ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                         }
+                    } else if section?.news?.items == nil,
+                              section?.news?.error == nil,
+                              section?.error == nil {
+                        ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                     } else if let items = section?.news?.items, !items.isEmpty {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
@@ -1194,6 +1204,10 @@ struct LifeOSModuleView: View {
                               section?.news?.ok == true,
                               section?.news?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
+                    } else if section?.news?.items?.isEmpty == true,
+                              section?.news?.error == nil,
+                              section?.error == nil {
+                        ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
                     } else if let err = section?.error {

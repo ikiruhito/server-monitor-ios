@@ -1881,7 +1881,7 @@ struct CloudDriveModuleView: View {
         if store.source != "server" && store.source != "muse" && store.source != "personal_pc" {
             return "当前源不支持上传"
         }
-        if store.currentSource?.capabilities == nil {
+        if store.currentSource?.id != store.source || store.currentSource?.capabilities == nil {
             return "暂未获取上传权限，请刷新后重试"
         }
         if let caps = store.currentSource?.capabilities {

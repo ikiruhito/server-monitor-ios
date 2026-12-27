@@ -1259,10 +1259,10 @@ struct HealthPhotoView: View {
     private var failedPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: (localError ?? "").hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
+                ATSectionHeader(title: (!HealthPhotoFormat.clean(localError ?? "").isEmpty ? (localError ?? "") : (store.error ?? "")).hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
-                             message: HealthPhotoFormat.clean(localError ?? store.error ?? "").isEmpty ? "没读出来，换张更清晰的图或重试。" : (localError ?? store.error ?? ""),
+                             message: !HealthPhotoFormat.clean(localError ?? "").isEmpty ? (localError ?? "") : (!HealthPhotoFormat.clean(store.error ?? "").isEmpty ? (store.error ?? "") : "没读出来，换张更清晰的图或重试。"),
                              actionTitle: pendingBase64 == nil ? "重新选图" : "重试识别") {
                     if pendingBase64 == nil {
                         resetToPick()
@@ -2192,7 +2192,7 @@ struct HealthPhotoView: View {
             let wasCancelled = cancelRequested || Task.isCancelled
             recognitionTask = nil
             cancelRequested = false
-            batchTotal = batchProgress
+            batchTotal = batchProgress + queue.count
             if !batchItems.isEmpty {
                 if wasCancelled {
                     localError = "已取消识别，可重试或重新选图"
