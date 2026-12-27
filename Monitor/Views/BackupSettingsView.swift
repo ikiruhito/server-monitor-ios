@@ -55,8 +55,8 @@ struct LocalBackupPayload: Decodable {
 }
 
 struct LocalBackupVersionInfo: Decodable {
-    let id: FlexString?
-    let revision: FlexString?
+    let id: Flex?
+    let revision: Flex?
     let deviceName: String?
     let createdAt: String?
     let entryCount: Int?
@@ -68,19 +68,17 @@ struct LocalBackupVersionInfo: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try? c.decodeIfPresent(FlexString.self, forKey: .id)
-        revision = try? c.decodeIfPresent(FlexString.self, forKey: .revision)
+        id = try? c.decodeIfPresent(Flex.self, forKey: .id)
+        revision = try? c.decodeIfPresent(Flex.self, forKey: .revision)
         deviceName = try? c.decodeIfPresent(String.self, forKey: .deviceName)
         createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
-        if let count = try? c.decodeIfPresent(Int.self, forKey: .entryCount) {
-            entryCount = count
-        } else if let raw = try? c.decodeIfPresent(FlexString.self, forKey: .entryCount) {
-            entryCount = raw.value.flatMap { Int($0) }
+        if let raw = try? c.decodeIfPresent(Flex.self, forKey: .entryCount) {
+            entryCount = raw.int
         } else {
             entryCount = nil
         }
-        if id?.value == nil,
-           revision?.value == nil,
+        if (id == nil || id?.isUnknown == true),
+           (revision == nil || revision?.isUnknown == true),
            deviceName == nil,
            createdAt == nil,
            entryCount == nil {
@@ -119,7 +117,7 @@ struct LocalBackupUploadResult: Decodable {
     let stored: Bool?
     let isLatest: Bool?
     let conflict: Bool?
-    let revision: FlexString?
+    let revision: Flex?
     let deduped: Bool?
     let message: String?
     enum CodingKeys: String, CodingKey {
@@ -131,7 +129,7 @@ struct LocalBackupUploadResult: Decodable {
 struct LocalBackupLatest: Decodable {
     let deviceName: String?
     let createdAt: String?
-    let revision: FlexString?
+    let revision: Flex?
     let payload: LocalBackupPayload?
     let entries: [String: LocalBackupEntry]?
     enum CodingKeys: String, CodingKey {
@@ -510,7 +508,7 @@ final class LocalBackupManager: ObservableObject {
 
             if result.conflict == true || result.isLatest == false {
                 conflictWarning = "服务器上已有更新的备份，这次上传的不是最新版"
-                    + (result.revision?.value.map { "（版本 \($0)）" } ?? "")
+                    + (result.revision.flatMap { (flex: Flex) -> String? in flex.isUnknown ? nil : flex.display }.map { (value: String) -> String in "（版本 \(value)）" } ?? "")
                     + "。建议先恢复最新版确认数据，再决定是否重新备份。"
                 clearFailure()
                 await refreshStatus()
@@ -525,7 +523,7 @@ final class LocalBackupManager: ObservableObject {
                 clearFailure()
                 UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
                 var notice = "内容和服务器上的一样，不用重复备份"
-                if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
+                if let revision = result.revision, !revision.isUnknown { notice += " · 版本 \(revision.display)" }
                 if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
                 await refreshStatus()
                 lastNotice = notice
@@ -546,7 +544,7 @@ final class LocalBackupManager: ObservableObject {
             clearFailure()
             UserDefaults.standard.removeObject(forKey: autoFailureAtKey)
             var notice = "备份成功：\(entries.count) 项"
-            if let revision = result.revision?.value { notice += " · 版本 \(revision)" }
+            if let revision = result.revision, !revision.isUnknown { notice += " · 版本 \(revision.display)" }
             if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
             await refreshStatus()
             guard !Task.isCancelled else { return }
@@ -1067,8 +1065,8 @@ struct BackupSettingsView: View {
                     if let device = latest.deviceName, !device.isEmpty {
                         MetricRow(label: "备份设备", value: device)
                     }
-                    if let revision = latest.revision?.value, !revision.isEmpty {
-                        MetricRow(label: "备份版本号", value: revision)
+                    if let revision = latest.revision, !revision.isUnknown {
+                        MetricRow(label: "备份版本号", value: revision.display)
                             .monospacedDigit()
                     }
                     if let entryCount = latest.entryCount {
