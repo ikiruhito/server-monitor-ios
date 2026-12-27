@@ -792,10 +792,10 @@ final class CloudDriveStore: ObservableObject {
             sharesLoading = false
             if shares.isEmpty && activeShareCount == nil {
                 sharesError = "尚未配置服务器地址"
-                activeShareCount = nil
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：尚未配置服务器地址"
             }
+            activeShareCount = nil
             return false
         }
         let gen = sharesGeneration
@@ -815,10 +815,10 @@ final class CloudDriveStore: ObservableObject {
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
                 if shares.isEmpty {
                     sharesError = base
-                    activeShareCount = nil
                 } else {
                     sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(base)"
                 }
+                activeShareCount = nil
                 return false
             }
             shares = res.data.items
@@ -845,10 +845,10 @@ final class CloudDriveStore: ObservableObject {
             let detail = describeError(error)
             if shares.isEmpty && activeShareCount == nil {
                 sharesError = "分享列表加载失败：\(detail)"
-                activeShareCount = nil
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(detail)"
             }
+            activeShareCount = nil
             return false
         }
     }
@@ -2061,8 +2061,8 @@ struct CloudDriveModuleView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(
                     title: "我的分享",
-                    trailing: (store.shares.isEmpty && !store.shareNeedsVerification) ? "" : shareSummaryText,
-                    trailingColor: store.activeShareCount.map { $0 > 0 } == true ? Palette.ok : Palette.dim,
+                    trailing: (store.shares.isEmpty && !store.shareNeedsVerification && store.sharesError == nil && !store.sharesLoading && store.activeShareCount.map { (count: Int) in count == 0 } == true) ? "" : shareSummaryText,
+                    trailingColor: shareSummaryText.contains("状态未知") ? Palette.dim : (store.activeShareCount.map { (count: Int) in count > 0 } == true ? Palette.ok : Palette.dim),
                     symbol: "link"
                 )
                 if store.shareNeedsVerification {
@@ -2085,6 +2085,16 @@ struct CloudDriveModuleView: View {
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
                     }
+                }
+                if !store.shares.isEmpty, store.shareNeedsVerification, store.sharesError == nil, !store.sharesLoading {
+                    HStack(spacing: Space.sm) {
+                        Text("当前显示的是上次读取的分享")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                    }
+                    .frame(minHeight: 44)
                 }
                 if !store.shares.isEmpty, let err = store.sharesError {
                     VStack(alignment: .leading, spacing: Space.sm) {

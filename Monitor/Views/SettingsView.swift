@@ -1045,8 +1045,8 @@ struct AboutSection: View {
     private var updateBlock: some View {
         if updateAvailable {
             VStack(alignment: .leading, spacing: Space.sm) {
-                if let build = latest?.build.display {
-                    Text("构建版本 \(build)")
+                if let build = latest?.build, !build.isUnknown {
+                    Text("构建版本 \(build.display)")
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.dim)

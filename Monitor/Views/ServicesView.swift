@@ -566,7 +566,7 @@ struct ServiceDetailView: View {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "端口", symbol: "network")
                         ForEach(item.ports) { p in
-                            detailLine("\(p.bind ?? "—"):\(p.port.display)", p.role ?? "")
+                            detailLine("\(p.bind ?? "—"):\(p.port.isUnknown ? "未知" : p.port.display)", p.role ?? "")
                         }
                     }
                 }

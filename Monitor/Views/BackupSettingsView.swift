@@ -18,17 +18,6 @@ import UIKit
 //                     -> {stored, is_latest, conflict, revision, deduped}
 // GET  backup/latest  -> latest 完整 payload；无备份 404
 
-struct LocalBackupFlexString: Decodable {
-    let value: String?
-    init(from decoder: Decoder) throws {
-        let c = try decoder.singleValueContainer()
-        if let s = try? c.decode(String.self) { value = s }
-        else if let i = try? c.decode(Int.self) { value = String(i) }
-        else if let d = try? c.decode(Double.self) { value = String(d) }
-        else { value = nil }
-    }
-}
-
 enum LocalBackupValue: Decodable {
     case string(String)
     case bool(Bool)
@@ -66,8 +55,8 @@ struct LocalBackupPayload: Decodable {
 }
 
 struct LocalBackupVersionInfo: Decodable {
-    let id: LocalBackupFlexString?
-    let revision: LocalBackupFlexString?
+    let id: FlexString?
+    let revision: FlexString?
     let deviceName: String?
     let createdAt: String?
     let entryCount: Int?
@@ -79,13 +68,13 @@ struct LocalBackupVersionInfo: Decodable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .id)
-        revision = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .revision)
+        id = try? c.decodeIfPresent(FlexString.self, forKey: .id)
+        revision = try? c.decodeIfPresent(FlexString.self, forKey: .revision)
         deviceName = try? c.decodeIfPresent(String.self, forKey: .deviceName)
         createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
         if let count = try? c.decodeIfPresent(Int.self, forKey: .entryCount) {
             entryCount = count
-        } else if let raw = try? c.decodeIfPresent(LocalBackupFlexString.self, forKey: .entryCount) {
+        } else if let raw = try? c.decodeIfPresent(FlexString.self, forKey: .entryCount) {
             entryCount = raw.value.flatMap { Int($0) }
         } else {
             entryCount = nil
@@ -130,7 +119,7 @@ struct LocalBackupUploadResult: Decodable {
     let stored: Bool?
     let isLatest: Bool?
     let conflict: Bool?
-    let revision: LocalBackupFlexString?
+    let revision: FlexString?
     let deduped: Bool?
     let message: String?
     enum CodingKeys: String, CodingKey {
@@ -142,7 +131,7 @@ struct LocalBackupUploadResult: Decodable {
 struct LocalBackupLatest: Decodable {
     let deviceName: String?
     let createdAt: String?
-    let revision: LocalBackupFlexString?
+    let revision: FlexString?
     let payload: LocalBackupPayload?
     let entries: [String: LocalBackupEntry]?
     enum CodingKeys: String, CodingKey {

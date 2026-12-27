@@ -66,7 +66,12 @@ struct LogsView: View {
         case .anomaly: base = allItems.filter { $0.isAnomaly }
         case .operation: base = allItems.filter { $0.isOperation || $0.isCompany || $0.isCleanup }
         }
-        return base.sorted { ($0.ts ?? 0) > ($1.ts ?? 0) }
+        return base.sorted { lhs, rhs in
+            if let l = lhs.ts, let r = rhs.ts { return l > r }
+            if lhs.ts != nil { return true }
+            if rhs.ts != nil { return false }
+            return false
+        }
     }
 
     private var errorMessage: String {
@@ -121,7 +126,7 @@ struct LogsView: View {
                     } else if allItems.isEmpty {
                         if store.logs.isLoading || (!store.logs.hasLoadedOnce && store.logs.error == nil) {
                             ATLoadingRow(text: "读取时间线…")
-                        } else {
+                        } else if store.logs.error == nil {
                             ATEmptyState(
                                 symbol: "text.line.last.and.arrowtriangle.forward",
                                 message: "暂无日志",
@@ -143,7 +148,8 @@ struct LogsView: View {
             }
         }
         .onAppear { store.markLogsRead() }
-        .onChange(of: allItems.map(\.id)) { _, _ in
+        .onChange(of: store.logs.value?.items.map(\.id)) { _, _ in
+            guard store.logs.value != nil else { return }
             store.markLogsRead()
         }
     }
