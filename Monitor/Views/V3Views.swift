@@ -297,8 +297,12 @@ struct TasksView: View {
         if !other.isEmpty {
             return tasksStale ? "上次任务状态 —" : "任务状态 —"
         }
-        if tasksStale { return "上次正在做什么" }
-        if (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty { return "正在做什么" }
+        if tasksStale {
+            return running.isEmpty ? "上次没有正在执行的任务" : "上次正在做什么"
+        }
+        if (v3.loadedOnce && v3.tasksError == nil) || !v3.tasks.isEmpty {
+            return running.isEmpty ? "当前没有正在执行的任务" : "正在做什么"
+        }
         return "任务状态 —"
     }
     /// 顶部计数行：旧数据加“上次”；加载未知时全为 —，不补 0。
@@ -371,7 +375,7 @@ struct TasksView: View {
                         }
                     }
                     taskSection("执行中", running, Palette.ok)
-                    if running.isEmpty && other.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty && v3.tasksError == nil {
+                    if running.isEmpty && other.isEmpty && failed.isEmpty && v3.loadedOnce && !v3.tasks.isEmpty && v3.tasksError == nil {
                         V3Card {
                             ATEmptyState(symbol: "checkmark.circle", message: "当前没有正在执行的任务")
                         }

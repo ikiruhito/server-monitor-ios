@@ -1044,7 +1044,7 @@ struct ServerAIModuleView: View {
                 } else {
                     serviceSearchField
                     if visible.isEmpty {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? ((servicesTruncated || reportedTotal == nil) ? "已返回的服务中没有匹配项" : "没有匹配的服务") : "没有核心或异常服务", actionTitle: nil, action: nil)
+                        ATEmptyState(symbol: "list.bullet.rectangle", message: searching ? ((servicesTruncated || reportedTotal == nil) ? "已返回的服务中没有匹配项" : "没有匹配的服务") : ((servicesTruncated || reportedTotal == nil) ? "已返回的服务中没有核心或异常服务" : "没有核心或异常服务"), actionTitle: nil, action: nil)
                     } else {
                         LazyVStack(alignment: .leading, spacing: Space.xs) {
                             ForEach(Array(visible.enumerated()), id: \.offset) { entry in

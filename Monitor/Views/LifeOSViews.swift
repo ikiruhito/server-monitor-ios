@@ -1222,7 +1222,7 @@ struct LifeOSHealthView: View {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {
-                            ATEmptyState(symbol: "tray", message: HKHealthStore.isHealthDataAvailable() ? "近 7 日步数暂未获取" : (store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取"), actionTitle: nil, action: nil)
+                            ATEmptyState(symbol: "tray", message: store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取", actionTitle: nil, action: nil)
                         }
                     } else {
                         ATEmptyState(symbol: (store.trendNote ?? "").contains("失败") ? "exclamationmark.triangle" : "tray", message: store.trendNote ?? (store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取"), actionTitle: nil, action: nil)

@@ -2490,7 +2490,8 @@ struct ClusterStatusPanel: View {
         let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= knownCount ? total - knownCount : nil } : nil
         let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
-        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let workingKnown = (v?.working ?? -1) >= 0 || !cluster.agents.isEmpty
+        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (workingKnown ? (incomplete ? "当前无人干活，其余状态未知" : "当前无人干活") : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活")))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -4532,7 +4533,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : (plan.goals.contains { goal in goal.confirmed == nil } ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)"),
+                              trailing: plan.goals.isEmpty ? nil : ((plan.goalsError == nil && plan.goals.contains { goal in goal.confirmed == nil }) ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)"),
                               symbol: "target")
                 if plan.goalsError != nil && plan.goals.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
@@ -4778,7 +4779,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "个人知识库",
-                              trailing: plan.kbEntries.isEmpty ? nil : "\(plan.kbEntries.count) 条",
+                              trailing: plan.kbEntries.isEmpty ? nil : (plan.kbError != nil ? "\(plan.kbEntries.count) 条（上次数据）" : "\(plan.kbEntries.count) 条"),
                               symbol: "books.vertical")
                 if plan.kbError != nil, plan.kbEntries.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
