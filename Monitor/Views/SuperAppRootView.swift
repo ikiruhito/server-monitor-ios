@@ -1800,10 +1800,10 @@ struct CloudModuleView: View {
                         ATCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionHeader(title: s.label ?? s.id,
-                                              trailing: (s.isReachable && s.error == nil) ? "在线" : ((s.reachable == false || s.error != nil) ? "不可达" : "状态未知"),
-                                              trailingColor: (s.isReachable && s.error == nil) ? Palette.ok : ((s.reachable == false || s.error != nil) ? Palette.danger : Palette.dim),
+                                              trailing: (s.isReachable == true && s.error == nil) ? "在线" : ((s.reachable == false || s.error != nil) ? "不可达" : "状态未知"),
+                                              trailingColor: (s.isReachable == true && s.error == nil) ? Palette.ok : ((s.reachable == false || s.error != nil) ? Palette.danger : Palette.dim),
                                               symbol: "externaldrive")
-                                if s.isReachable && s.error == nil {
+                                if s.isReachable == true && s.error == nil {
                                     MetricRow(label: "配额", value: s.quota?.quotaBytes.map { Fmt.bytes($0) } ?? "—")
                                     MetricRow(label: "已用", value: s.quota?.usedBytes.map { Fmt.bytes($0) } ?? "—")
                                 } else if s.reachable == false || s.error != nil {
@@ -2410,8 +2410,11 @@ struct ClusterStatusPanel: View {
         let confirmed = c?.ok == true
         let missing = failed ? "读取失败" : "未上报"
         let established = confirmed ? (c?.wb2apiEstablished.flatMap { (value: Int) -> String? in value >= 0 ? "\(value)" : nil } ?? "未上报") : missing
-        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) } ?? 0
-        let last = confirmed ? (c?.lastCallAgeSeconds.flatMap { (value: Int) -> String? in value >= 0 ? "\(ageText(max(0, value + elapsed)))前" : nil } ?? "未上报") : missing
+        let elapsed = cluster.fetchedAt.map { max(0, Int(heartbeatNow.timeIntervalSince($0))) }
+        let last = confirmed ? (c?.lastCallAgeSeconds.flatMap { (value: Int) -> String? in
+            guard value >= 0, let elapsed = elapsed else { return nil }
+            return "\(ageText(max(0, value + elapsed)))前"
+        } ?? "未上报") : missing
         let note = (confirmed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
@@ -3137,6 +3140,10 @@ final class PlanStore: ObservableObject {
 
     func loadGoalsAndKB() async {
         notice = nil
+        goalsLoaded = false
+        kbLoaded = false
+        goalsError = nil
+        kbError = nil
         guard let api = api() else {
             goalsError = "尚未配置服务器"
             kbError = "尚未配置服务器"
@@ -3565,7 +3572,7 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
-        guard plan.today?.day == todayKey(), plan.loadError == nil else { return nil }
+        guard plan.today?.day == todayKey(), plan.loadError == nil, !plan.isLoading else { return nil }
         return plan.today?.config
     }
 

@@ -2924,12 +2924,8 @@ struct DTQuestionPracticeView: View {
         pendingAnswer = nil
         pendingRating = nil
         pendingResponseTime = nil
-        scoredCount = 0
-        correctCount = 0
-        unscoredCount = 0
         finished = false
         didRefreshSummary = false
-        totalQuestionCount = 0
         questionShownAt = Date()
         await store.loadQuestions(
             filter: filter.rawValue,
@@ -2940,6 +2936,9 @@ struct DTQuestionPracticeView: View {
             knowledgePointName: knowledgePointName
         )
         if store.error == nil {
+            scoredCount = 0
+            correctCount = 0
+            unscoredCount = 0
             totalQuestionCount = store.questions.count
             let signature = store.questions.map { (question: DTQuestion) -> String in
                 let optionKeys = question.options.map { (option: DTOption) -> String in
@@ -3080,7 +3079,7 @@ struct DTQuestionPracticeView: View {
                     }
                 }
                 if scoredCount > 0 {
-                    Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))")
+                    Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))" + (store.error != nil ? "（上次数据）" : ""))
                         .font(Typo.ui(13))
                         .foregroundStyle(Palette.dim)
                 }

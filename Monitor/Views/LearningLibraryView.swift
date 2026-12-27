@@ -1247,9 +1247,11 @@ struct LearningHomeView: View {
                 }
                 if files.isEmpty {
                     if let summary = selectedSummary,
-                       let total = summary.fileCount, total > 0,
-                       (library.selectedKBFiles != nil || library.selectedKBFilesLoading || library.selectedKBFilesError != nil) {
-                        Label(library.selectedKBFilesLoading ? "正在获取文件列表…" : (library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : "文件列表不全，只显示 0/\(total) 个文件"), systemImage: "exclamationmark.triangle")
+                       let total = summary.fileCount, total > 0 {
+                        let statusText: String = library.selectedKBFilesLoading
+                            ? "正在获取文件列表…"
+                            : (library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : "文件列表不全，只显示 0/\(total) 个文件")
+                        Label(statusText, systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if library.selectedKBFilesLoading {
@@ -1342,7 +1344,7 @@ struct LearningHomeView: View {
         if library.kbSearchQuery != nil || library.isSearchingKB {
             return false
         }
-        let knownFileCount = library.selectedKB.flatMap { name in
+        let knownFileCount: Int? = library.selectedKB.flatMap { name -> Int? in
             library.kbLibraries.first(where: { $0.name == name })?.fileCount
         }
         if library.selectedKBFilesError == nil,
@@ -1481,21 +1483,48 @@ struct LearningHomeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 let review = learning?.anki?.review
                 let stats = learning?.anki?.stats
+                let ankiStatusColor: Color = review?.ok == true
+                    ? (stats?.ok == true ? Palette.ok : Palette.warn)
+                    : (review?.ok == false ? Palette.warn : Palette.dim)
+                let ankiStatusText: String = {
+                    if review?.ok == true {
+                        return stats?.ok == true ? "服务正常" : "部分数据未获取"
+                    }
+                    if review?.ok == false {
+                        return "连接异常"
+                    }
+                    if overview.overview == nil {
+                        return "获取中"
+                    }
+                    if learning == nil {
+                        return "状态未知"
+                    }
+                    if learning?.anki == nil {
+                        return "未接入"
+                    }
+                    return "状态未知"
+                }()
                 HStack(spacing: Space.sm) {
                     ATSectionHeader(title: "Anki 复习", symbol: "book.fill")
                     Spacer(minLength: 0)
                     ATStatusDot(
-                        color: review?.ok == true ? (stats?.ok == true ? Palette.ok : Palette.warn) : (review?.ok == false ? Palette.warn : Palette.dim),
-                        text: review?.ok == true ? (stats?.ok == true ? "服务正常" : "部分数据未获取") : (review?.ok == false ? "连接异常" : (overview.overview == nil ? "获取中" : (learning == nil ? "状态未知" : (learning?.anki == nil ? "未接入" : "状态未知"))))
+                        color: ankiStatusColor,
+                        text: ankiStatusText
                     )
                 }
 
                 if let r = review, r.ok == true || ankiDataStamp != nil {
+                    let dueReviewValue: String = r.dueReview.map { ankiCount($0) } ?? "—"
+                    let dueReviewUnit: String = r.dueReview != nil ? "张" : ""
+                    let todayReviewValue: String = stats?.ok == true ? (stats?.reviewsToday.map { ankiCount($0) } ?? "—") : "—"
+                    let todayReviewUnit: String = (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : ""
+                    let todayMinutesValue: String = r.todayMinutes.map { String(format: "%.0f", $0) } ?? "—"
+                    let todayMinutesUnit: String = r.todayMinutes != nil ? "分钟" : ""
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
-                            ankiCoreFact(title: "待复习", value: r.dueReview.map { ankiCount($0) } ?? "—", unit: r.dueReview != nil ? "张" : "", prominent: true)
-                            ankiCoreFact(title: "今日复习", value: stats?.ok == true ? (stats?.reviewsToday.map { ankiCount($0) } ?? "—") : "—", unit: (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : "", prominent: false)
-                            ankiCoreFact(title: "今日学习", value: r.todayMinutes.map { String(format: "%.0f", $0) } ?? "—", unit: r.todayMinutes != nil ? "分钟" : "", prominent: false)
+                            ankiCoreFact(title: "待复习", value: dueReviewValue, unit: dueReviewUnit, prominent: true)
+                            ankiCoreFact(title: "今日复习", value: todayReviewValue, unit: todayReviewUnit, prominent: false)
+                            ankiCoreFact(title: "今日学习", value: todayMinutesValue, unit: todayMinutesUnit, prominent: false)
                         }
                         Text("今日学习为自动记录，只读")
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1751,15 +1780,17 @@ struct LearningKBFileViewer: View {
     @ViewBuilder
     private func contentBody(_ content: LearningKBFileContent) -> some View {
         let rawErrorMessage = content.error?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let errorText = (rawErrorMessage?.isEmpty == false ? rawErrorMessage : nil)
+        let messageText: String? = rawErrorMessage?.isEmpty == false ? rawErrorMessage : nil
+        let errorText: String = messageText
             ?? (content.ok == nil && content.error == nil ? "文件读取状态未确认" : "读取文件失败")
+        let canRetry: Bool = content.error?.retryable == true || (content.ok != true && content.error == nil)
         if content.ok != true || content.error != nil {
             ATEmptyState(
                 symbol: content.error?.code == "UNSUPPORTED_TYPE" ? "doc.badge.gearshape" : "exclamationmark.triangle",
                 message: content.error?.code == "UNSUPPORTED_TYPE"
                     ? "这种文件不能预览"
                     : errorText,
-                actionTitle: content.error?.retryable == true || (content.ok != true && content.error == nil) ? "重试" : nil,
+                actionTitle: canRetry ? "重试" : nil,
                 action: { Task { await load() } }
             )
         } else {
