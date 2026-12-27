@@ -841,7 +841,14 @@ struct EventsView: View {
             Button {
                 switch r.kind {
                 case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
-                case "agent": store.focusAgentName = r.title ?? r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "agent":
+                    let rawName = (r.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if rawName.isEmpty {
+                        store.focusAgentName = r.id
+                    } else {
+                        store.focusAgentName = rawName
+                    }
+                    store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
                 case "event": store.selectedTab = SuperAppTab.serverAI.rawValue
                 default: store.selectedTab = SuperAppTab.settings.rawValue
@@ -934,7 +941,10 @@ struct ProviderQuotaCard: View {
         [p.callsToday, p.tokensToday, p.cacheHitRate, p.remaining]
     }
     private var allUnknown: Bool {
-        qualities.allSatisfy { $0 == nil || $0!.isUnknownValue }
+        qualities.allSatisfy { (q: V3Quality?) -> Bool in
+            guard let q else { return true }
+            return q.isUnknownValue
+        }
     }
     private var caliberText: String {
         if qualities.contains(where: { $0 == nil }) && !allUnknown { return "部分未知" }
@@ -1181,7 +1191,7 @@ struct ProviderQuotaCard: View {
                 }
                 .font(Typo.auxText)
                 .foregroundStyle(Palette.dim)
-                .accessibilityLabel("\(p.name ?? p.providerId ?? "—") 详情")
+                .accessibilityLabel("\(displayName) 详情")
             }
         }
     }

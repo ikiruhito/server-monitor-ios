@@ -265,8 +265,8 @@ struct DTCourseResponse: Decodable {
                 flat?.status != nil ||
                 flat?.currentModuleID != nil ||
                 flat?.currentStage != nil ||
-                flat?.interactions != nil ||
-                flat?.modules != nil
+                (flat?.interactions?.value ?? 0) > 0 ||
+                (flat?.modules?.isEmpty == false)
             if hasFlatContent {
                 course = flat
             } else {
@@ -794,8 +794,9 @@ final class DeepTutorStore: ObservableObject {
                 overviewError = "读取 DeepTutor 概览失败"
             } else if r.data.courseCount == nil && r.data.sessionCount == nil &&
                         r.data.questionCount == nil && r.data.dueCount == nil &&
-                        r.data.mistakeCount == nil && r.data.courseItems == nil &&
-                        r.data.sessionItems == nil {
+                        r.data.mistakeCount == nil &&
+                        (r.data.courseItems?.isEmpty ?? true) &&
+                        (r.data.sessionItems?.isEmpty ?? true) {
                 // 空壳成功响应不代表真实全 0：保持旧概览并按失败标注。
                 overviewError = "读取 DeepTutor 概览失败"
             } else {
@@ -940,7 +941,9 @@ final class DeepTutorStore: ObservableObject {
         let token = courseRequestID
         isLoadingCourseDetail = true
         defer { if token == courseRequestID { isLoadingCourseDetail = false } }
-        courseDetail = nil
+        if id.isEmpty || courseDetail?.id?.value != id {
+            courseDetail = nil
+        }
         guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         do {
@@ -951,31 +954,27 @@ final class DeepTutorStore: ObservableObject {
             guard token == courseRequestID else { return }
             if let message = r.data.error?.displayText,
                !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                courseDetail = nil
                 error = message
             } else if r.data.error != nil || r.data.ok == false {
-                courseDetail = nil
                 error = "读取课程详情失败"
             } else if let course = r.data.course {
                 let hasTitle = (course.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
                     (course.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
                 let hasContent = hasTitle ||
                     (course.id?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    course.modules != nil ||
+                    (course.modules?.isEmpty == false) ||
                     (course.status?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
                     (course.description?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
                     (course.currentStage?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
                     (course.currentModuleID?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    course.interactions?.value != nil
+                    (course.interactions?.value ?? 0) > 0
                 if hasContent {
                     courseDetail = course
                     error = overviewError ?? coursesError ?? sessionsError
                 } else {
-                    courseDetail = nil
                     error = "课程详情缺失或为空"
                 }
             } else {
-                courseDetail = nil
                 error = "课程详情缺失或为空"
             }
         } catch is CancellationError {

@@ -1181,16 +1181,16 @@ struct LifeOSHealthView: View {
     @AppStorage("lifeos.goal.dietKcal") private var dietGoalKcal = 1400
     var body: some View {
         LifeOSScreen(title: "健康", icon: "heart.fill") {
-            if store.loadError != nil && store.summary != nil {
-                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
+            if store.loadError != nil {
+                LifeOSCard { ATEmptyState(symbol: "exclamationmark.triangle", message: store.summary == nil ? "数据加载失败，请稍后重试" : "数据刷新失败，显示的是上次数据", actionTitle: nil, action: nil) }
             }
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗"))
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗") ?? "暂无")
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" } ?? store.healthUnavailableText(for: "步数"))
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" } ?? store.healthUnavailableText(for: "步数") ?? "暂无")
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠"))
+                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠") ?? "暂无")
             }
             if let note = store.healthNote, !note.isEmpty {
                 let healthFailed = note.contains("失败") || note.contains("不支持") || note.contains("不可用") || note.contains("未授权")

@@ -2019,8 +2019,14 @@ struct HealthPhotoView: View {
     private func clearCurrentContent() {
         cancelRequested = true
         recognitionTask?.cancel()
+        recognitionTask = nil
+        queueGeneration += 1
         queue = []
         queueNotice = nil
+        batchItems = []
+        currentBatchIndex = nil
+        batchSaveMessage = nil
+        localError = nil
         showClearConfirm = false
         resetToPick()
     }
@@ -2096,6 +2102,8 @@ struct HealthPhotoView: View {
     }
 
     private func enqueueCameraImage(_ image: UIImage) {
+        localError = nil
+        queueNotice = nil
         guard queue.count < 9 else {
             queueNotice = "最多 9 张，可先移除或开始识别"
             return
@@ -2277,7 +2285,7 @@ struct HealthPhotoView: View {
         pendingBase64 = item.base64
         pendingMime = "image/jpeg"
         result = nil
-        localError = nil
+        localError = item.error
         batchSaveMessage = nil
         stage = .editing
     }
@@ -2286,12 +2294,19 @@ struct HealthPhotoView: View {
         batchItems.filter { $0.error == nil }.count
     }
 
+    private var batchSaveTitle: String {
+        if isBatchSaving { return "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" }
+        if savableBatchCount > 0 { return "待保存 \(savableBatchCount) 条" }
+        if batchItems.isEmpty { return "当前没有可保存项" }
+        return "当前有 \(batchItems.count - savableBatchCount) 条失败项，暂无保存项"
+    }
+
     @ViewBuilder
     private var batchSaveBar: some View {
         if isBatchSaving || savableBatchCount > 0 || batchSaveMessage != nil || !batchItems.isEmpty {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
-                    Text(isBatchSaving ? "正在保存 \(batchSaveProgress)/\(batchSaveTotal)" : (savableBatchCount > 0 ? "待保存 \(savableBatchCount) 条" : (batchItems.isEmpty ? "当前没有可保存项" : "当前有 \(batchItems.count - savableBatchCount) 条失败项，暂无保存项")))
+                    Text(batchSaveTitle)
                         .font(Typo.bodyText)
                         .monospacedDigit()
                         .foregroundStyle(Palette.text)

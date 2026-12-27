@@ -1726,7 +1726,7 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil, uploadFailures.contains(where: { pending in (pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")) && pending.source == store.source && pending.path == store.path }) {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil, hasPendingUploadFailureForCurrentLocation {
                     EmptyView()
                 } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil {
                     HStack(spacing: Space.sm) {
@@ -1819,6 +1819,13 @@ struct CloudDriveModuleView: View {
                 }
             }
         }
+    }
+
+    private var hasPendingUploadFailureForCurrentLocation: Bool {
+        uploadFailures.contains(where: { pending in
+            let isPendingResult = pending.message.contains("上传结果未能确认") || pending.message.contains("刷新后未找到该文件")
+            return isPendingResult && pending.source == store.source && pending.path == store.path
+        })
     }
 
     private var fileSkeleton: some View {
@@ -2010,7 +2017,12 @@ struct CloudDriveModuleView: View {
     // MARK: 分享列表
 
     private var shareSummaryText: String {
-        let hasUnknown = store.shareNeedsVerification || store.sharesError != nil || store.sharesLoading || store.shares.contains { ($0.active == nil && !$0.isRevoked && !$0.isExpired) || (!$0.isActive && !($0.active == false || $0.isRevoked || $0.isExpired)) }
+        let hasUnknownShare = store.shares.contains(where: { share in
+            let activeUnknown = share.active == nil && !share.isRevoked && !share.isExpired
+            let inactiveUnknown = !share.isActive && !(share.active == false || share.isRevoked || share.isExpired)
+            return activeUnknown || inactiveUnknown
+        })
+        let hasUnknown = store.shareNeedsVerification || store.sharesError != nil || store.sharesLoading || hasUnknownShare
         guard let count = store.activeShareCount else { return "有效状态未知" }
         if hasUnknown {
             return count == 0 ? "有效状态未知" : "\(count) 个有效 · 另有状态未知"
@@ -2498,7 +2510,7 @@ private struct FileDetailSheet: View {
                         CDActionButton(title: "创建分享", symbol: "link", color: Palette.accent, isDisabled: isBusy || shareNeedsCheck || store.shareNeedsVerification) {
                             Task { await createShare() }
                         }
-                        if store.shareNeedsVerification && shareResult == nil && !shareNeedsCheck {
+                        if store.shareNeedsVerification && !shareNeedsCheck {
                             Text("有分享结果未确认，请先核对「我的分享」，核对无误后再继续")
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)

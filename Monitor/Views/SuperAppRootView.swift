@@ -706,6 +706,28 @@ struct DashboardModuleView: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
+            } else if anki?.week?.isEmpty == true {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if ankiOld {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Text(ankiFailed ? "学习记录暂未获取" : "近期暂无学习记录")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
+            } else if anki != nil {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if ankiOld {
+                        Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    Text("学习记录暂未获取")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
+                }
             }
         }
     }
@@ -993,7 +1015,7 @@ struct LifeOSModuleView: View {
                         } else if overview.overview != nil,
                                   (section?.error != nil ||
                                    (overview.overview?.staleSections ?? []).contains("lifeos") ||
-                                   (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? false))) {
+                                   (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? (section != nil)))) {
                             Text("内容可能不是最新")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
@@ -1050,12 +1072,13 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    if life.todos.isEmpty && (overview.overview == nil || overview.error != nil || section == nil || section?.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") || (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? false))) {
-                        Text("待办暂未获取")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.dim)
+                    let todoUnavailable = overview.overview == nil || overview.error != nil || section == nil || section?.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") || (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? true))
+                    if life.todos.isEmpty {
+                        Text(todoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项")
+                            .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
                     } else {
-                        Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项")
-                            .font(Typo.ui(12.5)).foregroundStyle(Palette.text)
+                        Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项\(todoUnavailable ? " · 上次结果" : "")")
+                            .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
                     }
                     Button("去待办") { sub = "todo" }.font(Typo.ui(13, .semibold)).foregroundStyle(Palette.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
@@ -1092,7 +1115,7 @@ struct LifeOSModuleView: View {
                     if let news = section?.news, news.ok == true, news.error == nil,
                        section?.error == nil, overview.error == nil,
                        !(overview.overview?.staleSections ?? []).contains("lifeos"),
-                       (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) <= 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) <= 600 } ?? true)) {
+                       (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) <= 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) <= 600 } ?? false)) {
                         if let items = news.items {
                             if items.isEmpty {
                                 if news.todayCount == 0 {
@@ -1116,7 +1139,8 @@ struct LifeOSModuleView: View {
                             Text("· \(item.title ?? "—")").font(Typo.bodyText).foregroundStyle(Palette.text)
                         }
                     } else if section?.news?.items?.isEmpty == true,
-                              section?.news?.todayCount == 0 {
+                              section?.news?.todayCount == 0,
+                              (section?.news?.ok != nil || section?.news?.error != nil) {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)
@@ -1168,7 +1192,7 @@ struct TeamModuleView: View {
                             } else if overview.overview != nil,
                                       ((overview.overview?.staleSections ?? []).contains("team") ||
                                        team?.error != nil ||
-                                       (overview.overview?.sectionLastSuccessAt["team"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? false))) {
+                                       (overview.overview?.sectionLastSuccessAt["team"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? (team != nil)))) {
                                 Text("内容可能不是最新")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
