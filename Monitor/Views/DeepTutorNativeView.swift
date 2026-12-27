@@ -4434,7 +4434,6 @@ struct DTBookContentResponse: Decodable {
 
     private static func decodeCount(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {
         guard let v = try? c.decodeIfPresent(DTFlexibleCount.self, forKey: key) else { return nil }
-        if v.isUnknown { return nil }
         return v.value
     }
 
