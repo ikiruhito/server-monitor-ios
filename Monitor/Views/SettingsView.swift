@@ -448,12 +448,7 @@ struct ConnectionSection: View {
                   store.config.token == token,
                   urlText == url.absoluteString,
                   currentInputToken == cleanedInput else { return }
-            let latencyText: String
-            if !v.latencyMs.isUnknown, let ms = v.latencyMs.int {
-                latencyText = "\(ms)ms"
-            } else {
-                latencyText = "延迟未知"
-            }
+            let latencyText = "\(v.latencyMs)ms"
             result = .success("\(version) · 整体状态 \(status) · \(latencyText)")
         } catch {
             guard !Task.isCancelled,
