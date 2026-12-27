@@ -72,7 +72,7 @@ final class V3Store: ObservableObject {
     private(set) var taskIndex: [String: V3Task] = [:]
     private(set) var eventIndex: [String: V3Event] = [:]
     private var reloadRequested = false
-    private var searchGeneration = 0
+    var searchGeneration = 0
     func load(_ store: AppStore) async {
         if loading { reloadRequested = true; return }
         loading = true
@@ -250,7 +250,8 @@ struct TasksView: View {
         guard let raw = s.historicalRawFailedTotal, raw == 0,
               let archived = s.historicalArchivedCount, archived == 0,
               let needs = s.needsAttentionCount, needs == 0 else { return false }
-        if let cats = s.categories, cats.values.contains(where: { $0 != 0 }) { return false }
+        guard let cats = s.categories else { return false }
+        if cats.values.contains(where: { $0 != 0 }) { return false }
         return true
     }
     private var failureSummaryLine: String {
@@ -681,15 +682,18 @@ struct EventsView: View {
                             }
                             Button(analyzing ? "分析中…" : "AI 运维分析（只读）") {
                                 guard !analyzing else { return }
+                                let q = query
                                 analyzing = true
                                 Task {
                                     defer { analyzing = false }
                                     do {
-                                        v3.analysis = try await store.client.v3Analysis(config: store.config, q: query).answer
-                                        let trimmed = v3.analysis?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                                        let answer = try await store.client.v3Analysis(config: store.config, q: q).answer
+                                        guard q == query else { return }
+                                        let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
                                         v3.analysis = trimmed.isEmpty ? nil : trimmed
                                         v3.analysisError = v3.analysis == nil ? "AI 还没有结论" : nil
                                     } catch {
+                                        guard q == query else { return }
                                         v3.analysis = nil
                                         v3.analysisError = "AI 分析暂时用不了，不影响事件查看"
                                     }
@@ -783,6 +787,8 @@ struct EventsView: View {
             .refreshable { await v3.load(store) }
             .task { await v3.load(store) }
             .onChange(of: query) { _, _ in
+                v3.searchGeneration &+= 1
+                v3.searchResults = []
                 v3.searched = false
                 v3.searchError = nil
                 v3.analysis = nil

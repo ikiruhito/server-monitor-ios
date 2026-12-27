@@ -3743,7 +3743,7 @@ struct PlanOverviewModuleView: View {
             if plan.isLoading { return "读取中" }
             return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
         }
-        if plan.loadError != nil || plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
+        if plan.loadError != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
@@ -4091,7 +4091,7 @@ struct PlanOverviewModuleView: View {
                             .foregroundStyle(Palette.dim)
                             .padding(.vertical, Space.xs)
                     } else if plan.today?.day != todayKey() {
-                        Text("非今日（上次数据）")
+                        Text(plan.loadError != nil ? "非今日（上次数据）" : "非今日")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .padding(.vertical, Space.xs)
@@ -4417,7 +4417,7 @@ struct PlanOverviewModuleView: View {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
                             Text(plan.isLoading ? "读取中…" : ((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"))
-                        } else if plan.loadError != nil || plan.error != nil {
+                        } else if plan.loadError != nil {
                             Text((plan.today?.diary ?? "").isEmpty ? "上次未写" : "上次已写")
                         } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {
                             Text("已保存 \(time)")
@@ -4557,7 +4557,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : ((plan.goalsError == nil && plan.goals.contains { goal in goal.confirmed == nil }) ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)"),
+                              trailing: plan.goals.isEmpty ? nil : (plan.goalsError != nil ? "\(plan.goals.count) 个目标（上次数据）" : ((plan.goals.contains { goal in goal.confirmed == nil }) ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)")), 
                               symbol: "target")
                 if plan.goalsError != nil && plan.goals.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {

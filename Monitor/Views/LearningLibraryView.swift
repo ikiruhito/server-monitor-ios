@@ -406,7 +406,7 @@ final class LearningLibraryStore: ObservableObject {
                 list
             }.filter { !$0.isEmpty }
             let entries = firstKBEntryList(from: nonEmptyLists) ?? []
-            let summaries = entries.compactMap { entry -> LearningKBSummary? in
+            let summaries = entries.compactMap { (entry: LearningKBListEntry) -> LearningKBSummary? in
                 guard let name = entry.name, !name.isEmpty else { return nil }
                 return LearningKBSummary(name: name, description: entry.description, fileCount: entry.fileCount)
             }
@@ -1081,6 +1081,7 @@ struct LearningHomeView: View {
                         kbSelectedLibraryFiles
                     }
                     if library.kbListNotice == nil,
+                       library.kbFiles != nil,
                        let err = library.kbFiles?.error?.displayText ?? library.kbError {
                         Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
