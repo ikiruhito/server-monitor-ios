@@ -3666,7 +3666,7 @@ struct PlanOverviewModuleView: View {
             return plan.goals.isEmpty ? "确认状态读取失败" : "确认状态读取失败（上次数据）"
         }
         if !plan.goalsLoaded {
-            return "确认状态未知"
+            return plan.goals.isEmpty ? "确认状态未知" : "确认状态未知（上次数据）"
         }
         if plan.goals.contains(where: { goal in goal.confirmed == nil }) {
             return "确认状态未知"
@@ -3709,10 +3709,10 @@ struct PlanOverviewModuleView: View {
     private var displayDayText: String {
         guard let raw = plan.today?.day else {
             if plan.isLoading { return "读取中" }
-            return plan.loadError != nil ? "读取失败" : "状态未读取"
+            return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
         }
         guard let date = Self.dayFormatter.date(from: raw) else {
-            return plan.loadError != nil ? "读取失败" : "状态未读取"
+            return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
         }
         let currentYear = String(todayKey().prefix(4))
         let text = raw.hasPrefix(currentYear) ? Self.displayDayFormatter.string(from: date) : "\(String(raw.prefix(4)))年" + Self.displayDayFormatter.string(from: date)
@@ -3723,9 +3723,12 @@ struct PlanOverviewModuleView: View {
     private var diaryEntryStatusText: String {
         guard let today = plan.today else {
             if plan.isLoading { return "读取中" }
-            return plan.loadError != nil ? "读取失败" : "状态未读取"
+            return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
         }
-        guard let day = today.day else { return plan.loadError != nil ? "读取失败" : "状态未读取" }
+        guard let day = today.day else {
+            if plan.isLoading { return "读取中" }
+            return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
+        }
         if day != todayKey() { return plan.loadError != nil ? "非今日（上次数据）" : "非今日" }
         if plan.isSavingDiary {
             return "保存中"
@@ -3736,8 +3739,11 @@ struct PlanOverviewModuleView: View {
         if diaryDraftDay == day, diaryDraft != (today.diary ?? "") {
             return (diarySaveAttempted && plan.error != nil) ? "保存失败" : "有未保存草稿"
         }
-        guard let saved = today.diary else { return plan.loadError != nil ? "读取失败" : "状态未读取" }
-        if plan.loadError != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
+        guard let saved = today.diary else {
+            if plan.isLoading { return "读取中" }
+            return (plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"
+        }
+        if plan.loadError != nil || plan.error != nil { return saved.isEmpty ? "上次未写" : "上次已写" }
         return saved.isEmpty ? "写几句" : "已写"
     }
 
@@ -3907,7 +3913,8 @@ struct PlanOverviewModuleView: View {
     @State private var diaryDraftEditedDuringSave = false
 
     private func saveDiaryDrafts(_ drafts: [String: String]) {
-        diaryDraftsData = (try? JSONEncoder().encode(drafts)) ?? Data()
+        guard let data = try? JSONEncoder().encode(drafts) else { return }
+        diaryDraftsData = data
     }
 
     private func persistCurrentDiaryDraft() {
@@ -3957,7 +3964,7 @@ struct PlanOverviewModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "今日时间线", symbol: "timeline.selection")
                 if plan.today?.items == nil || plan.today?.day == nil {
-                    ATEmptyState(symbol: "calendar", message: plan.isLoading ? "读取中" : (plan.loadError != nil ? "读取失败" : "状态未读取"))
+                    ATEmptyState(symbol: "calendar", message: plan.isLoading ? "读取中" : ((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"))
                 } else if plan.today?.day != todayKey() {
                     ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "非今日（上次数据）" : "非今日")
                 } else if items.isEmpty {
@@ -4409,7 +4416,7 @@ struct PlanOverviewModuleView: View {
                         } else if plan.today?.diary != nil, diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
-                            Text((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取")
+                            Text(plan.isLoading ? "读取中…" : ((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"))
                         } else if plan.loadError != nil || plan.error != nil {
                             Text((plan.today?.diary ?? "").isEmpty ? "上次未写" : "上次已写")
                         } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {

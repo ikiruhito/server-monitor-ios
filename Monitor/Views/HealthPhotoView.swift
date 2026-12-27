@@ -565,10 +565,14 @@ final class HealthPhotoStore: ObservableObject {
                 }
                 return nil
             }
+            guard let record = r.data.record else {
+                error = "保存结果未确认，请先查看健康记录，确认未写入后再重试"
+                return nil
+            }
             photoConfirmIdempotencyKey = nil
             photoConfirmDraftBody = nil
             error = nil
-            return PhotoConfirmResult(record: r.data.record, kbWritten: r.data.kbWritten)
+            return PhotoConfirmResult(record: record, kbWritten: r.data.kbWritten)
         } catch let e as SuperAppAPIError {
             let msg = HealthPhotoFormat.clean(e.message)
             if msg.contains("不同草稿") || msg.contains("idempotency_key") {

@@ -1404,8 +1404,8 @@ struct CloudDriveModuleView: View {
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
                     guard failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件") else { return false }
-                    guard failure.source == store.source, failure.path == store.path, store.currentSource?.id == store.source, store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
-                    return items.contains { $0.name == failure.name && !$0.isDirectory }
+                    guard failure.source == store.source, failure.path == store.path, store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
+                    return items.contains { $0.name == failure.name && $0.isDirectory == false }
                 }
             }
             .sheet(item: $detailItem) { item in
@@ -1578,7 +1578,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.currentSource?.id != store.source {
+                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -2487,6 +2487,10 @@ private struct FileDetailSheet: View {
                 if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource?.id != store.source || !store.items.contains(where: { existing in
                     existing.itemId == item.itemId &&
                     existing.name == item.name &&
+                    existing.isDirectory == item.isDirectory &&
+                    existing.isImageLike == item.isImageLike &&
+                    existing.isTextLike == item.isTextLike &&
+                    existing.extLower == item.extLower &&
                     existing.sizeBytes == item.sizeBytes &&
                     existing.modifiedAt == item.modifiedAt
                 }) {
