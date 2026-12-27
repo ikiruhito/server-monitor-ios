@@ -1715,13 +1715,20 @@ struct DTPendingQuestionCard: View {
 
     private func gradedOptionRow(option: DTPendingOption, response: DTAnswerResponse) -> some View {
         let label = option.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        let submitted = dtClean(store.submittedAnswer) ?? ""
-        let correct = dtClean(response.correctAnswer) ?? ""
-        let isSelected = !submitted.isEmpty && (submitted.caseInsensitiveCompare(label) == .orderedSame || submitted == option.body)
-        let matchesCorrect = !correct.isEmpty && (correct.caseInsensitiveCompare(label) == .orderedSame || correct == option.body)
-        let hasMatchedCorrect = !correct.isEmpty && (store.pending?.options.contains { candidate in
-            correct.caseInsensitiveCompare(candidate.label) == .orderedSame || correct == candidate.body
-        } ?? false)
+        let submitted = dtClean(store.submittedAnswer)
+        let correct = dtClean(response.correctAnswer)
+        let isSelected: Bool = submitted.map { (value: String) -> Bool in
+            !value.isEmpty && (value.caseInsensitiveCompare(label) == .orderedSame || value == option.body)
+        } ?? false
+        let matchesCorrect: Bool = correct.map { (value: String) -> Bool in
+            !value.isEmpty && (value.caseInsensitiveCompare(label) == .orderedSame || value == option.body)
+        } ?? false
+        let hasMatchedCorrect: Bool = {
+            guard let correct = correct, !correct.isEmpty, let pending = store.pending else { return false }
+            return pending.options.contains { (candidate: DTPendingOption) -> Bool in
+                correct.caseInsensitiveCompare(candidate.label) == .orderedSame || correct == candidate.body
+            }
+        }()
         let isCorrectOption = matchesCorrect || (isSelected && response.isCorrect == true && !hasMatchedCorrect)
         let isGraded = (response.graded == true || response.graded == nil) && response.isCorrect != nil
         let stateDescription: String

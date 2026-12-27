@@ -1305,7 +1305,10 @@ struct LearningHomeView: View {
                     }
                 }
                 if files.isEmpty {
-                    if let summary = selectedSummary,
+                    if !library.selectedKBFilesLoading,
+                       library.selectedKBFilesError == nil,
+                       library.selectedKBFiles != nil,
+                       let summary = selectedSummary,
                        let total = summary.fileCount, total > 0 {
                         let statusText = kbSelectedFilesStatusText(total: total)
                         Label(statusText, systemImage: "exclamationmark.triangle")
@@ -1639,7 +1642,7 @@ struct LearningHomeView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         } else {
                             HStack(spacing: Space.sm) {
-                                Text(ankiDataStamp.map { "显示 \($0.formatted(date: .omitted, time: .shortened)) 的数据" } ?? "显示的是上次数据，时间暂未获取")
+                                Text(ankiDataStamp.map { "显示 \($0.formatted(date: .omitted, time: .shortened)) 的上次数据" } ?? "显示的是上次数据，时间暂未获取")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)

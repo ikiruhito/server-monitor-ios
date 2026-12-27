@@ -1367,7 +1367,7 @@ struct LifeOSLifeView: View {
         sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
     }
     private var sleepText: String {
-        guard let m = store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil) else {
+        guard let m = store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil), store.manualSleepMinutes != nil || m > 0 else {
             return store.healthUnavailableText(for: "睡眠") ?? "暂无"
         }
         return "\(m / 60)h \(m % 60)min"
@@ -1376,7 +1376,7 @@ struct LifeOSLifeView: View {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
         if HKHealthStore.isHealthDataAvailable(), store.healthLoading { return "读取中" }
-        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
+        if HKHealthStore.isHealthDataAvailable(), (store.sleepMinutes ?? 0) > 0 { return "健康 App" }
         return "未记录"
     }
     var body: some View {
@@ -1419,7 +1419,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)) == nil ? Palette.dim : Palette.text)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes != nil || (HKHealthStore.isHealthDataAvailable() && (store.sleepMinutes ?? 0) > 0)) ? Palette.text : Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1429,7 +1429,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
-                                .disabled((store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)) == nil)
+                                .disabled(store.manualSleepMinutes == nil && !(HKHealthStore.isHealthDataAvailable() && (store.sleepMinutes ?? 0) > 0))
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }

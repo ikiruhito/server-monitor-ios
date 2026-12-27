@@ -2873,7 +2873,7 @@ struct DTQuestionPracticeView: View {
             if let previousSignature {
                 questionSetChanged = previousSignature != signature
             } else {
-                questionSetChanged = false
+                questionSetChanged = true
             }
             let previousTotal = totalQuestionCount
             totalQuestionCount = store.questions.count

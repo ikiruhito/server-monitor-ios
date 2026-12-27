@@ -523,18 +523,25 @@ struct DashboardModuleView: View {
         var parts: [String] = []
         if overview.overview?.team?.error == nil,
            let monitor = overview.overview?.team?.monitor,
-           let ok = monitor.coreOk, let total = monitor.coreTotal,
-           total > 0 {
+           let ok = monitor.coreOk, ok >= 0,
+           let total = monitor.coreTotal, total > 0, ok <= total {
             parts.append(ok == total ? "核心正常" : "核心异常 \(total - ok) 项")
-            if let services = monitor.services,
-               let sOk = services.okCount, let sTotal = services.total,
-               sOk < sTotal {
-                parts.append("服务异常 \(sTotal - sOk) 项")
+            if let services = monitor.services {
+                if let sOk = services.okCount, let sTotal = services.total,
+                   sOk >= 0, sTotal > 0, sOk <= sTotal {
+                    if sOk < sTotal {
+                        parts.append("服务异常 \(sTotal - sOk) 项")
+                    }
+                } else {
+                    parts.append("服务状态暂未获取")
+                }
+            } else {
+                parts.append("服务状态暂未获取")
             }
         } else if overview.overview?.team?.error == nil,
                   let services = overview.overview?.team?.monitor?.services,
-                  let ok = services.okCount, let total = services.total,
-                  total > 0 {
+                  let ok = services.okCount, ok >= 0,
+                  let total = services.total, total > 0, ok <= total {
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
         } else {
             parts.append("健康检查暂未获取")
@@ -1114,9 +1121,9 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    let todoUnavailable = lifeosTodoUnavailable
+                    let todoUnavailable = lifeosTodoUnavailable || life.localTodosError != nil
                     if life.todos.isEmpty {
-                        Text(todoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项")
+                        Text(life.localTodosError ?? (todoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项"))
                             .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
                     } else {
                         Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项\(todoUnavailable ? " · 上次结果" : "")")
@@ -1599,7 +1606,7 @@ struct LearningModuleView: View {
                         .padding(.vertical, Space.xs)
                         .accessibilityLabel("Anki 数据加载中")
                     } else {
-                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : "Anki 尚未配置") : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
+                        ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : (learning == nil ? "Anki 状态未知" : (learning?.anki == nil ? "Anki 尚未配置" : "Anki 状态未知"))) : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                         if overview.error != nil, review != nil {
                             Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
                         } else if let r = review, r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
@@ -2308,10 +2315,10 @@ struct ClusterStatusPanel: View {
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
         let verdictTotalKnown = (v?.total ?? -1) >= 0
-        let verdictUnknown: Int? = (cluster.agents.isEmpty && verdictCountsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= 0 ? max(0, total - knownVerdictCount) : nil } : nil
+        let verdictUnknown: Int? = (cluster.agents.isEmpty && verdictCountsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= knownVerdictCount ? total - knownVerdictCount : nil } : nil
         let unknown = agentUnknown + (verdictUnknown ?? 0)
         let verdictIncomplete = cluster.agents.isEmpty && (!verdictCountsKnown || verdictUnknown == nil)
-        let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
+        let countsComplete = unknown == 0 && !verdictIncomplete && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
         let headline: String = {
             if waiting > 0 { return unknown > 0 ? "\(waiting) 位成员等你处理，\(unknown) 位状态未知" : (verdictIncomplete ? "\(waiting) 位成员等你处理，其余状态未知" : "\(waiting) 位成员等你处理") }
             if error > 0 { return unknown > 0 ? "\(error) 位成员出错，\(unknown) 位状态未知" : (verdictIncomplete ? "\(error) 位成员出错，其余状态未知" : "\(error) 位成员出错") }
@@ -2432,7 +2439,7 @@ struct ClusterStatusPanel: View {
             guard let value = value, value >= 0 else { return nil }
             return value
         }.reduce(0, +)
-        let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= 0 ? max(0, total - knownCount) : nil } : nil
+        let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= knownCount ? total - knownCount : nil } : nil
         let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
         let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
