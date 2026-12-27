@@ -1400,7 +1400,7 @@ struct QuotaSummaryCard: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if store.summary.error == nil, let llm = store.summary.value?.llm, llm.stale.bool == nil {
+            } else if let llm = store.summary.value?.llm, llm.stale.bool == nil, store.summary.error == nil || summaryText != nil || hasAlertMetrics {
                 Label("统计日期 \(llm.statsDate ?? "未知")，是否最新未知；今日调用量未知", systemImage: "clock.badge.exclamationmark")
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.warn)

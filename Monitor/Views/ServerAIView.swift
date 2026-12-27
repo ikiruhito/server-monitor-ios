@@ -1029,7 +1029,15 @@ struct ServerAIModuleView: View {
                                 .disabled(store.inFlight)
                         }
                     } else if reportedTotal == nil {
-                        ATEmptyState(symbol: "list.bullet.rectangle", message: "服务列表为空，服务总数暂未获取", actionTitle: nil, action: nil)
+                        HStack(spacing: Space.sm) {
+                            Circle().fill(Palette.warn).frame(width: 8, height: 8)
+                            Text("服务列表为空，服务总数暂未获取").font(Typo.bodyText).foregroundStyle(Palette.text)
+                            Spacer(minLength: 0)
+                            Button("重试") { Task { await store.load() } }
+                                .font(Typo.bodyText).foregroundStyle(Palette.accent)
+                                .frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                                .disabled(store.inFlight)
+                        }
                     } else {
                         ATEmptyState(symbol: "list.bullet.rectangle", message: "还没有服务数据", actionTitle: nil, action: nil)
                     }
@@ -1539,10 +1547,12 @@ struct ServerAIModuleView: View {
                     } ?? false
                     let isStale = r.wb2api?.ok == true && (markerStale || updatedTsStale || updatedDateStale)
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
-                    Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
-                        .font(Typo.auxText).foregroundStyle(Palette.dim)
-                        .monospacedDigit()
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if r.wb2api?.ok == true {
+                        Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
+                            .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 } else if store.resources != nil || store.errors["resources"] != nil {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)

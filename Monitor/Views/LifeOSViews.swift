@@ -1186,11 +1186,11 @@ struct LifeOSHealthView: View {
             }
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: (store.healthUnavailableText(for: "活动消耗") == nil && HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" })
+                       value: store.healthUnavailableText(for: "活动消耗") ?? (HKHealthStore.isHealthDataAvailable() ? store.activeKcal.map { "\($0) kcal" } : nil))
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: (store.healthUnavailableText(for: "步数") == nil && HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" })
+                       value: store.healthUnavailableText(for: "步数") ?? (HKHealthStore.isHealthDataAvailable() ? store.steps.map { "\($0)" } : nil))
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? (store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" })
+                       value: store.manualSleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠") ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes.map { "\($0 / 60)h \($0 % 60)min" } : nil))
             }
             if let note = store.healthNote, !note.isEmpty {
                 let healthFailed = note.contains("失败") || note.contains("不支持") || note.contains("不可用") || note.contains("未授权")

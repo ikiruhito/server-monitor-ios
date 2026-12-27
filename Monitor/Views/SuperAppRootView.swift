@@ -2518,7 +2518,16 @@ struct ClusterStatusPanel: View {
         let local = localStages()
         let base: [ClusterStage]
         if let s = cluster.workflow?.stages, !s.isEmpty {
-            base = s
+            let localCounts = Dictionary(uniqueKeysWithValues: local.compactMap { (stage: ClusterStage) -> (String, Int)? in
+                guard let count = stage.count, count >= 0 else { return nil }
+                return (stage.key, count)
+            })
+            base = s.map { (stage: ClusterStage) -> ClusterStage in
+                let reported = stage.count.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+                let fallback = localCounts[stage.key]
+                let count: Int? = (reported == nil && fallback == nil) ? nil : max(reported ?? 0, fallback ?? 0)
+                return ClusterStage(key: stage.key, label: stage.label, count: count, names: stage.names)
+            }
         } else {
             base = local
         }
@@ -2814,10 +2823,10 @@ struct ClusterStatusPanel: View {
         let known = ["working", "waiting_human", "error", "stale", "idle"]
         let unknown = cluster.agents.filter { !known.contains(normalizedStage($0)) }.count
         var parts: [String] = []
-        parts.append(working > 0 ? "\(working)人干活中" : (unknown > 0 ? "干活人数待确认" : "现在没人干活"))
+        parts.append(working > 0 ? "\(working)人干活中" : ((working < 0 || unknown > 0) ? "干活人数待确认" : "现在没人干活"))
         if idle > 0 {
             parts.append("\(idle)人待命(没干活)")
-        } else if unknown > 0 {
+        } else if idle < 0 || unknown > 0 {
             parts.append("待命人数待确认")
         } else {
             parts.append("0人待命(没干活)")
