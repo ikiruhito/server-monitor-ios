@@ -1030,7 +1030,7 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let statusesKnown = store.payload?.ok == true && members.allSatisfy { member in
+        let statusesKnown = store.payload?.ok == true && store.error == nil && members.allSatisfy { member in
             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return !status.isEmpty && status != "unknown"
         }
@@ -1093,7 +1093,7 @@ struct DispatchVizView: View {
         } else if unknownCount == members.count {
             base = "其余 \(members.count) 名成员状态未知"
         } else {
-            base = "其余 \(members.count) 名成员未在干活，\(unknownCount) 名状态未知"
+            base = "其余 \(members.count) 名成员中有 \(members.count - unknownCount) 名未在干活，\(unknownCount) 名状态未知"
         }
         guard let heartbeat = commonHeartbeatText(members) else { return base }
         return "\(base) · 心跳均 \(heartbeat)"

@@ -3917,7 +3917,9 @@ struct PlanOverviewModuleView: View {
                 } else if plan.today?.day != todayKey() {
                     ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "非今日（上次数据）" : "非今日")
                 } else if items.isEmpty {
-                    if plan.loadError != nil {
+                    if plan.isLoading {
+                        ATEmptyState(symbol: "calendar", message: "读取中")
+                    } else if plan.loadError != nil {
                         ATEmptyState(symbol: "calendar", message: "读取失败")
                     } else if plan.error != nil {
                         Text("操作未成功，当前内容已保留")

@@ -536,7 +536,10 @@ final class LearningLibraryStore: ObservableObject {
                             ?? (lib.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                         files = nil
                     } else if let libFiles = lib.files {
-                        if libFiles.isEmpty, let total = lib.fileCount, total > 0 {
+                        if libFiles.isEmpty, lib.fileCount == nil {
+                            libraryError = "读取知识库文件状态未知"
+                            files = nil
+                        } else if libFiles.isEmpty, let total = lib.fileCount, total > 0 {
                             libraryError = "知识库文件响应缺少文件列表"
                             files = nil
                         } else {
@@ -571,7 +574,10 @@ final class LearningLibraryStore: ObservableObject {
                         ?? (single.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                     files = nil
                 } else if let singleFiles = single.files {
-                    if singleFiles.isEmpty, let total = single.fileCount, total > 0 {
+                    if singleFiles.isEmpty, single.fileCount == nil {
+                        libraryError = "读取知识库文件状态未知"
+                        files = nil
+                    } else if singleFiles.isEmpty, let total = single.fileCount, total > 0 {
                         libraryError = "知识库文件响应缺少文件列表"
                         files = nil
                     } else {
@@ -1007,7 +1013,7 @@ struct LearningHomeView: View {
                 let count = max(total, loadedFileCount ?? total)
                 return prefix + "\(count) 个文件"
             }
-            if let loaded = loadedFileCount {
+            if let loaded = loadedFileCount, loaded > 0 {
                 return prefix + "\(loaded) 个文件"
             }
         }

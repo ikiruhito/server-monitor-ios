@@ -77,10 +77,10 @@ struct LocalBackupVersionInfo: Decodable {
         } else {
             entryCount = nil
         }
-        if (id == nil || id?.isUnknown == true),
-           (revision == nil || revision?.isUnknown == true),
-           deviceName == nil,
-           createdAt == nil,
+        if (id == nil || id?.isUnknown == true || id?.display.isEmpty == true),
+           (revision == nil || revision?.isUnknown == true || revision?.display.isEmpty == true),
+           (deviceName == nil || deviceName?.isEmpty == true),
+           (createdAt == nil || createdAt?.isEmpty == true),
            entryCount == nil {
             throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "备份版本信息为空")
         }
@@ -1077,17 +1077,18 @@ struct BackupSettingsView: View {
                     .monospacedDigit()
                 if let latest = manager.status?.latest,
                    manager.lastError != "服务器上还没有备份" {
-                    let staleStatus = manager.lastError?.hasPrefix("读取备份状态失败") == true
-                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
-                        || manager.isStatusRefreshing
+                    let staleStatus = manager.isStatusRefreshing
                         || !manager.isConfigured
+                        || (manager.lastError != nil
+                            && manager.lastError != "服务器上还没有备份"
+                            && manager.lastError?.hasPrefix("本机没什么可备份的") != true)
                     MetricRow(label: staleStatus ? "服务器上次备份" : "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
                         MetricRow(label: staleStatus ? "上次备份设备" : "备份设备", value: device)
                     }
-                    if let revision = latest.revision, !revision.isUnknown {
+                    if let revision = latest.revision, !revision.isUnknown, !revision.display.isEmpty {
                         MetricRow(label: staleStatus ? "上次备份版本号" : "备份版本号", value: revision.display)
                             .monospacedDigit()
                     }
@@ -1101,13 +1102,19 @@ struct BackupSettingsView: View {
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           !manager.isStatusRefreshing,
                           manager.status?.latest == nil,
-                          manager.status?.versionCount == 0 {
+                          manager.status?.versionCount == 0,
+                          (manager.lastError == nil
+                            || manager.lastError == "服务器上还没有备份"
+                            || manager.lastError?.hasPrefix("本机没什么可备份的") == true) {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.status != nil,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           !manager.isStatusRefreshing,
-                          (manager.status?.versionCount != 0 || !manager.isConfigured) {
+                          (manager.status?.versionCount != 0 || !manager.isConfigured),
+                          (manager.lastError == nil
+                            || manager.lastError == "服务器上还没有备份"
+                            || manager.lastError?.hasPrefix("本机没什么可备份的") == true) {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法确认服务器备份状态",
                                  detail: "服务器返回的备份状态不完整，不会把未知当作没有备份。")
@@ -1146,10 +1153,14 @@ struct BackupSettingsView: View {
                         && manager.isConfigured
                         && manager.status?.latest == nil
                         && manager.lastError?.hasPrefix("读取备份状态失败") != true
-                        && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true)) {
-                    MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
-                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
-                        || !manager.isConfigured) ? "服务器上次版本数" : "服务器版本数",
+                        && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true
+                        && (manager.lastError == nil
+                            || manager.lastError == "服务器上还没有备份"
+                            || manager.lastError?.hasPrefix("本机没什么可备份的") == true))) {
+                    MetricRow(label: (!manager.isConfigured
+                        || (manager.lastError != nil
+                            && manager.lastError != "服务器上还没有备份"
+                            && manager.lastError?.hasPrefix("本机没什么可备份的") != true)) ? "服务器上次版本数" : "服务器版本数",
                               value: "\(count)")
                         .monospacedDigit()
                 }

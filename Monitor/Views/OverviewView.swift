@@ -1153,6 +1153,12 @@ struct ServicesCard: View {
     }
 
     private var summaryTrailingColor: Color {
+        if items.isEmpty {
+            if store.services.error != nil || (store.services.value?.items == nil && store.summary.error != nil && !store.services.isLoading) {
+                return Palette.warn
+            }
+            return Palette.dim
+        }
         if attentionBadCount > 0 {
             return hasCoreAttentionDown ? Palette.danger : Palette.warn
         }
@@ -1277,6 +1283,7 @@ struct ServiceRowView: View {
         if raw == "inactive" || raw == "disabled" { return "inactive" }
         if raw.isEmpty || raw == "unknown" { return "unknown" }
         if item.isOK { return "active" }
+        if raw == "active" || raw == "ok" { return "down" }
         return raw
     }
 
