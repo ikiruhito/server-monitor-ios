@@ -1393,7 +1393,7 @@ struct CloudDriveModuleView: View {
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
                     guard failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件") else { return false }
-                    guard failure.source == store.source, failure.path == store.path, store.currentSource != nil, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
+                    guard failure.source == store.source, failure.path == store.path, store.currentSource?.id == store.source, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
                     return items.contains { $0.name == failure.name && !$0.isDirectory }
                 }
             }

@@ -1640,7 +1640,7 @@ struct LearningModuleView: View {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : (learning == nil ? "Anki 状态未知" : (learning?.anki == nil ? "Anki 尚未配置" : "Anki 状态未知"))) : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                         if overview.error != nil, review != nil {
                             Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
-                        } else if let r = review, r.stale == true || learningStaleForDisplay {
+                        } else if overview.error == nil, review?.stale == true || learningStaleForDisplay {
                             Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
@@ -1676,7 +1676,7 @@ struct LearningModuleView: View {
                         }
                         if overview.error != nil, stats != nil {
                             Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
-                        } else if overview.error == nil, stats != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                        } else if overview.error == nil, stats != nil, learningStaleForDisplay {
                             Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
@@ -1713,7 +1713,7 @@ struct LearningModuleView: View {
                 }
                 if overview.error != nil, learning?.deeptutor != nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
-                } else if overview.error == nil, learning?.deeptutor != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                } else if overview.error == nil, learning?.deeptutor != nil, learningStaleForDisplay {
                     Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
                 NavigationLink { DeepTutorNativeView() } label: {
@@ -1787,7 +1787,7 @@ struct LearningModuleView: View {
                 }
                 if overview.error != nil, learning?.languageChannel != nil {
                     Text("刷新失败，显示的是上次状态").font(Typo.auxText).foregroundStyle(Palette.warn)
-                } else if overview.error == nil, learning?.languageChannel != nil, (overview.overview?.staleSections ?? []).contains("learning") {
+                } else if overview.error == nil, learning?.languageChannel != nil, learningStaleForDisplay {
                     Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.warn)
                 }
             }

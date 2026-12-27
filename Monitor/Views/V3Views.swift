@@ -1227,6 +1227,8 @@ struct ChannelQuotaCard: View {
     private var statusText: String {
         guard let enabled = c.enabled else { return "状态未知" }
         if !enabled { return "停用" }
+        let verification = (c.verification ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if verification.isEmpty || verification == "unknown" { return "启用 · 验证状态未知" }
         return unverified ? "启用 · 未验证可用" : "启用 · 已测试"
     }
     private var statusColor: Color {

@@ -1620,8 +1620,8 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil
-                if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
+                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil || store.error != nil
+                if store.isHomeLoading || (!coursesUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil))) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
                     ATEmptyState(symbol: coursesUnavailable ? "exclamationmark.triangle" : "graduationcap", message: coursesUnavailable ? "暂时无法确认课程列表，可点上方重试" : "还没有课程", actionTitle: nil, action: nil)
