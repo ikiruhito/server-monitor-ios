@@ -253,8 +253,8 @@ struct DashboardModuleView: View {
 
     private var isAllCaughtUpTail: Bool {
         guard !dataIsStale else { return false }
-        guard anki?.ok == true, anki?.error == nil, anki?.stale != true else { return false }
-        guard !(anki?.week?.contains(where: { $0.reviews == nil }) ?? false) else { return false }
+        guard let anki = anki, anki.ok == true, anki.error == nil, anki.stale != true, anki.dueReview != nil else { return false }
+        guard let week = anki.week, !week.contains(where: { $0.reviews == nil }) else { return false }
         guard news?.ok == true, news?.error == nil, news?.items != nil, news?.todayCount != nil else { return false }
         guard news?.items?.isEmpty == false || news?.todayCount == 0 else { return false }
         guard points?.ok == true, points?.error == nil else { return false }
@@ -1222,6 +1222,19 @@ struct TeamModuleView: View {
 
     private var team: SuperAppTeamSection? { overview.overview?.team }
 
+    private var teamStaleForDisplay: Bool {
+        guard let data = overview.overview else { return false }
+        if data.staleSections.contains("team") { return true }
+        if team?.error != nil { return true }
+        if let updatedAt = data.sectionLastSuccessAt["team"] {
+            return Date().timeIntervalSince(updatedAt) > 600
+        }
+        if let loadedAt = overview.lastLoadedAt {
+            return Date().timeIntervalSince(loadedAt) > 600
+        }
+        return team != nil
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -1236,10 +1249,7 @@ struct TeamModuleView: View {
                                 Text("刷新失败，显示的是上次数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
-                            } else if overview.overview != nil,
-                                      ((overview.overview?.staleSections ?? []).contains("team") ||
-                                       team?.error != nil ||
-                                       (overview.overview?.sectionLastSuccessAt["team"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? (team != nil)))) {
+                            } else if overview.overview != nil, teamStaleForDisplay {
                                 Text("内容可能不是最新")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.dim)
@@ -4455,7 +4465,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)",
+                              trailing: plan.goals.isEmpty ? nil : (plan.goals.contains { goal in goal.confirmed == nil } ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)"),
                               symbol: "target")
                 if plan.goalsError != nil && plan.goals.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
@@ -4623,6 +4633,11 @@ struct PlanOverviewModuleView: View {
                     Text(goal.title)
                         .font(Typo.ui(20, .semibold))
                         .foregroundStyle(Palette.text)
+                    if plan.goalsError != nil {
+                        Text("暂未刷新成功，仍显示上次目标")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    }
                     HStack(spacing: Space.sm) {
                         Text(goal.horizonLabel)
                             .font(Typo.ui(12, .medium))
@@ -4645,6 +4660,12 @@ struct PlanOverviewModuleView: View {
                             Text("来源").font(Typo.auxText).foregroundStyle(Palette.dim)
                             Spacer()
                             Text(source).font(Typo.bodyText).foregroundStyle(Palette.text)
+                        }
+                    } else {
+                        HStack {
+                            Text("来源").font(Typo.auxText).foregroundStyle(Palette.dim)
+                            Spacer()
+                            Text("来源未上报").font(Typo.bodyText).foregroundStyle(Palette.dim)
                         }
                     }
                 }
@@ -4860,6 +4881,11 @@ struct PlanOverviewModuleView: View {
                     Text(entry.title)
                         .font(Typo.ui(20, .semibold))
                         .foregroundStyle(Palette.text)
+                    if plan.kbError != nil {
+                        Text("知识库暂时无法更新，仍显示上次内容")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                    }
                     HStack(spacing: Space.sm) {
                         Text(entry.categoryLabel)
                             .font(Typo.ui(12, .medium))

@@ -43,7 +43,9 @@ final class AgentCardStore: ObservableObject {
 
     /// 合作接口顺带下发的 Card/触发边直接入账，不再多打一枪。
     func ingest(cooperation resp: V3CooperationResponse) {
-        loadFailed = false
+        if resp.agentCards != nil || resp.backendWatchEdges != nil {
+            loadFailed = false
+        }
         if let cards = resp.agentCards {
             backendCards = cards.filter(\.isValid)
         }
@@ -65,7 +67,7 @@ final class AgentCardStore: ObservableObject {
         loadAttempted = true
         if let resp = try? await store.client.v3AgentCards(config: store.config) {
             let validCards = resp.cards.filter(\.isValid)
-            if !validCards.isEmpty { backendCards = validCards }
+            backendCards = validCards
             // 只保留六人之间的触发边（* / Liliana / Etherea 不是图节点）。
             let members = Set(TeamAgentCards.all.map { $0.displayName.lowercased() })
             let edges = resp.watchEdges.filter {
@@ -1038,7 +1040,14 @@ struct TeamMemberDetailView: View {
         return all.filter { msg in
             (msg.from == name && msg.to == "Liliana") ||
             (msg.from == "Liliana" && msg.to == name)
-        }.sorted { ($0.ts ?? 0) < ($1.ts ?? 0) }
+        }.sorted { a, b in
+            switch (a.ts, b.ts) {
+            case let (x?, y?): return x < y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return false
+            }
+        }
     }
 
     private func send() async {

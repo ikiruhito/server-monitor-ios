@@ -815,8 +815,8 @@ struct DispatchVizView: View {
                         ? (attention > 0
                            ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
                            : "另有 \(memberIdle) 名成员未在干活，包含待命、空闲或状态未分类成员。")
-                        : "所有已上报成员都在干活。"
-                    Text(store.error == nil ? summary : "上次读取：\(summary)")
+                        : (attention == 0 && (memberWorking ?? 0) > 0 ? "所有已上报成员都在干活。" : "状态未知")
+                    Text((store.error == nil && store.payload?.ok == true) ? summary : "上次读取：\(summary)")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -867,7 +867,12 @@ struct DispatchVizView: View {
         ATCard {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
-                              trailing: (store.error == nil ? "" : "上次读取：") + (items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条"),
+                              trailing: {
+                                  let stale = store.error != nil || store.payload?.ok != true
+                                  if items.isEmpty && stale { return "上次读取：暂未获取" }
+                                  let countText = items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条"
+                                  return (stale ? "上次读取：" : "") + countText
+                              }(),
                               symbol: "hourglass")
                 let shown = Array(items.prefix(50))
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
@@ -920,7 +925,7 @@ struct DispatchVizView: View {
                     title: "成员",
                     trailing: members.flatMap { list -> String? in
                         guard !list.isEmpty else { return nil }
-                        let oldPrefix = store.error == nil ? "" : "上次读取："
+                        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
                         let known = list.filter { member in
                             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                             return !status.isEmpty && status != "unknown"
@@ -940,7 +945,7 @@ struct DispatchVizView: View {
                         if working > 0 {
                             return oldPrefix + (unknownCount > 0 ? "\(working) 名成员正在工作，\(unknownCount) 名状态未确认" : "\(working) 名成员正在工作")
                         }
-                        let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").lowercased()) }.count
+                        let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }.count
                         return oldPrefix + (standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认")
                     },
                     symbol: "person.3.fill"
@@ -1007,7 +1012,10 @@ struct DispatchVizView: View {
                         .tint(Palette.accent)
                     }
                 } else {
-                    Label(members == nil ? (store.error == nil ? "成员数据暂未获取" : "上次读取：成员数据暂未获取") : (store.error == nil ? "暂无成员上报" : "上次读取：暂无成员上报"), systemImage: "person.3")
+                    let stale = store.error != nil || store.payload?.ok != true
+                    let unavailable = members == nil || store.payload?.ok != true
+                    let emptyText = unavailable ? "成员数据暂未获取" : "暂无成员上报"
+                    Label(stale ? "上次读取：\(emptyText)" : emptyText, systemImage: "person.3")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -1047,7 +1055,7 @@ struct DispatchVizView: View {
 
     private func matchesMemberFilter(_ m: DispatchPayload.Member, _ filter: MemberFilter?) -> Bool {
         guard let filter else { return true }
-        let status = (m.status ?? "").lowercased()
+        let status = (m.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         switch filter {
         case .working: return m.isWorking
         case .standby: return ["idle", "standby", "available", "ready"].contains(status)
@@ -1155,7 +1163,11 @@ struct DispatchVizView: View {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(
                     title: "任务时间线",
-                    trailing: orders.map { (store.error == nil ? "" : "上次读取：") + "共 \($0.count) 条" },
+                    trailing: orders.map { list in
+                        let stale = store.error != nil || store.payload?.ok != true
+                        if list.isEmpty && stale { return "上次读取：任务记录暂未获取" }
+                        return (stale ? "上次读取：" : "") + "共 \(list.count) 条"
+                    },
                     symbol: "timeline.selection"
                 )
                 if let orders, !orders.isEmpty {
@@ -1178,7 +1190,10 @@ struct DispatchVizView: View {
                             .foregroundStyle(Palette.dim)
                     }
                 } else {
-                    Label(orders == nil ? (store.error == nil ? "任务记录暂未获取" : "上次读取：任务记录暂未获取") : (store.error == nil ? "暂时没有任务记录" : "上次读取：暂时没有任务记录"), systemImage: "timeline.selection")
+                    let stale = store.error != nil || store.payload?.ok != true
+                    let unavailable = orders == nil || store.payload?.ok != true
+                    let emptyText = unavailable ? "任务记录暂未获取" : "暂时没有任务记录"
+                    Label(stale ? "上次读取：\(emptyText)" : emptyText, systemImage: "timeline.selection")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -1309,7 +1324,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        let oldPrefix = store.error == nil ? "" : "上次读取："
+                        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
                         let missing = routing.routes == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "路由表暂未获取" : "暂无路由配置"), systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
@@ -1319,7 +1334,7 @@ struct DispatchVizView: View {
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(providers.enumerated()), id: \.offset) { pair in
-                            let oldPrefix = store.error == nil ? "" : "上次读取："
+                            let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
                             let modelsText: String = {
                                 if !pair.element.models.isEmpty {
                                     return pair.element.models.joined(separator: "、")
