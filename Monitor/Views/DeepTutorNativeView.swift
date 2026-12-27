@@ -4026,6 +4026,12 @@ struct DTNewChatView: View {
             return
         }
         await courseStore.loadCourses()
+        if Task.isCancelled {
+            courseLoadError = "加载已取消，请重试"
+            didLoadCourses = true
+            isLoadingCourses = false
+            return
+        }
         if let error = courseStore.error {
             let trimmed = error.trimmingCharacters(in: .whitespacesAndNewlines)
             courseLoadError = trimmed.isEmpty ? "加载失败，请重试" : trimmed
@@ -4644,6 +4650,7 @@ struct DTBooksSection: View {
             if generation == loadGeneration {
                 if Task.isCancelled {
                     didLoad = false
+                    errorText = "加载已取消，请重试"
                 } else {
                     didLoad = true
                     errorText = "加载已取消，请重试"
@@ -4654,6 +4661,7 @@ struct DTBooksSection: View {
             if generation == loadGeneration {
                 if Task.isCancelled {
                     didLoad = false
+                    errorText = "加载已取消，请重试"
                 } else {
                     didLoad = true
                     errorText = "加载已取消，请重试"

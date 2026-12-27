@@ -675,7 +675,7 @@ private extension PhotoForm {
             if !name.isEmpty { parts.append(name) }
             let kcal = HealthPhotoFormat.clean(foodCalories)
             if !kcal.isEmpty { parts.append("\(kcal) kcal") }
-            if name.isEmpty && kcal.isEmpty && HealthPhotoFormat.clean(foodProtein).isEmpty && HealthPhotoFormat.clean(foodCarbs).isEmpty && HealthPhotoFormat.clean(foodFat).isEmpty && HealthPhotoFormat.clean(foodPortion).isEmpty {
+            if name.isEmpty && kcal.isEmpty {
                 parts.append("—")
             }
         default:

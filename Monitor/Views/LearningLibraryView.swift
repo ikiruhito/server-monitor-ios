@@ -751,9 +751,13 @@ struct LearningHomeView: View {
                 }
                 let searchTextBeforeLoad = kbSearchText
                 await library.load()
-                if !selectedKBName.isEmpty,
-                   library.kbLibraries.contains(where: { $0.name == selectedKBName }),
-                   library.selectedKB != selectedKBName {
+                let savedKBName = selectedKBName
+                let hasSavedKBName = !savedKBName.isEmpty
+                let savedKBExists = hasSavedKBName && library.kbLibraries.contains(where: { (summary: LearningKBSummary) -> Bool in
+                    summary.name == savedKBName
+                })
+                let needsSavedKBSelection = savedKBExists && library.selectedKB != savedKBName
+                if needsSavedKBSelection {
                     if kbSearchText == searchTextBeforeLoad {
                         kbSearchText = ""
                     }
@@ -773,9 +777,13 @@ struct LearningHomeView: View {
             .refreshable {
                 let searchTextBeforeLoad = kbSearchText
                 await library.load()
-                if !selectedKBName.isEmpty,
-                   library.kbLibraries.contains(where: { $0.name == selectedKBName }),
-                   library.selectedKB != selectedKBName {
+                let savedKBName = selectedKBName
+                let hasSavedKBName = !savedKBName.isEmpty
+                let savedKBExists = hasSavedKBName && library.kbLibraries.contains(where: { (summary: LearningKBSummary) -> Bool in
+                    summary.name == savedKBName
+                })
+                let needsSavedKBSelection = savedKBExists && library.selectedKB != savedKBName
+                if needsSavedKBSelection {
                     if kbSearchText == searchTextBeforeLoad {
                         kbSearchText = ""
                     }
@@ -1080,9 +1088,10 @@ struct LearningHomeView: View {
                     if !showingKBSearchResults {
                         kbSelectedLibraryFiles
                     }
-                    if library.kbListNotice == nil,
-                       library.kbFiles != nil,
-                       let err = library.kbFiles?.error?.displayText ?? library.kbError {
+                    let kbListNoticeCleared = library.kbListNotice == nil
+                    let hasKBFilesPayload = library.kbFiles != nil
+                    let kbFilesErrText = library.kbFiles?.error?.displayText ?? library.kbError
+                    if kbListNoticeCleared && hasKBFilesPayload, let err = kbFilesErrText {
                         Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1119,7 +1128,9 @@ struct LearningHomeView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if expandedLibrary == lib.name {
-                                if lib.ok == true, lib.error == nil, let files = lib.files {
+                                let libIsOK = lib.ok == true
+                                let libHasNoError = lib.error == nil
+                                if libIsOK && libHasNoError, let files = lib.files {
                                     ForEach(files) { file in
                                     Button {
                                         selectedKBFile = LearningKBFileRef(library: lib.name, name: file.name)

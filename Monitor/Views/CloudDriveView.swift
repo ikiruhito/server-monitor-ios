@@ -1821,7 +1821,7 @@ struct CloudDriveModuleView: View {
                             Spacer()
                         }
                         .frame(minHeight: 44)
-                    } else if let err = store.errorText {
+                    } else if let err = store.fileListErrorText ?? store.errorText {
                         HStack(spacing: Space.sm) {
                             Image(systemName: "exclamationmark.circle")
                                 .foregroundColor(Palette.warn)
@@ -2500,7 +2500,7 @@ private struct FileDetailSheet: View {
                 }
                 MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline == true || store.currentSource?.id != store.source || !store.items.contains(where: { existing in
+                let itemStillListed = store.items.contains(where: { existing in
                     existing.itemId == item.itemId &&
                     existing.name == item.name &&
                     existing.isDirectory == item.isDirectory &&
@@ -2509,7 +2509,9 @@ private struct FileDetailSheet: View {
                     existing.extLower == item.extLower &&
                     existing.sizeBytes == item.sizeBytes &&
                     existing.modifiedAt == item.modifiedAt
-                }) {
+                })
+                let showsStaleFileInfo = store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline == true || store.currentSource?.id != store.source || !itemStillListed
+                if showsStaleFileInfo {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -2743,7 +2745,8 @@ private struct FileDetailSheet: View {
     }
 
     private func createShare() async {
-        guard !isBusy, !store.shareNeedsVerification, !shareNeedsCheck else { return }
+        let canCreateShare = !isBusy && !store.shareNeedsVerification && !shareNeedsCheck
+        guard canCreateShare else { return }
         localError = nil
         shareResult = nil
         shareNeedsCheck = false

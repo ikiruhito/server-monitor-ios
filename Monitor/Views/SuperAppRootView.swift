@@ -1263,7 +1263,7 @@ struct TeamModuleView: View {
     private var team: SuperAppTeamSection? { overview.overview?.team }
 
     private var teamStaleForDisplay: Bool {
-        guard let data = overview.overview else { return false }
+        guard let data = overview.overview, team != nil else { return false }
         if data.staleSections.contains("team") { return true }
         if team?.error != nil { return true }
         if let updatedAt = data.sectionLastSuccessAt["team"] {
@@ -1285,7 +1285,7 @@ struct TeamModuleView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Space.groupGap) {
                             OverviewStatusBanner()
-                            if (overview.error != nil || team?.error != nil || team?.ok == false), overview.overview != nil {
+                            if (overview.error != nil || team?.error != nil || team?.ok == false), team != nil {
                                 Text("刷新失败，显示的是上次数据")
                                     .font(Typo.auxText)
                                     .foregroundStyle(Palette.warn)
@@ -1675,7 +1675,7 @@ struct LearningModuleView: View {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : (learning == nil ? "Anki 状态未知" : (learning?.anki == nil ? "Anki 尚未配置" : "Anki 状态未知"))) : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                         if overview.error != nil, review != nil {
                             Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
-                        } else if overview.error == nil, review?.stale == true || learningStaleForDisplay {
+                        } else if overview.error == nil, review != nil, (review?.stale == true || learningStaleForDisplay) {
                             Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
@@ -1700,7 +1700,7 @@ struct LearningModuleView: View {
                 }
             }
             let stats = learning?.anki?.stats
-            if stats?.ok != true {
+            if stats?.ok != true || stats?.error != nil {
                 ATCard {
                     VStack(alignment: .leading, spacing: 4) {
                         ATSectionHeader(title: "Anki 统计", symbol: "chart.bar")
@@ -1851,7 +1851,8 @@ struct CloudModuleView: View {
                             .foregroundStyle(Palette.warn)
                     } else if overview.error == nil,
                               (overview.overview?.cloud?.ok == true || overview.overview?.cloud?.ok == nil),
-                              (overview.overview?.staleSections ?? []).contains("cloud") {
+                              (overview.overview?.staleSections ?? []).contains("cloud"),
+                              !sources.isEmpty {
                         Text("内容可能不是最新")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
