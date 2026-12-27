@@ -612,7 +612,14 @@ final class LocalBackupManager: ObservableObject {
         do {
             let r: (data: LocalBackupLatest, meta: SuperAppMeta?) =
                 try await api.get(SuperAppEndpoint.backupLatest)
-            guard r.data.payload?.entries != nil || r.data.entries != nil else {
+            let payloadEntries = r.data.payload?.entries
+            let topEntries = r.data.entries
+            guard payloadEntries != nil || topEntries != nil else {
+                recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
+                return
+            }
+            if let payloadEntries, let topEntries,
+               payloadEntries.isEmpty && !topEntries.isEmpty {
                 recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
                 return
             }
@@ -1120,7 +1127,9 @@ struct BackupSettingsView: View {
                         && manager.status?.latest == nil
                         && manager.lastError?.hasPrefix("读取备份状态失败") != true
                         && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true)) {
-                    MetricRow(label: "服务器版本数", value: "\(count)")
+                    MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
+                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true) ? "服务器上次版本数" : "服务器版本数",
+                              value: "\(count)")
                         .monospacedDigit()
                 }
                 if manager.status != nil, let error = manager.lastError,

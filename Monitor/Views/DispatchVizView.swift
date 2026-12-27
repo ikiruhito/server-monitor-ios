@@ -967,7 +967,7 @@ struct DispatchVizView: View {
                     }
                     if working.isEmpty && notWorking.isEmpty {
                         let emptyText = (hasUnknownStatus || store.payload?.ok != true) ? "状态未知" : "该筛选下暂无成员"
-                        Text(store.error == nil ? emptyText : "上次读取：\(emptyText)")
+                        Text((store.error == nil && store.payload?.ok == true) ? emptyText : "上次读取：\(emptyText)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1165,7 +1165,7 @@ struct DispatchVizView: View {
                     title: "任务时间线",
                     trailing: orders.map { list in
                         let stale = store.error != nil || store.payload?.ok != true
-                        if list.isEmpty && stale { return "上次读取：任务记录暂未获取" }
+                        if list.isEmpty && store.payload?.ok != true { return "上次读取：任务记录暂未获取" }
                         return (stale ? "上次读取：" : "") + "共 \(list.count) 条"
                     },
                     symbol: "timeline.selection"
@@ -1357,7 +1357,7 @@ struct DispatchVizView: View {
                             .accessibilityElement(children: .combine)
                         }
                     } else {
-                        let oldPrefix = store.error == nil ? "" : "上次读取："
+                        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
                         let missing = routing.providers == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "服务商信息暂未获取" : "暂无服务商信息"), systemImage: "cube")
                             .font(Typo.auxText)

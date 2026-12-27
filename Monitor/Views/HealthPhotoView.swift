@@ -141,7 +141,9 @@ enum PhotoJSONValue: Decodable {
     var displayText: String {
         switch self {
         case .string(let s): return HealthPhotoFormat.clean(s).isEmpty ? "—" : s
-        case .number(let d): return HealthPhotoFormat.numberText(d)
+        case .number(let d):
+            let text = HealthPhotoFormat.numberText(d)
+            return text.isEmpty ? "—" : text
         case .bool(let b): return b ? "true" : "false"
         case .null: return "—"
         case .array(let a):
@@ -293,7 +295,7 @@ enum HealthPhotoFormat {
 
     /// 数值回填：整数不带小数点，小数最多两位
     static func numberText(_ v: Double?) -> String {
-        guard let v else { return "" }
+        guard let v, v.isFinite else { return "" }
         return numberFormatter.string(from: NSNumber(value: v)) ?? String(v)
     }
 
@@ -466,6 +468,8 @@ final class HealthPhotoStore: ObservableObject {
     /// 只识别不写库
     func extract(imageBase64: String, mime: String) async -> PhotoDraft? {
         guard !isExtracting, !isConfirming else { return nil }
+        photoConfirmIdempotencyKey = nil
+        photoConfirmDraftBody = nil
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             error = "还没配置服务器，请先去「基础设施」填好"
             retryTitle = "重试"
@@ -1258,7 +1262,7 @@ struct HealthPhotoView: View {
                 ATSectionHeader(title: (localError ?? "").hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
-                             message: HealthPhotoFormat.clean(localError ?? "").isEmpty ? "没读出来，换张更清晰的图或重试。" : (localError ?? ""),
+                             message: HealthPhotoFormat.clean(localError ?? store.error ?? "").isEmpty ? "没读出来，换张更清晰的图或重试。" : (localError ?? store.error ?? ""),
                              actionTitle: pendingBase64 == nil ? "重新选图" : "重试识别") {
                     if pendingBase64 == nil {
                         resetToPick()

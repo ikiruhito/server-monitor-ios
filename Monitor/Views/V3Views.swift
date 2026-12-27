@@ -186,6 +186,7 @@ final class V3Store: ObservableObject {
             searchError = nil
         } catch {
             guard generation == searchGeneration else { return }
+            searchResults = []
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             searchError = msg.isEmpty ? "搜索失败" : msg
         }
@@ -778,6 +779,10 @@ struct EventsView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsLink() } }
             .refreshable { await v3.load(store) }
             .task { await v3.load(store) }
+            .onChange(of: query) { _, _ in
+                v3.searched = false
+                v3.searchError = nil
+            }
         }
     }
     /// 事件标题：标题/正文缺失或为空显示 —，不伪造内容。

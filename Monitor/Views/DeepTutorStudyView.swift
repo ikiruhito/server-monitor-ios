@@ -690,6 +690,7 @@ final class DTPendingStore: ObservableObject {
         if case .submitting = phase { return }
         if case .generating = phase { return }
 
+        skipNotice = nil
         let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cid.isEmpty else {
             phase = .failed("课程标识缺失，无法提交答案。请检查课程后重试。", .submit)
@@ -699,6 +700,10 @@ final class DTPendingStore: ObservableObject {
             pending = nil
             masteryBefore = nil
             lastKnownMastery = nil
+            submittedAnswer = nil
+            pendingAnswer = nil
+            activeSubmissionKey = nil
+            activeRequestID = nil
             phase = .failed("课程已切换，请重新加载当前题目。", .load)
             return
         }
@@ -777,6 +782,7 @@ final class DTPendingStore: ObservableObject {
         if case .generating = phase { return }
         if case .submitting = phase { return }
 
+        skipNotice = nil
         let cid = courseID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cid.isEmpty else {
             phase = .failed("课程标识缺失，无法出题。请检查课程后重试。", .nextQuestion)
@@ -786,6 +792,10 @@ final class DTPendingStore: ObservableObject {
             pending = nil
             masteryBefore = nil
             lastKnownMastery = nil
+            submittedAnswer = nil
+            pendingAnswer = nil
+            activeSubmissionKey = nil
+            activeRequestID = nil
             phase = .failed("课程已切换，请重新加载当前题目。", .load)
             return
         }

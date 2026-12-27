@@ -834,9 +834,9 @@ struct LifeOSHomeView: View {
                                        sub: "目标 \(studyGoalText)")
                             Spacer()
                             ringColumn(icon: "figure.run", color: Palette.accent,
-                                       progress: store.steps.map { Double($0) / Double(max(stepsGoal, 1)) },
+                                       progress: (store.healthUnavailableText(for: "步数") == nil ? store.steps : nil).map { Double($0) / Double(max(stepsGoal, 1)) },
                                        title: "运动",
-                                       number: store.steps.map { Double($0) },
+                                       number: (store.healthUnavailableText(for: "步数") == nil ? store.steps : nil).map { Double($0) },
                                        suffix: "步",
                                        fallback: store.healthUnavailableText(for: "步数") ?? "暂无",
                                        delay: 0.12,
@@ -1186,11 +1186,11 @@ struct LifeOSHealthView: View {
             }
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" })
+                       value: (store.healthUnavailableText(for: "活动消耗") == nil && HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" })
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" })
+                       value: (store.healthUnavailableText(for: "步数") == nil && HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" })
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" })
+                       value: (store.manualSleepMinutes ?? (store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" })
             }
             if let note = store.healthNote, !note.isEmpty {
                 let healthFailed = note.contains("失败") || note.contains("不支持") || note.contains("不可用") || note.contains("未授权")
@@ -1367,16 +1367,18 @@ struct LifeOSLifeView: View {
         sleepGoalMinutes % 60 == 0 ? "\(sleepGoalMinutes / 60)h" : String(format: "%.1fh", Double(sleepGoalMinutes) / 60)
     }
     private var sleepText: String {
-        guard let m = store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil), store.manualSleepMinutes != nil || m > 0 else {
-            return store.healthUnavailableText(for: "睡眠") ?? "暂无"
+        if let manual = store.manualSleepMinutes {
+            return "\(manual / 60)h \(manual % 60)min"
         }
+        if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
+        guard HKHealthStore.isHealthDataAvailable(),
+              let m = store.sleepMinutes else { return "暂无" }
         return "\(m / 60)h \(m % 60)min"
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
-        if HKHealthStore.isHealthDataAvailable(), store.healthLoading { return "读取中" }
-        if HKHealthStore.isHealthDataAvailable(), (store.sleepMinutes ?? 0) > 0 { return "健康 App" }
+        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
         return "未记录"
     }
     var body: some View {
@@ -1419,7 +1421,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes != nil || (HKHealthStore.isHealthDataAvailable() && (store.sleepMinutes ?? 0) > 0)) ? Palette.text : Palette.dim)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes != nil || (store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() && store.sleepMinutes != nil)) ? Palette.text : Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
@@ -1429,7 +1431,7 @@ struct LifeOSLifeView: View {
                                 .accessibilityLabel("增加 30 分钟睡眠记录")
                             Button { store.adjustSleep(-30) } label: { Text("-30").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 44) }
                                 .accessibilityLabel("减少 30 分钟睡眠记录")
-                                .disabled(store.manualSleepMinutes == nil && !(HKHealthStore.isHealthDataAvailable() && (store.sleepMinutes ?? 0) > 0))
+                                .disabled(store.manualSleepMinutes == nil && !(store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() && (store.sleepMinutes.map { $0 > 0 } == true)))
                         }.font(Typo.ui(13, .semibold)).buttonStyle(.bordered)
                     }.frame(maxWidth: .infinity)
                 }
@@ -1584,7 +1586,7 @@ struct LifeOSMeView: View {
                             .foregroundStyle(overBudget ? Palette.warn : Palette.dim)
                     }
                 } else {
-                    Text(p.teamBudget == nil ? "未设置团队预算，暂不计算剩余额度" : ((rawBudget ?? 0) <= 0 ? "团队预算非正数，暂不计算使用进度" : "今日用量暂无，暂不计算使用进度"))
+                    Text(p.teamBudget == nil ? "未设置团队预算，暂不计算剩余额度" : (budget == nil ? "团队预算非正数，暂不计算使用进度" : "今日用量暂无，暂不计算使用进度"))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                 }
             }

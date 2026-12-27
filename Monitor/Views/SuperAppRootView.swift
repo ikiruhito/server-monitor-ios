@@ -568,11 +568,13 @@ struct DashboardModuleView: View {
         if overview.overview != nil && !store.isConfigured { return true }
         if overview.overview?.team?.error != nil { return true }
         if let monitor = overview.overview?.team?.monitor,
-           let ok = monitor.coreOk, let total = monitor.coreTotal, ok < total {
+           let ok = monitor.coreOk, ok >= 0,
+           let total = monitor.coreTotal, total > 0, ok < total {
             return true
         }
         if let services = overview.overview?.team?.monitor?.services,
-           let ok = services.okCount, let total = services.total, ok < total {
+           let ok = services.okCount, ok >= 0,
+           let total = services.total, total > 0, ok < total {
             return true
         }
         if let ok = overview.overview?.team?.ok, !ok { return true }
