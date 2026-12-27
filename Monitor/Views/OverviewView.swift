@@ -261,18 +261,18 @@ struct ServicesSummaryCard: View {
     private var summaryText: String {
         if items.isEmpty {
             if store.services.value?.items != nil {
-                if store.services.error != nil { return "0 项服务" }
+                if store.services.error != nil { return "读取失败" }
                 if store.services.isLoading { return "读取中" }
                 return "0 项服务"
             }
             if store.services.error != nil {
-                if store.summary.value?.services != nil { return "0 项服务" }
+                if store.summary.value?.services != nil && store.summary.error == nil { return "0 项服务" }
                 return "读取失败"
             }
             if store.services.isLoading { return "读取中" }
             if store.services.value?.items == nil {
                 if store.summary.value?.services != nil {
-                    if store.summary.error != nil { return "0 项服务" }
+                    if store.summary.error != nil { return "读取失败" }
                     if store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce { return "读取中" }
                     return "0 项服务"
                 }
@@ -1173,6 +1173,14 @@ struct ServicesCard: View {
                     )
                 } else if store.services.value?.items == nil && store.summary.value?.services == nil {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
+                } else if (store.services.value?.items != nil && store.services.error != nil)
+                            || (store.services.value?.items == nil && store.summary.value?.services != nil && store.summary.error != nil) {
+                    ATEmptyState(
+                        symbol: "exclamationmark.triangle",
+                        message: "服务状态暂时读取失败，请稍后重试",
+                        actionTitle: "重试",
+                        action: { Task { await store.loadServices() } }
+                    )
                 } else {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
                 }

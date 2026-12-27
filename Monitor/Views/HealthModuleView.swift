@@ -981,7 +981,7 @@ struct HealthModuleView: View {
                 }
                 if weight.error != nil {
                     HStack {
-                        Label(weight.list == nil ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((weight.error?.contains("未知") == true) ? "\(weight.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
+                        Label((weight.latestEntry == nil && recentItems.isEmpty) ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((weight.error?.contains("未知") == true) ? "\(weight.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

@@ -1309,7 +1309,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = store.error == nil ? "" : "上次读取："
-                        let missing = routing.routes == nil || (store.error == nil && store.payload?.ok != true)
+                        let missing = routing.routes == nil || routing.ok == false || routing.wb2apiOk == false || routing.dispatchOk == false || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "路由表暂未获取" : "暂无路由配置"), systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1336,7 +1336,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = store.error == nil ? "" : "上次读取："
-                        let missing = routing.providers == nil || (store.error == nil && store.payload?.ok != true)
+                        let missing = routing.providers == nil || routing.ok == false || routing.wb2apiOk == false || routing.dispatchOk == false || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "服务商信息暂未获取" : "暂无服务商信息"), systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

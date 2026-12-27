@@ -601,7 +601,15 @@ struct ServerAIModuleView: View {
                     let servicesTruncated = (reportedServiceTotal ?? 0) > store.services.count
                     let servicesTotalUnknown = reportedServiceTotal == nil
                     let listedCoreDown: Int? = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : nil
-                    let overviewOnlyDownNote: String? = (health != .healthy && (nonCoreDown == nil || nonCoreDown == 0) && (listedCoreDown == nil || listedCoreDown == 0) && (ov.services?.downCount ?? 0) > 0) ? "概览报告 \(ov.services?.downCount ?? 0) 个服务已停" : nil
+                    let knownOverviewDownCount = ov.services?.downCount.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+                    let overviewOnlyDownNote: String? = {
+                        guard health != .healthy,
+                              nonCoreDown == nil || nonCoreDown == 0,
+                              listedCoreDown == nil || listedCoreDown == 0,
+                              let knownOverviewDownCount,
+                              knownOverviewDownCount > 0 else { return nil }
+                        return "概览报告 \(knownOverviewDownCount) 个服务已停"
+                    }()
                     let auxParts = [
                         nonCoreDown.flatMap { (count: Int) -> String? in
                             guard count > 0 else { return nil }
@@ -1503,16 +1511,24 @@ struct ServerAIModuleView: View {
                                 .disabled(store.inFlight)
                         }
                     }
-                    let updatedTsText = r.wb2api?.updatedTs.flatMap { (ts: Int) -> String? in
-                        guard ts > 0 else { return nil }
-                        return ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(ts)))
-                    }
-                    let updated = r.wb2api?.ok == true ? (r.wb2api?.updatedAt.flatMap { value in humanTime(value) } ?? updatedTsText.flatMap { (value: String) -> String? in humanTime(value) }) : nil
+                    let updatedDate: Date? = {
+                        if let raw = r.wb2api?.updatedAt?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+                            let iso = ISO8601DateFormatter()
+                            if let date = iso.date(from: raw) { return date }
+                            iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                            if let date = iso.date(from: raw) { return date }
+                        }
+                        if let ts = r.wb2api?.updatedTs, ts > 0 {
+                            return Date(timeIntervalSince1970: TimeInterval(ts))
+                        }
+                        return nil
+                    }()
+                    let updated = r.wb2api?.ok == true ? updatedDate.flatMap { (date: Date) -> String? in humanTime(ISO8601DateFormatter().string(from: date)) } : nil
                     let updatedParts: [String] = updated.map { (value: String) -> [String] in ["更新于 \(value)"] } ?? (r.wb2api?.ok == true ? ["更新时间暂未获取"] : [])
                     let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let staleMarkers = ["stale", "old", "expired", "cached", "cache"]
-                    let isStale = staleMarkers.contains { marker in qualityRaw.contains(marker) || sourceRaw.contains(marker) } || (r.wb2api?.ok == true && (r.wb2api?.updatedTs.map { (ts: Int) -> Bool in ts > 0 && Date().timeIntervalSince1970 - TimeInterval(ts) > 600 } ?? false))
+                    let isStale = r.wb2api?.ok == true && (staleMarkers.contains { (marker: String) -> Bool in qualityRaw.contains(marker) || sourceRaw.contains(marker) } || (r.wb2api?.updatedTs.map { (ts: Int) -> Bool in ts > 0 && Date().timeIntervalSince1970 - TimeInterval(ts) > 600 } ?? false) || (updatedDate.map { (date: Date) -> Bool in Date().timeIntervalSince(date) > 600 } ?? false))
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
                     Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

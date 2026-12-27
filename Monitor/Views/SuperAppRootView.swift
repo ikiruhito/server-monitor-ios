@@ -3854,10 +3854,14 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "今日时间线", symbol: "timeline.selection")
-                if plan.today?.items == nil || plan.today?.day != todayKey() {
-                    ATEmptyState(symbol: "calendar", message: plan.error != nil ? "读取失败" : "状态未读取")
+                if plan.today?.items == nil || plan.today?.day == nil {
+                    ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "读取失败" : "状态未读取")
+                } else if plan.today?.day != todayKey() {
+                    ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "非今日（上次数据）" : "非今日")
                 } else if items.isEmpty {
-                    if plan.error != nil {
+                    if plan.loadError != nil {
+                        ATEmptyState(symbol: "calendar", message: "读取失败")
+                    } else if plan.error != nil {
                         Text("操作未成功，当前内容已保留")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
@@ -3865,8 +3869,8 @@ struct PlanOverviewModuleView: View {
                         ATEmptyState(symbol: "calendar", message: "今天还没有安排")
                     }
                 } else {
-                    if plan.error != nil {
-                        Text("操作未成功，当前内容已保留")
+                    if plan.loadError != nil || plan.error != nil {
+                        Text(plan.loadError != nil ? "读取失败，仍显示上次内容" : "操作未成功，当前内容已保留")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                     }
@@ -3931,9 +3935,9 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if (plan.error != nil || plan.today?.day != todayKey()), plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
+                if (plan.loadError != nil || plan.error != nil || plan.today?.day != todayKey()), plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
                     HStack(spacing: Space.sm) {
-                        Text(items.isEmpty ? "操作未成功，当前内容已保留" : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容"))
+                        Text(items.isEmpty ? (plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留") : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容"))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
@@ -3945,7 +3949,7 @@ struct PlanOverviewModuleView: View {
                             .buttonStyle(.plain)
                             .disabled(plan.isLoading)
                     }
-                } else if plan.error == nil, let notice = plan.notice {
+                } else if plan.error == nil && plan.loadError == nil, let notice = plan.notice {
                     Text(notice).font(Typo.ui(12)).foregroundStyle(Palette.ok)
                 }
 
@@ -3956,7 +3960,7 @@ struct PlanOverviewModuleView: View {
                 if plan.isLoading && items.isEmpty {
                     ATLoadingRow(text: "读取今日计划…")
                 } else if items.isEmpty {
-                    if plan.error != nil && (plan.today?.items == nil || plan.today?.day != todayKey()) {
+                    if (plan.loadError != nil || plan.error != nil) && (plan.today?.items == nil || plan.today?.day != todayKey()) {
                         HStack(spacing: Space.sm) {
                             Text("暂时无法读取今日计划")
                                 .font(Typo.ui(14, .medium))
@@ -3970,12 +3974,17 @@ struct PlanOverviewModuleView: View {
                                 .buttonStyle(.plain)
                         }
                         .padding(.vertical, Space.xs)
-                    } else if plan.today?.day != todayKey() || plan.today?.items == nil {
+                    } else if plan.today?.day == nil || plan.today?.items == nil {
                         Text("状态未读取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .padding(.vertical, Space.xs)
-                    } else if plan.error == nil {
+                    } else if plan.today?.day != todayKey() {
+                        Text("非今日（上次数据）")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .padding(.vertical, Space.xs)
+                    } else if plan.error == nil && plan.loadError == nil {
                         Text("今天还没有计划，可在下方添加或让 AI 建议。")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -4190,7 +4199,7 @@ struct PlanOverviewModuleView: View {
         } else if planConfig?.autoEnabled == false {
             statusText = "不会自动生成"
         } else {
-            statusText = plan.error != nil ? "读取失败" : "设置暂未读取"
+            statusText = (plan.loadError != nil || plan.error != nil) ? "读取失败" : "设置暂未读取"
         }
         return HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: 2) {
@@ -4200,8 +4209,8 @@ struct PlanOverviewModuleView: View {
                 Text(statusText)
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.dim)
-                if plan.error != nil, planConfig != nil {
-                    Text("操作未成功，仍显示上次设置")
+                if (plan.loadError != nil || plan.error != nil), planConfig != nil {
+                    Text(plan.loadError != nil ? "读取失败，仍显示上次设置" : "操作未成功，仍显示上次设置")
                         .font(Typo.ui(11))
                         .foregroundStyle(Palette.warn)
                 }
@@ -4286,7 +4295,7 @@ struct PlanOverviewModuleView: View {
                     Spacer()
                     Group {
                         if plan.today == nil || diaryLoadedDay != plan.today?.day {
-                            Text(plan.isLoading ? "读取中…" : (plan.error != nil ? "读取失败" : "状态未读取"))
+                            Text(plan.isLoading ? "读取中…" : ((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取"))
                         } else if plan.isSavingDiary {
                             Text("保存中…")
                         } else if plan.diaryConflict {
@@ -4296,8 +4305,8 @@ struct PlanOverviewModuleView: View {
                         } else if plan.today?.diary != nil, diaryDraft != (plan.today?.diary ?? "") {
                             Text(loadDiaryDrafts()[plan.today?.day ?? todayKey()] != nil ? "草稿 · 未同步" : "未保存")
                         } else if plan.today?.diary == nil {
-                            Text(plan.error != nil ? "读取失败" : "状态未读取")
-                        } else if plan.error != nil {
+                            Text((plan.loadError != nil || plan.error != nil) ? "读取失败" : "状态未读取")
+                        } else if plan.loadError != nil || plan.error != nil {
                             Text((plan.today?.diary ?? "").isEmpty ? "上次未写" : "上次已写")
                         } else if let updated = plan.today?.diaryUpdatedAt, let time = diaryTimeText(updated) {
                             Text("已保存 \(time)")
@@ -4311,8 +4320,8 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
-                if plan.error != nil, plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, (!diarySaveAttempted || diaryDraft == (plan.today?.diary ?? "")) {
-                    Text("操作未成功，当前内容已保留")
+                if (plan.loadError != nil || plan.error != nil), plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, (!diarySaveAttempted || diaryDraft == (plan.today?.diary ?? "")) {
+                    Text(plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }

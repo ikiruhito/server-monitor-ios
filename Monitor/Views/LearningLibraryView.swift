@@ -1518,7 +1518,7 @@ struct LearningHomeView: View {
                     let dueReviewUnit: String = r.dueReview != nil ? "张" : ""
                     let todayReviewValue: String = stats?.ok == true ? (stats?.reviewsToday.map { ankiCount($0) } ?? "—") : "—"
                     let todayReviewUnit: String = (stats?.ok == true && stats?.reviewsToday != nil) ? "次" : ""
-                    let todayMinutesValue: String = r.todayMinutes.map { String(format: "%.0f", $0) } ?? "—"
+                    let todayMinutesValue: String = r.todayMinutes.map { String(format: "%.0f", Double($0)) } ?? "—"
                     let todayMinutesUnit: String = r.todayMinutes != nil ? "分钟" : ""
                     VStack(alignment: .leading, spacing: Space.md) {
                         HStack(alignment: .top, spacing: Space.sm) {
@@ -1554,7 +1554,7 @@ struct LearningHomeView: View {
                             Text(r.cardsTotal.map { "总卡片 \(ankiCount($0)) 张" } ?? "总卡片 —")
                             Text("·")
                             if stats?.ok == true, let retention = stats?.retentionPct {
-                                Text("保持率 \(String(format: "%.0f", retention))%")
+                                Text("保持率 \(String(format: "%.0f", Double(retention)))%")
                             } else if stats?.ok != true {
                                 Text("保持率暂未获取")
                             } else {
