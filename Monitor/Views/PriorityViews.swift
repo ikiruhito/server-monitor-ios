@@ -403,7 +403,12 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if let errorText { V22WriteError(text: errorText) }
+            if let errorText {
+                V22WriteError(text: errorText)
+            } else if let err = store.priority.error {
+                let raw = String(describing: err).trimmingCharacters(in: .whitespacesAndNewlines)
+                V22WriteError(text: "进度刷新失败：\(raw.isEmpty ? "未知错误" : raw)。显示上次内容")
+            }
 
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
@@ -514,9 +519,11 @@ struct PriorityProgressView: View {
                                         ? "报告已生成，但明细未下发；开始前快照数据也未下发。"
                                         : "报告已生成，但明细未下发；当前只有开始前快照。")
                                     : (current.quotaReportPresent == false
-                                        ? (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
-                                            ? "结束后会补上消耗差值；当前只有开始前快照。"
-                                            : "还没有消耗差值；当前只有开始前快照。")
+                                        ? (statusText == "状态未知"
+                                            ? "额度消耗报告状态未知，暂不展示消耗差值。"
+                                            : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
+                                                ? "结束后会补上消耗差值；当前只有开始前快照。"
+                                                : "还没有消耗差值；当前只有开始前快照。"))
                                         : "额度消耗报告状态未知，暂不展示消耗差值。")))
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else if current.quotaReportKnown != true {
@@ -536,8 +543,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if !statusUnknown,
-               !["unknown", "未知"].contains((current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()),
+            if statusText != "状态未知",
                (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
                 Button {
                     showCancelConfirm = true
@@ -551,9 +557,7 @@ struct PriorityProgressView: View {
                 .tint(Palette.danger)
                 .disabled(working)
                 .accessibilityHint("会停止集中加速并恢复被暂停任务")
-            } else if !statusUnknown,
-                      !(current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      !["unknown", "未知"].contains((current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+            } else if statusText != "状态未知" {
                 Button("完成") { onDone() }
                     .font(Typo.ui(15, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -599,7 +603,7 @@ struct PriorityProgressView: View {
     @Environment(\.superAppTabActive) private var superAppTabActive
 
     private var statusText: String {
-        if statusUnknown { return "状态未知" }
+        if statusUnknown || store.priority.error != nil { return "状态未知" }
         let raw = (current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch raw.lowercased() {
         case "running", "in_progress": return "集中加速中"

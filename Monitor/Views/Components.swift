@@ -364,7 +364,7 @@ struct UpdatedStamp: View {
         .foregroundStyle(isStale || (ts ?? 0) <= 0 ? Palette.warn : Palette.dim)
         .accessibilityElement(children: .combine)
         .task(id: ts) {
-            guard ts != nil else { return }
+            guard let ts, ts > 0 else { return }
             refresh()
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }

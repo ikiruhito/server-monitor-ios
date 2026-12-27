@@ -107,7 +107,7 @@ struct CompanyView: View {
     private var sortedEmployees: [Employee] {
         employees.enumerated().sorted { a, b in
             func rank(_ e: Employee) -> Int {
-                if e.isWorking && !e.isResting { return 0 }
+                if e.isWorking && !e.isResting && !StatusPalette.teamLabel(for: e.effectiveStatus).contains("待命") { return 0 }
                 if e.isResting { return 2 }
                 return 1
             }
@@ -480,7 +480,7 @@ struct TeamMemberCard: View {
                         .padding(.top, 2)
                     Text(taskLine)
                         .font(Typo.bodyText)
-                        .foregroundStyle(employee.isWorking && !resting ? Palette.text : Palette.dim)
+                        .foregroundStyle(employee.isWorking && !resting && !StatusPalette.teamLabel(for: status).contains("待命") ? Palette.text : Palette.dim)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -774,7 +774,7 @@ struct TeamMemberDetailView: View {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
                                 .font(Typo.ui(16, .semibold))
-                                .foregroundStyle(employee.isWorking && !employee.isResting ? Palette.text : Palette.dim)
+                                .foregroundStyle(employee.isWorking && !employee.isResting && !StatusPalette.teamLabel(for: status).contains("待命") ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

@@ -138,7 +138,9 @@ struct TrendingPanel: View {
     private var sections: [TrendingSection] {
         let order = ["baidu", "x", "weibo", "intl"]
         let raw = store.payload?.sections ?? []
-        return order.compactMap { platform in raw.first { $0.platform == platform } }
+        return order.compactMap { (platform: String) -> TrendingSection? in
+            raw.first { $0.platform == platform }
+        }
     }
     private var current: TrendingSection? {
         sections.first { $0.platform == selected } ?? sections.first

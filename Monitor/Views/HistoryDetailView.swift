@@ -238,7 +238,9 @@ struct MetricChartCard: View {
                     HStack(spacing: Space.sm) {
                         Text("\(meta.bucketsWithData.display)/\(meta.buckets.display) 个时段有数据")
                         if !meta.gaps.isEmpty {
-                            let counts = meta.gaps.compactMap { $0.missingBuckets.int }
+                            let counts: [Int] = meta.gaps.compactMap { (gap) -> Int? in
+                                gap.missingBuckets.int
+                            }
                             Text(counts.count == meta.gaps.count ? "缺口 \(counts.reduce(0, +)) 个时段" : "缺口时段未知")
                         }
                     }

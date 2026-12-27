@@ -448,7 +448,13 @@ struct ConnectionSection: View {
                   store.config.token == token,
                   urlText == url.absoluteString,
                   currentInputToken == cleanedInput else { return }
-            result = .success("\(version) · 整体状态 \(status) · \(v.latencyMs)ms")
+            let latencyText: String
+            if !v.latencyMs.isUnknown, let ms = v.latencyMs.int {
+                latencyText = "\(ms)ms"
+            } else {
+                latencyText = "延迟未知"
+            }
+            result = .success("\(version) · 整体状态 \(status) · \(latencyText)")
         } catch {
             guard !Task.isCancelled,
                   store.config.baseURLString == originalBaseURL,
@@ -756,8 +762,7 @@ struct QuietHoursSection: View {
     }
 
     private var neverSilenced: [String] {
-        guard let q = quiet else { return ["暂未获取夜间通知名单"] }
-        if q.neverSilenced.isEmpty { return ["无"] }
+        guard let q = quiet, !q.neverSilenced.isEmpty else { return [] }
         var seen = Set<String>()
         return q.neverSilenced.compactMap { kind -> String? in
             guard seen.insert(kind).inserted else { return nil }
