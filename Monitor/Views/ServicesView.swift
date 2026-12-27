@@ -417,7 +417,7 @@ private func serviceActionAllowed(
     writeEnabled: Bool,
     policy: ServiceRegistryPolicy?
 ) -> Bool {
-    guard writeEnabled, item.registered != false, item.orphan != true, item.ops.contains(action) else {
+    guard writeEnabled, item.registered == true, item.orphan == false, item.ops.contains(action) else {
         return false
     }
     if item.core == true, policy?.coreOpsBlocked == true {
@@ -734,7 +734,7 @@ struct ServiceActionSheet: View {
 
                     if let errorText { V22WriteError(text: errorText) }
                     if !actionAllowed {
-                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items == nil ? "服务列表状态暂未获取，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) != true ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。")))))
+                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items == nil ? "服务列表状态暂未获取，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) == false ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。")))))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

@@ -30,14 +30,13 @@ final class AgentCardStore: ObservableObject {
 
     /// 生效的 Watch 触发边：后端边 > 后端 Card 的 watches 反推 > 静态定义。
     var watchEdges: [V3CooperationEdge] {
-        if let backendWatchEdges, !backendWatchEdges.isEmpty { return backendWatchEdges }
+        if let backendWatchEdges { return backendWatchEdges }
         let derived = TeamAgentCards.watchEdges(fromCards: backendCards)
         if !derived.isEmpty { return derived }
-        if let backendWatchEdges { return backendWatchEdges }
         return TeamAgentCards.watchEdges
     }
     var watchIsBackend: Bool {
-        (backendWatchEdges?.isEmpty == false)
+        backendWatchEdges != nil
             || !TeamAgentCards.watchEdges(fromCards: backendCards).isEmpty
     }
 
@@ -107,7 +106,11 @@ struct CompanyView: View {
     /// 工作中置顶，其次未知/需关注，空闲在后；同组保持名册顺序。
     private var sortedEmployees: [Employee] {
         employees.enumerated().sorted { a, b in
-            func rank(_ e: Employee) -> Int { e.isWorking ? 0 : (e.isResting ? 2 : 1) }
+            func rank(_ e: Employee) -> Int {
+                if e.isWorking && !e.isResting { return 0 }
+                if e.isResting { return 2 }
+                return 1
+            }
             return rank(a.element) == rank(b.element) ? a.offset < b.offset : rank(a.element) < rank(b.element)
         }.map(\.element)
     }
@@ -477,7 +480,7 @@ struct TeamMemberCard: View {
                         .padding(.top, 2)
                     Text(taskLine)
                         .font(Typo.bodyText)
-                        .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
+                        .foregroundStyle(employee.isWorking && !resting ? Palette.text : Palette.dim)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -611,7 +614,7 @@ struct WorkDurationText: View {
                 .foregroundStyle(Palette.warn)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            } else {
+            } else if let startTs {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     HStack(spacing: Space.xxs) {
                         Image(systemName: "clock.fill")
@@ -625,6 +628,17 @@ struct WorkDurationText: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 }
+            } else {
+                HStack(spacing: Space.xxs) {
+                    Image(systemName: "clock.fill")
+                        .font(.caption2)
+                        .accessibilityHidden(true)
+                    Text("连续工作数据未知")
+                        .font(Typo.auxText)
+                }
+                .foregroundStyle(Palette.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
         }
     }
@@ -756,7 +770,7 @@ struct TeamMemberDetailView: View {
                             ATSectionHeader(title: "当前任务", symbol: "checklist")
                             Text(TeamTextClean.oneLine(currentTaskText, limit: 90))
                                 .font(Typo.ui(16, .semibold))
-                                .foregroundStyle(employee.isWorking ? Palette.text : Palette.dim)
+                                .foregroundStyle(employee.isWorking && !employee.isResting ? Palette.text : Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -788,7 +802,9 @@ struct TeamMemberDetailView: View {
                             } else if conv.isEmpty, store.teamMessages.error != nil {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",
-                                    message: "对话加载失败，请稍后重试",
+                                    message: (store.teamMessages.value?.messages != nil && !(employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                        ? "对话刷新失败，上次读取无对话记录"
+                                        : "对话加载失败，请稍后重试",
                                     actionTitle: "重试",
                                     action: { Task { await store.loadTeamMessages() } }
                                 )

@@ -106,7 +106,8 @@ struct CollaborationGraphView: View {
     private var showReal: Bool { mode != .watch }
     private var showWatch: Bool { mode != .real }
     private func isWorking(_ name: String) -> Bool {
-        employees.first(where: { $0.name == name })?.isWorking == true
+        guard let employee = employees.first(where: { $0.name == name }), employee.isWorking else { return false }
+        return !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
     }
 
     var body: some View {
@@ -204,7 +205,7 @@ struct CollaborationGraphView: View {
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                                     .accessibilityLabel(name)
-                                    .accessibilityValue(employee.isWorking ? "工作中" : StatusPalette.teamLabel(for: employee.effectiveStatus))
+                                    .accessibilityValue(isWorking(name) ? "工作中" : StatusPalette.teamLabel(for: employee.effectiveStatus))
                                     .accessibilityHint("首次点按聚焦，再次点按查看名片")
                                     .accessibilityAddTraits(focusedName == name ? .isSelected : [])
                                     .position(position(for: name, in: geo.size))
@@ -347,7 +348,10 @@ struct CollaborationGraphView: View {
         if !loadedOnce || (!agentCards.watchIsBackend && dedupedWatch.isEmpty) {
             return "触发链数据尚未读取，暂无法判断下游成员是否工作中"
         }
-        if liveChains.isEmpty { return "暂无下游成员工作中的触发链" }
+        if liveChains.isEmpty {
+            if loadError != nil { return "协作记录读取失败，暂无法判断下游成员是否工作中" }
+            return "暂无下游成员工作中的触发链"
+        }
         return "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }
     /// 仅按下游成员工作中排序，不代表触发已发生；默认只露 6 条，信息减法。
@@ -557,8 +561,12 @@ struct GraphNodeView: View {
     var dimmed: Bool = false
     var focused: Bool = false
 
+    private var isActuallyWorking: Bool {
+        employee.isWorking && !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
+    }
+
     private var color: Color {
-        if employee.isWorking { return Palette.ok }
+        if isActuallyWorking { return Palette.ok }
         if employee.isResting { return Palette.dim }
         return StatusPalette.color(for: employee.effectiveStatus)
     }
@@ -572,7 +580,7 @@ struct GraphNodeView: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-            if employee.isWorking {
+            if isActuallyWorking {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     Text("工作中 · \(Fmt.workDuration(since: employee.workStartTs, now: ctx.date))")
                         .font(.caption2.monospacedDigit().weight(.semibold))
@@ -590,8 +598,8 @@ struct GraphNodeView: View {
         .background(Palette.panel.opacity(0.85), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .strokeBorder(focused ? Palette.accent : color.opacity(employee.isWorking ? 0.95 : 0.4),
-                              lineWidth: focused || employee.isWorking ? 1.8 : 0.8)
+                .strokeBorder(focused ? Palette.accent : color.opacity(isActuallyWorking ? 0.95 : 0.4),
+                              lineWidth: focused || isActuallyWorking ? 1.8 : 0.8)
                 .opacity(dimmed ? 0.38 : 1)
         )
     }

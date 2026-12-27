@@ -290,8 +290,6 @@ struct TrendingPanel: View {
                                 loadingRows
                             } else if !s.ok {
                                 compactRetryRow(message: "暂时无法加载该来源热榜")
-                            } else if store.error != nil {
-                                compactRetryRow(message: "暂时无法加载该来源热榜")
                             } else if s.stale == true {
                                 compactRetryRow(message: s.itemsKnown ? "数据较旧，暂无缓存内容" : "数据较旧，明细暂未获取")
                             } else if !s.itemsKnown {
@@ -371,8 +369,10 @@ struct TrendingPanel: View {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }
-                } else {
+                } else if store.payload != nil {
                     compactRetryRow(message: "暂时没有可用热榜来源")
+                } else {
+                    compactRetryRow(message: "热榜数据未知")
                 }
             }
         }

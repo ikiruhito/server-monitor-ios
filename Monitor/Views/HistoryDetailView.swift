@@ -86,7 +86,7 @@ struct HistoryDetailView: View {
                 ATCard {
                     ATEmptyState(
                         symbol: "chart.line.downtrend.xyaxis",
-                        message: "24h 内没有可用趋势。",
+                        message: "24h 趋势数据未知",
                         actionTitle: "重试",
                         action: {
                             Task { await store.loadHistoryBatch24h() }
@@ -231,7 +231,7 @@ struct MetricChartCard: View {
                     }
                     .frame(height: 160)
                     .accessibilityLabel("\(title) 24 小时趋势图")
-                    .accessibilityValue(latestPoint?.value.map { "最新值 \(String(format: "%.1f", $0))\(unit)" } ?? "无样本")
+                    .accessibilityValue(latestPoint?.value.map { "最新值 \(String(format: "%.1f", $0))\(unit)" } ?? (seriesMissing ? "数据未知" : "无样本"))
                 }
 
                 if let meta {

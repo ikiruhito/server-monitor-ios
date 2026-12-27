@@ -93,22 +93,33 @@ struct LogsView: View {
 
                 ATCard {
                     let visible = items
-                    if store.logs.error != nil, !allItems.isEmpty {
+                    if store.logs.error != nil, store.logs.value != nil {
                         Text("刷新失败，下面还是上一次的数据：\(errorMessage)")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.warn)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if store.logs.error != nil, allItems.isEmpty {
+                    if store.logs.error != nil, store.logs.value == nil {
                         ATEmptyState(
                             symbol: "exclamationmark.triangle",
                             message: errorMessage,
                             actionTitle: "重试",
                             action: { Task { await store.loadLogs() } }
                         )
-                    } else if allItems.isEmpty {
+                    } else if store.logs.value == nil {
                         if store.logs.isLoading || !store.logs.hasLoadedOnce {
+                            ATLoadingRow(text: "读取时间线…")
+                        } else {
+                            ATEmptyState(
+                                symbol: "text.line.last.and.arrowtriangle.forward",
+                                message: "日志数据未知",
+                                actionTitle: "重试",
+                                action: { Task { await store.loadLogs() } }
+                            )
+                        }
+                    } else if allItems.isEmpty {
+                        if store.logs.isLoading || (!store.logs.hasLoadedOnce && store.logs.error == nil) {
                             ATLoadingRow(text: "读取时间线…")
                         } else {
                             ATEmptyState(

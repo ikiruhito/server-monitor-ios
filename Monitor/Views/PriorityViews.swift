@@ -415,7 +415,7 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "person.2", message: statusUnknown ? "任务分工状态未知，显示上次内容" : "还没有任务分工")
+                        ATEmptyState(symbol: "person.2", message: statusUnknown || statusText == "状态未知" ? "任务分工状态未知，显示上次内容" : "还没有任务分工")
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
@@ -475,7 +475,7 @@ struct PriorityProgressView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "clock", message: statusUnknown ? "进度状态未知，显示上次内容" : "还没有人回报进度")
+                        ATEmptyState(symbol: "clock", message: statusUnknown || statusText == "状态未知" ? "进度状态未知，显示上次内容" : "还没有人回报进度")
                     }
                 }
             }
@@ -630,6 +630,7 @@ struct PriorityProgressView: View {
             if !s.isEmpty { return memberStatusText(s) }
         }
         if !a.progress.isUnknown { return a.progress.display }
+        if statusUnknown || statusText == "状态未知" { return "未知" }
         return current.isRunning ? "进行中 · 未上报" : "未上报"
     }
 

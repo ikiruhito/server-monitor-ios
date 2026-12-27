@@ -1024,7 +1024,8 @@ struct AboutSection: View {
         if !store.isConfigured { return "配置连接后可检查更新" }
         if let version {
             if version.updateAvailable == false {
-                return latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新"
+                let latestText = latest?.latestVersion?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                return latestText.isEmpty ? "服务器未返回版本信息" : "已是最新"
             }
             if version.updateAvailable == nil {
                 return "服务器未返回更新状态"
@@ -1116,12 +1117,19 @@ struct AboutSection: View {
 
     private var checkText: String {
         if !store.isConfigured { return "未配置服务器，无法检查更新" }
-        if let err = store.version.error { return "版本检查失败：\(err.message)" }
+        if let err = store.version.error {
+            let trimmed = err.message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return "版本检查失败：\(trimmed.isEmpty ? "稍后重试" : err.message)"
+        }
         if let checkResult { return checkResult }
         if let v = version {
-            guard let latestVersion = latest?.latestVersion else { return "后端未返回版本信息" }
-            if v.updateAvailable == true { return "有新版本 \(latestVersion)" }
-            if v.updateAvailable == false { return "已是最新版本" }
+            let latestText = latest?.latestVersion?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if v.updateAvailable == true {
+                return latestText.isEmpty ? "后端未返回版本信息" : "有新版本 \(latestText)"
+            }
+            if v.updateAvailable == false {
+                return latestText.isEmpty ? "后端未返回版本信息" : "已是最新版本"
+            }
             return "后端未返回是否可更新"
         }
         return "版本检查中…"
@@ -1178,7 +1186,8 @@ struct AboutSection: View {
         } else {
             downloadURL = nil
             if v.updateAvailable == false {
-                checkResult = v.latest?.latestVersion == nil ? "服务器未返回版本信息" : "已是最新版本"
+                let latestText = v.latest?.latestVersion?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                checkResult = latestText.isEmpty ? "服务器未返回版本信息" : "已是最新版本"
             } else {
                 checkResult = "服务器未返回更新状态"
             }
