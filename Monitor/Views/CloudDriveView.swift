@@ -638,7 +638,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if sources.isEmpty && !sourcesLoaded && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "尚未配置服务器地址"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：尚未配置服务器地址"
@@ -656,7 +656,7 @@ final class CloudDriveStore: ObservableObject {
                 if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                     sources = list
                 }
-                if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+                if sources.isEmpty && !sourcesLoaded && (section?.sources?.isEmpty ?? true) {
                     sourcesErrorText = base
                 } else {
                     sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(base)"
@@ -681,7 +681,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if sources.isEmpty && !sourcesLoaded && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "云盘来源加载失败：\(detail)"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(detail)"

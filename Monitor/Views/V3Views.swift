@@ -1008,11 +1008,19 @@ struct ProviderQuotaCard: View {
                 guard let q else { return false }
                 return !q.isUnknownValue && q.label.contains("过期")
             }) { parts.append("口径(过期)") }
+            if !remainUnknown, let snap = p.remainingDetail?.snapshotUpdatedTs, snap > 0 {
+                parts.append("剩余为官方快照(非实时)")
+            }
             return "未知：" + parts.joined(separator: "；")
         }
         let sourceText = p.source ?? ""
         let src = sourceText.isEmpty ? "v3/resources" : sourceText
         var line = "口径 \(caliberText) · 来源 \(src)"
+        let hasStaleQuality = qualities.contains(where: { (q: V3Quality?) -> Bool in
+            guard let q else { return false }
+            return !q.isUnknownValue && q.label.contains("过期")
+        })
+        if hasStaleQuality && !caliberText.contains("过期") { line += " · 口径(过期)" }
         if latencyStale { line += " · 上次响应(已过期)" }
         if let snap = p.remainingDetail?.snapshotUpdatedTs, snap > 0 { line += " · 剩余为官方快照(非实时)" }
         return line

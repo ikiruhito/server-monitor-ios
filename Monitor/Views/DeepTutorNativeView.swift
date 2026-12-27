@@ -945,10 +945,10 @@ final class DeepTutorStore: ObservableObject {
         let token = courseRequestID
         isLoadingCourseDetail = true
         defer { if token == courseRequestID { isLoadingCourseDetail = false } }
-        if id.isEmpty || courseDetail?.id?.value != id {
+        guard !id.isEmpty else { error = "课程标识缺失"; return }
+        if courseDetail?.id?.value != id {
             courseDetail = nil
         }
-        guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
@@ -995,7 +995,6 @@ final class DeepTutorStore: ObservableObject {
         isLoadingMessages = true
         defer { if token == messageRequestID { isLoadingMessages = false } }
         guard !sessionID.isEmpty else {
-            messages = []
             error = "对话标识缺失"
             return
         }
@@ -1163,7 +1162,7 @@ final class DeepTutorStore: ObservableObject {
     }
 
     private nonisolated static func decodeLocalMessages(_ sessionID: String) -> [DTLocalChatMessage]? {
-        guard let key = Self.localMessagesKey(sessionID) else { return [] }
+        guard let key = Self.localMessagesKey(sessionID) else { return nil }
         guard let data = UserDefaults.standard.data(forKey: key) else {
             if UserDefaults.standard.object(forKey: key) == nil { return [] }
             return nil

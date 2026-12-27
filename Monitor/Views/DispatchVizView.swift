@@ -1202,7 +1202,7 @@ struct DispatchVizView: View {
                     }
                 } else {
                     let stale = store.error != nil || store.payload?.ok != true
-                    let unavailable = orders == nil || store.payload?.ok != true
+                    let unavailable = orders == nil || store.error != nil || store.payload?.ok != true
                     let emptyText = unavailable ? "任务记录暂未获取" : "暂时没有任务记录"
                     Label(stale ? "上次读取：\(emptyText)" : emptyText, systemImage: "timeline.selection")
                         .font(Typo.auxText)
@@ -1310,7 +1310,7 @@ struct DispatchVizView: View {
                         Spacer(minLength: 0)
                     }
                     let defaultRoute = (routing.routerDefault ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    MetricRow(label: "默认路由", value: defaultRoute.isEmpty ? "—" : defaultRoute)
+                    MetricRow(label: "默认路由", value: ((store.error == nil && store.payload?.ok == true) ? "" : "上次读取：") + (defaultRoute.isEmpty ? "—" : defaultRoute))
                     if let routes = routing.routes, !routes.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(routes.enumerated()), id: \.offset) { pair in
@@ -1336,7 +1336,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
-                        let missing = routing.routes == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
+                        let missing = routing.routes == nil || store.error != nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "路由表暂未获取" : "暂无路由配置"), systemImage: "arrow.triangle.branch")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
@@ -1350,7 +1350,7 @@ struct DispatchVizView: View {
                                 if !pair.element.models.isEmpty {
                                     return pair.element.models.joined(separator: "、")
                                 }
-                                if !pair.element.modelsKnown || store.payload?.ok != true || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true {
+                                if !pair.element.modelsKnown || store.error != nil || store.payload?.ok != true || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true {
                                     return "模型列表暂未获取"
                                 }
                                 return "还没有模型列表"
@@ -1369,7 +1369,7 @@ struct DispatchVizView: View {
                         }
                     } else {
                         let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
-                        let missing = routing.providers == nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
+                        let missing = routing.providers == nil || store.error != nil || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true || store.payload?.ok != true
                         Label(oldPrefix + (missing ? "服务商信息暂未获取" : "暂无服务商信息"), systemImage: "cube")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
