@@ -1280,7 +1280,10 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.items == nil && r.data.questions == nil {
                 error = "读取题卡失败"
             } else {
-                let all = r.data.list
+                guard let all = r.data.list else {
+                    error = "读取题卡失败"
+                    return
+                }
                 let kpName = knowledgePointName?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let hasKP = !(kpName?.isEmpty ?? true)
                 let hasKPID = !(trimmedKPID?.isEmpty ?? true)
