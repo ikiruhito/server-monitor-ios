@@ -3023,7 +3023,7 @@ struct DTQuestionPracticeView: View {
             : Double(index + (resolved ? 1 : 0)) / Double(questions.count)
         return VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
-                Text(questions.isEmpty ? "题数未知" : "\(index + 1)/\(questions.count)")
+                Text(questions.isEmpty ? "题数未知" : "\(index + 1)/\(questions.count)" + (store.error != nil ? "（上次数据）" : ""))
                     .font(Typo.mono(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(filter.label)
@@ -3044,7 +3044,7 @@ struct DTQuestionPracticeView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(questions.isEmpty ? "题数未知" : "\(index + 1) / \(questions.count)")
+        .accessibilityValue(questions.isEmpty ? "题数未知" : "\(index + 1) / \(questions.count)" + (store.error != nil ? "（上次数据）" : ""))
     }
 
     @ViewBuilder

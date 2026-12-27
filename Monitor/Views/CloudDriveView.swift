@@ -2464,7 +2464,12 @@ private struct FileDetailSheet: View {
                 }
                 MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource?.id != store.source || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
+                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource?.id != store.source || !store.items.contains(where: { existing in
+                    existing.itemId == item.itemId &&
+                    existing.name == item.name &&
+                    existing.sizeBytes == item.sizeBytes &&
+                    existing.modifiedAt == item.modifiedAt
+                }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

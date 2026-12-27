@@ -2524,8 +2524,10 @@ struct EventDetailView: View {
             s?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let unknownTokens: Set<String> = ["unknown", "未知", "n/a", "null", "-", "—"]
-        if let first = texts.first(where: { (s: String) -> Bool in !s.isEmpty }) {
-            return unknownTokens.contains(first.lowercased()) ? "未知" : first
+        if let first = texts.first(where: { (s: String) -> Bool in
+            !s.isEmpty && !unknownTokens.contains(s.lowercased())
+        }) {
+            return first
         }
         return "未知"
     }
@@ -2699,7 +2701,8 @@ struct BackupRestoreView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(Fmt.dayTime(mtime)) · \(Fmt.ago(mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                            Text("\(sizeText) · \(backup.filename)")
+                            let nameText = backup.filename.trimmingCharacters(in: .whitespacesAndNewlines)
+                            Text("\(sizeText) · \(nameText.isEmpty ? "文件名未知" : nameText)")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 .lineLimit(1).truncationMode(.middle)
                             if !backup.canRestore {
@@ -2807,7 +2810,14 @@ struct BackupRestoreView: View {
                 let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t > 0 ? t : nil }
                 var text = "已恢复到 \(Fmt.dayTime(mtime)) 的状态。"
                 if let pre = r.preRestoreBackup?.filename {
-                    text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
+                    let preName = pre.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if preName.isEmpty {
+                        text += "恢复前的自动备份信息未返回，请查看备份列表确认。"
+                    } else {
+                        text += "恢复前的状态已自动备份（\(preName)），需要时可再恢复回来。"
+                    }
+                } else {
+                    text += "恢复前的自动备份信息未返回，请查看备份列表确认。"
                 }
                 result = (true, text)
             } else if r.ok == false {
@@ -2912,8 +2922,8 @@ struct AIAskView: View {
                     .textSelection(.enabled)
                 let cited = a.citedEvidence
                 let citedIds = Set(cited.map(\.id))
-                if a.evidence == nil && cited.isEmpty {
-                    Text("证据未上报").font(Typo.ui(11)).foregroundStyle(Palette.dim)
+                if a.evidence == nil {
+                    Text(cited.isEmpty ? "证据未上报" : "完整证据未上报").font(Typo.ui(11)).foregroundStyle(Palette.dim)
                 }
                 if !cited.isEmpty {
                     Divider().overlay(Palette.stroke)

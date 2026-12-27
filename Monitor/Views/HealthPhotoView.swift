@@ -2445,7 +2445,6 @@ struct HealthPhotoView: View {
     private func removeBatchResult(at index: Int) {
         guard batchItems.indices.contains(index) else { return }
         batchItems.remove(at: index)
-        localError = nil
         batchSaveMessage = nil
         result = nil
         if let current = currentBatchIndex {
@@ -2455,9 +2454,12 @@ struct HealthPhotoView: View {
                 preview = nil
                 pendingBase64 = nil
                 pendingMime = "image/jpeg"
+                localError = nil
             } else if current > index {
                 currentBatchIndex = current - 1
             }
+        } else {
+            localError = nil
         }
         if batchItems.isEmpty {
             currentBatchIndex = nil

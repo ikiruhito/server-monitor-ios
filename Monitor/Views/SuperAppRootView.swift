@@ -2520,9 +2520,27 @@ struct ClusterStatusPanel: View {
         ]
         let known = Set(keys.map { $0.0 })
         let unknown = Set(cluster.agents.map { normalizedStage($0) }).subtracting(known).sorted()
+        let v = cluster.verdict
         let base: [ClusterStage] = keys.map { key, label in
             let members = cluster.agents.filter { normalizedStage($0) == key }
-            return ClusterStage(key: key, label: label, count: members.count, names: members.map(\.name))
+            let reported: Int?
+            switch key {
+            case "working": reported = v?.working
+            case "waiting_human": reported = v?.waitingHuman
+            case "error": reported = v?.error
+            case "stale": reported = v?.stale
+            case "idle": reported = v?.idle
+            default: reported = nil
+            }
+            let count: Int?
+            if !members.isEmpty {
+                count = max(members.count, reported ?? 0)
+            } else if let reported, reported >= 0 {
+                count = reported
+            } else {
+                count = nil
+            }
+            return ClusterStage(key: key, label: label, count: count, names: members.map(\.name))
         }
         return base + unknown.map { key in
             let members = cluster.agents.filter { normalizedStage($0) == key }
@@ -2578,12 +2596,13 @@ struct ClusterStatusPanel: View {
                             .accessibilityLabel("\(count) 名待命成员，\(showIdleMembers ? "点击收起" : "点击展开")")
                             if showIdleMembers {
                                 let uniformIdle = idleGroupUniform(members)
-                                if uniformIdle, let elapsed = elapsed {
+                                let summaryShown = uniformIdle && elapsed != nil
+                                if summaryShown, let elapsed = elapsed {
                                     Text(idleGroupSummary(members, elapsed: elapsed))
                                         .font(Typo.auxText).foregroundStyle(Palette.dim)
                                 }
                                 ForEach(members) { agent in
-                                    agentRow(agent, showIdleMeta: !uniformIdle)
+                                    agentRow(agent, showIdleMeta: !summaryShown)
                                 }
                                 if members.isEmpty, let names = stage.names, !names.isEmpty {
                                     Text(names.joined(separator: "、"))
