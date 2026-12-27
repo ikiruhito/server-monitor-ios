@@ -791,7 +791,7 @@ struct LifeOSHomeView: View {
     private var studyMinutes: Double? {
         guard let a = store.summary?.anki, a.ok == true,
               (a.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              a.stale == false else { return nil }
+              a.stale != true else { return nil }
         guard let minutes = a.todayMinutes, minutes.isFinite else { return nil }
         return minutes
     }

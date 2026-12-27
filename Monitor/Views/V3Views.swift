@@ -186,7 +186,6 @@ final class V3Store: ObservableObject {
             searchError = nil
         } catch {
             guard generation == searchGeneration else { return }
-            searchResults = []
             let msg = ((error as? APIError)?.message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             searchError = msg.isEmpty ? "搜索失败" : msg
         }
@@ -782,6 +781,8 @@ struct EventsView: View {
             .onChange(of: query) { _, _ in
                 v3.searched = false
                 v3.searchError = nil
+                v3.analysis = nil
+                v3.analysisError = nil
             }
         }
     }
@@ -2494,8 +2495,10 @@ struct EventDetailView: View {
     }
     private var severityLabel: String {
         let raw = event.severity?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][raw.lowercased()]
-            ?? (raw.isEmpty ? "未知" : raw)
+        let lower = raw.lowercased()
+        let unknownTokens: Set<String> = ["unknown", "未知", "n/a", "null", "-", "—"]
+        if lower.isEmpty || unknownTokens.contains(lower) { return "未知" }
+        return ["critical": "严重", "error": "错误", "warning": "警告", "info": "信息"][lower] ?? raw
     }
     private var eventTime: Int64? {
         let last = event.lastTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
@@ -2518,7 +2521,11 @@ struct EventDetailView: View {
         let texts: [String] = candidates.compactMap { (s: String?) -> String? in
             s?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return texts.first { (s: String) -> Bool in !s.isEmpty } ?? "未知"
+        let unknownTokens: Set<String> = ["unknown", "未知", "n/a", "null", "-", "—"]
+        if let first = texts.first(where: { (s: String) -> Bool in !s.isEmpty }) {
+            return unknownTokens.contains(first.lowercased()) ? "未知" : first
+        }
+        return "未知"
     }
 
     var body: some View {

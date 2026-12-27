@@ -1627,7 +1627,7 @@ struct HealthPhotoView: View {
         }
         guard generation == queueGeneration else { return }
         batchProgress = batchTotal
-        if batchItems.allSatisfy({ $0.error != nil }) {
+        if batchItems.isEmpty {
             localError = "批量识别失败，请重试"
             stage = .failed
         } else {
@@ -1685,7 +1685,9 @@ struct HealthPhotoView: View {
               !store.isConfirming else { return }
         guard let base64 = batchItems[index].base64 else {
             batchSaveMessage = nil
-            localError = "这张图片缺少可重试的数据，请重新选图"
+            let message = "这张图片缺少可重试的数据，请重新选图"
+            batchItems[index].error = message
+            localError = message
             return
         }
         let itemID = batchItems[index].id
@@ -2192,12 +2194,10 @@ struct HealthPhotoView: View {
             cancelRequested = false
             batchTotal = batchProgress
             if !batchItems.isEmpty {
-                if batchItems.allSatisfy({ item in item.error != nil }) {
-                    localError = wasCancelled ? "已取消识别，可重试或重新选图" : "批量识别失败，请重试"
-                    stage = .failed
-                } else {
-                    stage = .editing
+                if wasCancelled {
+                    localError = "已取消识别，可重试或重新选图"
                 }
+                stage = .editing
             } else {
                 if wasCancelled {
                     localError = "已取消识别，可重试或重新选图"

@@ -212,11 +212,11 @@ struct DashboardModuleView: View {
         if overview.error != nil { return true }
         if lifeos?.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
-        guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"],
-              updatedAt.timeIntervalSince1970 > 0 else {
+        guard let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] else {
             guard let loadedAt = overview.lastLoadedAt else { return lifeos != nil }
             return Date().timeIntervalSince(loadedAt) > 600
         }
+        guard updatedAt.timeIntervalSince1970 > 0 else { return lifeos != nil }
         return Date().timeIntervalSince(updatedAt) > 600
     }
 
@@ -1524,7 +1524,11 @@ struct LearningModuleView: View {
         let review = learning?.anki?.review
         if review?.ok == true && review?.error == nil { return "服务正常" }
         if overview.overview == nil && overview.error == nil { return "加载中" }
-        if review == nil { return overview.error == nil ? "未配置" : "读取失败" }
+        if review == nil {
+            if overview.error != nil { return "读取失败" }
+            if learning == nil { return "状态未知" }
+            return learning?.anki == nil ? "未配置" : "状态未知"
+        }
         if review?.ok == false || review?.error != nil { return "服务异常" }
         return "状态未知"
     }
@@ -1542,6 +1546,17 @@ struct LearningModuleView: View {
             return Palette.warn
         }
         return Palette.dim
+    }
+
+    private var learningStaleForDisplay: Bool {
+        if (overview.overview?.staleSections ?? []).contains("learning") { return true }
+        if let updatedAt = overview.overview?.sectionLastSuccessAt["learning"] {
+            return updatedAt.timeIntervalSince1970 <= 0 || Date().timeIntervalSince(updatedAt) > 600
+        }
+        if let loadedAt = overview.lastLoadedAt {
+            return Date().timeIntervalSince(loadedAt) > 600
+        }
+        return learning != nil
     }
 
     var body: some View {
@@ -1584,7 +1599,7 @@ struct LearningModuleView: View {
                         MetricRow(label: "总卡片", value: r.cardsTotal.map { $0 >= 0 ? "\($0) 张" : "—" } ?? "—")
                         if overview.error != nil {
                             Text("刷新失败，显示的是上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
-                        } else if r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
+                        } else if r.stale == true || learningStaleForDisplay {
                             Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                         Text("今日学习时长为自动统计；「张」与「次」口径不同，不与学习计划互相换算。")
@@ -1622,7 +1637,7 @@ struct LearningModuleView: View {
                         ATEmptyState(symbol: "book.fill", message: review?.error?.displayText ?? (review == nil ? (overview.error != nil ? "Anki 数据读取失败" : (learning == nil ? "Anki 状态未知" : (learning?.anki == nil ? "Anki 尚未配置" : "Anki 状态未知"))) : (review?.ok == false ? "Anki 服务暂不可用" : "Anki 状态未知")))
                         if overview.error != nil, review != nil {
                             Text("刷新失败，上述状态来自上次数据").font(Typo.auxText).foregroundStyle(Palette.warn)
-                        } else if let r = review, r.stale == true || (overview.overview?.staleSections ?? []).contains("learning") {
+                        } else if let r = review, r.stale == true || learningStaleForDisplay {
                             Text("内容可能不是最新").font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
