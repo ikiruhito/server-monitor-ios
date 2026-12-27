@@ -2471,7 +2471,7 @@ struct EventDetailView: View {
     private var eventTime: Int64? {
         let last = event.lastTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
         if let last { return last }
-        return event.ts > 0 ? event.ts : nil
+        return event.ts.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
     }
     private var eventHeadline: String {
         let candidates: [String?] = [event.title, event.message]
@@ -2911,7 +2911,7 @@ struct AIAskView: View {
     }
 
     private func evidenceMetaText(_ ev: V3Evidence) -> String {
-        let timeText: String = Fmt.ago(ev.ts > 0 ? ev.ts : nil)
+        let timeText: String = Fmt.ago(ev.ts.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil })
         guard let count = ev.count, count > 1 else { return timeText }
         return "\(timeText) · 发生 \(count) 次"
     }
