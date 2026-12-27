@@ -1612,7 +1612,10 @@ struct ResourceView: View {
         guard let items = store.services.value?.items else { return "未知" }
         let hasUnknown = items.contains(where: { (s: ServiceItem) -> Bool in serviceStatusText(s) == "未知" })
         if hasUnknown { return "未知" }
-        let running = items.filter { $0.isOK }.count
+        let running = items.filter { (s: ServiceItem) -> Bool in
+            let text = serviceStatusText(s).lowercased()
+            return s.isOK && !text.contains("standby") && !text.contains("待命")
+        }.count
         return "\(running)/\(items.count) 运行"
     }
     private func timerSortTs(_ t: TimerItem) -> Double {
@@ -1638,6 +1641,10 @@ struct ResourceView: View {
         if statuses.isEmpty { return "未知" }
         let unknownTokens: Set<String> = ["unknown", "未知", "n/a", "null", "-", "—"]
         if statuses.contains(where: { (value: String) -> Bool in unknownTokens.contains(value.lowercased()) }) { return "未知" }
+        if let standby = statuses.first(where: { (value: String) -> Bool in
+            let v = value.lowercased()
+            return v.contains("standby") || value.contains("待命")
+        }) { return standby }
         return statuses.first ?? "未知"
     }
 

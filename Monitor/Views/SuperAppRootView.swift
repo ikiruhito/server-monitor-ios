@@ -693,7 +693,7 @@ struct DashboardModuleView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(Palette.dim)
                                 RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
-                                    .fill(Palette.accent.opacity(day.reviews.map { (reviews: Int) -> Double in reviews > 0 ? 0.82 : 0.2 } ?? 0.0))
+                                    .fill(Palette.accent.opacity(day.reviews.map { (reviews: Int) -> Double in reviews > 0 ? 0.82 : (reviews == 0 ? 0.2 : 0.0) } ?? 0.0))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: barHeight(day.reviews, maxReviews: maxReviews))
                                 Text(weekdayText(day.date))
@@ -717,7 +717,7 @@ struct DashboardModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
-                    Text((week.contains(where: { day in day.reviews == nil }) || ankiFailed) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
+                    Text((week.contains(where: { day in day.reviews == nil || (day.reviews ?? 0) < 0 }) || ankiFailed) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
@@ -2492,7 +2492,7 @@ struct ClusterStatusPanel: View {
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
         let workingKnown = (v?.working ?? -1) >= 0 || !cluster.agents.isEmpty
         let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (workingKnown ? (incomplete ? "当前无人干活，其余状态未知" : "当前无人干活") : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活")))
-        return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
@@ -4803,6 +4803,10 @@ struct PlanOverviewModuleView: View {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         if let opError = plan.error {
                             Text(opError)
+                                .font(Typo.ui(15, .medium))
+                                .foregroundStyle(Palette.warn)
+                        } else if plan.kbError != nil {
+                            Text("知识库暂未获取，请稍后重试")
                                 .font(Typo.ui(15, .medium))
                                 .foregroundStyle(Palette.warn)
                         } else {

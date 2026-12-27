@@ -2033,7 +2033,8 @@ struct DTCourseDetailView: View {
             moduleName: moduleName,
             store: store,
             courseID: courseID,
-            courseTitle: resolvedTitle
+            courseTitle: resolvedTitle,
+            isStale: detailLoadFailed
         )
     }
 
@@ -2058,6 +2059,7 @@ private struct DTKnowledgePointRow: View {
     let store: DeepTutorStore
     let courseID: String
     let courseTitle: String
+    let isStale: Bool
     @State private var selectedItem: DTKnowledgePointSheetItem?
 
     var body: some View {
@@ -2104,7 +2106,8 @@ private struct DTKnowledgePointRow: View {
                 ),
                 store: store,
                 courseID: courseID,
-                courseTitle: courseTitle
+                courseTitle: courseTitle,
+                isStale: isStale
             )
         }
         .onChange(of: point.masteryFraction) { _, _ in
@@ -2143,6 +2146,7 @@ private struct DTKnowledgePointDetailSheet: View {
     let store: DeepTutorStore
     let courseID: String
     let courseTitle: String
+    let isStale: Bool
     @Environment(\.dismiss) private var dismiss
 
     private var point: DTKnowledgePoint { item.point }
@@ -2163,6 +2167,13 @@ private struct DTKnowledgePointDetailSheet: View {
                         .font(Typo.moduleTitle)
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    if isStale {
+                        Text("更新失败，显示的是上次数据")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if let typeText = DTFormat.knowledgeTypeText(point.type) {
                         Text("类型：\(typeText)")

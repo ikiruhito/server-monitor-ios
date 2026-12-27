@@ -759,6 +759,10 @@ final class DTPendingStore: ObservableObject {
                 phase = .failed("答案提交失败：\(message)。本次作答结果未确认，请重试。", .submit)
                 return
             }
+            if response.graded == false {
+                phase = .failed("答案已提交，但服务端未完成判分。本次作答结果未确认，请重试。", .submit)
+                return
+            }
 
             submittedAnswer = trimmedAnswer
             if let mastery = response.masteryFraction {
@@ -800,10 +804,15 @@ final class DTPendingStore: ObservableObject {
             return
         }
 
+        let hadSubmittedAnswer = submittedAnswer != nil
         pending = nil
         lastKnownMastery = nil
-        if submittedAnswer == nil {
-            masteryBefore = nil
+        masteryBefore = nil
+        submittedAnswer = nil
+        pendingAnswer = nil
+        activeSubmissionKey = nil
+        activeRequestID = nil
+        if !hadSubmittedAnswer {
             attemptToken += 1
         }
         let seq = nextSequence()
