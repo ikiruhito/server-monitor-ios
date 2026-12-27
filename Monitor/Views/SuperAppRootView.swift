@@ -945,6 +945,51 @@ struct LifeOSModuleView: View {
 
     private var section: SuperAppLifeOSSection? { overview.overview?.lifeos }
 
+    private var lifeosStaleForDisplay: Bool {
+        if section?.error != nil { return true }
+        if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
+        if let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] {
+            return Date().timeIntervalSince(updatedAt) > 600
+        }
+        if let loadedAt = overview.lastLoadedAt {
+            return Date().timeIntervalSince(loadedAt) > 600
+        }
+        return section != nil
+    }
+
+    private var lifeosFreshWithinWindow: Bool {
+        if let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] {
+            return Date().timeIntervalSince(updatedAt) <= 600
+        }
+        if let loadedAt = overview.lastLoadedAt {
+            return Date().timeIntervalSince(loadedAt) <= 600
+        }
+        return false
+    }
+
+    private var lifeosNewsFresh: Bool {
+        guard let news = section?.news else { return false }
+        if news.ok != true || news.error != nil { return false }
+        if section?.error != nil || overview.error != nil { return false }
+        if (overview.overview?.staleSections ?? []).contains("lifeos") { return false }
+        return lifeosFreshWithinWindow
+    }
+
+    private var lifeosTodoUnavailable: Bool {
+        if overview.overview == nil { return true }
+        if overview.error != nil { return true }
+        if section == nil { return true }
+        if section?.error != nil { return true }
+        if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
+        if let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] {
+            return Date().timeIntervalSince(updatedAt) > 600
+        }
+        if let loadedAt = overview.lastLoadedAt {
+            return Date().timeIntervalSince(loadedAt) > 600
+        }
+        return true
+    }
+
     /// 把统一 overview 的 lifeos 段映射为旧 LifeOSSummary 形状，注入设备端 Store（单一数据源）。
     private func injectedSummary() -> LifeOSSummary? {
         guard let sec = section else { return nil }
@@ -1012,10 +1057,7 @@ struct LifeOSModuleView: View {
                             Text("刷新失败，显示的是上次数据")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
-                        } else if overview.overview != nil,
-                                  (section?.error != nil ||
-                                   (overview.overview?.staleSections ?? []).contains("lifeos") ||
-                                   (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? (section != nil)))) {
+                        } else if overview.overview != nil, lifeosStaleForDisplay {
                             Text("内容可能不是最新")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.dim)
@@ -1072,7 +1114,7 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    let todoUnavailable = overview.overview == nil || overview.error != nil || section == nil || section?.error != nil || (overview.overview?.staleSections ?? []).contains("lifeos") || (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? true))
+                    let todoUnavailable = lifeosTodoUnavailable
                     if life.todos.isEmpty {
                         Text(todoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项")
                             .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
@@ -1112,10 +1154,7 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "今日新闻", symbol: "newspaper")
-                    if let news = section?.news, news.ok == true, news.error == nil,
-                       section?.error == nil, overview.error == nil,
-                       !(overview.overview?.staleSections ?? []).contains("lifeos"),
-                       (overview.overview?.sectionLastSuccessAt["lifeos"].map { Date().timeIntervalSince($0) <= 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) <= 600 } ?? false)) {
+                    if lifeosNewsFresh, let news = section?.news {
                         if let items = news.items {
                             if items.isEmpty {
                                 if news.todayCount == 0 {
@@ -2392,7 +2431,7 @@ struct ClusterStatusPanel: View {
         let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= 0 ? max(0, total - knownCount) : nil } : nil
         let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
-        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()

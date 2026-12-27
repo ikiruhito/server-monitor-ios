@@ -1214,13 +1214,14 @@ struct ChannelQuotaCard: View {
     }
     private var statusText: String {
         guard let enabled = c.enabled else { return "状态未知" }
-        if c.enabled == nil { return "未知" }
         if !enabled { return "停用" }
         return unverified ? "启用 · 未验证可用" : "启用 · 已测试"
     }
     private var statusColor: Color {
-        if c.enabled != true { return Palette.dim }
-        return unverified ? Palette.warn : Palette.ok
+        if c.enabled == true {
+            return unverified ? Palette.warn : Palette.ok
+        }
+        return Palette.dim
     }
     private var callsUnknown: Bool { c.callsToday == nil }
     private var tokensUnknown: Bool { c.tokensToday == nil }
@@ -1969,7 +1970,10 @@ struct PendingOverviewCard: View {
                                   title: rawTitle.isEmpty ? "等待审批" : rawTitle,
                                   color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
         }
-        for (index, t) in tasks.filter({ $0.archived != true && $0.state == "failed" }).enumerated() {
+        for (index, t) in tasks.filter({ (t: V3Task) -> Bool in
+            let archived = t.archived == true
+            return !archived && t.state == "failed"
+        }).enumerated() {
             let rawTaskId = t.taskId.trimmingCharacters(in: .whitespacesAndNewlines)
             let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
             let itemId = taskId ?? "unknown-\(index)"
@@ -1977,7 +1981,10 @@ struct PendingOverviewCard: View {
                                   title: t.title, color: Palette.danger,
                                   taskId: taskId, tab: SuperAppTab.serverAI.rawValue))
         }
-        for (index, t) in tasks.filter({ $0.archived != true && $0.state == "awaiting_acceptance" }).enumerated() {
+        for (index, t) in tasks.filter({ (t: V3Task) -> Bool in
+            let archived = t.archived == true
+            return !archived && t.state == "awaiting_acceptance"
+        }).enumerated() {
             let rawTaskId = t.taskId.trimmingCharacters(in: .whitespacesAndNewlines)
             let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
             let itemId = taskId ?? "unknown-\(index)"
@@ -2332,7 +2339,7 @@ struct TaskDetailView: View {
                                     Spacer()
                                     if let ended = run.endedTs, ended > 0 {
                                         Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
-                                    } else if run.state == "completed" || run.state == "failed" {
+                                    } else if run.state == "completed" || run.state == "failed" || isUnknownState(run.state ?? "") {
                                         Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)
                                     } else {
                                         TimelineView(.periodic(from: .now, by: 60)) { _ in

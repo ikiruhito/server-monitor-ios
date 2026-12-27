@@ -235,6 +235,19 @@ struct DTCourseDetail: Decodable {
         return "课程详情"
     }
 
+    var hasContent: Bool {
+        if let v = title, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = name, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = id?.value, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = status, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = description, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = currentStage, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = currentModuleID?.value, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if let v = interactions?.value, v > 0 { return true }
+        if let modules = modules, !modules.isEmpty { return true }
+        return false
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, title, name, description, status, interactions, modules
         case currentModuleID = "current_module_id"
@@ -258,16 +271,7 @@ struct DTCourseResponse: Decodable {
         } else {
             // 容错：课程字段直接平铺在 data 层；避免把 {ok:true} 解成空课程。
             let flat = try? DTCourseDetail(from: decoder)
-            let hasFlatContent = flat?.id != nil ||
-                flat?.title != nil ||
-                flat?.name != nil ||
-                flat?.description != nil ||
-                flat?.status != nil ||
-                flat?.currentModuleID != nil ||
-                flat?.currentStage != nil ||
-                (flat?.interactions?.value ?? 0) > 0 ||
-                (flat?.modules?.isEmpty == false)
-            if hasFlatContent {
+            if flat?.hasContent == true {
                 course = flat
             } else {
                 course = nil
@@ -958,16 +962,7 @@ final class DeepTutorStore: ObservableObject {
             } else if r.data.error != nil || r.data.ok == false {
                 error = "读取课程详情失败"
             } else if let course = r.data.course {
-                let hasTitle = (course.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-                let hasContent = hasTitle ||
-                    (course.id?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.modules?.isEmpty == false) ||
-                    (course.status?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.description?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.currentStage?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.currentModuleID?.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false) ||
-                    (course.interactions?.value ?? 0) > 0
+                let hasContent = course.hasContent
                 if hasContent {
                     courseDetail = course
                     error = overviewError ?? coursesError ?? sessionsError
@@ -1623,7 +1618,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil
+                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil || store.error != nil
                 if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
@@ -1735,7 +1730,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                let sessionsUnavailable = store.sessionsError != nil || store.overviewError != nil
+                let sessionsUnavailable = store.sessionsError != nil || store.overviewError != nil || store.error != nil
                 if store.isHomeLoading || (!sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil))) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {

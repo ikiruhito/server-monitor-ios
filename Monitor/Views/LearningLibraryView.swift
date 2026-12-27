@@ -480,6 +480,9 @@ final class LearningLibraryStore: ObservableObject {
         if selectedKB != name {
             clearKBSearch()
             selectedKBFiles = nil
+            selectedKBFilesError = nil
+        } else if selectedKBFiles == nil {
+            selectedKBFilesError = nil
         }
         selectedKB = name
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
@@ -1178,23 +1181,28 @@ struct LearningHomeView: View {
         let selectedSummary = selectedName.flatMap { name in
             library.kbLibraries.first(where: { $0.name == name })
         }
+        let isSelectedStale = library.selectedKBFilesError != nil || library.selectedKBFilesLoading
+        let selectedCountText: String
+        if let total = selectedSummary?.fileCount {
+            let prefix = (library.selectedKBFiles != nil && isSelectedStale) ? "· 上次 " : "· "
+            if let loaded = library.selectedKBFiles?.count {
+                selectedCountText = "\(prefix)\(isSelectedStale ? loaded : max(total, loaded)) 个文件"
+            } else {
+                selectedCountText = "\(prefix)\(total) 个文件"
+            }
+        } else if let files = library.selectedKBFiles {
+            let prefix = isSelectedStale ? "· 上次 " : "· "
+            selectedCountText = "\(prefix)\(files.count) 个文件"
+        } else {
+            selectedCountText = "· 文件数暂未获取"
+        }
         return LazyVStack(alignment: .leading, spacing: Space.sm) {
             if let selectedName {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(selectedName)
                         .font(Typo.ui(15, .semibold))
                         .foregroundStyle(Palette.text)
-                    Text(selectedSummary?.fileCount.map { total in
-                        let stalePrefix = (library.selectedKBFiles != nil && (library.selectedKBFilesError != nil || library.selectedKBFilesLoading)) ? "· 上次 " : "· "
-                        if let loaded = library.selectedKBFiles?.count {
-                            let isStale = library.selectedKBFilesError != nil || library.selectedKBFilesLoading
-                            return "\(stalePrefix)\(isStale ? loaded : max(total, loaded)) 个文件"
-                        }
-                        return "\(stalePrefix)\(total) 个文件"
-                    } ?? (library.selectedKBFiles != nil ? library.selectedKBFiles.map { files in
-                        let stalePrefix = (library.selectedKBFilesError != nil || library.selectedKBFilesLoading) ? "· 上次 " : "· "
-                        return "\(stalePrefix)\(files.count) 个文件"
-                    } : nil) ?? "· 文件数暂未获取")
+                    Text(selectedCountText)
                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                     Spacer(minLength: 0)
                 }
