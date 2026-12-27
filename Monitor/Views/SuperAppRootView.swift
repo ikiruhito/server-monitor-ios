@@ -2492,7 +2492,7 @@ struct ClusterStatusPanel: View {
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
         let workingKnown = (v?.working ?? -1) >= 0 || !cluster.agents.isEmpty
         let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (workingKnown ? (incomplete ? "当前无人干活，其余状态未知" : "当前无人干活") : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活")))
-        Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
+        return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
             .foregroundStyle(c?.ok == false ? Palette.warn : Palette.dim)
