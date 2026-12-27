@@ -1557,7 +1557,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.currentSource == nil {
+                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.currentSource?.id != store.source {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1628,7 +1628,7 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if (store.fileListErrorText != nil || sourceDisconnected || store.currentSource == nil), !store.loading, !store.items.isEmpty {
+                if (store.fileListErrorText != nil || sourceDisconnected || store.currentSource?.id != store.source), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
@@ -1737,9 +1737,9 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil, hasPendingUploadFailureForCurrentLocation {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source, hasPendingUploadFailureForCurrentLocation {
                     EmptyView()
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource != nil {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "folder")
                             .foregroundColor(Palette.dim)
@@ -2441,7 +2441,7 @@ private struct FileDetailSheet: View {
                 }
                 MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource == nil || (store.source != "server" && store.currentSource?.id != store.source) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
+                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource?.id != store.source || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

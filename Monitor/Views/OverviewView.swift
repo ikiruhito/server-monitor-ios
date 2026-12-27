@@ -1218,7 +1218,7 @@ struct ServicesCard: View {
                     )
                 } else if store.services.value?.items == nil && store.summary.value?.services == nil {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
-                } else if (store.services.value?.items != nil && store.services.error != nil)
+                } else if (store.services.error != nil)
                             || (store.services.value?.items == nil && store.summary.value?.services != nil && store.summary.error != nil) {
                     ATEmptyState(
                         symbol: "exclamationmark.triangle",

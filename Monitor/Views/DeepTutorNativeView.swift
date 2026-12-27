@@ -3518,10 +3518,16 @@ struct DTQuestionPracticeView: View {
 
     private func practiceSchedule(_ practice: DTPracticeState) -> some View {
         var items: [SchedulePill] = []
-        if let due = practice.dueAt, !due.isEmpty, let dueText = formatDue(due) {
-            items.append(SchedulePill(id: "due",
-                                      text: "下次到期 \(dueText)",
-                                      color: Palette.accent))
+        if let due = practice.dueAt, !due.isEmpty {
+            if let dueText = formatDue(due) {
+                items.append(SchedulePill(id: "due",
+                                          text: "下次到期 \(dueText)",
+                                          color: Palette.accent))
+            } else {
+                items.append(SchedulePill(id: "due",
+                                          text: "下次到期未知",
+                                          color: Palette.warn))
+            }
         }
         if let interval = practice.intervalDays, interval > 0 {
             items.append(SchedulePill(id: "interval",

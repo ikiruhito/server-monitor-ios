@@ -809,7 +809,7 @@ struct ServerAIModuleView: View {
 
     private func coreServiceCountText(_ ov: MonitorOverviewData) -> String {
         if store.errors["services"] == nil,
-           store.services.contains(where: { $0.core == true && $0.status != "ok" && $0.status != "standby" }),
+           store.services.contains(where: { $0.core == true && $0.status != "ok" }),
            let counts = coreServiceCounts(ov), counts.ok >= counts.total {
             return "—/—"
         }
@@ -820,7 +820,7 @@ struct ServerAIModuleView: View {
     private func coreServiceStatusText(_ ov: MonitorOverviewData) -> String? {
         if store.errors["services"] == nil {
             let cores = store.services.filter { service in service.core == true }
-            let hasAbnormal = cores.contains(where: { service in statusLabel(service.status) != "未知" && service.status != "ok" && service.status != "standby" })
+            let hasAbnormal = cores.contains(where: { service in statusLabel(service.status) != "未知" && service.status != "ok" })
             if hasAbnormal { return "核心服务未全部正常" }
             if cores.contains(where: { service in statusLabel(service.status) == "未知" }) {
                 if let counts = coreServiceCounts(ov), counts.ok < counts.total {
@@ -854,7 +854,7 @@ struct ServerAIModuleView: View {
         if store.services.isEmpty {
             return reportedTotal == 0 ? 0 : nil
         }
-        guard let reportedTotal, reportedTotal >= 0, reportedTotal <= store.services.count else { return nil }
+        guard let reportedTotal, reportedTotal >= 0, reportedTotal == store.services.count else { return nil }
         return 0
     }
 

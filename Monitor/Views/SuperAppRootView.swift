@@ -1121,9 +1121,9 @@ struct LifeOSModuleView: View {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
-                    let todoUnavailable = lifeosTodoUnavailable || life.localTodosError != nil
+                    let todoUnavailable = life.localTodosError != nil
                     if life.todos.isEmpty {
-                        Text(life.localTodosError ?? (todoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项"))
+                        Text(life.localTodosError ?? "0 项未完成 / 共 0 项")
                             .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
                     } else {
                         Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项\(todoUnavailable ? " · 上次结果" : "")")
@@ -1520,6 +1520,7 @@ struct LearningModuleView: View {
     private var deeptutorStatusText: String {
         if learning?.deeptutor?.error != nil { return "连接异常" }
         if learning?.deeptutor?.ok == false { return "服务暂不可用" }
+        if learning?.deeptutor?.ok == true { return "服务正常" }
         if learning?.deeptutor == nil, overview.error != nil { return "读取失败" }
         return "状态未知"
     }
@@ -3580,7 +3581,7 @@ struct PlanOverviewModuleView: View {
         return "已确认 \(plan.goals.filter { goal in goal.confirmed == true }.count)"
     }
     private var planConfig: PlanConfig? {
-        guard plan.today?.day == todayKey(), plan.loadError == nil, !plan.isLoading else { return nil }
+        guard plan.today?.day == todayKey(), !plan.isLoading else { return nil }
         return plan.today?.config
     }
 
@@ -3863,7 +3864,7 @@ struct PlanOverviewModuleView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ATSectionHeader(title: "今日时间线", symbol: "timeline.selection")
                 if plan.today?.items == nil || plan.today?.day == nil {
-                    ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "读取失败" : "状态未读取")
+                    ATEmptyState(symbol: "calendar", message: plan.isLoading ? "读取中" : (plan.loadError != nil ? "读取失败" : "状态未读取"))
                 } else if plan.today?.day != todayKey() {
                     ATEmptyState(symbol: "calendar", message: plan.loadError != nil ? "非今日（上次数据）" : "非今日")
                 } else if items.isEmpty {
@@ -3945,7 +3946,7 @@ struct PlanOverviewModuleView: View {
 
                 if (plan.loadError != nil || plan.error != nil || plan.today?.day != todayKey()), plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
                     HStack(spacing: Space.sm) {
-                        Text(items.isEmpty ? (plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留") : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容"))
+                        Text(items.isEmpty ? (plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留") : (plan.loadError != nil ? "读取失败，仍显示上次内容" : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容")))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                         Spacer()
@@ -4207,7 +4208,7 @@ struct PlanOverviewModuleView: View {
         } else if planConfig?.autoEnabled == false {
             statusText = "不会自动生成"
         } else {
-            statusText = (plan.loadError != nil || plan.error != nil) ? "读取失败" : "设置暂未读取"
+            statusText = plan.isLoading ? "读取中" : ((plan.loadError != nil || plan.error != nil) ? "读取失败" : "设置暂未读取")
         }
         return HStack(spacing: Space.sm) {
             VStack(alignment: .leading, spacing: 2) {
