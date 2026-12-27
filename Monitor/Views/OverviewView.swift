@@ -1147,7 +1147,8 @@ struct ServicesCard: View {
             return standbyCount > 0 ? base + "，\(standbyCount) 项待命" : base
         }
         if standbyCount > 0 {
-            return normalCount == 0 ? "\(standbyCount) 项待命" : "\(normalCount)/\(items.count - standbyCount) 正常，\(standbyCount) 项待命"
+            if items.count - standbyCount == 0 { return "\(standbyCount) 项待命" }
+            return "\(normalCount)/\(items.count - standbyCount) 正常，\(standbyCount) 项待命"
         }
         return "\(normalCount)/\(items.count) 正常"
     }

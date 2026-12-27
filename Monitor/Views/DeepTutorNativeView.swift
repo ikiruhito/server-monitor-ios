@@ -597,10 +597,10 @@ struct DTQuestionsResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTQuestion]?
     let questions: [DTQuestion]?
-    var list: [DTQuestion] {
+    var list: [DTQuestion]? {
         if let items { return items }
         if let questions { return questions }
-        return []
+        return nil
     }
 }
 

@@ -579,10 +579,13 @@ struct TasksView: View {
                                 } ?? "未知"
                                 Text("开始 \(startedLabel) · 已进行 \(elapsedLabel)")
                                     .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.ok)
-                                if let step = t.goal?.trimmingCharacters(in: .whitespacesAndNewlines), !step.isEmpty {
-                                    Text("当前步骤 \(step)").font(.caption2)
-                                        .foregroundStyle(Palette.dim)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                if let goal = t.goal {
+                                    let step = goal.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    if !step.isEmpty {
+                                        Text("当前步骤 \(step)").font(.caption2)
+                                            .foregroundStyle(Palette.dim)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                 }
                             }
                             if let deps = t.dependsOn, !deps.isEmpty {

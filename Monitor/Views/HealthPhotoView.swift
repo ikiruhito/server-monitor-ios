@@ -1694,6 +1694,7 @@ struct HealthPhotoView: View {
             batchSaveMessage = nil
             let message = "这张图片缺少可重试的数据，请重新选图"
             batchItems[index].error = message
+            batchItems[index].saveError = nil
             localError = message
             return
         }
@@ -2399,8 +2400,6 @@ struct HealthPhotoView: View {
                     batchItems.remove(at: index)
                     savedCount += 1
                     sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : (confirmResult.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
-                    batchItems[index].error = nil
-                    batchItems[index].saveError = nil
                     if confirmResult.kbWritten == false {
                         kbFailedCount += 1
                     } else if confirmResult.kbWritten == nil {

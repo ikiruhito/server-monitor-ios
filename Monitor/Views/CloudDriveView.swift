@@ -206,9 +206,13 @@ struct CDFileListResponse: Decodable {
             if !message.isEmpty { throw CDError.message(message) }
             throw CDError.message(ok == false ? "文件列表加载失败" : "文件列表结果未确认，请稍后重试")
         }
-        guard c.contains(.items),
-              let lossy = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items),
-              !lossy.contains(where: { $0.value == nil }) else {
+        let hasItemsKey = c.contains(.items)
+        let lossyItems = try? c.decode([CDLossy<CDFileItem>].self, forKey: .items)
+        let itemsComplete = lossyItems.map { list in
+            !list.contains { $0.value == nil }
+        } ?? false
+        let itemsValid = hasItemsKey && itemsComplete
+        guard itemsValid, let lossy = lossyItems else {
             throw CDError.message("文件列表数据不完整，请稍后重试")
         }
         let decodedItems = lossy.compactMap(\.value)
@@ -218,11 +222,14 @@ struct CDFileListResponse: Decodable {
         items = decodedItems
         path = cdStr(c, .path)
         if c.contains(.breadcrumb), (try? c.decodeNil(forKey: .breadcrumb)) != true {
-            guard let lossyCrumbs = try? c.decode([CDLossy<CDCrumb>].self, forKey: .breadcrumb),
-                  !lossyCrumbs.contains(where: { $0.value == nil }) else {
+            let lossyCrumbs = try? c.decode([CDLossy<CDCrumb>].self, forKey: .breadcrumb)
+            let crumbsComplete = lossyCrumbs.map { list in
+                !list.contains { $0.value == nil }
+            } ?? false
+            guard let crumbs = lossyCrumbs, crumbsComplete else {
                 throw CDError.message("文件列表数据不完整，请稍后重试")
             }
-            breadcrumb = lossyCrumbs.compactMap(\.value)
+            breadcrumb = crumbs.compactMap(\.value)
         } else {
             breadcrumb = nil
         }
@@ -250,7 +257,10 @@ struct CDSourcesResponse: Decodable {
             throw CDError.message(ok == false ? "云盘来源加载失败" : "云盘来源结果未确认，请稍后重试")
         }
         let lossy = try? c.decodeIfPresent([CDLossy<SuperAppCloudSource>].self, forKey: .sources)
-        guard let lossy, !lossy.contains(where: { $0.value == nil }) else {
+        let sourcesComplete = lossy.map { list in
+            !list.contains { $0.value == nil }
+        } ?? false
+        guard let lossy, sourcesComplete else {
             throw CDError.message("云盘来源数据不完整，请稍后重试")
         }
         sources = lossy.compactMap(\.value)
@@ -331,9 +341,13 @@ struct CDShareListResponse: Decodable {
         guard ok == true else {
             throw CDError.message(ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
         }
-        guard c.contains(.items),
-              let lossy = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items),
-              !lossy.contains(where: { $0.value == nil }) else {
+        let hasItemsKey = c.contains(.items)
+        let lossyItems = try? c.decode([CDLossy<CDShareItem>].self, forKey: .items)
+        let itemsComplete = lossyItems.map { list in
+            !list.contains { $0.value == nil }
+        } ?? false
+        let itemsValid = hasItemsKey && itemsComplete
+        guard itemsValid, let lossy = lossyItems else {
             throw CDError.message("分享列表数据不完整，请稍后重试")
         }
         items = lossy.compactMap(\.value)
@@ -667,14 +681,17 @@ final class CloudDriveStore: ObservableObject {
                 syncErrorText()
                 return
             }
-            if let list = res.data.sources {
-                sources = list
-                if list.isEmpty {
-                    if section != nil {
-                        overviewErrorText = nil
-                    }
-                    section = nil
+            guard let list = res.data.sources else {
+                sourcesErrorText = "云盘来源数据不完整，请稍后重试"
+                syncErrorText()
+                return
+            }
+            sources = list
+            if list.isEmpty {
+                if section != nil {
+                    overviewErrorText = nil
                 }
+                section = nil
             }
             sourcesLoaded = true
             sourcesErrorText = nil

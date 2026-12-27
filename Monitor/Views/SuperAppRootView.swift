@@ -2367,11 +2367,16 @@ struct ClusterStatusPanel: View {
     @ViewBuilder
     private var verdictHeader: some View {
         let v = cluster.verdict
-        let working = (v?.working).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("working"))
-        let idle = (v?.idle).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("idle"))
-        let stale = (v?.stale).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("stale"))
-        let error = (v?.error).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("error"))
-        let waiting = (v?.waitingHuman).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (cluster.agents.isEmpty ? -1 : localCount("waiting_human"))
+        let localWorking = cluster.agents.isEmpty ? -1 : localCount("working")
+        let working = max((v?.working).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? localWorking, localWorking)
+        let localIdle = cluster.agents.isEmpty ? -1 : localCount("idle")
+        let idle = max((v?.idle).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? localIdle, localIdle)
+        let localStale = cluster.agents.isEmpty ? -1 : localCount("stale")
+        let stale = max((v?.stale).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? localStale, localStale)
+        let localError = cluster.agents.isEmpty ? -1 : localCount("error")
+        let error = max((v?.error).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? localError, localError)
+        let localWaiting = cluster.agents.isEmpty ? -1 : localCount("waiting_human")
+        let waiting = max((v?.waitingHuman).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? localWaiting, localWaiting)
         let c = cluster.concurrency
         let liveConn: Int? = c?.ok == true ? c?.wb2apiEstablished : nil
         let liveCalls: Int? = c?.ok == true ? c?.calls5m : nil
@@ -2439,8 +2444,9 @@ struct ClusterStatusPanel: View {
     }
 
     private var workingCount: Int {
-        if let working = cluster.verdict?.working, working >= 0 { return working }
-        return localCount("working")
+        let local = cluster.agents.isEmpty ? -1 : localCount("working")
+        let reported = (cluster.verdict?.working).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        return max(reported ?? local, local)
     }
 
     private func idleGroupSummary(_ members: [ClusterAgent], elapsed: Int) -> String {
@@ -2507,7 +2513,14 @@ struct ClusterStatusPanel: View {
         let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
         let workingKnown = (v?.working ?? -1) >= 0 || !cluster.agents.isEmpty
-        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")) : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (workingKnown ? (incomplete ? "当前无人干活，其余状态未知" : "当前无人干活") : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活")))
+        let workingPart: String
+        if workingCount > 0 {
+            workingPart = unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")
+        } else if unknownCount > 0 {
+            workingPart = workingKnown ? "当前无人干活，其余状态未知" : "\(unknownCount) 人状态未知，干活人数待确认"
+        } else {
+            workingPart = workingKnown ? (incomplete ? "当前无人干活，其余状态未知" : "当前无人干活") : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活")
+        }
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
