@@ -4503,7 +4503,14 @@ struct PlanOverviewModuleView: View {
                 } else if plan.goals.isEmpty && !plan.goalsLoaded {
                     ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {
-                    ATEmptyState(symbol: "target", message: "还没有目标，在下面加一个。")
+                    if let opError = plan.error {
+                        Text(opError)
+                            .font(Typo.ui(14, .medium))
+                            .foregroundStyle(Palette.warn)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        ATEmptyState(symbol: "target", message: "还没有目标，在下面加一个。")
+                    }
                 } else {
                     if plan.goalsError != nil {
                         HStack(spacing: Space.sm) {
@@ -4518,6 +4525,11 @@ struct PlanOverviewModuleView: View {
                                 .contentShape(Rectangle())
                                 .buttonStyle(.plain)
                         }
+                    }
+                    if plan.error != nil {
+                        Text("操作未成功，当前内容已保留")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
                     }
                     ForEach(["long", "mid", "short", "unset", "other"], id: \.self) { horizon in
                         let group = plan.goals.filter { $0.horizonKey == horizon }
@@ -4738,12 +4750,18 @@ struct PlanOverviewModuleView: View {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        Text("知识库还是空的")
-                            .font(Typo.ui(15, .medium))
-                            .foregroundStyle(Palette.text)
-                        Text("记录偏好、背景和正在学习的内容，方便之后查找。")
-                            .font(Typo.auxText)
-                            .foregroundStyle(Palette.dim)
+                        if let opError = plan.error {
+                            Text(opError)
+                                .font(Typo.ui(15, .medium))
+                                .foregroundStyle(Palette.warn)
+                        } else {
+                            Text("知识库还是空的")
+                                .font(Typo.ui(15, .medium))
+                                .foregroundStyle(Palette.text)
+                            Text("记录偏好、背景和正在学习的内容，方便之后查找。")
+                                .font(Typo.auxText)
+                                .foregroundStyle(Palette.dim)
+                        }
                         if !showsKBComposer {
                             Button("添加第一条") {
                                 withAnimation(.easeInOut(duration: 0.18)) { showsKBComposer = true }
@@ -4778,6 +4796,11 @@ struct PlanOverviewModuleView: View {
                                 .contentShape(Rectangle())
                                 .buttonStyle(.plain)
                         }
+                    }
+                    if plan.error != nil {
+                        Text("操作未成功，当前内容已保留")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.warn)
                     }
                     ForEach(plan.kbEntries) { entry in
                         HStack(alignment: .top, spacing: Space.xs) {

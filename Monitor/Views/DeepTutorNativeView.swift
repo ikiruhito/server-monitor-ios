@@ -1522,7 +1522,7 @@ struct DeepTutorNativeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.groupGap) {
                 overviewPanel
-                if store.error != nil || store.overviewError != nil || store.coursesError != nil || store.sessionsError != nil {
+                if store.overviewError != nil || store.coursesError != nil || store.sessionsError != nil {
                     HStack(spacing: Space.sm) {
                         Text("部分内容加载或刷新失败，可重试")
                             .font(Typo.auxText)
@@ -1616,7 +1616,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil || store.overviewError != nil || store.error != nil
+                let coursesUnavailable = store.coursesError != nil
                 if store.isHomeLoading || (!coursesUnavailable && store.overview == nil && store.overviewError == nil) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
@@ -1703,7 +1703,9 @@ struct DeepTutorNativeView: View {
                             .font(Typo.moduleTitle).foregroundStyle(Palette.text)
                         Text("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—") · "
                              + "错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")"
-                             + (store.overviewError != nil && store.overview != nil ? "（上次数据）" : ""))
+                             + (store.overviewError != nil
+                                ? (store.overview != nil ? "（上次数据）" : "（获取失败）")
+                                : ""))
                             .font(Typo.auxText).foregroundStyle(Palette.dim)
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
@@ -1718,7 +1720,7 @@ struct DeepTutorNativeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("题卡练习")
-        .accessibilityValue("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—")，错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")\(store.overviewError != nil && store.overview != nil ? "，上次数据" : "")")
+        .accessibilityValue("到期题卡 \(store.overview?.dueCount.map(String.init) ?? "—")，错题记录 \(store.overview?.mistakeCount.map(String.init) ?? "—")\(store.overviewError != nil ? (store.overview != nil ? "，上次数据" : "，获取失败") : "")")
         .accessibilityHint("打开题卡练习页面")
     }
 
@@ -3013,7 +3015,7 @@ struct DTQuestionPracticeView: View {
 
     private var progressRow: some View {
         let resolved = resultResponse != nil
-        let fraction = questions.isEmpty ? 0
+        let fraction: Double? = questions.isEmpty ? nil
             : Double(index + (resolved ? 1 : 0)) / Double(questions.count)
         return VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
@@ -3028,7 +3030,7 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
-            if !questions.isEmpty {
+            if let fraction {
                 MeterBar(
                     fraction: fraction,
                     color: Palette.accent,
@@ -3060,7 +3062,8 @@ struct DTQuestionPracticeView: View {
     private var summaryPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                SectionHeader(title: "本轮完成", trailing: filter.label,
+                SectionHeader(title: "本轮完成",
+                              trailing: filter.label + (store.error != nil ? " · 上次数据" : ""),
                               symbol: "flag.checkered")
                 Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : "题数未知")
                     .font(Typo.ui(14, .semibold))

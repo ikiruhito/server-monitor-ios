@@ -964,8 +964,9 @@ struct LearningHomeView: View {
                 } else {
                     ATEmptyState(
                         symbol: "graduationcap",
-                        message: library.courses?.error?.displayText ?? library.coursesError
-                            ?? (library.courses?.items == nil ? "课程列表未知" : "还没有课程"),
+                        message: (library.courses?.items == nil
+                            ? (library.courses?.error?.displayText ?? library.coursesError ?? "课程列表未知")
+                            : ((library.courses?.error?.displayText ?? library.coursesError).map { "上次获取时还没有课程（\($0)）" } ?? "还没有课程")),
                         actionTitle: (!library.isLoading && (library.coursesError != nil || library.courses?.error != nil)) ? "重试" : nil,
                         action: { Task { await library.load() } }
                     )
@@ -1029,6 +1030,9 @@ struct LearningHomeView: View {
 
     private var kbEmptyStateMessage: String {
         if let err = library.kbFiles?.error?.displayText ?? library.kbError {
+            if library.kbFiles?.libraries?.isEmpty == true {
+                return "上次获取时还没有知识库文件（\(err)）"
+            }
             return err
         }
         if library.kbListNotice == "还没配置服务器" { return "还没配置服务器" }
@@ -1141,13 +1145,13 @@ struct LearningHomeView: View {
                                         if lib.fileCount == 0 {
                                             ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时还没有文件" : "这个库还没有文件", actionTitle: nil, action: {})
                                         } else {
-                                            ATEmptyState(symbol: "doc", message: "文件列表状态暂未获取", actionTitle: nil, action: {})
+                                            ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时文件列表状态未知" : "文件列表状态暂未获取", actionTitle: nil, action: {})
                                         }
                                     }
                                 } else if lib.fileCount == 0 {
                                     ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时还没有文件" : "这个库还没有文件", actionTitle: nil, action: {})
                                 } else {
-                                    ATEmptyState(symbol: "doc", message: "文件列表没拿到", actionTitle: nil, action: {})
+                                    ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时文件列表没拿到" : "文件列表没拿到", actionTitle: nil, action: {})
                                 }
                                 if let updated = lib.lastUpdated, let text = kbUpdatedText(updated) {
                                     Text((lib.ok == true && lib.error == nil && library.kbError == nil ? "" : "上次") + text)

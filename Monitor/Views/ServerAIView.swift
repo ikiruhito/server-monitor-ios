@@ -600,7 +600,9 @@ struct ServerAIModuleView: View {
                     }()
                     let servicesTruncated = (reportedServiceTotal ?? 0) > store.services.count
                     let servicesTotalUnknown = reportedServiceTotal == nil
-                    let listedCoreDown: Int? = store.errors["services"] == nil ? store.services.filter { $0.status == "down" && $0.core == true }.count : nil
+                    let listedCoreDown: Int? = (store.errors["services"] == nil && store.servicesLoaded)
+                        ? store.services.filter { $0.status == "down" && $0.core == true }.count
+                        : nil
                     let knownOverviewDownCount = ov.services?.downCount.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
                     let overviewOnlyDownNote: String? = {
                         guard health != .healthy,
@@ -667,7 +669,7 @@ struct ServerAIModuleView: View {
         }
         let alertsActive = (store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         if let reported = alertsActive ?? overviewActive {
-            return max(reported, store.activeAlerts.count)
+            return max(max(reported, overviewActive ?? 0), store.activeAlerts.count)
         }
         if !store.activeAlerts.isEmpty { return store.activeAlerts.count }
         return nil
@@ -729,7 +731,7 @@ struct ServerAIModuleView: View {
             return .down
         }
         if store.errors["services"] == nil,
-           store.services.contains(where: { $0.core == true && $0.status != "ok" && $0.status != "standby" }) {
+           store.services.contains(where: { $0.core == true && $0.status != "ok" }) {
             return .degraded
         }
         let activeAlerts = activeAlertCount(ov)
