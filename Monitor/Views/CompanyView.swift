@@ -416,11 +416,11 @@ struct TeamMemberCard: View {
     /// 其余（等待/异常/未知）不冒充无任务。
     private var taskLine: String {
         let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if resting { return "当前无任务" }
         if employee.isWorking {
             guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
             return realTask
         }
-        if resting { return "当前无任务" }
         return "任务未知"
     }
 
@@ -446,7 +446,7 @@ struct TeamMemberCard: View {
                 HStack(spacing: Space.xs) {
                     ATStatusDot(color: StatusPalette.color(for: status), text: "\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                     Spacer(minLength: Space.xxs)
-                    if employee.isWorking {
+                    if employee.isWorking && !resting {
                         WorkDurationText(startTs: employee.workStartTs, stale: stale)
                     } else if let hb = heartbeatText {
                         Text(hb)
@@ -490,7 +490,7 @@ struct TeamMemberCard: View {
 // MARK: - 团队一屏结论（3.0.8：谁在工作/谁空闲/谁需关注，先结论后卡片）
 struct TeamConclusionStrip: View {
     let employees: [Employee]
-    private var working: [Employee] { employees.filter(\.isWorking) }
+    private var working: [Employee] { employees.filter { $0.isWorking && !$0.isResting } }
     private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
     var body: some View {
         ATCard {
@@ -518,7 +518,7 @@ struct TeamConclusionStrip: View {
         }
         if !attention.isEmpty { parts.append("需关注 " + attention.map { "\($0.name.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—")（\(StatusPalette.teamLabel(for: $0.effectiveStatus))）" }.joined(separator: "、")) }
         // 与卡片同一 isWorking 口径：有工作成员时不把任何人算进「空闲 N 人」造成自相矛盾。
-        let idleCount = employees.filter { !$0.isWorking && $0.isResting }.count
+        let idleCount = employees.filter(\.isResting).count
         if idleCount > 0 {
             parts.append(working.isEmpty ? "空闲 \(idleCount) 人" : "其余空闲 \(idleCount) 人")
         }
@@ -725,7 +725,7 @@ struct TeamMemberDetailView: View {
                                 ATStatusDot(color: StatusPalette.color(for: status), text: "\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                             }
 
-                            if employee.isWorking {
+                            if employee.isWorking && !employee.isResting {
                                 WorkDurationText(startTs: employee.workStartTs, stale: dataStale)
                             } else if employee.isResting {
                                 Text(dataStale ? "连续工作数据已过期" : "连续工作已清零")
@@ -1059,11 +1059,11 @@ struct TeamMemberDetailView: View {
 
     private var currentTaskText: String {
         let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if employee.isResting { return "当前无任务" }
         if employee.isWorking {
             guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
             return realTask
         }
-        if employee.isResting { return "当前无任务" }
         return "任务未知"
     }
 }

@@ -209,6 +209,24 @@ struct ServicesSummaryCard: View {
         return down.isEmpty && !hasStandby ? Palette.ok : Palette.dim
     }
 
+    private var serviceWarningVisible: Bool {
+        if store.services.error != nil && (store.services.value?.items != nil || store.summary.value?.services != nil) {
+            return true
+        }
+        return store.summary.error != nil && store.services.value?.items == nil && store.summary.value?.services != nil
+    }
+
+    private var serviceWarningText: String {
+        if store.services.value?.items == nil && store.summary.value?.services != nil {
+            return store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据"
+        }
+        return "服务数据刷新失败，以下为上次数据"
+    }
+
+    private var serviceFallbackNoticeText: String {
+        store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据"
+    }
+
     var body: some View {
         NavigationLink {
             ServicesView()
@@ -230,12 +248,12 @@ struct ServicesSummaryCard: View {
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(Palette.dim.opacity(0.8))
                 }
-                if (store.services.error != nil && (store.services.value?.items != nil || store.summary.value?.services != nil)) || (store.summary.error != nil && store.services.value?.items == nil && store.summary.value?.services != nil) {
-                    Text((store.services.value?.items == nil && store.summary.value?.services != nil) ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务数据刷新失败，以下为上次数据")
+                if serviceWarningVisible {
+                    Text(serviceWarningText)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 } else if usesSummaryFallback {
-                    Text(store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据")
+                    Text(serviceFallbackNoticeText)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
@@ -1117,26 +1135,48 @@ struct ServicesCard: View {
         store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
     }
 
+    private var hasCoreAttentionDown: Bool {
+        items.contains { item in
+            guard !item.isOK, item.core == true else { return false }
+            let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
+        }
+    }
+
+    private var summaryTrailing: String? {
+        if items.isEmpty { return nil }
+        if unknownCount > 0 {
+            if normalCount == 0 {
+                return standbyCount > 0 ? "\(unknownCount) 项未知，\(standbyCount) 项待命" : "\(unknownCount) 项未知"
+            }
+            let base = "\(normalCount)/\(items.count - standbyCount) 正常，\(unknownCount) 项未知"
+            return standbyCount > 0 ? base + "，\(standbyCount) 项待命" : base
+        }
+        if standbyCount > 0 {
+            return normalCount == 0 ? "\(standbyCount) 项待命" : "\(normalCount)/\(items.count - standbyCount) 正常，\(standbyCount) 项待命"
+        }
+        return "\(normalCount)/\(items.count) 正常"
+    }
+
+    private var summaryTrailingColor: Color {
+        if attentionBadCount > 0 {
+            return hasCoreAttentionDown ? Palette.danger : Palette.warn
+        }
+        if store.services.error != nil || (usesSummaryFallback && store.summary.error != nil) {
+            return Palette.warn
+        }
+        if badCount > 0 || unknownCount > 0 || standbyCount > 0 {
+            return Palette.dim
+        }
+        return Palette.ok
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             SectionHeader(
                 title: "服务",
-                trailing: items.isEmpty ? nil : (
-                    unknownCount > 0
-                    ? (normalCount == 0
-                        ? (standbyCount > 0 ? "\(unknownCount) 项未知，\(standbyCount) 项待命" : "\(unknownCount) 项未知")
-                        : "\(normalCount)/\(items.count - standbyCount) 正常，\(unknownCount) 项未知" + (standbyCount > 0 ? "，\(standbyCount) 项待命" : ""))
-                    : (standbyCount > 0
-                        ? (normalCount == 0 ? "\(standbyCount) 项待命" : "\(normalCount)/\(items.count - standbyCount) 正常，\(standbyCount) 项待命")
-                        : "\(normalCount)/\(items.count) 正常")
-                ),
-                trailingColor: attentionBadCount > 0
-                    ? (items.contains(where: { item in
-                        guard !item.isOK, item.core == true else { return false }
-                        let state = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                        return !state.isEmpty && state != "unknown" && state != "inactive" && state != "disabled" && state != "standby"
-                    }) ? Palette.danger : Palette.warn)
-                    : ((store.services.error != nil || (usesSummaryFallback && store.summary.error != nil)) ? Palette.warn : ((badCount > 0 || unknownCount > 0 || standbyCount > 0) ? Palette.dim : Palette.ok)),
+                trailing: summaryTrailing,
+                trailingColor: summaryTrailingColor,
                 symbol: "square.stack.3d.up.fill"
             )
             if !secondaryDownText.isEmpty {

@@ -718,14 +718,14 @@ struct ServerAIModuleView: View {
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue
         }()
-        let serviceTotal = hasServiceList ? max(reportedTotal ?? 0, store.services.count) : (ov.services?.total ?? 0)
+        let serviceTotal: Int? = hasServiceList ? max(reportedTotal ?? store.services.count, store.services.count) : ov.services?.total
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
         let servicesTruncated = (reportedTotal ?? 0) > store.services.count
         let reportedDown = (store.errors["services"] == nil ? store.servicesStats?.downCount : nil)
             .flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (ov.services?.downCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
-        let downCount = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, reportedDown ?? 0) : listedDownCount) : (reportedDown ?? 0)
+        let downCount: Int? = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, reportedDown ?? listedDownCount) : listedDownCount) : reportedDown
         let downKnown = reportedDown != nil || (hasServiceList && reportedTotal != nil && !servicesTruncated)
-        if serviceTotal > 0 && reportedTotal != nil && downCount > 0 && downCount * 2 >= serviceTotal {
+        if let serviceTotal, let downCount, serviceTotal > 0, reportedTotal != nil, downCount > 0, downCount * 2 >= serviceTotal {
             return .down
         }
         if store.errors["services"] == nil,
@@ -752,7 +752,7 @@ struct ServerAIModuleView: View {
         let serviceListMissing = store.errors["services"] == nil
             && store.services.isEmpty
             && (reportedTotal == nil || (reportedTotal ?? 0) > 0 || (ov.services?.total ?? 0) > 0)
-        if downCount > 0 || (degradedReminderCount.map { (count: Int) -> Bool in count > 0 } ?? true) || !serviceListComplete || activeAlerts == nil || coreCounts == nil
+        if (downCount ?? -1) > 0 || (degradedReminderCount.map { (count: Int) -> Bool in count > 0 } ?? true) || !serviceListComplete || activeAlerts == nil || coreCounts == nil
             || !downKnown || hasUnknownService || serviceListMissing
             || store.errors["services"] != nil || store.errors["alerts"] != nil {
             return .degraded
@@ -1384,16 +1384,14 @@ struct ServerAIModuleView: View {
                         }
                     }
                     if let queue = d.queue {
-                        if let items = queue.items, items.isEmpty {
-                            if queueCountValue(queue) == 0 {
+                        let queueCount = queueCountValue(queue)
+                        if queue.items == nil || queue.items?.isEmpty == true {
+                            if queueCount == 0 {
                                 ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
-                            } else if queueCountValue(queue) == nil {
+                            } else if queueCount == nil {
                                 Text("队列明细暂未获取")
                                     .font(Typo.auxText).foregroundStyle(Palette.dim)
                             }
-                        } else if queue.items == nil, queueCountValue(queue) == nil || queueCountValue(queue) == 0 {
-                            Text("队列明细暂未获取")
-                                .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
                     }
                     ForEach(Array((d.queue?.items ?? []).prefix(5).enumerated()), id: \.offset) { _, item in

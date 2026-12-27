@@ -961,7 +961,8 @@ struct DispatchVizView: View {
                         return status.isEmpty || status == "unknown"
                     }
                     if working.isEmpty && notWorking.isEmpty {
-                        Text(hasUnknownStatus ? "状态未知" : "该筛选下暂无成员")
+                        let emptyText = (hasUnknownStatus || store.payload?.ok != true) ? "状态未知" : "该筛选下暂无成员"
+                        Text(store.error == nil ? emptyText : "上次读取：\(emptyText)")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                             .frame(minHeight: 32, alignment: .leading)
@@ -1318,15 +1319,21 @@ struct DispatchVizView: View {
                     if let providers = routing.providers, !providers.isEmpty {
                         Divider().overlay(Palette.stroke.opacity(0.45))
                         ForEach(Array(providers.enumerated()), id: \.offset) { pair in
+                            let oldPrefix = store.error == nil ? "" : "上次读取："
+                            let modelsText: String = {
+                                if !pair.element.models.isEmpty {
+                                    return pair.element.models.joined(separator: "、")
+                                }
+                                if !pair.element.modelsKnown || store.payload?.ok != true {
+                                    return "模型列表暂未获取"
+                                }
+                                return "还没有模型列表"
+                            }()
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text((pair.element.name ?? "").isEmpty ? "未命名服务商" : (pair.element.name ?? ""))
                                     .font(Typo.bodyText)
                                     .foregroundStyle(Palette.text)
-                                Text(!pair.element.modelsKnown
-                                     ? "模型列表暂未获取"
-                                     : (pair.element.models.isEmpty
-                                        ? "还没有模型列表"
-                                        : pair.element.models.joined(separator: "、")))
+                                Text(oldPrefix + modelsText)
                                     .font(Typo.mono(11))
                                     .foregroundStyle(Palette.dim)
                                     .lineLimit(3)
@@ -1388,11 +1395,15 @@ struct DispatchVizView: View {
 
     private func pointsHeaderTrailing(_ points: DispatchPayload.Points?, budget: Double?) -> String {
         guard let points = points else { return "暂未获取" }
-        let todayText = points.todayUsed.map { DispatchFmt.points($0) } ?? "—"
+        let confirmed = store.payload?.ok == true
+        let todayUsed = points.todayUsed.flatMap { value -> Double? in
+            value.isFinite && value >= 0 && (confirmed || value > 0) ? value : nil
+        }
+        let todayText = todayUsed.map { DispatchFmt.points($0) } ?? "—"
         var text = "今日 \(todayText)"
         if let limit = budget { text += " / 预算 \(DispatchFmt.points(limit))" }
-        if let used = points.todayUsed, let limit = budget, used > limit { text += " · 已超预算" }
-        let stale = store.error != nil || store.payload?.ok != true
+        if let used = todayUsed, let limit = budget, used > limit { text += " · 已超预算" }
+        let stale = store.error != nil || !confirmed
         return stale ? "上次读取：\(text)" : text
     }
 
@@ -1405,24 +1416,26 @@ struct DispatchVizView: View {
 
     private func dailySeriesUnknown(_ points: DispatchPayload.Points?, recentDaily: [DispatchPayload.Points.Daily]) -> Bool {
         guard let daily = points?.daily else { return true }
+        let confirmed = store.payload?.ok == true
         if !recentDaily.isEmpty && recentDaily.allSatisfy({ item in
             guard let used = item.used else { return true }
-            return !used.isFinite || used < 0
+            return !used.isFinite || used < 0 || (!confirmed && used == 0)
         }) { return true }
-        if (store.error != nil || store.payload?.ok != true) && daily.isEmpty { return true }
+        if (store.error != nil || !confirmed) && daily.isEmpty { return true }
         return false
     }
 
     private func pointsCard(_ points: DispatchPayload.Points?) -> some View {
+        let confirmed = store.payload?.ok == true
         let budget = points?.teamBudget.flatMap { value -> Double? in
-            value.isFinite && value >= 0 ? value : nil
+            value.isFinite && value >= 0 && (confirmed || value > 0) ? value : nil
         }
         let cumulative = cumulativeSeries(points)
         let sortedDaily = (points?.daily ?? []).sorted { ($0.date ?? "") < ($1.date ?? "") }
         let recentDaily = Array(sortedDaily.suffix(7))
         let daily = recentDaily.filter { item in
             guard let used = item.used else { return false }
-            return used.isFinite && used >= 0
+            return used.isFinite && used >= 0 && (confirmed || used > 0)
         }
         let hourlyUnknown = hourlySeriesUnknown(points, cumulativeEmpty: cumulative.isEmpty)
         let dailyUnknown = dailySeriesUnknown(points, recentDaily: recentDaily)
@@ -1472,20 +1485,22 @@ struct DispatchVizView: View {
             }
         }
         let uniqueRaw = mergedByHour.values.sorted { $0.hour < $1.hour }
+        let confirmed = store.payload?.ok == true
         if uniqueRaw.contains(where: { $0.cumulative != nil }) {
             return uniqueRaw.compactMap { r -> CumulativePoint? in
-                guard let cumulative = r.cumulative, cumulative.isFinite, cumulative >= 0 else { return nil }
+                guard let cumulative = r.cumulative, cumulative.isFinite, cumulative >= 0,
+                      (confirmed || cumulative > 0) else { return nil }
                 return CumulativePoint(hour: r.hour, cumulative: cumulative)
             }
         }
         // 后端仅给每小时 used 时按小时累加，避免有数据却显示「暂无」；任一小时用量未知或负值则不累加，避免把未知当 0
         guard uniqueRaw.allSatisfy({ r in
             guard let used = r.used else { return false }
-            return used.isFinite && used >= 0
+            return used.isFinite && used >= 0 && (confirmed || used > 0)
         }) else { return [] }
         var running = 0.0
         return uniqueRaw.compactMap { r -> CumulativePoint? in
-            guard let used = r.used, used.isFinite, used >= 0 else { return nil }
+            guard let used = r.used, used.isFinite, used >= 0, (confirmed || used > 0) else { return nil }
             running += used
             return CumulativePoint(hour: r.hour, cumulative: running)
         }

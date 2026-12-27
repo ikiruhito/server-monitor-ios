@@ -1496,7 +1496,7 @@ struct CloudDriveModuleView: View {
 
     private var sourceDisconnected: Bool {
         if store.sourceOffline { return true }
-        return store.source != "server" && store.currentSource == nil
+        return store.source != "server" && store.currentSource?.id != store.source
     }
 
     private var offlinePanel: some View {
@@ -2441,7 +2441,7 @@ private struct FileDetailSheet: View {
                 }
                 MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
                 MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
-                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || (store.source != "server" && store.currentSource?.id != store.source) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
+                if store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline || store.currentSource == nil || (store.source != "server" && store.currentSource?.id != store.source) || !store.items.contains(where: { existing in existing.itemId == item.itemId }) {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)

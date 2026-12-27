@@ -183,7 +183,7 @@ final class LocalBackupManager: ObservableObject {
     @Published private(set) var pendingRestore: LocalBackupLatest?
     /// 二次确认期间占用 isBusy 的归属标记，取消时必须释放，避免永久卡死。
     private var restoreConfirmArmed = false
-    private var isStatusRefreshing = false
+    @Published private(set) var isStatusRefreshing = false
     private var statusRefreshQueued = false
     private var statusGeneration = 0
     private var isAutoBackupRunning = false
@@ -1055,7 +1055,8 @@ struct BackupSettingsView: View {
                 if let latest = manager.status?.latest,
                    manager.lastError != "服务器上还没有备份" {
                     MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
-                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true) ? "服务器上次备份" : "服务器最新备份",
+                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
+                        || manager.isStatusRefreshing) ? "服务器上次备份" : "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
@@ -1072,13 +1073,14 @@ struct BackupSettingsView: View {
                 } else if manager.status != nil,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
-                          manager.lastError == "服务器上还没有备份"
-                            || (manager.status?.versionCount == 0
-                                && manager.lastError == nil) {
+                          !manager.isStatusRefreshing,
+                          manager.status?.latest == nil,
+                          manager.status?.versionCount == 0 {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.status != nil,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
+                          !manager.isStatusRefreshing,
                           manager.status?.versionCount != 0 {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法确认服务器备份状态",
@@ -1112,11 +1114,12 @@ struct BackupSettingsView: View {
                     .frame(minHeight: 44)
                 }
                 if let count = manager.status?.versionCount,
-                   (count > 0 && manager.lastError != "服务器上还没有备份")
+                   !manager.isStatusRefreshing,
+                   ((count > 0 && manager.lastError != "服务器上还没有备份")
                     || (count == 0
                         && manager.status?.latest == nil
-                        && (manager.lastError == nil
-                            || manager.lastError == "服务器上还没有备份")) {
+                        && manager.lastError?.hasPrefix("读取备份状态失败") != true
+                        && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true)) {
                     MetricRow(label: "服务器版本数", value: "\(count)")
                         .monospacedDigit()
                 }

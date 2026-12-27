@@ -519,7 +519,7 @@ struct ServiceDetailView: View {
                     .accessibilityElement(children: .combine)
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.double == nil ? "未知" : Fmt.uptime(item.uptimeS))
-                    detailLine("重启次数", item.restarts.display)
+                    detailLine("重启次数", item.restarts.isUnknown ? "未知" : item.restarts.display)
                     if let note = item.note, !note.isEmpty { detailLine("说明", note) }
                     if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("操作说明", opsNote) }
                     if item.unit != nil || item.serviceId != nil {

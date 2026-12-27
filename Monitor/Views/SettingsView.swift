@@ -1074,8 +1074,8 @@ struct AboutSection: View {
                         .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
                         .foregroundStyle(Palette.bg)
                     }
-                    if let size = ipa?.sizeBytes, !size.isUnknown {
-                        Text("安装包大小 \(Fmt.bytes(Int64(size.double)))")
+                    if let size = ipa?.sizeBytes, !size.isUnknown, let d = size.double {
+                        Text("安装包大小 \(Fmt.bytes(Int64(d)))")
                             .font(Typo.auxText)
                             .monospacedDigit()
                             .foregroundStyle(Palette.dim)
