@@ -422,7 +422,7 @@ struct TeamMemberCard: View {
     private var taskLine: String {
         let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if resting { return "当前无任务" }
-        if employee.isWorking {
+        if employee.isWorking && !StatusPalette.teamLabel(for: status).contains("待命") {
             guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
             return realTask
         }
@@ -451,7 +451,7 @@ struct TeamMemberCard: View {
                 HStack(spacing: Space.xs) {
                     ATStatusDot(color: StatusPalette.color(for: status), text: "\(onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                     Spacer(minLength: Space.xxs)
-                    if employee.isWorking && !resting {
+                    if employee.isWorking && !resting && !StatusPalette.teamLabel(for: status).contains("待命") {
                         WorkDurationText(startTs: employee.workStartTs, stale: stale)
                     } else if let hb = heartbeatText {
                         Text(hb)
@@ -495,8 +495,12 @@ struct TeamMemberCard: View {
 // MARK: - 团队一屏结论（3.0.8：谁在工作/谁空闲/谁需关注，先结论后卡片）
 struct TeamConclusionStrip: View {
     let employees: [Employee]
-    private var working: [Employee] { employees.filter { $0.isWorking && !$0.isResting } }
-    private var attention: [Employee] { employees.filter { !$0.isWorking && !$0.isResting } }
+    private var working: [Employee] {
+        employees.filter { $0.isWorking && !$0.isResting && !StatusPalette.teamLabel(for: $0.effectiveStatus).contains("待命") }
+    }
+    private var attention: [Employee] {
+        employees.filter { !$0.isResting && !($0.isWorking && !StatusPalette.teamLabel(for: $0.effectiveStatus).contains("待命")) }
+    }
     var body: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.xs) {
@@ -741,7 +745,7 @@ struct TeamMemberDetailView: View {
                                 ATStatusDot(color: StatusPalette.color(for: status), text: "\(employee.onlineLabel) · \(StatusPalette.teamLabel(for: status))")
                             }
 
-                            if employee.isWorking && !employee.isResting {
+                            if employee.isWorking && !employee.isResting && !StatusPalette.teamLabel(for: status).contains("待命") {
                                 WorkDurationText(startTs: employee.workStartTs, stale: dataStale)
                             } else if employee.isResting {
                                 Text(dataStale ? "连续工作数据已过期" : "连续工作已清零")
@@ -1085,7 +1089,7 @@ struct TeamMemberDetailView: View {
     private var currentTaskText: String {
         let realTask = employee.task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if employee.isResting { return "当前无任务" }
-        if employee.isWorking {
+        if employee.isWorking && !StatusPalette.teamLabel(for: status).contains("待命") {
             guard !realTask.isEmpty, realTask != "unknown" else { return "任务同步中" }
             return realTask
         }

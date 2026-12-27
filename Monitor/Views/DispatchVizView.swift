@@ -675,7 +675,8 @@ struct DispatchVizView: View {
             if let items = p.queue?.items, !items.isEmpty {
                 queueCard(items)
                 if let count = p.queue?.count, count > items.count {
-                    Text("队列共 \(count) 项，仅返回 \(items.count) 项明细。")
+                    let stale = store.error != nil || p.ok != true
+                    Text((stale ? "上次读取：" : "") + "队列共 \(count) 项，仅返回 \(items.count) 项明细。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -709,7 +710,7 @@ struct DispatchVizView: View {
     }
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
-        let oldPrefix = store.error == nil ? "" : "上次读取："
+        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
         if let count = queue?.count {
             if count > 0 {
                 return oldPrefix + "队列中有 \(count) 项积压，明细还没拿到。"
@@ -1185,7 +1186,8 @@ struct DispatchVizView: View {
                         }
                     }
                     if orders.count > shown.count {
-                        Text("仅显示前 \(shown.count) 条，共 \(orders.count) 条")
+                        let stale = store.error != nil || store.payload?.ok != true
+                        Text((stale ? "上次读取：" : "") + "仅显示前 \(shown.count) 条，共 \(orders.count) 条")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -1365,7 +1367,8 @@ struct DispatchVizView: View {
                             .frame(minHeight: 32, alignment: .leading)
                     }
                 } else {
-                    Label("路由数据暂未获取", systemImage: "arrow.triangle.branch")
+                    let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
+                    Label(oldPrefix + "路由数据暂未获取", systemImage: "arrow.triangle.branch")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
@@ -1409,7 +1412,10 @@ struct DispatchVizView: View {
     // MARK: 积分曲线
 
     private func pointsHeaderTrailing(_ points: DispatchPayload.Points?, budget: Double?) -> String {
-        guard let points = points else { return "暂未获取" }
+        guard let points = points else {
+            let stale = store.error != nil || store.payload?.ok != true
+            return (stale ? "上次读取：" : "") + "暂未获取"
+        }
         let confirmed = store.payload?.ok == true
         let todayUsed = points.todayUsed.flatMap { value -> Double? in
             value.isFinite && value >= 0 && (confirmed || value > 0) ? value : nil
@@ -1462,7 +1468,8 @@ struct DispatchVizView: View {
                     symbol: "chart.line.uptrend.xyaxis"
                 )
                 if points == nil {
-                    Label("积分数据暂未获取", systemImage: "chart.line.uptrend.xyaxis")
+                    let stale = store.error != nil || store.payload?.ok != true
+                    Label((stale ? "上次读取：" : "") + "积分数据暂未获取", systemImage: "chart.line.uptrend.xyaxis")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)

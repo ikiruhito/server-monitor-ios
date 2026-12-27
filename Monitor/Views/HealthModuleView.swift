@@ -348,7 +348,7 @@ struct HealthModuleView: View {
     @State private var postprandialDuration = ""
     @State private var healthRecords: [HealthRecordItem] = []
     @State private var healthRecordsFailed = false
-    @State private var healthRecordsUnknown = false
+    @State private var healthRecordsUnknown = true
     @State private var isLoadingHealthRecords = false
     @State private var isRefreshingAll = false
 
@@ -945,8 +945,12 @@ struct HealthModuleView: View {
                     Text(abs(delta) < 0.05 ? "已到目标体重" : delta > 0 ? String(format: "距目标还差 %.1f kg", delta) : String(format: "已高于目标 %.1f kg", abs(delta)))
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                } else if weight.list == nil && weight.error == nil {
+                } else if weight.isLoading || (isRefreshingAll && weight.list == nil && weight.error == nil) {
                     ATLoadingRow(text: "正在读取…")
+                } else if weight.list == nil && weight.error == nil {
+                    Text("体重数据状态未知")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else if weight.list != nil && weight.error == nil && !weight.isLoading {
                     Text("暂无体重记录")
                         .font(Typo.auxText)
@@ -1376,8 +1380,12 @@ struct HealthModuleView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("最近血糖 \(String(format: "%.1f", latest.valueMmol)) mmol/L，\(Self.glucoseContextLabel(latest.context))，\(Self.glucoseTimeLabel(latest.measuredAt))")
-                } else if glucose.list == nil && glucose.error == nil {
+                } else if glucose.isLoading || (isRefreshingAll && glucose.list == nil && glucose.error == nil) {
                     ATLoadingRow(text: "血糖数据读取中…")
+                } else if glucose.list == nil && glucose.error == nil {
+                    Text("血糖数据状态未知")
+                        .font(Typo.auxText)
+                        .foregroundStyle(Palette.dim)
                 } else if glucose.list != nil && glucose.error == nil && !glucose.isLoading {
                     Text("暂无血糖记录")
                         .font(Typo.auxText)

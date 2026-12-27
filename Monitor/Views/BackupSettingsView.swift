@@ -90,6 +90,13 @@ struct LocalBackupVersionInfo: Decodable {
         } else {
             entryCount = nil
         }
+        if id?.value == nil,
+           revision?.value == nil,
+           deviceName == nil,
+           createdAt == nil,
+           entryCount == nil {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "备份版本信息为空")
+        }
     }
 }
 
@@ -482,6 +489,7 @@ final class LocalBackupManager: ObservableObject {
         let (entries, skipped) = collectEntries()
         if !hasBusinessData(entries) {
             await refreshStatus()
+            guard !Task.isCancelled else { return }
             if lastError?.hasPrefix("读取备份状态失败") == true
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true { return }
             if status?.latest != nil {
@@ -1063,7 +1071,8 @@ struct BackupSettingsView: View {
                    manager.lastError != "服务器上还没有备份" {
                     MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
                         || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
-                        || manager.isStatusRefreshing) ? "服务器上次备份" : "服务器最新备份",
+                        || manager.isStatusRefreshing
+                        || !manager.isConfigured) ? "服务器上次备份" : "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
@@ -1078,6 +1087,7 @@ struct BackupSettingsView: View {
                             .monospacedDigit()
                     }
                 } else if manager.status != nil,
+                          manager.isConfigured,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           !manager.isStatusRefreshing,
@@ -1088,7 +1098,7 @@ struct BackupSettingsView: View {
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
                             && !(manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true),
                           !manager.isStatusRefreshing,
-                          manager.status?.versionCount != 0 {
+                          (manager.status?.versionCount != 0 || !manager.isConfigured) {
                     ResultBanner(symbol: "exclamationmark.triangle.fill", color: Palette.warn,
                                  title: "暂时无法确认服务器备份状态",
                                  detail: "服务器返回的备份状态不完整，不会把未知当作没有备份。")
@@ -1124,11 +1134,13 @@ struct BackupSettingsView: View {
                    !manager.isStatusRefreshing,
                    ((count > 0 && manager.lastError != "服务器上还没有备份")
                     || (count == 0
+                        && manager.isConfigured
                         && manager.status?.latest == nil
                         && manager.lastError?.hasPrefix("读取备份状态失败") != true
                         && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true)) {
                     MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
-                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true) ? "服务器上次版本数" : "服务器版本数",
+                        || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
+                        || !manager.isConfigured) ? "服务器上次版本数" : "服务器版本数",
                               value: "\(count)")
                         .monospacedDigit()
                 }

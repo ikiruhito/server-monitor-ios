@@ -45,7 +45,7 @@ struct CollaborationGraphView: View {
             return a == b ? ($0.name ?? "") < ($1.name ?? "") : a < b
         }
     }
-    private var knownNames: Set<String> { Set(employees.compactMap { $0.name }) }
+    private var knownNames: Set<String> { Set(employees.compactMap { employee -> String? in employee.name }) }
     private var realEdges: [V3CooperationEdge] {
         edges.filter { !$0.isWatch && knownNames.contains($0.fromName)
             && knownNames.contains($0.toName) }
@@ -107,7 +107,7 @@ struct CollaborationGraphView: View {
     private var showWatch: Bool { mode != .real }
     private func isWorking(_ name: String) -> Bool {
         guard let employee = employees.first(where: { $0.name == name }), employee.isWorking else { return false }
-        return !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
+        return !employee.isResting && !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
     }
 
     var body: some View {
@@ -562,7 +562,7 @@ struct GraphNodeView: View {
     var focused: Bool = false
 
     private var isActuallyWorking: Bool {
-        employee.isWorking && !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
+        employee.isWorking && !employee.isResting && !StatusPalette.teamLabel(for: employee.effectiveStatus).contains("待命")
     }
 
     private var color: Color {

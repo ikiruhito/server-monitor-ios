@@ -1003,6 +1003,10 @@ struct ProviderQuotaCard: View {
             if remainUnknown { parts.append("剩余(\(p.remaining?.reason ?? p.remainNote ?? "后端未提供"))") }
             if latencyUnknown { parts.append("上次响应(未记录)") }
             else if latencyStale { parts.append("上次响应(已过期)") }
+            if qualities.contains(where: { (q: V3Quality?) -> Bool in
+                guard let q else { return false }
+                return !q.isUnknownValue && q.label.contains("过期")
+            }) { parts.append("口径(过期)") }
             return "未知：" + parts.joined(separator: "；")
         }
         let sourceText = p.source ?? ""
@@ -1625,7 +1629,8 @@ struct ResourceView: View {
     /// 资源头行：加载/失败/旧数据分别标注，未知计数显示 —。
     private var resourceSummaryText: String {
         guard let current = res else {
-            return loading ? "今日 Provider / 渠道读取中…" : "Provider / 渠道读取失败"
+            if loading { return "今日 Provider / 渠道读取中…" }
+            return resError != nil ? "Provider / 渠道读取失败" : "Provider / 渠道数据未知"
         }
         let providerPrefix = resError != nil ? "上次 " : "今日 "
         let channelPrefix = resError != nil ? "上次 " : ""
