@@ -950,7 +950,8 @@ struct DispatchVizView: View {
                             return oldPrefix + (unknownCount > 0 ? "\(working) 名成员正在工作，\(unknownCount) 名状态未确认" : "\(working) 名成员正在工作")
                         }
                         let standby = list.filter { ["idle", "standby", "available", "ready"].contains(($0.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }.count
-                        return oldPrefix + (standby == list.count ? (store.payload?.ok == true ? "成员当前均在待命或空闲" : "部分成员状态暂未确认") : "部分成员状态暂未确认")
+                        if standby == list.count { return oldPrefix + "成员当前均在待命或空闲" }
+                        return oldPrefix + (unknownCount > 0 ? "部分成员状态暂未确认" : "部分成员未在干活")
                     },
                     symbol: "person.3.fill"
                 )
@@ -1035,7 +1036,12 @@ struct DispatchVizView: View {
         }
         let count: Int? = statusesKnown ? members.filter { matchesMemberFilter($0, filter) }.count : nil
         let countText = count.map { String($0) } ?? "—"
-        let color: Color = (count ?? 0) == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))
+        let color: Color
+        if let count {
+            color = count == 0 ? Palette.dim : (filter == .failure ? Palette.danger : (filter == .working ? Palette.accent : Palette.text))
+        } else {
+            color = Palette.dim
+        }
         let selected = selectedMemberFilter == filter
         return Button {
             selectedMemberFilter = selected ? nil : filter
@@ -1344,7 +1350,7 @@ struct DispatchVizView: View {
                                 if !pair.element.models.isEmpty {
                                     return pair.element.models.joined(separator: "、")
                                 }
-                                if !pair.element.modelsKnown || store.payload?.ok != true {
+                                if !pair.element.modelsKnown || store.payload?.ok != true || routing.ok != true || routing.wb2apiOk != true || routing.dispatchOk != true {
                                     return "模型列表暂未获取"
                                 }
                                 return "还没有模型列表"
@@ -1477,12 +1483,13 @@ struct DispatchVizView: View {
                         .foregroundStyle(Palette.dim)
                         .frame(minHeight: 32, alignment: .leading)
                 } else {
-                    cumulativeChart(cumulative, budget: budget, emptyMessage: hourlyUnknown ? "今日积分曲线暂未获取" : "暂无今日积分曲线数据")
+                    let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
+                    cumulativeChart(cumulative, budget: budget, emptyMessage: oldPrefix + (hourlyUnknown ? "今日积分曲线暂未获取" : "暂无今日积分曲线数据"))
                     Divider().overlay(Palette.stroke.opacity(0.45))
                     Text("近 7 天")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                    dailyChart(daily, emptyMessage: dailyUnknown ? "近 7 天积分数据暂未获取" : "暂无近 7 天积分数据")
+                    dailyChart(daily, emptyMessage: oldPrefix + (dailyUnknown ? "近 7 天积分数据暂未获取" : "暂无近 7 天积分数据"))
                 }
             }
         }

@@ -157,10 +157,10 @@ struct DTCoursesResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTCourseSummary]?
     let courses: [DTCourseSummary]?
-    var list: [DTCourseSummary] {
+    var list: [DTCourseSummary]? {
         if let items { return items }
         if let courses { return courses }
-        return []
+        return nil
     }
 }
 
@@ -320,10 +320,10 @@ struct DTSessionsResponse: Decodable {
     let error: SuperAppErrorPayload?
     let items: [DTSessionSummary]?
     let sessions: [DTSessionSummary]?
-    var list: [DTSessionSummary] {
+    var list: [DTSessionSummary]? {
         if let items { return items }
         if let sessions { return sessions }
-        return []
+        return nil
     }
 }
 
@@ -372,10 +372,10 @@ struct DTMessagesResponse: Decodable {
     let messages: [DTMessage]?
     let hasMoreBefore: Bool?
     let nextBefore: DTFlexibleText?
-    var list: [DTMessage] {
+    var list: [DTMessage]? {
         if let items { return items }
         if let messages { return messages }
-        return []
+        return nil
     }
 
     enum CodingKeys: String, CodingKey {
@@ -842,11 +842,11 @@ final class DeepTutorStore: ObservableObject {
                 coursesError = message
             } else if r.data.error != nil || r.data.ok == false {
                 coursesError = "读取课程失败"
-            } else if r.data.items == nil && r.data.courses == nil {
-                coursesError = "读取课程失败"
-            } else {
-                courses = r.data.list
+            } else if let list = r.data.list {
+                courses = list
                 coursesError = nil
+            } else {
+                coursesError = "读取课程失败"
             }
         } catch is CancellationError {
             return
@@ -872,11 +872,11 @@ final class DeepTutorStore: ObservableObject {
                 sessionsError = message
             } else if r.data.error != nil || r.data.ok == false {
                 sessionsError = "读取对话列表失败"
-            } else if r.data.items == nil && r.data.sessions == nil {
-                sessionsError = "读取对话列表失败"
-            } else {
-                sessions = r.data.list
+            } else if let list = r.data.list {
+                sessions = list
                 sessionsError = nil
+            } else {
+                sessionsError = "读取对话列表失败"
             }
         } catch is CancellationError {
             return
@@ -1047,14 +1047,15 @@ final class DeepTutorStore: ObservableObject {
                 }
                 error = "读取对话失败"
             } else {
-                let serverMessages = r.data.list
+                guard let serverMessages = r.data.list else {
+                    error = "读取对话失败"
+                    return
+                }
                 if let localMessages {
                     messages = mergeMessages(existing: serverMessages, incoming: localMessages, prepend: false)
                     error = overviewError ?? coursesError ?? sessionsError
                 } else {
-                    if !serverMessages.isEmpty {
-                        messages = serverMessages
-                    }
+                    messages = serverMessages
                     error = "本地历史对话读取失败"
                 }
                 let nextCursor = r.data.nextBefore?.value
@@ -1130,7 +1131,10 @@ final class DeepTutorStore: ObservableObject {
                 error = "读取更早对话失败"
                 return
             }
-            let older = r.data.list
+            guard let older = r.data.list else {
+                error = "读取更早对话失败"
+                return
+            }
             messages = mergeMessages(existing: messages, incoming: older, prepend: true)
             let nextCursor = r.data.nextBefore?.value
             messageBeforeCursor = nextCursor

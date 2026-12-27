@@ -1007,7 +1007,7 @@ struct LearningHomeView: View {
                 let count = max(total, loadedFileCount ?? total)
                 return prefix + "\(count) 个文件"
             }
-            if let loaded = loadedFileCount, loaded > 0 {
+            if let loaded = loadedFileCount {
                 return prefix + "\(loaded) 个文件"
             }
         }
@@ -1077,7 +1077,7 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                } else if library.kbListNotice != nil, let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
+                } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
                         LazyVStack(alignment: .leading, spacing: Space.xxs) {
                             Button {
@@ -1086,7 +1086,7 @@ struct LearningHomeView: View {
                                 HStack(spacing: Space.sm) {
                                     Text(lib.name)
                                         .font(Typo.bodyText).foregroundStyle(Palette.text)
-                                    Text(kbFileCountText(hasKBError: library.kbError != nil, isOK: lib.ok == true, hasError: lib.error != nil, fileCount: lib.fileCount, loadedFileCount: lib.files?.count))
+                                    Text(kbFileCountText(hasKBError: library.kbError != nil || library.kbFiles?.error != nil, isOK: lib.ok == true, hasError: lib.error != nil, fileCount: lib.fileCount, loadedFileCount: lib.files?.count))
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                     Spacer(minLength: 0)
                                     Image(systemName: expandedLibrary == lib.name
@@ -1154,7 +1154,7 @@ struct LearningHomeView: View {
                                     ATEmptyState(symbol: "doc", message: (library.kbError != nil || library.kbFiles?.error != nil) ? "上次获取时文件列表没拿到" : "文件列表没拿到", actionTitle: nil, action: {})
                                 }
                                 if let updated = lib.lastUpdated, let text = kbUpdatedText(updated) {
-                                    Text((lib.ok == true && lib.error == nil && library.kbError == nil ? "" : "上次") + text)
+                                    Text((lib.ok == true && lib.error == nil && library.kbError == nil && library.kbFiles?.error == nil ? "" : "上次") + text)
                                         .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)
                                 }
                             }

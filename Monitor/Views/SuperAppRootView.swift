@@ -678,7 +678,7 @@ struct DashboardModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
-                    let maxReviews = max(week.map { $0.reviews ?? 0 }.max() ?? 0, 1)
+                    let maxReviews = max(week.compactMap { (day) -> Int? in day.reviews }.max() ?? 0, 1)
                     HStack(alignment: .bottom, spacing: Space.sm) {
                         ForEach(week) { day in
                             VStack(spacing: Space.xs) {
@@ -687,7 +687,7 @@ struct DashboardModuleView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(Palette.dim)
                                 RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
-                                    .fill(Palette.accent.opacity(day.reviews ?? 0 > 0 ? 0.82 : 0.2))
+                                    .fill(Palette.accent.opacity(day.reviews.map { (reviews: Int) -> Double in reviews > 0 ? 0.82 : 0.2 } ?? 0.0))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: barHeight(day.reviews, maxReviews: maxReviews))
                                 Text(weekdayText(day.date))
@@ -955,6 +955,7 @@ struct LifeOSModuleView: View {
     private var section: SuperAppLifeOSSection? { overview.overview?.lifeos }
 
     private var lifeosStaleForDisplay: Bool {
+        if !store.isConfigured { return true }
         if section?.error != nil { return true }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return true }
         if let updatedAt = overview.overview?.sectionLastSuccessAt["lifeos"] {
@@ -978,6 +979,7 @@ struct LifeOSModuleView: View {
 
     private var lifeosNewsFresh: Bool {
         guard let news = section?.news else { return false }
+        if !store.isConfigured { return false }
         if news.ok != true || news.error != nil { return false }
         if section?.error != nil || overview.error != nil { return false }
         if (overview.overview?.staleSections ?? []).contains("lifeos") { return false }
@@ -985,6 +987,7 @@ struct LifeOSModuleView: View {
     }
 
     private var lifeosTodoUnavailable: Bool {
+        if !store.isConfigured { return true }
         if overview.overview == nil { return true }
         if overview.error != nil { return true }
         if section == nil { return true }
