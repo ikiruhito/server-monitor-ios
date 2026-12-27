@@ -446,9 +446,11 @@ struct DeepTutorCard: View {
                         .foregroundStyle(Palette.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: Space.md) {
-                    ProbeTile(title: "前端", probe: dt?.frontend)
-                    ProbeTile(title: "后端", probe: dt?.backend)
+                if store.summary.error == nil || dt?.overall != nil || dt?.frontend != nil || dt?.backend != nil {
+                    HStack(spacing: Space.md) {
+                        ProbeTile(title: "前端", probe: dt?.frontend)
+                        ProbeTile(title: "后端", probe: dt?.backend)
+                    }
                 }
             }
         }
@@ -1199,7 +1201,7 @@ struct ServicesCard: View {
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
                 }
-                if store.services.isLoading || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce)) {
+                if store.services.error == nil && (store.services.isLoading || (store.services.value?.items == nil && store.summary.error == nil && (store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce))) {
                     ATLoadingRow(text: "正在读取服务…")
                 } else if store.services.value?.items == nil && store.summary.error != nil && (store.summary.value?.services ?? []).isEmpty {
                     ATEmptyState(
@@ -1210,7 +1212,7 @@ struct ServicesCard: View {
                     )
                 } else if store.services.value?.items == nil && (store.summary.value?.services ?? []).isEmpty {
                     ATEmptyState(symbol: "questionmark.circle", message: "服务状态暂未获取")
-                } else if (store.services.error != nil)
+                } else if (store.services.value?.items == nil && store.services.error != nil)
                             || (store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty && store.summary.error != nil) {
                     ATEmptyState(
                         symbol: "exclamationmark.triangle",

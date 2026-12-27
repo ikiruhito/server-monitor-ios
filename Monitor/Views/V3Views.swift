@@ -846,7 +846,7 @@ struct EventsView: View {
         } else {
             Button {
                 switch r.kind {
-                case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "task": store.focusTaskId = r.id; store.selectedTab = SuperAppTab.infrastructure.rawValue
                 case "agent":
                     let rawName = (r.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     if rawName.isEmpty {
@@ -855,8 +855,8 @@ struct EventsView: View {
                         store.focusAgentName = rawName
                     }
                     store.selectedTab = SuperAppTab.serverAI.rawValue
-                case "service": store.selectedTab = SuperAppTab.serverAI.rawValue
-                case "event": store.selectedTab = SuperAppTab.serverAI.rawValue
+                case "service": store.selectedTab = SuperAppTab.infrastructure.rawValue
+                case "event": store.selectedTab = SuperAppTab.infrastructure.rawValue
                 default: store.selectedTab = SuperAppTab.settings.rawValue
                 }
             } label: { label.frame(minHeight: 44).contentShape(Rectangle()) }

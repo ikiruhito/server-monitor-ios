@@ -102,7 +102,8 @@ struct LocalBackupStatus: Decodable {
         if let list = try? c.decodeIfPresent([LocalBackupVersionInfo].self, forKey: .versions) {
             versions = list
             versionCount = list.count
-        } else if let count = try? c.decodeIfPresent(Int.self, forKey: .versions) {
+        } else if let raw = try? c.decodeIfPresent(Flex.self, forKey: .versions),
+                  let count = raw.int {
             versions = nil
             versionCount = count
         } else {
@@ -137,8 +138,8 @@ struct LocalBackupLatest: Decodable {
         case deviceName = "device_name"
         case createdAt = "created_at"
     }
-    var resolvedEntries: [String: LocalBackupEntry] {
-        payload?.entries ?? entries ?? [:]
+    var resolvedEntries: [String: LocalBackupEntry]? {
+        payload?.entries ?? entries
     }
 }
 
@@ -618,13 +619,17 @@ final class LocalBackupManager: ObservableObject {
                 recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
                 return
             }
-            guard !r.data.resolvedEntries.isEmpty else {
+            guard let resolvedEntries = r.data.resolvedEntries else {
+                recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
+                return
+            }
+            guard !resolvedEntries.isEmpty else {
                 recordFailure("服务器上的最新备份是空的，没有恢复任何数据")
                 return
             }
-            let writableEntries = r.data.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }
+            let writableEntries = resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }
             guard !writableEntries.isEmpty else {
-                recordFailure("服务器最新备份里没有能恢复的数据（\(r.data.resolvedEntries.count) 项不支持），没有恢复任何数据")
+                recordFailure("服务器最新备份里没有能恢复的数据（\(resolvedEntries.count) 项不支持），没有恢复任何数据")
                 return
             }
             pendingRestore = r.data
@@ -671,12 +676,19 @@ final class LocalBackupManager: ObservableObject {
         guard isBusy else { return }
         defer { isBusy = false }
 
-        let writableCount = pending.resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
+        guard let resolvedEntries = pending.resolvedEntries else {
+            conflictWarning = nil
+            lastNotice = nil
+            lastNoticeIsWarning = false
+            recordFailure("恢复失败：备份内容未知，数据没有改动")
+            return
+        }
+        let writableCount = resolvedEntries.filter { Self.canApply($0.value, to: $0.key) }.count
         guard writableCount > 0 else {
             conflictWarning = nil
             lastNotice = nil
             lastNoticeIsWarning = false
-            let total = pending.resolvedEntries.count
+            let total = resolvedEntries.count
             let detail = total == 0 ? "备份里没有可恢复的内容" : "\(total) 项无法恢复"
             recordFailure("恢复失败：\(detail)，数据没有改动")
             return
@@ -686,7 +698,7 @@ final class LocalBackupManager: ObservableObject {
             recordFailure("恢复前快照保存失败，已取消恢复")
             return
         }
-        let (restored, skipped) = applyEntries(pending.resolvedEntries)
+        let (restored, skipped) = applyEntries(resolvedEntries)
 
         if restored == 0 {
             conflictWarning = nil
@@ -895,10 +907,8 @@ final class LocalBackupManager: ObservableObject {
     }
 
     private func recordFailure(_ reason: String) {
-        let keepStatusError = status != nil && (
-            lastError?.hasPrefix("读取备份状态失败") == true
-                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
-        )
+        let keepStatusError = lastError?.hasPrefix("读取备份状态失败") == true
+            || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
         if keepStatusError {
             lastNotice = reason
             lastNoticeIsWarning = true
@@ -1025,7 +1035,7 @@ struct BackupSettingsView: View {
 
     private var restorePreviewText: String {
         guard let pending = manager.pendingRestore else { return "" }
-        let entries = pending.resolvedEntries
+        guard let entries = pending.resolvedEntries else { return "" }
         let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
         var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，不支持的内容会跳过）"
         text += "，备份时间 \(LocalBackupManager.displayTime(pending.createdAt))"

@@ -188,7 +188,7 @@ struct ServicesView: View {
 
             if let extras = response?.unregistered, !extras.isEmpty {
                 HStack(spacing: Space.sm) {
-                    ATSectionHeader(title: "未登记单元", symbol: "questionmark.folder")
+                    ATSectionHeader(title: store.services.error != nil ? "未登记单元（上次）" : "未登记单元", symbol: "questionmark.folder")
                     Spacer()
                     Text("\(extras.count) 项只读")
                         .font(Typo.auxText)
@@ -230,7 +230,7 @@ struct ServicesView: View {
             if let problems = response?.registry?.problems, !problems.isEmpty {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        ATSectionHeader(title: "注册表问题", symbol: "exclamationmark.triangle")
+                        ATSectionHeader(title: store.services.error != nil ? "注册表问题（上次）" : "注册表问题", symbol: "exclamationmark.triangle")
                         DisclosureGroup {
                             ForEach(Array(problems.enumerated()), id: \.offset) { _, p in
                                 Text(p)

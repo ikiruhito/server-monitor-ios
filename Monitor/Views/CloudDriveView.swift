@@ -638,7 +638,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if !sourcesLoaded && sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "尚未配置服务器地址"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：尚未配置服务器地址"
@@ -681,7 +681,7 @@ final class CloudDriveStore: ObservableObject {
             if sources.isEmpty, let list = section?.sources, !list.isEmpty {
                 sources = list
             }
-            if !sourcesLoaded && sources.isEmpty && (section?.sources?.isEmpty ?? true) {
+            if sources.isEmpty && (section?.sources?.isEmpty ?? true) {
                 sourcesErrorText = "云盘来源加载失败：\(detail)"
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(detail)"
@@ -760,9 +760,7 @@ final class CloudDriveStore: ObservableObject {
             // 只接受最新一次请求的结果，避免旧目录/旧来源覆盖新数据
             guard gen == loadGeneration else { return false }
             items = res.data.items
-            if let crumbs = res.data.breadcrumb {
-                breadcrumb = crumbs
-            }
+            breadcrumb = res.data.breadcrumb ?? []
             fileListQuota = res.data.quota
             fileListLoadedSource = reqSource
             fileListLoadedPath = reqPath
@@ -790,7 +788,7 @@ final class CloudDriveStore: ObservableObject {
         defer { syncErrorText() }
         guard let api = api else {
             sharesLoading = false
-            if shares.isEmpty && activeShareCount == nil {
+            if shares.isEmpty {
                 sharesError = "尚未配置服务器地址"
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：尚未配置服务器地址"
@@ -843,7 +841,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
-            if shares.isEmpty && activeShareCount == nil {
+            if shares.isEmpty {
                 sharesError = "分享列表加载失败：\(detail)"
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(detail)"
@@ -1394,7 +1392,7 @@ struct CloudDriveModuleView: View {
             }
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
-                    guard failure.message.contains("上传结果未能确认") else { return false }
+                    guard failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件") else { return false }
                     guard failure.source == store.source, failure.path == store.path, store.currentSource != nil, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
                     return items.contains { $0.name == failure.name && !$0.isDirectory }
                 }

@@ -57,9 +57,10 @@ struct LogsView: View {
 
     private var filter: LogFilter { LogFilter(rawValue: filterRaw) ?? .all }
 
-    private var allItems: [LogItem] { store.logs.value?.items ?? [] }
+    private var allItems: [LogItem]? { store.logs.value?.items }
 
-    private var items: [LogItem] {
+    private var items: [LogItem]? {
+        guard let allItems = allItems else { return nil }
         let base: [LogItem]
         switch filter {
         case .all: base = allItems
@@ -123,7 +124,7 @@ struct LogsView: View {
                                 action: { Task { await store.loadLogs() } }
                             )
                         }
-                    } else if allItems.isEmpty {
+                    } else if allItems?.isEmpty == true {
                         if store.logs.isLoading || (!store.logs.hasLoadedOnce && store.logs.error == nil) {
                             ATLoadingRow(text: "读取时间线…")
                         } else if store.logs.error == nil {
@@ -134,14 +135,14 @@ struct LogsView: View {
                                 action: nil
                             )
                         }
-                    } else if visible.isEmpty {
+                    } else if visible?.isEmpty == true {
                         ATEmptyState(
                             symbol: "line.3.horizontal.decrease",
                             message: "当前筛选下暂无记录",
                             actionTitle: nil,
                             action: nil
                         )
-                    } else {
+                    } else if let visible = visible {
                         TimelineList(items: visible)
                     }
                 }

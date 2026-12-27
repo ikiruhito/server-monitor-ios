@@ -670,7 +670,7 @@ struct QuietHoursSection: View {
                               value: store.summary.error != nil
                                 ? (q.inQuiet == true ? "上次：正在静默" : (q.inQuiet == false ? "上次：未静默" : "上次：状态未知"))
                                 : (q.inQuiet == true ? "正在静默" : (q.inQuiet == false ? "当前未静默" : "状态未知")),
-                              valueColor: q.inQuiet == true ? Palette.accent : Palette.dim)
+                              valueColor: store.summary.error != nil ? Palette.warn : (q.inQuiet == true ? Palette.accent : Palette.dim))
                     MetricRow(label: "维护窗口", value: store.summary.error != nil
                         ? (q.inMaintenance == true ? "上次：处于维护时段" : (q.inMaintenance == false ? "上次：不在维护时段" : "上次：状态未知"))
                         : (q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知")))
