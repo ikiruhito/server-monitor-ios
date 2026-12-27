@@ -289,7 +289,7 @@ struct DashboardModuleView: View {
 
                         if !store.isConfigured || overview.overview == nil {
                             OverviewStatusBanner()
-                        } else if overview.error != nil || dataIsStale {
+                        } else if overview.error != nil || dataIsStale || overview.meta?.degraded == true {
                             HStack(spacing: Space.sm) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(Palette.warn)
@@ -645,7 +645,7 @@ struct DashboardModuleView: View {
     }
 
     private var newsEmptyText: String {
-        if news?.todayCount == 0, lifeosStale || news?.error != nil || news?.ok == false || overview.error != nil {
+        if news?.todayCount == 0, lifeosStale || overview.error != nil {
             return "上次结果：今日暂无新资讯"
         }
         if news?.error != nil || news?.ok == false || overview.error != nil { return "资讯暂未加载，请稍后重试" }
@@ -702,7 +702,7 @@ struct DashboardModuleView: View {
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
-                    Text(week.contains(where: { day in day.reviews == nil }) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
+                    Text((week.contains(where: { day in day.reviews == nil }) || ankiFailed) ? "学习记录暂未获取" : (week.count < 3 ? "记录满 3 天后生成趋势" : "近期暂无学习记录"))
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
@@ -1179,7 +1179,8 @@ struct LifeOSModuleView: View {
                         }
                     } else if section?.news?.items?.isEmpty == true,
                               section?.news?.todayCount == 0,
-                              (section?.news?.ok != nil || section?.news?.error != nil) {
+                              section?.news?.ok == true,
+                              section?.news?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "上次结果：今天还没有新闻")
                     } else if let err = section?.news?.error {
                         V22WriteError(text: err.displayText)

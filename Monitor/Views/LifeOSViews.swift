@@ -309,7 +309,7 @@ final class LifeOSStore: ObservableObject {
         guard dietRecorded || kcal >= 0 else { return }
         dietRecorded = true; dietKcal = max(0, dietKcal + kcal); saveLocal()
     }
-    /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点（拿不到则从 0 起）。
+    /// 手动调整睡眠（分钟）。未手动记录时以 HealthKit 今日睡眠为起点；健康数据未知时不假设为 0，仅记录本次新增分钟。
     func adjustSleep(_ deltaMinutes: Int) {
         refreshDayIfNeeded()
         let baseMinutes = manualSleepMinutes ?? (healthDay == todayKey ? sleepMinutes : nil)
@@ -1186,11 +1186,11 @@ struct LifeOSHealthView: View {
             }
             HStack(spacing: Space.sm) {
                 metric(icon: "flame.fill", color: Palette.warn, title: "活动消耗",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" } ?? store.healthUnavailableText(for: "活动消耗") ?? "暂无")
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.activeKcal : nil).map { "\($0) kcal" })
                 metric(icon: "shoeprints.fill", color: Palette.blue, title: "步数",
-                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" } ?? store.healthUnavailableText(for: "步数") ?? "暂无")
+                       value: (HKHealthStore.isHealthDataAvailable() ? store.steps : nil).map { "\($0)" })
                 metric(icon: "moon.fill", color: Palette.purple, title: "睡眠",
-                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" } ?? store.healthUnavailableText(for: "睡眠") ?? "暂无")
+                       value: (store.manualSleepMinutes ?? (HKHealthStore.isHealthDataAvailable() ? store.sleepMinutes : nil)).map { "\($0 / 60)h \($0 % 60)min" })
             }
             if let note = store.healthNote, !note.isEmpty {
                 let healthFailed = note.contains("失败") || note.contains("不支持") || note.contains("不可用") || note.contains("未授权")
@@ -1247,11 +1247,13 @@ struct LifeOSHealthView: View {
         }
     }
     private func metric(icon: String, color: Color, title: String, value: String?) -> some View {
-        LifeOSCard {
+        let fallback = store.healthUnavailableText(for: title) ?? "暂无"
+        let isPlaceholder = value == nil
+        return LifeOSCard {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? "暂无").font(Typo.mono(18, .semibold)).foregroundStyle(value == nil ? Palette.dim : Palette.text)
+                Text(value ?? fallback).font(Typo.mono(18, .semibold)).foregroundStyle(isPlaceholder ? Palette.dim : Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1265,7 +1267,7 @@ struct LifeOSHealthView: View {
 private struct LifeOSStepTrend: View {
     var points: [LifeOSDailyMetric]
 
-    private var values: [Int] { points.compactMap { $0.value } }
+    private var values: [Int] { points.compactMap { (p: LifeOSDailyMetric) -> Int? in p.value } }
     private var maxValue: Int { max(values.max() ?? 0, 1) }
 
     private static let dayFormatter: DateFormatter = {

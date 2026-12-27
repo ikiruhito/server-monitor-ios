@@ -1216,9 +1216,15 @@ struct LearningHomeView: View {
             return "正在获取文件列表…"
         }
         if library.selectedKBFilesError != nil {
-            return "文件列表刷新失败，上次共 \(total) 个文件"
+            if let loaded = library.selectedKBFiles?.count {
+                return "文件列表刷新失败，上次共 \(loaded) 个文件"
+            }
+            return "文件列表刷新失败，文件数暂未获取"
         }
-        return "文件列表不全，只显示 0/\(total) 个文件"
+        if let loaded = library.selectedKBFiles?.count {
+            return "文件列表不全，只显示 \(loaded)/\(total) 个文件"
+        }
+        return "文件列表不全，共 \(total) 个文件"
     }
 
     private var kbSelectedLibraryFiles: some View {
@@ -1234,6 +1240,8 @@ struct LearningHomeView: View {
             if let loaded = library.selectedKBFiles?.count {
                 let count = kbSelectedFileCount(total: total, loaded: loaded, isStale: isSelectedStale)
                 selectedCountText = "\(prefix)\(count) 个文件"
+            } else if library.selectedKBFilesError != nil {
+                selectedCountText = "· 文件数暂未获取"
             } else {
                 selectedCountText = "\(prefix)\(total) 个文件"
             }

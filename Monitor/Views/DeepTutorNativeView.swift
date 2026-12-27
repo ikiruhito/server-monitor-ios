@@ -1253,8 +1253,6 @@ final class DeepTutorStore: ObservableObject {
         questionRequestID += 1
         let token = questionRequestID
         isLoadingQuestions = true
-        questionsKPFiltered = nil
-        error = nil
         defer { if token == questionRequestID { isLoadingQuestions = false } }
         guard let api else { error = "尚未配置服务器"; return }
         do {

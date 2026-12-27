@@ -997,11 +997,13 @@ struct ProviderQuotaCard: View {
             if cacheUnknown { parts.append("缓存(\(p.cacheHitRate?.reason ?? "无缓存来源"))") }
             if remainUnknown { parts.append("剩余(\(p.remaining?.reason ?? p.remainNote ?? "后端未提供"))") }
             if latencyUnknown { parts.append("上次响应(未记录)") }
+            else if latencyStale { parts.append("上次响应(已过期)") }
             return "未知：" + parts.joined(separator: "；")
         }
         let sourceText = p.source ?? ""
         let src = sourceText.isEmpty ? "v3/resources" : sourceText
         var line = "口径 \(caliberText) · 来源 \(src)"
+        if latencyStale { line += " · 上次响应(已过期)" }
         if let snap = p.remainingDetail?.snapshotUpdatedTs, snap > 0 { line += " · 剩余为官方快照(非实时)" }
         return line
     }
@@ -1163,7 +1165,7 @@ struct ProviderQuotaCard: View {
                     .accessibilityIdentifier("quota-bar-provider-\(p.providerId ?? p.name ?? "unknown")")
                 Text(summaryLine)
                     .font(Typo.auxText).monospacedDigit()
-                    .foregroundStyle(anyUnknown ? Palette.warn : Palette.dim)
+                    .foregroundStyle((anyUnknown || latencyStale) ? Palette.warn : Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 DisclosureGroup(isExpanded: $showDetail) {
                     VStack(alignment: .leading, spacing: 3) {

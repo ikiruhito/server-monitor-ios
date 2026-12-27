@@ -791,9 +791,9 @@ final class DTPendingStore: ObservableObject {
         }
 
         pending = nil
-        masteryBefore = nil
         lastKnownMastery = nil
         if submittedAnswer == nil {
+            masteryBefore = nil
             attemptToken += 1
         }
         let seq = nextSequence()
