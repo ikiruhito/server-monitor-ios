@@ -1375,10 +1375,15 @@ struct ServerAIModuleView: View {
                                 .font(Typo.auxText).foregroundStyle(Palette.dim).monospacedDigit()
                         }
                     }
-                    if d.queue != nil, (d.queue?.items ?? []).isEmpty {
-                        if queueCountValue(d.queue) == 0 {
-                            ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
-                        } else if queueCountValue(d.queue) == nil {
+                    if let queue = d.queue {
+                        if let items = queue.items, items.isEmpty {
+                            if queueCountValue(queue) == 0 {
+                                ATEmptyState(symbol: "arrow.triangle.branch", message: "现在没有任务在排队", actionTitle: nil, action: nil)
+                            } else if queueCountValue(queue) == nil {
+                                Text("队列明细暂未获取")
+                                    .font(Typo.auxText).foregroundStyle(Palette.dim)
+                            }
+                        } else if queue.items == nil, queueCountValue(queue) == nil || queueCountValue(queue) == 0 {
                             Text("队列明细暂未获取")
                                 .font(Typo.auxText).foregroundStyle(Palette.dim)
                         }
@@ -1507,7 +1512,7 @@ struct ServerAIModuleView: View {
                     let qualityRaw = r.wb2api?.quality?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let sourceRaw = r.wb2api?.source?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                     let staleMarkers = ["stale", "old", "expired", "cached", "cache"]
-                    let isStale = staleMarkers.contains { marker in qualityRaw.contains(marker) || sourceRaw.contains(marker) }
+                    let isStale = staleMarkers.contains { marker in qualityRaw.contains(marker) || sourceRaw.contains(marker) } || (r.wb2api?.ok == true && (r.wb2api?.updatedTs.map { (ts: Int) -> Bool in ts > 0 && Date().timeIntervalSince1970 - TimeInterval(ts) > 600 } ?? false))
                     let staleParts: [String] = isStale ? ["数据可能已过期"] : []
                     Text((["来源 wb2api 控制台（直连）"] + updatedParts + staleParts).joined(separator: " · "))
                         .font(Typo.auxText).foregroundStyle(Palette.dim)

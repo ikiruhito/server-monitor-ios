@@ -3075,13 +3075,15 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
-                HStack(spacing: 10) {
-                    DTStatCell(value: scoredCount, label: "已计分",
-                               color: Palette.accent)
-                    DTStatCell(value: correctCount, label: "答对",
-                               color: Palette.ok)
-                    DTStatCell(value: unscoredCount, label: "未计分",
-                               color: Palette.warn)
+                if totalQuestionCount > 0 {
+                    HStack(spacing: 10) {
+                        DTStatCell(value: scoredCount, label: "已计分",
+                                   color: Palette.accent)
+                        DTStatCell(value: correctCount, label: "答对",
+                                   color: Palette.ok)
+                        DTStatCell(value: unscoredCount, label: "未计分",
+                                   color: Palette.warn)
+                    }
                 }
                 if scoredCount > 0 {
                     Text("答对率 \(DTFormat.percent(Double(correctCount) / Double(scoredCount)))")

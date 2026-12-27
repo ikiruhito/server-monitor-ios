@@ -1202,8 +1202,8 @@ struct ServiceRowView: View {
         let raw = (item.activeState ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if raw == "standby" { return "standby" }
         if raw == "inactive" || raw == "disabled" { return "inactive" }
-        if item.isOK { return "active" }
         if raw.isEmpty || raw == "unknown" { return "unknown" }
+        if item.isOK { return "active" }
         return raw
     }
 

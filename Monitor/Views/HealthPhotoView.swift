@@ -1573,6 +1573,7 @@ struct HealthPhotoView: View {
     private func loadPickedItems(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
         let generation = queueGeneration
+        cancelRequested = false
         batchItems = []
         batchProgress = 0
         batchTotal = items.count
@@ -1787,6 +1788,7 @@ struct HealthPhotoView: View {
         recognitionTask?.cancel()
         recognitionTask = nil
         retryingBatchIndex = nil
+        cancelRequested = false
         stage = .pick
         form = PhotoForm()
         preview = nil
