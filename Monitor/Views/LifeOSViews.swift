@@ -1214,12 +1214,17 @@ struct LifeOSHealthView: View {
                        HKHealthStore.isHealthDataAvailable(),
                        !store.weekSteps.isEmpty, store.weekSteps.contains(where: { $0.value != nil }) {
                         LifeOSStepTrend(points: store.weekSteps)
+                        if let note = store.trendNote, !note.isEmpty {
+                            ATStatusDot(color: Palette.warn, text: note)
+                        }
                     } else if (store.trendNote ?? "").isEmpty || (store.trendNote ?? "") == "读取中" {
                         if store.healthLoading {
                             ATLoadingRow(text: "正在读取步数趋势…")
                         } else {
                             ATEmptyState(symbol: "tray", message: HKHealthStore.isHealthDataAvailable() ? "近 7 日步数暂未获取" : (store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取"), actionTitle: nil, action: nil)
                         }
+                    } else {
+                        ATEmptyState(symbol: (store.trendNote ?? "").contains("失败") ? "exclamationmark.triangle" : "tray", message: store.trendNote ?? (store.healthUnavailableText(for: "步数") ?? "近 7 日步数暂未获取"), actionTitle: nil, action: nil)
                     }
                 }
             }

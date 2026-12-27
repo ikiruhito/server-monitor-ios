@@ -2401,11 +2401,12 @@ struct TaskDetailView: View {
         let start = Fmt.dayTime(run.startedTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil })
         let ended = run.endedTs.flatMap { (ts: Int64) -> String? in ts > 0 ? Fmt.dayTime(ts) : nil }
         let end: String
+        let state = (run.state ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let ended {
             end = ended
-        } else if run.state == "completed" || run.state == "failed" {
+        } else if state == "completed" || state == "failed" {
             end = "结束时间未知"
-        } else if run.state == "running" {
+        } else if state == "running" {
             end = "进行中"
         } else {
             end = "状态未知"
@@ -2470,7 +2471,7 @@ struct EventDetailView: View {
     private var eventTime: Int64? {
         let last = event.lastTs.flatMap { (ts: Int64) -> Int64? in ts > 0 ? ts : nil }
         if let last { return last }
-        return event.ts == 0 ? nil : event.ts
+        return event.ts > 0 ? event.ts : nil
     }
     private var eventHeadline: String {
         let candidates: [String?] = [event.title, event.message]
@@ -2651,7 +2652,7 @@ struct BackupRestoreView: View {
             ForEach(backups) { backup in
                 V3Card {
                     HStack(spacing: 10) {
-                        let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                        let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t > 0 ? t : nil }
                         let sizeText: String = backup.size.flatMap { (s: Int64) -> String? in s > 0 ? Fmt.bytes(s) : nil } ?? "大小未知"
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(Fmt.dayTime(mtime)) · \(Fmt.ago(mtime))")
@@ -2688,7 +2689,7 @@ struct BackupRestoreView: View {
             Button("取消", role: .cancel) { pendingRestore = nil }
         } message: {
             if let backup = pendingRestore {
-                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t > 0 ? t : nil }
                 Text("将恢复到 \(Fmt.dayTime(mtime))（\(Fmt.ago(mtime))）的状态，覆盖当前数据。恢复前会自动备份当前状态。")
             }
         }
@@ -2704,7 +2705,7 @@ struct BackupRestoreView: View {
         }
         if error != nil { return "刷新失败，显示上次数据" }
         let latestRaw: Int64? = backups.first?.mtime
-        let latest: Int64? = latestRaw.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+        let latest: Int64? = latestRaw.flatMap { (t: Int64) -> Int64? in t > 0 ? t : nil }
         return "共 \(backups.count) 份 · 最新 \(Fmt.ago(latest))"
     }
 
@@ -2761,7 +2762,7 @@ struct BackupRestoreView: View {
             let r = try await store.client.v3BackupRestore(config: store.config, backup: backup)
             let errMsg = (r.error ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if r.ok == true {
-                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t != 0 ? t : nil }
+                let mtime: Int64? = backup.mtime.flatMap { (t: Int64) -> Int64? in t > 0 ? t : nil }
                 var text = "已恢复到 \(Fmt.dayTime(mtime)) 的状态。"
                 if let pre = r.preRestoreBackup?.filename {
                     text += "恢复前的状态已自动备份（\(pre)），需要时可再恢复回来。"
@@ -2910,7 +2911,7 @@ struct AIAskView: View {
     }
 
     private func evidenceMetaText(_ ev: V3Evidence) -> String {
-        let timeText: String = Fmt.ago(ev.ts == 0 ? nil : ev.ts)
+        let timeText: String = Fmt.ago(ev.ts > 0 ? ev.ts : nil)
         guard let count = ev.count, count > 1 else { return timeText }
         return "\(timeText) · 发生 \(count) 次"
     }

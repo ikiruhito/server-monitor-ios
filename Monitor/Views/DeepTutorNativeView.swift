@@ -3033,7 +3033,7 @@ struct DTQuestionPracticeView: View {
                     .font(Typo.auxText)
                     .foregroundStyle(Palette.accent)
                 Spacer(minLength: 0)
-                Text("已计分 \(scoredCount) · 答对 \(correctCount)")
+                Text(questions.isEmpty ? "已计分未知 · 答对未知" : ("已计分 \(scoredCount) · 答对 \(correctCount)" + (store.error != nil ? "（上次数据）" : "")))
                     .font(Typo.mono(11))
                     .foregroundStyle(Palette.dim)
             }
@@ -3071,7 +3071,7 @@ struct DTQuestionPracticeView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 SectionHeader(title: "本轮完成", trailing: filter.label,
                               symbol: "flag.checkered")
-                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : (store.error != nil ? "题数未知（上次数据）" : "题数未知"))
+                Text(totalQuestionCount > 0 ? "共 \(totalQuestionCount) 题" + (store.error != nil ? "（上次数据）" : "") : "题数未知")
                     .font(Typo.ui(14, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
@@ -3455,7 +3455,7 @@ struct DTQuestionPracticeView: View {
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                } else if response.isCorrect != nil {
+                } else {
                     Text("正确答案未知")
                         .font(Typo.ui(14, .medium))
                         .foregroundStyle(Palette.warn)

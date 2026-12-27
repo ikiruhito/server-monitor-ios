@@ -1217,7 +1217,8 @@ struct LearningHomeView: View {
                 }
                 if files.isEmpty {
                     if let summary = selectedSummary,
-                       let total = summary.fileCount, total > 0 {
+                       let total = summary.fileCount, total > 0,
+                       (library.selectedKBFiles != nil || library.selectedKBFilesLoading || library.selectedKBFilesError != nil) {
                         Label(library.selectedKBFilesLoading ? "正在获取文件列表…" : (library.selectedKBFilesError != nil ? "文件列表刷新失败，上次共 \(total) 个文件" : "文件列表不全，只显示 0/\(total) 个文件"), systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1225,7 +1226,7 @@ struct LearningHomeView: View {
                         ATLoadingRow(text: "正在获取文件列表…")
                     } else if library.selectedKBFilesError != nil {
                         ATEmptyState(symbol: "exclamationmark.triangle", message: selectedSummary?.fileCount == 0 ? "文件列表暂时获取失败，上次获取时这个库没有文件" : "文件列表暂时获取失败", actionTitle: nil, action: {})
-                    } else if selectedSummary?.fileCount == 0 {
+                    } else if library.selectedKBFiles != nil && selectedSummary?.fileCount == 0 {
                         ATEmptyState(symbol: "doc", message: "这个库还没有文件", actionTitle: nil, action: {})
                     } else {
                         ATEmptyState(symbol: "doc", message: "文件列表状态暂未获取", actionTitle: nil, action: {})

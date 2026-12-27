@@ -2244,7 +2244,7 @@ struct ClusterStatusPanel: View {
         let verdictCountsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
         let knownVerdictCount = [working, idle, stale, error, waiting].filter { $0 >= 0 }.reduce(0, +)
         let verdictTotalKnown = (v?.total ?? -1) >= 0
-        let verdictUnknown: Int? = (cluster.agents.isEmpty && verdictCountsKnown) ? (v?.total).map { (total: Int) -> Int in max(0, total - knownVerdictCount) } : nil
+        let verdictUnknown: Int? = (cluster.agents.isEmpty && verdictCountsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= 0 ? max(0, total - knownVerdictCount) : nil } : nil
         let unknown = agentUnknown + (verdictUnknown ?? 0)
         let verdictIncomplete = cluster.agents.isEmpty && (!verdictCountsKnown || verdictUnknown == nil)
         let countsComplete = unknown == 0 && (verdictCountsKnown || !cluster.agents.isEmpty) && (cluster.agents.isEmpty ? verdictTotalKnown : true)
@@ -2359,8 +2359,16 @@ struct ClusterStatusPanel: View {
             callsPart = "近 5 分钟调用未上报"
         }
         let knownStages = ["working", "waiting_human", "error", "stale", "idle"]
-        let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count
-        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (cluster.agents.isEmpty && (cluster.verdict?.working ?? -1) < 0 ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
+        let v = cluster.verdict
+        let countsKnown = (v?.working ?? -1) >= 0 && (v?.idle ?? -1) >= 0 && (v?.stale ?? -1) >= 0 && (v?.error ?? -1) >= 0 && (v?.waitingHuman ?? -1) >= 0
+        let knownCount = [v?.working, v?.idle, v?.stale, v?.error, v?.waitingHuman].compactMap { (value: Int?) -> Int? in
+            guard let value = value, value >= 0 else { return nil }
+            return value
+        }.reduce(0, +)
+        let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= 0 ? max(0, total - knownCount) : nil } : nil
+        let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
+        let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
+        let workingPart = workingCount > 0 ? (unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : "正在干活 \(workingCount) 人") : (unknownCount > 0 ? "\(unknownCount) 人状态未知，干活人数待确认" : (incomplete ? "成员状态未上报，干活人数待确认" : "当前无人干活"))
         return Text("\(workingPart) · 并发连接 \(established) · \(callsPart) · 最近调用 \(last)\(note)")
             .font(Typo.auxText)
             .monospacedDigit()
@@ -3481,7 +3489,7 @@ struct PlanOverviewModuleView: View {
     private var confirmedGoalSummary: String {
         if let err = plan.goalsError {
             if err.contains("未确认") || err.contains("未上报") {
-                return "确认状态未知"
+                return plan.goals.isEmpty ? "确认状态未知" : "确认状态未知（上次数据）"
             }
             return plan.goals.isEmpty ? "确认状态读取失败" : "确认状态读取失败（上次数据）"
         }
