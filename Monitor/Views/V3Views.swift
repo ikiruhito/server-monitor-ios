@@ -1299,7 +1299,9 @@ struct ChannelQuotaCard: View {
     private var latencyValue: String { latencyText(c.lastLatencyMs) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
-        guard let v = c.verification?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !v.isEmpty else { return false }
+        guard let raw = c.verification else { return false }
+        let v = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !v.isEmpty else { return false }
         if v == "unknown" { return false }
         return v != "tested"
     }
@@ -2005,9 +2007,11 @@ struct PendingOverviewCard: View {
                 let kind = (it.kind ?? "").lowercased()
                 let isFail = kind.contains("fail")
                 let isAlert = kind.contains("alert")
-                let rawTaskId = it.taskId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let taskIdText = it.taskId ?? ""
+                let rawTaskId = taskIdText.trimmingCharacters(in: .whitespacesAndNewlines)
                 let taskId: String? = rawTaskId.isEmpty ? nil : rawTaskId
-                let rawTitle = it.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let titleText = it.title ?? ""
+                let rawTitle = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
                 let lane: String = isFail ? "失败" : (isAlert ? "告警" : "拍板")
                 let itemColor: Color = isFail ? Palette.danger : Palette.warn
                 let tab: Int = (taskId != nil || isAlert || isFail)
@@ -2024,7 +2028,8 @@ struct PendingOverviewCard: View {
             return items
         }
         for a in approvals.filter({ $0.state == "pending" }) {
-            let rawTitle = a.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let titleText = a.title ?? ""
+            let rawTitle = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
             items.append(LaneItem(id: "ap-\(a.approvalId)", lane: "审批",
                                   title: rawTitle.isEmpty ? "等待审批" : rawTitle,
                                   color: Palette.warn, taskId: nil, tab: SuperAppTab.settings.rawValue))
@@ -2392,8 +2397,11 @@ struct TaskDetailView: View {
                                 HStack {
                                     Text(run.stateLabel).font(.caption.bold())
                                         .foregroundStyle(stateColor(run.state ?? "", fallback: Palette.accent))
-                                    if let a = run.agentId?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty {
-                                        Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
+                                    if let rawAgent = run.agentId {
+                                        let a = rawAgent.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        if !a.isEmpty {
+                                            Text(TeamAgentCards.card(for: a)?.displayName ?? a).font(.caption2).foregroundStyle(Palette.dim)
+                                        }
                                     }
                                     Spacer()
                                     if let ended = run.endedTs, ended > 0 {

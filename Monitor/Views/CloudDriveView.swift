@@ -1679,7 +1679,7 @@ struct CloudDriveModuleView: View {
                 Divider()
                 breadcrumbRow
                 let fileListRefreshFailed = store.fileListErrorText != nil || store.errorText != nil
-                let fileListSourceIssue = sourceDisconnected || store.currentSource?.id != store.source
+                let fileListSourceIssue = sourceDisconnected
                 if (fileListRefreshFailed || fileListSourceIssue), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
@@ -1763,7 +1763,7 @@ struct CloudDriveModuleView: View {
                                             )
                                         }
                                     }
-                                    if uploadFailures.contains(where: { pending in pending.id == failure.id && pending.message.contains("上传结果未能确认") }),
+                                    if uploadFailures.contains(where: { pending in pending.id == failure.id }),
                                        store.errorText == nil, store.fileListErrorText == nil, store.items.isEmpty, !store.loading {
                                         store.errorText = "刷新核对失败，请重试"
                                     }

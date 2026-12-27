@@ -4077,7 +4077,8 @@ struct PlanOverviewModuleView: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.dim)
 
-                if (plan.loadError != nil || plan.error != nil || plan.today?.day != todayKey()), plan.today?.items != nil, (!items.isEmpty || plan.today?.day == todayKey()) {
+                let showPlanRetainedNotice = (plan.loadError != nil || plan.error != nil || plan.today?.day != todayKey()) && plan.today?.items != nil && (!items.isEmpty || plan.today?.day == todayKey())
+                if showPlanRetainedNotice {
                     HStack(spacing: Space.sm) {
                         Text(items.isEmpty ? (plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留") : (plan.loadError != nil ? "读取失败，仍显示上次内容" : (plan.error != nil ? "操作未成功，仍显示上次内容" : "仍显示上次内容")))
                             .font(Typo.auxText)
@@ -4462,7 +4463,8 @@ struct PlanOverviewModuleView: View {
                     .foregroundStyle(Palette.dim)
                     .monospacedDigit()
                 }
-                if (plan.loadError != nil || plan.error != nil), plan.today?.diary != nil, !plan.isSavingDiary, !plan.diaryConflict, (!diarySaveAttempted || diaryDraft == (plan.today?.diary ?? "")) {
+                let showDiaryRetainedNotice = (plan.loadError != nil || plan.error != nil) && plan.today?.diary != nil && !plan.isSavingDiary && !plan.diaryConflict && (!diarySaveAttempted || diaryDraft == (plan.today?.diary ?? ""))
+                if showDiaryRetainedNotice {
                     Text(plan.loadError != nil ? "读取失败，当前内容已保留" : "操作未成功，当前内容已保留")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
