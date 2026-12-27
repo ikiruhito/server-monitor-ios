@@ -1631,6 +1631,9 @@ struct HealthPhotoView: View {
             localError = "批量识别失败，请重试"
             stage = .failed
         } else {
+            if savableBatchCount == 0 {
+                localError = "批量识别失败，请重试"
+            }
             stage = .editing
         }
     }
@@ -2196,6 +2199,8 @@ struct HealthPhotoView: View {
             if !batchItems.isEmpty {
                 if wasCancelled {
                     localError = "已取消识别，可重试或重新选图"
+                } else if savableBatchCount == 0 {
+                    localError = "批量识别失败，请重试"
                 }
                 stage = .editing
             } else {

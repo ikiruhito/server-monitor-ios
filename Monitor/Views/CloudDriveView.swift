@@ -912,6 +912,8 @@ final class CloudDriveStore: ObservableObject {
         items = []
         breadcrumb = []
         fileListQuota = nil
+        fileListLoadedSource = nil
+        fileListLoadedPath = nil
         await loadFiles()
     }
 
@@ -923,6 +925,8 @@ final class CloudDriveStore: ObservableObject {
         items = []
         breadcrumb = []
         fileListQuota = nil
+        fileListLoadedSource = nil
+        fileListLoadedPath = nil
         await loadFiles()
     }
 
@@ -1400,7 +1404,7 @@ struct CloudDriveModuleView: View {
             .onChange(of: store.items) { _, items in
                 uploadFailures.removeAll { failure in
                     guard failure.message.contains("上传结果未能确认") || failure.message.contains("刷新后未找到该文件") else { return false }
-                    guard failure.source == store.source, failure.path == store.path, store.currentSource?.id == store.source, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
+                    guard failure.source == store.source, failure.path == store.path, store.currentSource?.id == store.source, store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path, store.fileListErrorText == nil, store.errorText == nil, !store.loading, !sourceDisconnected else { return false }
                     return items.contains { $0.name == failure.name && !$0.isDirectory }
                 }
             }
@@ -1670,6 +1674,14 @@ struct CloudDriveModuleView: View {
                         Spacer()
                     }
                     .frame(minHeight: 44)
+                } else if !store.loading, !store.items.isEmpty, store.errorText == nil, (store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path) {
+                    HStack(spacing: Space.sm) {
+                        Text("当前显示的是上次读取的文件列表")
+                            .font(Typo.auxText)
+                            .foregroundColor(Palette.dim)
+                        Spacer()
+                    }
+                    .frame(minHeight: 44)
                 }
                 if let busy = store.busyText {
                     HStack(spacing: Space.sm) {
@@ -1756,7 +1768,8 @@ struct CloudDriveModuleView: View {
                     .frame(minHeight: 56)
                 } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source, hasPendingUploadFailureForCurrentLocation {
                     EmptyView()
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source {
+                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source,
+                          store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "folder")
                             .foregroundColor(Palette.dim)
@@ -1770,7 +1783,7 @@ struct CloudDriveModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "info.circle")
                             .foregroundColor(Palette.dim)
-                        Text(store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : "暂未获取该来源的连接状态，请重试")
+                        Text(store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : (store.currentSource?.id != store.source ? "暂未获取该来源的连接状态，请重试" : "文件列表暂时读不到"))
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.dim)
                         Spacer()

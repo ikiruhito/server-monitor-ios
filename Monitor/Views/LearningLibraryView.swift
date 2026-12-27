@@ -546,7 +546,10 @@ final class LearningLibraryStore: ObservableObject {
                             files = libFiles
                         }
                     } else if let directFiles = r.data.files {
-                        if directFiles.isEmpty, let total = lib.fileCount, total > 0 {
+                        if directFiles.isEmpty, lib.fileCount == nil {
+                            libraryError = "读取知识库文件状态未知"
+                            files = nil
+                        } else if directFiles.isEmpty, let total = lib.fileCount, total > 0 {
                             libraryError = "知识库文件响应缺少文件列表"
                             files = nil
                         } else {

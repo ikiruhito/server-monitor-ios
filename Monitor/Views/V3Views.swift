@@ -1234,7 +1234,9 @@ struct ChannelQuotaCard: View {
     @State private var showDetail = false
 
     private var unverified: Bool {
-        c.enabled == true && c.verification != "tested"
+        guard c.enabled == true else { return false }
+        let v = (c.verification ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return v != "tested"
     }
     private var statusText: String {
         guard let enabled = c.enabled else { return "状态未知" }

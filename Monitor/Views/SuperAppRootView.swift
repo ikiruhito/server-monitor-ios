@@ -2244,11 +2244,6 @@ final class ClusterStore: ObservableObject {
         inFlight = true
         defer { inFlight = false }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            agents = []
-            verdict = nil
-            workflow = nil
-            concurrency = nil
-            fetchedAt = nil
             error = "尚未配置服务器"
             return
         }
@@ -3112,9 +3107,28 @@ final class PlanStore: ObservableObject {
             }
             loadSeq += 1
             isLoading = false
-            today = r.data
+            if path == SuperAppEndpoint.planGenerate, r.data.items == nil, let old = today {
+                today = PlanToday(
+                    ok: r.data.ok,
+                    day: r.data.day ?? old.day,
+                    items: old.items,
+                    diary: r.data.diary ?? old.diary,
+                    diaryUpdatedAt: r.data.diaryUpdatedAt ?? old.diaryUpdatedAt,
+                    diaryRevision: r.data.diaryRevision ?? old.diaryRevision,
+                    doneCount: r.data.doneCount ?? old.doneCount,
+                    totalCount: r.data.totalCount ?? old.totalCount,
+                    generatedCount: r.data.generatedCount,
+                    generatedItems: r.data.generatedItems,
+                    contextBasis: r.data.contextBasis,
+                    contextNote: r.data.contextNote,
+                    generatedAt: r.data.generatedAt,
+                    config: r.data.config ?? old.config
+                )
+            } else {
+                today = r.data
+                loadError = nil
+            }
             error = nil
-            loadError = nil
             return true
         } catch let e as SuperAppAPIError {
             if case .cancelled = e { return false }
