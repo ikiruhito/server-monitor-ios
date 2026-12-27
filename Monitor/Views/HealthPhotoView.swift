@@ -2399,6 +2399,8 @@ struct HealthPhotoView: View {
                     batchItems.remove(at: index)
                     savedCount += 1
                     sessionSaved.append(summary + (confirmResult.kbWritten == false ? "（个人知识库未写入）" : (confirmResult.kbWritten == nil ? "（个人知识库写入状态未返回）" : "")))
+                    batchItems[index].error = nil
+                    batchItems[index].saveError = nil
                     if confirmResult.kbWritten == false {
                         kbFailedCount += 1
                     } else if confirmResult.kbWritten == nil {
@@ -2436,7 +2438,7 @@ struct HealthPhotoView: View {
             if savedCount > 0 { onConfirmed?() }
             let kbNote = (kbFailedCount > 0 ? "；其中 \(kbFailedCount) 条未写入个人知识库" : "") +
                 (kbUnknownCount > 0 ? "；其中 \(kbUnknownCount) 条未返回个人知识库写入状态" : "")
-            let remainingRecognitionFailedCount = batchItems.filter { $0.error != nil }.count
+            let remainingRecognitionFailedCount = batchItems.filter { $0.error != nil && $0.saveError == nil }.count
             let remainingNote = remainingRecognitionFailedCount > 0 ? "；另有 \(remainingRecognitionFailedCount) 条识别失败未保存" : ""
             if batchItems.isEmpty && savedCount == 0 && failedCount == 0 {
                 batchSaveMessage = nil

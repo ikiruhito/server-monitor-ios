@@ -253,12 +253,29 @@ struct DashboardModuleView: View {
 
     private var isAllCaughtUpTail: Bool {
         guard !dataIsStale else { return false }
-        guard let anki = anki, anki.ok == true, anki.error == nil, anki.stale != true, anki.dueReview != nil else { return false }
-        guard let week = anki.week, !week.contains(where: { $0.reviews == nil }) else { return false }
-        guard news?.ok == true, news?.error == nil, news?.items != nil, news?.todayCount != nil else { return false }
+        let isDegraded = overview.meta?.degraded == true
+        guard !isDegraded else { return false }
+        guard let anki = anki else { return false }
+        let ankiStale = anki.stale == true
+        let ankiOk = anki.ok == true
+        let ankiNoError = anki.error == nil
+        let ankiHasDue = anki.dueReview != nil
+        let ankiReady = ankiOk && ankiNoError && !ankiStale && ankiHasDue
+        guard ankiReady else { return false }
+        guard let week = anki.week else { return false }
+        guard !week.contains(where: { $0.reviews == nil }) else { return false }
+        let newsOk = news?.ok == true
+        let newsNoError = news?.error == nil
+        let newsHasItems = news?.items != nil
+        let newsHasCount = news?.todayCount != nil
+        let newsReady = newsOk && newsNoError && newsHasItems && newsHasCount
+        guard newsReady else { return false }
         guard news?.items?.isEmpty == false || news?.todayCount == 0 else { return false }
-        guard points?.ok == true, points?.error == nil else { return false }
-        return true
+        guard let points = points else { return true }
+        let pointsOk = points.ok == true
+        let pointsNoError = points.error == nil
+        let pointsReady = pointsOk && pointsNoError
+        return pointsReady
     }
 
     private var newsSummaryValue: String {

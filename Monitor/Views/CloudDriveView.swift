@@ -1564,12 +1564,14 @@ struct CloudDriveModuleView: View {
     private var capacityHeader: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             if let q = store.fileListQuota {
+                let usedCapacityText = q.usedBytes.flatMap { cdCapacityText($0) } ?? "—"
+                let quotaCapacityText = q.quotaBytes.flatMap { cdCapacityText($0) } ?? "—"
                 HStack(alignment: .firstTextBaseline) {
                     Text("容量")
                         .font(Typo.ui(14, .semibold))
                         .foregroundColor(Palette.text)
                     Spacer()
-                    Text("已用 \(q.usedBytes.flatMap { cdCapacityText($0) } ?? "—") / \(q.quotaBytes.flatMap { cdCapacityText($0) } ?? "—")")
+                    Text("已用 \(usedCapacityText) / \(quotaCapacityText)")
                         .font(Typo.auxText)
                         .monospacedDigit()
                         .foregroundColor(Palette.dim)
@@ -1587,7 +1589,8 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                if store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path {
+                let quotaIsStale = store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path
+                if quotaIsStale {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
                         .foregroundColor(Palette.dim)
@@ -1627,10 +1630,10 @@ struct CloudDriveModuleView: View {
     }
 
     private var quotaProgress: Double? {
-        guard let q = store.fileListQuota,
-              let used = q.usedBytes,
-              let total = q.quotaBytes,
-              total > 0 else { return nil }
+        guard let q = store.fileListQuota else { return nil }
+        guard let used = q.usedBytes else { return nil }
+        guard let total = q.quotaBytes else { return nil }
+        guard total > 0 else { return nil }
         return min(max(Double(used) / Double(total), 0), 1)
     }
 
@@ -1658,11 +1661,13 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                if (store.fileListErrorText != nil || sourceDisconnected || store.currentSource?.id != store.source), !store.loading, !store.items.isEmpty {
+                let fileListRefreshFailed = store.fileListErrorText != nil || store.errorText != nil
+                let fileListSourceIssue = sourceDisconnected || store.currentSource?.id != store.source
+                if (fileListRefreshFailed || fileListSourceIssue), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text(store.fileListErrorText != nil ? "刷新失败，当前显示的是上次读取的文件" : (store.sourceOffline ? "当前来源暂未连接，显示的是上次读取的文件" : "当前来源状态未知，显示的是上次读取的文件"))
+                        Text(fileListRefreshFailed ? "刷新失败，当前显示的是上次读取的文件" : (store.sourceOffline ? "当前来源暂未连接，显示的是上次读取的文件" : "当前来源状态未知，显示的是上次读取的文件"))
                             .font(Typo.auxText)
                             .foregroundColor(Palette.text)
                         Spacer()
@@ -1763,7 +1768,8 @@ struct CloudDriveModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        Text((store.errorText ?? store.fileListErrorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到" : (store.errorText ?? store.fileListErrorText ?? ""))
+                        let listErrorMessage = (store.errorText ?? store.fileListErrorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        Text(listErrorMessage.isEmpty ? "文件列表暂时读不到" : listErrorMessage)
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.text)
                         Spacer()
@@ -1792,7 +1798,8 @@ struct CloudDriveModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "info.circle")
                             .foregroundColor(Palette.dim)
-                        Text(store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : (store.currentSource?.id != store.source ? "暂未获取该来源的连接状态，请重试" : "文件列表暂时读不到"))
+                        let listUnknownText = store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : (store.currentSource?.id != store.source ? "暂未获取该来源的连接状态，请重试" : "文件列表暂时读不到")
+                        Text(listUnknownText)
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.dim)
                         Spacer()

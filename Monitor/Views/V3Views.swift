@@ -247,9 +247,13 @@ struct TasksView: View {
     /// 历史口径一行：必须写清 42 = 归档 40 + 真需处理 2，绝不写「失败 42 / 需处理 42」。
     private var failureSummaryZero: Bool {
         guard let s = v3.failureSummary else { return false }
-        guard let raw = s.historicalRawFailedTotal, raw == 0,
-              let archived = s.historicalArchivedCount, archived == 0,
-              let needs = s.needsAttentionCount, needs == 0 else { return false }
+        guard let raw = s.historicalRawFailedTotal else { return false }
+        guard let archived = s.historicalArchivedCount else { return false }
+        guard let needs = s.needsAttentionCount else { return false }
+        let rawZero = raw == 0
+        let archivedZero = archived == 0
+        let needsZero = needs == 0
+        guard rawZero, archivedZero, needsZero else { return false }
         guard let cats = s.categories else { return false }
         if cats.values.contains(where: { $0 != 0 }) { return false }
         return true
@@ -1747,7 +1751,12 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载服务…")
                         } else if let e = store.services.error {
-                            ATEmptyState(symbol: "server.rack", message: servicesErrorMessage(e), actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(
+                                symbol: "server.rack",
+                                message: store.services.value?.items == nil ? servicesErrorMessage(e) : "服务刷新失败，上次列表为空：\(e.localizedDescription)",
+                                actionTitle: "重试",
+                                action: { Task { await load() } }
+                            )
                         } else {
                             ATEmptyState(symbol: "server.rack", message: store.services.value?.items == nil ? "还没拿到服务数据" : "还没有服务数据")
                         }
@@ -1763,7 +1772,7 @@ struct ResourceView: View {
                                         if !s.memoryMb.isUnknown {
                                             Text("\(s.memoryMb.display) MB").font(.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
                                         }
-                                        ATStatusDot(color: statusText == "未知" ? Palette.dim : (s.isOK ? Palette.ok : Palette.danger),
+                                        ATStatusDot(color: statusText == "未知" ? Palette.dim : ((statusText.lowercased().contains("standby") || statusText.contains("待命")) ? Palette.dim : (s.isOK ? Palette.ok : Palette.danger)),
                                                     text: statusText)
                                     }
                                     .accessibilityElement(children: .combine)
@@ -1785,7 +1794,12 @@ struct ResourceView: View {
                         if loading {
                             ATLoadingRow(text: "正在加载定时任务…")
                         } else if let e = store.timers.error {
-                            ATEmptyState(symbol: "timer", message: timersErrorMessage(e), actionTitle: "重试", action: { Task { await load() } })
+                            ATEmptyState(
+                                symbol: "timer",
+                                message: store.timers.value?.timers == nil ? timersErrorMessage(e) : "定时任务刷新失败，上次列表为空：\(firstNonEmptyText([e.localizedDescription, "请稍后重试"]))",
+                                actionTitle: "重试",
+                                action: { Task { await load() } }
+                            )
                         } else {
                             ATEmptyState(symbol: "timer", message: store.timers.value?.timers == nil ? "还没读到定时任务，下拉刷新试试" : "这台机器还没有定时任务")
                         }

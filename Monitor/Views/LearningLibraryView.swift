@@ -1323,11 +1323,11 @@ struct LearningHomeView: View {
                     }
                 }
                 if files.isEmpty {
-                    if !library.selectedKBFilesLoading,
-                       library.selectedKBFilesError == nil,
-                       library.selectedKBFiles != nil,
-                       let summary = selectedSummary,
-                       let total = summary.fileCount, total > 0 {
+                    let isFreshFileList = !library.selectedKBFilesLoading
+                        && library.selectedKBFilesError == nil
+                        && library.selectedKBFiles != nil
+                    let knownTotal: Int? = selectedSummary?.fileCount
+                    if isFreshFileList, let total = knownTotal, total > 0 {
                         let statusText = kbSelectedFilesStatusText(total: total)
                         Label(statusText, systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
@@ -1376,8 +1376,8 @@ struct LearningHomeView: View {
                             .font(Typo.auxText).foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let summary = selectedSummary,
-                       let total = summary.fileCount, files.count < total {
+                    let knownSummaryTotal: Int? = selectedSummary?.fileCount
+                    if let total = knownSummaryTotal, files.count < total {
                         Label("只显示了 \(files.count)/\(total) 个文件", systemImage: "exclamationmark.triangle")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1425,10 +1425,10 @@ struct LearningHomeView: View {
         let knownFileCount: Int? = library.selectedKB.flatMap { name -> Int? in
             library.kbLibraries.first(where: { $0.name == name })?.fileCount
         }
-        if library.selectedKBFilesError == nil,
-           library.selectedKBFiles?.isEmpty == true,
-           !library.selectedKBFilesLoading,
-           knownFileCount == 0 {
+        let isFreshEmptyFileList = library.selectedKBFilesError == nil
+            && library.selectedKBFiles?.isEmpty == true
+            && !library.selectedKBFilesLoading
+        if isFreshEmptyFileList && knownFileCount == 0 {
             return true
         }
         return false
@@ -1831,7 +1831,11 @@ struct LearningKBFileViewer: View {
                     if isLoading {
                         ATLoadingRow(text: "加载中…")
                     } else if let message = errorMessage {
-                        if let loaded = content, loaded.ok == true, loaded.error == nil, loaded.content != nil {
+                        let staleContent = content
+                        let canShowStaleContent = staleContent?.ok == true
+                            && staleContent?.error == nil
+                            && staleContent?.content != nil
+                        if canShowStaleContent, let loaded = staleContent {
                             Label(message == "文件读取状态未确认" ? "刷新状态未确认，显示上次内容：\(message)" : "刷新失败，显示上次内容：\(message)", systemImage: "exclamationmark.triangle")
                                 .font(Typo.auxText)
                                 .foregroundStyle(Palette.warn)
