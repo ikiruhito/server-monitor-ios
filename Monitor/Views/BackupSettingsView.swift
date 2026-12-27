@@ -73,7 +73,7 @@ struct LocalBackupVersionInfo: Decodable {
         deviceName = try? c.decodeIfPresent(String.self, forKey: .deviceName)
         createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
         if let raw = try? c.decodeIfPresent(Flex.self, forKey: .entryCount) {
-            entryCount = raw.int
+            entryCount = raw.isUnknown ? nil : raw.int
         } else {
             entryCount = nil
         }
@@ -103,6 +103,7 @@ struct LocalBackupStatus: Decodable {
             versions = list
             versionCount = list.count
         } else if let raw = try? c.decodeIfPresent(Flex.self, forKey: .versions),
+                  !raw.isUnknown,
                   let count = raw.int {
             versions = nil
             versionCount = count
@@ -527,8 +528,10 @@ final class LocalBackupManager: ObservableObject {
                 if let revision = result.revision, !revision.isUnknown { notice += " · 版本 \(revision.display)" }
                 if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
                 await refreshStatus()
+                let statusUnknown = lastError?.hasPrefix("读取备份状态失败") == true
+                    || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
                 lastNotice = notice
-                lastNoticeIsWarning = false
+                lastNoticeIsWarning = statusUnknown
                 return
             }
 
@@ -549,8 +552,15 @@ final class LocalBackupManager: ObservableObject {
             if skipped > 0 { notice += "，有 \(skipped) 项不支持，已跳过" }
             await refreshStatus()
             guard !Task.isCancelled else { return }
-            lastNotice = notice
-            lastNoticeIsWarning = false
+            let statusUnknown = lastError?.hasPrefix("读取备份状态失败") == true
+                || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
+            if statusUnknown {
+                lastNotice = "备份已上传，但服务器备份状态暂未确认，请稍后重新读取"
+                lastNoticeIsWarning = true
+            } else {
+                lastNotice = notice
+                lastNoticeIsWarning = false
+            }
         } catch let e as SuperAppAPIError {
             if Self.isCancellation(e) { return }
             recordFailure("备份失败：服务器响应异常，请稍后重试")
@@ -640,6 +650,7 @@ final class LocalBackupManager: ObservableObject {
             if Self.isCancellation(e) { return }
             if Self.isNotFound(e) {
                 status = nil
+                lastError = nil
                 recordFailure("服务器上还没有备份")
             } else {
                 recordFailure("读取最新备份失败：服务器响应异常，请稍后重试")
@@ -1034,8 +1045,8 @@ struct BackupSettingsView: View {
     }
 
     private var restorePreviewText: String {
-        guard let pending = manager.pendingRestore else { return "" }
-        guard let entries = pending.resolvedEntries else { return "" }
+        guard let pending = manager.pendingRestore else { return "没有待确认的恢复内容" }
+        guard let entries = pending.resolvedEntries else { return "备份内容未知，无法恢复" }
         let writable = entries.filter { LocalBackupManager.canApply($0.value, to: $0.key) }.count
         var text = "将恢复 \(writable) 项数据（共 \(entries.count) 项，不支持的内容会跳过）"
         text += "，备份时间 \(LocalBackupManager.displayTime(pending.createdAt))"
@@ -1066,21 +1077,22 @@ struct BackupSettingsView: View {
                     .monospacedDigit()
                 if let latest = manager.status?.latest,
                    manager.lastError != "服务器上还没有备份" {
-                    MetricRow(label: (manager.lastError?.hasPrefix("读取备份状态失败") == true
+                    let staleStatus = manager.lastError?.hasPrefix("读取备份状态失败") == true
                         || manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
                         || manager.isStatusRefreshing
-                        || !manager.isConfigured) ? "服务器上次备份" : "服务器最新备份",
+                        || !manager.isConfigured
+                    MetricRow(label: staleStatus ? "服务器上次备份" : "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
                     if let device = latest.deviceName, !device.isEmpty {
-                        MetricRow(label: "备份设备", value: device)
+                        MetricRow(label: staleStatus ? "上次备份设备" : "备份设备", value: device)
                     }
                     if let revision = latest.revision, !revision.isUnknown {
-                        MetricRow(label: "备份版本号", value: revision.display)
+                        MetricRow(label: staleStatus ? "上次备份版本号" : "备份版本号", value: revision.display)
                             .monospacedDigit()
                     }
                     if let entryCount = latest.entryCount {
-                        MetricRow(label: "备份条目数", value: "\(entryCount)")
+                        MetricRow(label: staleStatus ? "上次备份条目数" : "备份条目数", value: "\(entryCount)")
                             .monospacedDigit()
                     }
                 } else if manager.status != nil,

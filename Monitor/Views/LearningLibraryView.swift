@@ -492,7 +492,7 @@ final class LearningLibraryStore: ObservableObject {
         }
         selectedKB = name
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            selectedKBFilesError = "还没配置服务器"
+            selectedKBFilesError = selectedKBFiles == nil ? "还没配置服务器" : "本次未更新，以上为上次数据：还没配置服务器"
             return
         }
         await loadKBFiles(for: name, api: api)
@@ -501,7 +501,7 @@ final class LearningLibraryStore: ObservableObject {
     func retrySelectedKBFiles() async {
         guard !selectedKBFilesLoading, let name = selectedKB else { return }
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
-            selectedKBFilesError = "还没配置服务器"
+            selectedKBFilesError = selectedKBFiles == nil ? "还没配置服务器" : "本次未更新，以上为上次数据：还没配置服务器"
             return
         }
         await loadKBFiles(for: name, api: api)

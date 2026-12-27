@@ -737,7 +737,7 @@ struct HealthModuleView: View {
                 if let note = life.healthNote, note.contains("未授权") {
                     ATStatusDot(color: Palette.warn, text: note)
                         .accessibilityLabel("健康数据状态：\(note)")
-                    if life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil {
+                    if (life.steps != nil || life.activeKcal != nil || life.sleepMinutes != nil) && !note.contains("上次成功数据") {
                         Text("当前为上次成功数据")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)

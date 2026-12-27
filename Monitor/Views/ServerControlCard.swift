@@ -96,10 +96,21 @@ struct ServerControlCard: View {
                 guard !Task.isCancelled else { break }
                 await store.refreshAll(force: true)
                 if store.summary.error != nil { sawOffline = true }
-                let freshTs = store.summary.value?.generatedTs ?? 0
-                let gotFreshSummary = store.summary.error == nil && store.summary.value != nil &&
-                    rebootBaselineTs != nil && freshTs > (rebootBaselineTs ?? 0)
-                let elapsed = Date().timeIntervalSince(rebootStartedAt ?? Date())
+                let gotFreshSummary: Bool
+                if store.summary.error == nil,
+                   let baseline = rebootBaselineTs,
+                   let freshTs = store.summary.value?.generatedTs,
+                   freshTs > baseline {
+                    gotFreshSummary = true
+                } else {
+                    gotFreshSummary = false
+                }
+                guard let startedAt = rebootStartedAt else {
+                    isRebooting = false
+                    note = "重启结果未知：尚未确认执行及恢复结果，请手动刷新核实服务器状态。"
+                    break
+                }
+                let elapsed = Date().timeIntervalSince(startedAt)
                 if gotFreshSummary && (sawOffline || elapsed > 12) {
                     isRebooting = false
                     if sawOffline {
@@ -119,7 +130,8 @@ struct ServerControlCard: View {
     }
 
     private var reconnectText: String {
-        let elapsed = Int(Date().timeIntervalSince(rebootStartedAt ?? Date()))
+        guard let startedAt = rebootStartedAt else { return "重启中…" }
+        let elapsed = Int(Date().timeIntervalSince(startedAt))
         return "重启中（\(elapsed)s）…"
     }
 
@@ -138,7 +150,13 @@ struct ServerControlCard: View {
             let result = try await store.rebootServer(confirmText: confirmation)
             if result.simulated == true || result.rebooted == false || result.rebootEnabled == false {
                 isRebooting = false
-                note = result.rebootEnabled == false ? "服务器未开启重启功能，未执行。" : (result.note ?? "未执行重启")
+                if result.rebootEnabled == false {
+                    note = "服务器未开启重启功能，未执行。"
+                } else {
+                    let rawNote = result.note ?? ""
+                    let trimmedNote = rawNote.trimmingCharacters(in: .whitespacesAndNewlines)
+                    note = trimmedNote.isEmpty ? "未执行重启" : rawNote
+                }
                 await store.refreshAll(force: true)
                 return
             }
@@ -158,7 +176,9 @@ struct ServerControlCard: View {
             isRebooting = true
             note = nil
         } catch {
-            errorText = AppStore.apiError(error).message
+            let message = AppStore.apiError(error).message
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            errorText = trimmed.isEmpty ? "稍后重试" : message
         }
     }
 }

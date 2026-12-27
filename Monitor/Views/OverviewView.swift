@@ -1220,6 +1220,13 @@ struct ServicesCard: View {
                         actionTitle: "重试",
                         action: { Task { await store.loadServices() } }
                     )
+                } else if store.services.error != nil {
+                    ATEmptyState(
+                        symbol: "exclamationmark.triangle",
+                        message: "服务状态暂时读取失败，请稍后重试",
+                        actionTitle: "重试",
+                        action: { Task { await store.loadServices() } }
+                    )
                 } else {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
                 }

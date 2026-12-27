@@ -96,7 +96,8 @@ struct DispatchPayload: Decodable {
                 let titlePart = title ?? ""
                 let toPart = to ?? ""
                 if !titlePart.isEmpty || !toPart.isEmpty { return titlePart + toPart }
-                return toPart + String(ageSeconds ?? 0)
+                if let age = ageSeconds, age.isFinite { return toPart + String(age) }
+                return toPart + (queuedAt ?? "")
             }
 
             var titleText: String {
@@ -387,7 +388,9 @@ struct DispatchPayload: Decodable {
             }
 
             var rowId: String {
-                date ?? "\(label)-\(used ?? 0)"
+                if let date, !date.isEmpty { return date }
+                if let used, used.isFinite { return "\(label)-\(used)" }
+                return label
             }
         }
     }
