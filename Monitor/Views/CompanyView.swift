@@ -10,14 +10,16 @@ final class AgentCardStore: ObservableObject {
     @Published private(set) var backendCards: [V3AgentCard] = []
     @Published private(set) var backendWatchEdges: [V3CooperationEdge]?
     @Published private(set) var loadFailed = false
-    private var loadAttempted = false
+    private(set) var loadAttempted = false
 
     var isBackend: Bool { !backendCards.isEmpty || backendWatchEdges != nil }
     var sourceLabel: String {
         if !backendCards.isEmpty {
             return loadFailed ? "上次后端 Agent Card（刷新失败）" : "后端 Agent Card"
         }
-        return loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"
+        if loadFailed { return "静态定义（后端读取失败）" }
+        if !loadAttempted { return "静态定义（后端状态暂未获取）" }
+        return "静态定义（后端未下发）"
     }
 
     func card(for name: String?) -> V3AgentCard? {
@@ -56,7 +58,7 @@ final class AgentCardStore: ObservableObject {
             }
             backendWatchEdges = filtered
         }
-        if !backendCards.isEmpty || backendWatchEdges?.isEmpty == false {
+        if resp.agentCards != nil || backendWatchEdges?.isEmpty == false {
             loadAttempted = true
         }
     }
@@ -560,12 +562,22 @@ struct AgentCardSummaryView: View {
         return parts.joined(separator: "；")
     }
 
+    private var cardSourceLabel: String {
+        let inBackend = agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() })
+        if inBackend {
+            return agentCards.loadFailed ? "上次后端 Agent Card（刷新失败）" : "后端 Agent Card"
+        }
+        if agentCards.loadFailed { return "静态定义（后端读取失败）" }
+        if !agentCards.loadAttempted { return "静态定义（后端状态暂未获取）" }
+        return "静态定义（后端未下发）"
+    }
+
     var body: some View {
         if let card {
             ATCard {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ATSectionHeader(title: "Agent Card", symbol: "person.text.rectangle")
-                    Text(agentCards.backendCards.contains(where: { $0.displayName.lowercased() == (employeeName ?? "").lowercased() }) ? (agentCards.loadFailed ? "上次后端 Agent Card（刷新失败）" : "后端 Agent Card") : (agentCards.loadFailed ? "静态定义（后端读取失败）" : "静态定义（后端未下发）"))
+                    Text(cardSourceLabel)
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                     if !card.skillsLine.isEmpty {
