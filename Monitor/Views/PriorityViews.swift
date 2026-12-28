@@ -193,8 +193,13 @@ struct HighestPrioritySheet: View {
                                                 .fixedSize(horizontal: false, vertical: true)
                                         } else if options.isEmpty && store.company.value?.isStale == false {
                                             ATEmptyState(symbol: "tray", message: "现在没有进行中的任务，先发个新任务吧。")
-                                        } else if options.isEmpty {
+                                        } else if options.isEmpty && store.company.value?.isStale == true {
                                             Text("团队数据已过期，暂时无法确认是否有进行中的任务。")
+                                                .font(Typo.auxText)
+                                                .foregroundStyle(Palette.dim)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        } else if options.isEmpty {
+                                            Text("团队数据状态未知，暂时无法确认是否有进行中的任务。")
                                                 .font(Typo.auxText)
                                                 .foregroundStyle(Palette.dim)
                                                 .fixedSize(horizontal: false, vertical: true)

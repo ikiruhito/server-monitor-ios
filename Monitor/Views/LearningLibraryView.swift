@@ -1237,7 +1237,7 @@ struct LearningHomeView: View {
             return "正在获取文件列表…"
         }
         if library.selectedKBFilesError != nil {
-            if let loaded = library.selectedKBFiles?.count {
+            if let loaded = library.selectedKBFiles?.count, loaded > 0 || total == 0 {
                 return "文件列表刷新失败，上次共 \(loaded) 个文件"
             }
             return "文件列表刷新失败，文件数暂未获取"
