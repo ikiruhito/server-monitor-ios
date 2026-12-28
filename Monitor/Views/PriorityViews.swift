@@ -438,9 +438,6 @@ struct PriorityProgressView: View {
                             ATEmptyState(symbol: "person.2", message: "任务分工数据已过期，显示上次内容")
                         } else if statusUnknown || statusText == "状态未知" {
                             ATEmptyState(symbol: "person.2", message: "任务分工状态未知，显示上次内容")
-                        } else if let priority = store.priority.value,
-                                  (priority.isStale == nil || priority.isStale == true) {
-                            ATEmptyState(symbol: "person.2", message: priority.isStale == true ? "任务分工数据已过期，显示上次内容" : "任务分工新鲜度未知，显示上次内容")
                         } else {
                             ATEmptyState(symbol: "person.2", message: "还没有任务分工")
                         }
@@ -507,9 +504,6 @@ struct PriorityProgressView: View {
                             ATEmptyState(symbol: "clock", message: "进度数据已过期，显示上次内容")
                         } else if statusUnknown || statusText == "状态未知" {
                             ATEmptyState(symbol: "clock", message: "进度状态未知，显示上次内容")
-                        } else if let priority = store.priority.value,
-                                  (priority.isStale == nil || priority.isStale == true) {
-                            ATEmptyState(symbol: "clock", message: priority.isStale == true ? "进度数据已过期，显示上次内容" : "进度数据新鲜度未知，显示上次内容")
                         } else {
                             ATEmptyState(symbol: "clock", message: "还没有人回报进度")
                         }
