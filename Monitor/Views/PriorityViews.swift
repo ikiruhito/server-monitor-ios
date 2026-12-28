@@ -65,7 +65,7 @@ struct PriorityStatusCard: View {
     }
 
     private var statusText: String {
-        if store.priority.error != nil { return "状态未知" }
+        if store.priority.error != nil && store.priority.value == nil { return "状态未知" }
         let raw = (task.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let base: String
         switch raw.lowercased() {
@@ -78,7 +78,7 @@ struct PriorityStatusCard: View {
         default:
             base = raw.isEmpty ? "未知" : raw
         }
-        return store.priority.value?.isStale == true ? "\(base)（旧数据）" : base
+        return (store.priority.error != nil && store.priority.value != nil) ? "\(base)（旧数据）" : base
     }
 }
 
@@ -422,16 +422,6 @@ struct PriorityProgressView: View {
             } else if let err = store.priority.error {
                 let raw = String(describing: err).trimmingCharacters(in: .whitespacesAndNewlines)
                 V22WriteError(text: "进度刷新失败：\(raw.isEmpty ? "未知错误" : raw)。显示上次内容")
-            } else if store.priority.value?.isStale == true {
-                Text("任务数据已过期，显示上次内容，可能不是最新状态。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if store.priority.value != nil && store.priority.value?.isStale == nil {
-                Text("任务数据新鲜度未知，当前内容可能不是最新状态。")
-                    .font(Typo.auxText)
-                    .foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             ATCard {
@@ -446,8 +436,6 @@ struct PriorityProgressView: View {
                     if current.allocation.isEmpty {
                         if statusUnknown || statusText == "状态未知" {
                             ATEmptyState(symbol: "person.2", message: "任务分工状态未知，显示上次内容")
-                        } else if store.priority.value?.isStale == true {
-                            ATEmptyState(symbol: "person.2", message: "任务分工数据已过期，显示上次内容")
                         } else {
                             ATEmptyState(symbol: "person.2", message: "还没有任务分工")
                         }
