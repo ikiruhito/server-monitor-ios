@@ -3722,11 +3722,11 @@ struct DTQuestionPracticeView: View {
 
     private func retrySubmit(question: DTQuestion) {
         guard case .failed = submitState else { return }
-        guard let entryID = question.reviewEntryID,
-              let requestID = pendingRequestID,
-              let answer = pendingAnswer,
-              let rating = pendingRating,
-              let elapsed = pendingResponseTime else { return }
+        guard let entryID = question.reviewEntryID else { return }
+        guard let requestID = pendingRequestID else { return }
+        guard let answer = pendingAnswer else { return }
+        guard let rating = pendingRating else { return }
+        guard let elapsed = pendingResponseTime else { return }
         submitState = .submitting
         Task {
             await performSubmit(
@@ -4894,18 +4894,24 @@ struct DTBookReaderView: View {
                     ]
                 )
             let data = r.data
-            if let err = data.error, !err.isEmpty {
-                errorText = err
-                return
+            if let err = data.error {
+                let trimmed = err.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    errorText = trimmed
+                    return
+                }
             }
             if data.ok == false {
                 errorText = "读取资料失败"
                 return
             }
-            if data.ok == nil,
-               (data.content ?? "").isEmpty {
+            if data.ok == nil {
                 errorText = "无法确认资料是否完整，请重新加载"
-                return
+                if (data.content ?? "").isEmpty {
+                    return
+                }
+                pendingOffset = 0
+                pendingAppend = false
             }
             guard let chunk = data.content else {
                 errorText = "无法确认资料是否完整，请重新加载"

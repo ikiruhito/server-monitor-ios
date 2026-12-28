@@ -367,7 +367,7 @@ struct TrendingPanel: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        if s.stale == true, !s.items.isEmpty {
+                        if s.ok, s.stale == true, !s.items.isEmpty {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }

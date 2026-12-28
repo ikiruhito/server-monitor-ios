@@ -2012,7 +2012,7 @@ struct SettingsModuleView: View {
                                         Capsule().fill(Palette.accent.opacity(0.14))
                                         Capsule()
                                             .fill(ratio >= 1 ? Palette.danger : (ratio >= 0.8 ? Palette.warn : Palette.accent))
-                                            .frame(width: geo.size.width * ratio)
+                                            .frame(width: geo.size.width * CGFloat(ratio))
                                     }
                                 }
                                 .frame(height: 8)
@@ -2039,7 +2039,7 @@ struct SettingsModuleView: View {
                                     GeometryReader { geo in
                                         ZStack(alignment: .leading) {
                                             Capsule().fill(Palette.blue.opacity(0.14))
-                                            Capsule().fill(Palette.blue).frame(width: geo.size.width * babyRatio)
+                                            Capsule().fill(Palette.blue).frame(width: geo.size.width * CGFloat(babyRatio))
                                         }
                                     }
                                     .frame(height: 6)

@@ -65,7 +65,7 @@ struct PriorityStatusCard: View {
     }
 
     private var statusText: String {
-        if store.priority.error != nil && store.priority.value == nil { return "状态未知" }
+        if store.priority.error != nil && store.priority.value == nil { return "加载失败" }
         let raw = (task.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let base: String
         switch raw.lowercased() {
@@ -538,9 +538,11 @@ struct PriorityProgressView: View {
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
-                            Text(current.quotaReportKnown != true
-                                ? "额度消耗报告状态未知，暂不展示消耗差值。"
-                                : (current.quotaReportPresent == true
+                            Text((store.priority.error != nil && store.priority.value != nil)
+                                ? "额度消耗报告数据已过期，显示上次内容。"
+                                : current.quotaReportKnown != true
+                                    ? "额度消耗报告状态未知，暂不展示消耗差值。"
+                                    : (current.quotaReportPresent == true
                                     ? (current.quotaBefore.isEmpty
                                         ? "报告已生成，但明细未下发；开始前快照数据也未下发。"
                                         : "报告已生成，但明细未下发；当前只有开始前快照。")
@@ -554,10 +556,14 @@ struct PriorityProgressView: View {
                                                     : "还没有消耗差值；当前只有开始前快照。")))
                                         : "额度消耗报告状态未知，暂不展示消耗差值。")))
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
-                        } else if current.quotaReportKnown != true {
+                        } else if current.quotaReportKnown != true && !(store.priority.error != nil && store.priority.value != nil) {
                             Text("额度消耗报告状态未知，暂不展示消耗差值。")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else {
+                            if store.priority.error != nil && store.priority.value != nil {
+                                Text("额度消耗报告数据已过期，显示上次内容。")
+                                    .font(Typo.mono(11)).foregroundStyle(Palette.dim)
+                            }
                             ForEach(current.quotaReport) { q in
                                 HStack {
                                     Text(q.key).font(Typo.mono(11)).foregroundStyle(Palette.text)

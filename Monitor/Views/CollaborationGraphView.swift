@@ -354,7 +354,12 @@ struct CollaborationGraphView: View {
         if liveChains.isEmpty {
             return "暂无下游成员工作中的触发链"
         }
-        let stalePrefix = loadError != nil ? "上次数据（刷新失败）：" : ""
+        let stalePrefix: String
+        if loadError != nil {
+            stalePrefix = agentCards.watchIsBackend ? "上次数据（刷新失败）：" : "刷新失败，以下为静态触发定义（非后端记录）："
+        } else {
+            stalePrefix = ""
+        }
         return stalePrefix + "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }
     /// 仅按下游成员工作中排序，不代表触发已发生；默认只露 6 条，信息减法。

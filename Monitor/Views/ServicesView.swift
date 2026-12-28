@@ -291,10 +291,15 @@ private struct ATEemptyInline: View {
 }
 
 private func servicePrimaryStatus(_ item: ServiceItem) -> String {
-    let raw = [item.status, item.activeState]
-        .compactMap { (value: String?) -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .first { value in !value.isEmpty } ?? ""
-    switch raw.lowercased() {
+    let candidates = [item.status, item.activeState]
+        .compactMap { (value: String?) -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        .filter { !$0.isEmpty }
+    let raw = candidates.first ?? ""
+    let activeLike = raw == "ok" || raw == "active" || raw == "running"
+    if activeLike, candidates.contains(where: { $0 == "down" || $0 == "failed" }) { return "abnormal" }
+    if raw.contains("standby") || raw.contains("passive") { return "other" }
+    if activeLike, candidates.contains(where: { $0.contains("standby") || $0.contains("passive") }) { return "other" }
+    switch raw {
     case "ok", "active", "running": return "normal"
     case "inactive", "stopped": return "stopped"
     case "disabled": return "disabled"
@@ -438,10 +443,15 @@ private func serviceActionAllowed(
 }
 
 private func serviceStatusText(_ item: ServiceItem) -> String {
-    let raw = [item.status, item.activeState]
-        .compactMap { (value: String?) -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .first { value in !value.isEmpty } ?? "unknown"
-    switch raw.lowercased() {
+    let candidates = [item.status, item.activeState]
+        .compactMap { (value: String?) -> String? in value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        .filter { !$0.isEmpty }
+    let raw = candidates.first ?? "unknown"
+    let activeLike = raw == "ok" || raw == "active" || raw == "running"
+    if activeLike, candidates.contains(where: { $0 == "down" || $0 == "failed" }) { return "异常" }
+    if raw.contains("standby") || raw.contains("passive") { return "待命" }
+    if activeLike, candidates.contains(where: { $0.contains("standby") || $0.contains("passive") }) { return "待命" }
+    switch raw {
     case "ok", "active", "running": return "正常"
     case "down", "failed": return "异常"
     case "inactive", "stopped": return "已停"
@@ -529,7 +539,7 @@ struct ServiceDetailView: View {
                     .accessibilityElement(children: .combine)
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.isUnknown ? "未知" : Fmt.uptime(item.uptimeS))
-                    detailLine("重启次数", item.restarts.isUnknown ? "未知" : item.restarts.display)
+                    detailLine("重启次数", item.restarts.value == nil ? "未知" : item.restarts.display)
                     if let note = item.note, !note.isEmpty { detailLine("说明", note) }
                     if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("操作说明", opsNote) }
                     if item.unit != nil || item.serviceId != nil {
