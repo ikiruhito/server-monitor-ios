@@ -2979,7 +2979,7 @@ struct AIAskView: View {
                     Text(a.modeLabel).font(Typo.ui(12, .semibold))
                         .foregroundStyle(a.isFallback ? Palette.warn : Palette.accent)
                     Spacer()
-                    UpdatedStamp(ts: a.generatedTs > 0 ? a.generatedTs : nil)
+                    UpdatedStamp(ts: a.generatedTs.flatMap { (ts: Int64) -> Int64? in return ts > 0 ? ts : nil })
                 }
                 if let fb = a.fallbackLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !fb.isEmpty {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)
