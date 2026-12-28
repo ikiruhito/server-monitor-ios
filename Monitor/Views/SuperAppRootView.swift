@@ -1426,7 +1426,7 @@ struct TeamModuleView: View {
             if let t = team?.tasks {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "任务中心", trailing: t.count.map { "共 \($0)" } ?? "总数未知", symbol: "checklist")
+                        SectionHeader(title: "任务中心", trailing: t.count.flatMap { (count: Int) -> String? in count >= 0 ? "共 \(count)" : nil } ?? "总数未知", symbol: "checklist")
                         if t.byState == nil {
                             Text("任务状态分布暂未获取")
                                 .font(Typo.ui(12))
@@ -1462,13 +1462,13 @@ struct TeamModuleView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ATSectionHeader(title: "模型与积分", symbol: "cpu.fill")
                         MetricRow(label: "AI Provider", value: r.providers.map { p in
-                            let total = p.total.map { String($0) } ?? "未知"
-                            let unknown = p.unknownCount.map { String($0) } ?? "未知"
+                            let total = p.total.flatMap { (count: Int) -> String? in count >= 0 ? String(count) : nil } ?? "未知"
+                            let unknown = p.unknownCount.flatMap { (count: Int) -> String? in count >= 0 ? String(count) : nil } ?? "未知"
                             return "\(total) 个（未知 \(unknown)）"
                         } ?? "未知")
                         MetricRow(label: "New API 渠道", value: r.newApiChannels.map { p in
-                            let total = p.total.map { String($0) } ?? "未知"
-                            let enabled = p.enabledCount.map { String($0) } ?? "未知"
+                            let total = p.total.flatMap { (count: Int) -> String? in count >= 0 ? String(count) : nil } ?? "未知"
+                            let enabled = p.enabledCount.flatMap { (count: Int) -> String? in count >= 0 ? String(count) : nil } ?? "未知"
                             return "\(total) 个（启用 \(enabled)）"
                         } ?? "未知")
                         MetricRow(label: "wb2api 余额", value: r.wb2api.map { wb in wb.balance.map { String(format: "%.2f 积分", $0) } ?? "—" } ?? "未知")
@@ -1524,7 +1524,7 @@ struct TeamModuleView: View {
             if let e = team?.events {
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "事件", trailing: e.count.map { "\($0) 条" } ?? "条数未知", symbol: "list.bullet.rectangle")
+                        SectionHeader(title: "事件", trailing: e.count.flatMap { (count: Int) -> String? in count >= 0 ? "\(count) 条" : nil } ?? "条数未知", symbol: "list.bullet.rectangle")
                         if let items = e.items {
                             if items.isEmpty {
                                 Text(e.count == 0 ? "暂无事件" : "事件暂未获取")
@@ -1910,7 +1910,7 @@ struct CloudModuleView: View {
                     } else if overview.overview == nil && overview.error == nil {
                         ATCard { ATLoadingRow(text: "读取云盘源…") }
                     } else {
-                        ATCard { ATEmptyState(symbol: "externaldrive", message: (overview.error != nil || overview.overview?.cloud?.ok == false) ? "云盘源读取失败" : ((overview.overview?.cloud?.ok == true && overview.overview?.cloud?.sources.map { $0.isEmpty } == true) ? "暂无可用云盘源" : "云盘数据暂未获取")) }
+                        ATCard { ATEmptyState(symbol: "externaldrive", message: (overview.error != nil || overview.overview?.cloud?.ok == false) ? "云盘源读取失败" : ((overview.overview?.cloud?.ok == true && (overview.overview?.cloud?.sources)?.isEmpty == true) ? "暂无可用云盘源" : "云盘数据暂未获取")) }
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
@@ -2408,7 +2408,7 @@ struct ClusterStatusPanel: View {
             if cluster.agents.isEmpty && verdictIncomplete {
                 return v?.working == nil ? "成员状态未上报，干活人数待确认" : "状态未知"
             }
-            if cluster.agents.isEmpty && idle == 0 { return "暂无成员状态数据" }
+            if cluster.agents.isEmpty && idle == 0 && (v?.total ?? -1) == 0 { return "暂无成员状态数据" }
             if let liveCalls = liveCalls, liveCalls > 0 { return "集群待命 · 近 5 分钟有 \(liveCalls) 次调用" }
             if let liveConn = liveConn, liveConn > 0 { return "集群待命 · 当前 \(liveConn) 个并发连接" }
             return "集群待命"
@@ -2502,7 +2502,7 @@ struct ClusterStatusPanel: View {
             guard value >= 0, let elapsed = elapsed else { return nil }
             return "\(ageText(max(0, value + elapsed)))前"
         } ?? "未上报") : missing
-        let note = (confirmed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? 0) > 0) ? " · 按次调用，不占长连接" : ""
+        let note = (confirmed && c?.wb2apiEstablished == 0 && (c?.calls5m ?? -1) > 0) ? " · 按次调用，不占长连接" : ""
         let callsPart: String
         if failed {
             callsPart = "近 5 分钟调用读取失败"
@@ -3168,8 +3168,8 @@ final class PlanStore: ObservableObject {
                 )
             } else {
                 today = r.data
-                loadError = nil
             }
+            loadError = nil
             error = nil
             return true
         } catch let e as SuperAppAPIError {
