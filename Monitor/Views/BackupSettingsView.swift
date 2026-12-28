@@ -443,9 +443,12 @@ final class LocalBackupManager: ObservableObject {
                 try await api.get(SuperAppEndpoint.backupStatus)
             guard generation == statusGeneration else { return }
             status = r.data
-            if lastError?.hasPrefix("读取备份状态失败") == true
+            let statusRelatedFailure = lastError?.hasPrefix("读取备份状态失败") == true
                 || lastError?.hasPrefix("还没配置服务器，读不了备份状态") == true
-                || lastError == "服务器上还没有备份" {
+                || lastError == "服务器上还没有备份"
+                || lastError?.hasPrefix("本机没什么可备份的，服务器上已有备份") == true
+                || lastError?.hasPrefix("本机没什么可备份的，服务器备份状态暂未确认") == true
+            if statusRelatedFailure {
                 lastError = nil
             }
         } catch let e as SuperAppAPIError {
@@ -985,7 +988,7 @@ final class LocalBackupManager: ObservableObject {
     }
 
     static func displayDate(_ date: Date?) -> String {
-        guard let date else { return "从未" }
+        guard let date else { return "—" }
         guard date.timeIntervalSince1970 > 0 else { return "—" }
         if Calendar.current.isDateInToday(date) {
             return "今天 " + Self.timeFormatter.string(from: date)
@@ -1081,7 +1084,8 @@ struct BackupSettingsView: View {
                         || !manager.isConfigured
                         || (manager.lastError != nil
                             && manager.lastError != "服务器上还没有备份"
-                            && manager.lastError?.hasPrefix("本机没什么可备份的") != true)
+                            && manager.lastError != "本机没什么可备份的"
+                            && manager.lastError?.hasPrefix("本机没什么可备份的，服务器上已有备份") != true)
                     MetricRow(label: staleStatus ? "服务器上次备份" : "服务器最新备份",
                               value: LocalBackupManager.displayTime(latest.createdAt))
                         .monospacedDigit()
@@ -1160,7 +1164,8 @@ struct BackupSettingsView: View {
                     MetricRow(label: (!manager.isConfigured
                         || (manager.lastError != nil
                             && manager.lastError != "服务器上还没有备份"
-                            && manager.lastError?.hasPrefix("本机没什么可备份的") != true)) ? "服务器上次版本数" : "服务器版本数",
+                            && manager.lastError != "本机没什么可备份的"
+                            && manager.lastError?.hasPrefix("本机没什么可备份的，服务器上已有备份") != true)) ? "服务器上次版本数" : "服务器版本数",
                               value: "\(count)")
                         .monospacedDigit()
                 }

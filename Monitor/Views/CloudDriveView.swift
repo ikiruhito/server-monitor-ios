@@ -682,7 +682,11 @@ final class CloudDriveStore: ObservableObject {
                 return
             }
             guard let list = res.data.sources else {
-                sourcesErrorText = "云盘来源数据不完整，请稍后重试"
+                if sources.isEmpty {
+                    sourcesErrorText = "云盘来源数据不完整，请稍后重试"
+                } else {
+                    sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：云盘来源数据不完整，请稍后重试"
+                }
                 syncErrorText()
                 return
             }
@@ -1427,10 +1431,9 @@ struct CloudDriveModuleView: View {
                     let loadedSourceMatches = store.fileListLoadedSource == store.source
                     let loadedPathMatches = store.fileListLoadedPath == store.path
                     let fileListErrorAbsent = store.fileListErrorText == nil
-                    let errorAbsent = store.errorText == nil
                     let notLoading = !store.loading
                     let sourceConnected = !sourceDisconnected
-                    guard sameSource, samePath, loadedSourceMatches, loadedPathMatches, fileListErrorAbsent, errorAbsent, notLoading, sourceConnected else { return false }
+                    guard sameSource, samePath, loadedSourceMatches, loadedPathMatches, fileListErrorAbsent, notLoading, sourceConnected else { return false }
                     return items.contains { $0.name == failure.name && $0.isDirectory == false }
                 }
             }
@@ -1606,7 +1609,7 @@ struct CloudDriveModuleView: View {
                 Text(quotaCaption(q))
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-                let quotaIsStale = store.fileListErrorText != nil || store.errorText != nil || store.loading || sourceDisconnected || store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path
+                let quotaIsStale = store.fileListErrorText != nil || store.errorText == "刷新核对失败，请重试" || store.loading || sourceDisconnected || store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path
                 if quotaIsStale {
                     Text("容量为上次读取")
                         .font(Typo.auxText)
@@ -1616,7 +1619,7 @@ struct CloudDriveModuleView: View {
                 Text("正在读取容量…")
                     .font(Typo.auxText)
                     .foregroundColor(Palette.dim)
-            } else if store.fileListErrorText == nil && store.errorText == nil && !store.sourceOffline {
+            } else if store.fileListErrorText == nil && store.errorText != "刷新核对失败，请重试" && !store.sourceOffline {
                 HStack(spacing: Space.sm) {
                     Text("容量暂未获取")
                         .font(Typo.auxText)
@@ -1678,7 +1681,7 @@ struct CloudDriveModuleView: View {
                 capacityHeader
                 Divider()
                 breadcrumbRow
-                let fileListRefreshFailed = store.fileListErrorText != nil || store.errorText != nil
+                let fileListRefreshFailed = store.fileListErrorText != nil || store.errorText == "刷新核对失败，请重试"
                 let fileListSourceIssue = sourceDisconnected
                 if (fileListRefreshFailed || fileListSourceIssue), !store.loading, !store.items.isEmpty {
                     HStack(spacing: Space.sm) {
@@ -1705,7 +1708,7 @@ struct CloudDriveModuleView: View {
                         Spacer()
                     }
                     .frame(minHeight: 44)
-                } else if !store.loading, !store.items.isEmpty, store.errorText == nil, (store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path) {
+                } else if !store.loading, !store.items.isEmpty, store.fileListErrorText == nil, store.errorText != "刷新核对失败，请重试", (store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path) {
                     HStack(spacing: Space.sm) {
                         Text("当前显示的是上次读取的文件列表")
                             .font(Typo.auxText)
@@ -1749,6 +1752,8 @@ struct CloudDriveModuleView: View {
                                     store.items = []
                                     store.breadcrumb = []
                                     store.fileListQuota = nil
+                                    store.fileListLoadedSource = nil
+                                    store.fileListLoadedPath = nil
                                     store.errorText = nil
                                     let refreshed = await store.loadFiles()
                                     if refreshed {
@@ -1786,11 +1791,11 @@ struct CloudDriveModuleView: View {
                 }
                 if store.loading && store.items.isEmpty {
                     fileSkeleton
-                } else if store.items.isEmpty, (store.errorText != nil || store.fileListErrorText != nil) {
+                } else if store.items.isEmpty, (store.fileListErrorText != nil || store.errorText == "刷新核对失败，请重试") {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundColor(Palette.warn)
-                        let listErrorMessage = (store.errorText ?? store.fileListErrorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        let listErrorMessage = (store.fileListErrorText ?? store.errorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                         Text(listErrorMessage.isEmpty ? "文件列表暂时读不到" : listErrorMessage)
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.text)

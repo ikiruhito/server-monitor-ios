@@ -1208,6 +1208,7 @@ struct LifeOSModuleView: View {
                     } else if overview.error == nil,
                               (!store.isConfigured || overview.overview != nil),
                               section?.news?.items == nil,
+                              section?.news?.ok != false,
                               section?.news?.error == nil,
                               section?.error == nil {
                         ATEmptyState(symbol: "newspaper", message: "新闻数据暂未获取")

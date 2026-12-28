@@ -805,10 +805,6 @@ final class DTPendingStore: ObservableObject {
         }
 
         let hadSubmittedAnswer = submittedAnswer != nil
-        pending = nil
-        lastKnownMastery = nil
-        masteryBefore = nil
-        submittedAnswer = nil
         pendingAnswer = nil
         activeSubmissionKey = nil
         activeRequestID = nil
@@ -1302,7 +1298,7 @@ struct DTPendingQuestionCard: View {
         case .load:
             failedView(message: message, action: action)
         case .nextQuestion:
-            if let retained = retainedGrade, store.submittedAnswer != nil {
+            if let retained = retainedGrade {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     skipNoticeView("\(message)下面保留上次作答结果，可点“下一题”重试。", forceProblem: true)
                     gradedView(retained)
