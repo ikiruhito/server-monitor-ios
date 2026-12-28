@@ -559,6 +559,7 @@ struct DashboardModuleView: View {
                   let services = overview.overview?.team?.monitor?.services,
                   let ok = services.okCount, ok >= 0,
                   let total = services.total, total > 0, ok <= total {
+            parts.append("核心状态暂未获取")
             parts.append(ok == total ? "服务正常" : "服务异常 \(total - ok) 项")
         } else {
             parts.append("健康检查暂未获取")
@@ -698,6 +699,11 @@ struct DashboardModuleView: View {
                     ATSectionHeader(title: "学习周趋势", symbol: "chart.bar")
                     if ankiOld {
                         Text("内容可能不是最新")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                    }
+                    if week.contains(where: { day in day.reviews == nil || (day.reviews ?? 0) < 0 }) {
+                        Text("部分学习记录暂未获取")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.dim)
                     }
@@ -1151,8 +1157,8 @@ struct LifeOSModuleView: View {
                     ATSectionHeader(title: "今日待办", symbol: "checklist")
                     let todoUnavailable = life.localTodosError != nil
                     if life.todos.isEmpty {
-                        Text(life.localTodosError ?? "0 项未完成 / 共 0 项")
-                            .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)
+                        Text(life.localTodosError ?? (lifeosTodoUnavailable ? "待办暂未获取" : "0 项未完成 / 共 0 项"))
+                            .font(Typo.ui(12.5)).foregroundStyle((todoUnavailable || lifeosTodoUnavailable) ? Palette.dim : Palette.text)
                     } else {
                         Text("\(life.todos.filter { !$0.done }.count) 项未完成 / 共 \(life.todos.count) 项\(todoUnavailable ? " · 上次结果" : "")")
                             .font(Typo.ui(12.5)).foregroundStyle(todoUnavailable ? Palette.dim : Palette.text)

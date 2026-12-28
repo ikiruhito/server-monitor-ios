@@ -1187,8 +1187,10 @@ final class DeepTutorStore: ObservableObject {
         guard let key = Self.localMessagesKey(sessionID) else { return }
         let defaults = UserDefaults.standard
         let indexKey = "dt.chat.localIndex"
-        var order = defaults.stringArray(forKey: indexKey) ?? []
-        if order.isEmpty {
+        var order: [String]
+        if let storedOrder = defaults.stringArray(forKey: indexKey), !storedOrder.isEmpty {
+            order = storedOrder
+        } else {
             order = defaults.dictionaryRepresentation().keys
                 .filter { $0.hasPrefix("dt.chat.local.") }
                 .map { String($0.dropFirst("dt.chat.local.".count)) }

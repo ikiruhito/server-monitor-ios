@@ -313,8 +313,8 @@ final class LearningLibraryStore: ObservableObject {
         guard let api = SuperAppAPI(config: AppStore.shared.config) else {
             let msg = "还没配置服务器"
             error = msg
-            coursesError = courses == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
-            kbError = kbFiles == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
+            coursesError = msg
+            kbError = msg
             kbListNotice = kbLibraries.isEmpty ? msg : "本次未更新，以上为上次数据：\(msg)"
             selectedKBFilesError = selectedKBFiles == nil ? msg : "本次未更新，以上为上次数据：\(msg)"
             clearKBSearch()
@@ -376,12 +376,6 @@ final class LearningLibraryStore: ObservableObject {
         } catch {
             self.error = "读取知识库文件失败"
             kbError = "读取知识库文件失败"
-        }
-        if courses != nil, let err = coursesError {
-            coursesError = "本次未更新，以上为上次数据：\(err)"
-        }
-        if kbFiles != nil, let err = kbError {
-            kbError = "本次未更新，以上为上次数据：\(err)"
         }
         await loadKBList(api: api)
     }

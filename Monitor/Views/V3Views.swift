@@ -997,7 +997,7 @@ struct ProviderQuotaCard: View {
     }
     private var tokensValue: String { tokensUnknown ? "未知" : QuotaFmt.num(p.tokensToday?.value.double) }
     private var cacheValue: String { cacheUnknown ? "未知" : QuotaFmt.cachePct(p.cacheHitRate?.value.double) }
-    private var latencyValue: String { latencyText(p.lastLatencyMs) }
+    private var latencyValue: String { latencyText(p.lastLatencyMs.map { Int($0) }) }
     private var remainValue: String {
         guard !remainUnknown, let v = p.remaining?.value.double else { return "未知" }
         if p.perModel == true, let limit = p.perModelLimit ?? p.remainingDetail?.perModelLimit {
@@ -1077,8 +1077,8 @@ struct ProviderQuotaCard: View {
         let outUnknown = p.tokensOutToday?.value == nil
         if inUnknown && outUnknown { return "入/出 后端未提供" }
         var parts: [String] = []
-        if !inUnknown, let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(i.double))") } else { parts.append("入 未知") }
-        if !outUnknown, let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(o.double))") } else { parts.append("出 未知") }
+        if !inUnknown, let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") } else { parts.append("入 未知") }
+        if !outUnknown, let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") } else { parts.append("出 未知") }
         return parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
@@ -1311,7 +1311,7 @@ struct ChannelQuotaCard: View {
     }
     private var tokensValue: String { tokensUnknown ? "未知" : (c.tokensToday.map { (v: Double) -> String in QuotaFmt.num(v) } ?? "未知") }
     private var remainValue: String { balanceUnknown ? "未知" : (c.balance.map(QuotaFmt.plain) ?? "未知") }
-    private var latencyValue: String { latencyText(c.lastLatencyMs) }
+    private var latencyValue: String { latencyText(c.lastLatencyMs.map { Int($0) }) }
     /// 从未测试或未验证通过：lastLatencySource 里的渠道测试口径不代表有 response_time 记录。
     private var neverTested: Bool {
         guard let raw = c.verification else { return false }

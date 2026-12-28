@@ -1160,7 +1160,18 @@ struct ServicesCard: View {
     }
 
     private var summaryTrailing: String? {
-        if items.isEmpty { return nil }
+        if items.isEmpty {
+            if store.services.value?.items != nil {
+                if store.services.error != nil { return "0 项服务（上次数据）" }
+                if store.services.isLoading { return "读取中" }
+                return nil
+            }
+            if store.services.error != nil { return "读取失败" }
+            if store.services.isLoading { return "读取中" }
+            if store.summary.error != nil { return "读取失败" }
+            if store.summary.isLoading || !store.summary.hasLoadedOnce || !store.services.hasLoadedOnce { return "读取中" }
+            return "状态未知"
+        }
         if unknownCount > 0 {
             if normalCount == 0 {
                 return standbyCount > 0 ? "\(unknownCount) 项未知，\(standbyCount) 项待命" : "\(unknownCount) 项未知"
