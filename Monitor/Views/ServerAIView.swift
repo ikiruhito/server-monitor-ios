@@ -77,7 +77,9 @@ struct MonitorServiceItem: Decodable, Identifiable {
     var rowId: String {
         if let id, !id.isEmpty { return id }
         if let label, !label.isEmpty { return "svc:\(label)" }
-        return "svc:\(status ?? "unknown"):\(memoryMb.map { String($0) } ?? "-"):\(restarts ?? 0)"
+        let mem = memoryMb.map { (value: Double) -> String in String(value) } ?? "-"
+        let restart = restarts.map { (value: Int) -> String in String(value) } ?? "-"
+        return "svc:\(status ?? "unknown"):\(mem):\(restart)"
     }
     enum CodingKeys: String, CodingKey {
         case id, label, status, core, restarts
@@ -175,8 +177,9 @@ struct DispatchQueueItem: Decodable, Identifiable {
     let ageSeconds: Int?
     var rowId: String {
         if let id, !id.isEmpty { return id }
-        if let title, !title.isEmpty { return "q:\(title):\(to ?? ""):\(ageSeconds ?? 0)" }
-        return "q:\(to ?? ""):\(ageSeconds ?? 0)"
+        let age = ageSeconds.map { (value: Int) -> String in String(value) } ?? "-"
+        if let title, !title.isEmpty { return "q:\(title):\(to ?? ""):\(age)" }
+        return "q:\(to ?? ""):\(age)"
     }
     var titleText: String {
         let text = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -240,7 +243,10 @@ struct MonitorProcessItem: Decodable, Identifiable {
     let name: String?
     let rssMb: Double?
     let cpuPct: Double?
-    var id: String { "\(pid ?? 0)-\(name ?? "")" }
+    var id: String {
+        let pidText = pid.map { (value: Int) -> String in String(value) } ?? "unknown"
+        return "\(pidText)-\(name ?? "")"
+    }
     enum CodingKeys: String, CodingKey {
         case pid, name
         case rssMb = "rss_mb"

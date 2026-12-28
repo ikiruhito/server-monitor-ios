@@ -173,7 +173,7 @@ struct HighestPrioritySheet: View {
                                 ATCard {
                                     VStack(alignment: .leading, spacing: Space.sm) {
                                         ATSectionHeader(title: (store.company.error == nil && store.company.value?.isStale == false && store.company.value?.events != nil && !hasUnknownTaskStatus) ? "提升已有任务（\(options.count) 个进行中）" : "提升已有任务", symbol: "arrow.up.forward.circle")
-                                        if let company = store.company.value, company.isStale, store.company.error == nil {
+                                        if let company = store.company.value, company.isStale == true, store.company.error == nil {
                                             TeamStaleBanner(company: company)
                                         }
                                         if let error = store.company.error {

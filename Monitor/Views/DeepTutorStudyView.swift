@@ -805,6 +805,11 @@ final class DTPendingStore: ObservableObject {
         }
 
         let hadSubmittedAnswer = submittedAnswer != nil
+        if hadSubmittedAnswer {
+            pending = nil
+            submittedAnswer = nil
+            masteryBefore = nil
+        }
         pendingAnswer = nil
         activeSubmissionKey = nil
         activeRequestID = nil
