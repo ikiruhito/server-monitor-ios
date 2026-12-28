@@ -1292,7 +1292,7 @@ struct ServerAIModuleView: View {
         luxuryPanel(delay: 0.20) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "进程占用排行", trailing: "按内存", symbol: "memorychip")
-                if store.errors["processes"] != nil || (store.processes != nil && store.processes?.ok != true) {
+                if store.errors["processes"] != nil || (store.processes != nil && store.processes?.ok == false) {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
                         Text("进程数据暂时读不到").font(Typo.bodyText).foregroundStyle(Palette.text)

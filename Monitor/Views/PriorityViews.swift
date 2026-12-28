@@ -583,7 +583,7 @@ struct PriorityProgressView: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(Palette.danger)
-                .disabled(working)
+                .disabled(working || cancelSubmitted)
                 .accessibilityHint("会停止集中加速并恢复被暂停任务")
             } else if store.priority.error == nil && !statusUnknown && statusText != "状态未知" {
                 Button("完成") { onDone() }
@@ -687,7 +687,7 @@ struct PriorityProgressView: View {
     private func cancel() async {
         guard !working, !cancelSubmitted else { return }
         working = true; errorText = nil
-        defer { working = false; cancelSubmitted = false }
+        defer { working = false }
         do {
             _ = try await store.cancelPriority(current)
             cancelSubmitted = true

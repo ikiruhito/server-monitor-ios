@@ -725,6 +725,7 @@ final class CloudDriveStore: ObservableObject {
     var fileListLoadedSource: String?
     var fileListLoadedPath: String?
     private var sourcesLoaded = false
+    private var sharesLoaded = false
     private(set) var fileListErrorText: String?
     private var sourcesErrorText: String?
     private var overviewErrorText: String?
@@ -816,7 +817,7 @@ final class CloudDriveStore: ObservableObject {
         defer { syncErrorText() }
         guard let api = api else {
             sharesLoading = false
-            if shares.isEmpty {
+            if shares.isEmpty && !sharesLoaded {
                 sharesError = "尚未配置服务器地址"
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：尚未配置服务器地址"
@@ -839,7 +840,7 @@ final class CloudDriveStore: ObservableObject {
                     ? (res.data.ok == false ? "分享列表加载失败" : "分享列表结果未确认，请稍后重试")
                     : shareError
                 // 失败或 ok 缺失时保留已有列表，避免把未确认结果冒充成「暂无分享」
-                if shares.isEmpty {
+                if shares.isEmpty && !sharesLoaded {
                     sharesError = base
                 } else {
                     sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(base)"
@@ -848,6 +849,7 @@ final class CloudDriveStore: ObservableObject {
                 return false
             }
             shares = res.data.items
+            sharesLoaded = true
             let hasUnknownActive = res.data.items.contains { item in
                 guard !item.isRevoked, !item.isExpired else { return false }
                 if item.active == nil { return true }
@@ -869,7 +871,7 @@ final class CloudDriveStore: ObservableObject {
             guard gen == sharesGeneration else { return false }
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
-            if shares.isEmpty {
+            if shares.isEmpty && !sharesLoaded {
                 if error is CDError {
                     sharesError = detail
                 } else {

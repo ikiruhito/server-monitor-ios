@@ -587,7 +587,7 @@ struct AgentCardSummaryView: View {
                         summaryRow(label: "约束", value: card.constraintsLine)
                     }
                     if !watchLine.isEmpty {
-                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? (agentCards.loadFailed ? "上次后端 Watch（刷新失败） · \(watchLine)" : watchLine) : (agentCards.loadFailed ? "静态定义（后端读取失败） · \(watchLine)" : "静态定义 · \(watchLine)"))
+                        summaryRow(label: "Watch", value: agentCards.watchIsBackend ? (agentCards.loadFailed ? "上次后端 Watch（刷新失败） · \(watchLine)" : watchLine) : (agentCards.loadFailed ? "静态定义（后端读取失败） · \(watchLine)" : (agentCards.loadAttempted ? "静态定义 · \(watchLine)" : "静态定义（后端状态暂未获取） · \(watchLine)")))
                     }
                 }
             }

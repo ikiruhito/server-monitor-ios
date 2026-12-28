@@ -1108,8 +1108,7 @@ struct BackupSettingsView: View {
                           manager.status?.latest == nil,
                           manager.status?.versionCount == 0,
                           (manager.lastError == nil
-                            || manager.lastError == "服务器上还没有备份"
-                            || manager.lastError == "本机没什么可备份的") {
+                            || manager.lastError == "服务器上还没有备份") {
                     ResultBanner(symbol: "clock.arrow.circlepath", color: Palette.warn, title: "还没有备份", detail: "先手动备份一次，服务器有版本后会显示在这里。")
                 } else if manager.status != nil,
                           !(manager.lastError?.hasPrefix("读取备份状态失败") == true)
@@ -1159,8 +1158,7 @@ struct BackupSettingsView: View {
                         && manager.lastError?.hasPrefix("读取备份状态失败") != true
                         && manager.lastError?.hasPrefix("还没配置服务器，读不了备份状态") != true
                         && (manager.lastError == nil
-                            || manager.lastError == "服务器上还没有备份"
-                            || manager.lastError == "本机没什么可备份的"))) {
+                            || manager.lastError == "服务器上还没有备份"))) {
                     MetricRow(label: (!manager.isConfigured
                         || (manager.lastError != nil
                             && manager.lastError != "服务器上还没有备份"

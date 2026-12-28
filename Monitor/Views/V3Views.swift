@@ -298,7 +298,7 @@ struct TasksView: View {
         if !failed.isEmpty {
             return tasksStale ? "上次需处理 \(failed.count) 个失败" : "需处理 \(failed.count) 个失败"
         }
-        if v3.tasksError != nil && v3.tasks.isEmpty && v3.tasksGeneratedTs == nil { return "任务状态 —" }
+        if v3.tasksError != nil && v3.tasks.isEmpty && v3.tasksGeneratedTs == nil { return archivedStale ? "上次任务状态 —" : "任务状态 —" }
         if !other.isEmpty {
             return tasksStale ? "上次任务状态 —" : "任务状态 —"
         }
@@ -1073,10 +1073,12 @@ struct ProviderQuotaCard: View {
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
-        if p.tokensInToday?.value == nil && p.tokensOutToday?.value == nil { return "入/出 后端未提供" }
+        let inUnknown = (p.tokensInToday?.isUnknownValue ?? true) || (p.tokensInToday?.value == nil)
+        let outUnknown = (p.tokensOutToday?.isUnknownValue ?? true) || (p.tokensOutToday?.value == nil)
+        if inUnknown && outUnknown { return "入/出 后端未提供" }
         var parts: [String] = []
-        if let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") } else { parts.append("入 未知") }
-        if let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") } else { parts.append("出 未知") }
+        if !inUnknown, let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") } else { parts.append("入 未知") }
+        if !outUnknown, let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") } else { parts.append("出 未知") }
         return parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
@@ -1093,7 +1095,7 @@ struct ProviderQuotaCard: View {
     }
     private var remainSub: String {
         if p.perModel == true { return "次/模型 · 上限" }
-        if let est = p.remainingDetail?.remainCreditsEstNow {
+        if !remainUnknown, let est = p.remainingDetail?.remainCreditsEstNow {
             return "估算现 \(QuotaFmt.plain(est)) 积分"
         }
         if let unit = [p.remainingUnit, p.remainingDetail?.unit].compactMap({ (value: String?) -> String? in value }).first(where: { (value: String) in !value.isEmpty }) { return unit }

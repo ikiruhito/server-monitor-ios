@@ -675,10 +675,10 @@ struct QuietHoursSection: View {
                     MetricRow(label: "维护窗口", value: store.summary.error != nil
                         ? (q.inMaintenance == true ? "上次：处于维护时段" : (q.inMaintenance == false ? "上次：不在维护时段" : "上次：状态未知"))
                         : (q.inMaintenance == true ? "当前处于维护时段" : (q.inMaintenance == false ? "当前不在维护时段" : "状态未知")))
-                    if q.inMaintenance == true,
-                       let rawWindow = store.summary.value?.policy?.maintenanceWindow,
-                       !rawWindow.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        MetricRow(label: "维护时段", value: (store.summary.error != nil ? "上次：" : "") + rawWindow.trimmingCharacters(in: .whitespacesAndNewlines))
+                    if q.inMaintenance == true {
+                        let rawWindow = (store.summary.value?.policy?.maintenanceWindow ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        let windowText = rawWindow.isEmpty ? "暂未获取" : rawWindow
+                        MetricRow(label: "维护时段", value: (store.summary.error != nil ? "上次：" : "") + windowText)
                     }
 
                     Divider().overlay(Palette.stroke.opacity(0.6))

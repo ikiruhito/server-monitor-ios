@@ -30,6 +30,7 @@ struct ServicesView: View {
 
     private var response: ServicesResponse? { store.services.value }
     private var items: [ServiceItem] { response?.items ?? [] }
+    private var itemsKnown: Bool { response?.items != nil }
     private var writeEnabled: Bool { store.services.error == nil && response?.registry?.policy?.writeGatewayEnabled == true }
     private var policy: ServiceRegistryPolicy? { response?.registry?.policy }
 
@@ -91,7 +92,16 @@ struct ServicesView: View {
             }
 
             if let lastRefreshTs {
-                UpdatedStamp(ts: lastRefreshTs)
+                if store.services.error != nil {
+                    HStack(spacing: Space.xs) {
+                        Text("上次成功")
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                        UpdatedStamp(ts: lastRefreshTs)
+                    }
+                } else {
+                    UpdatedStamp(ts: lastRefreshTs)
+                }
             }
 
             if !writeEnabled, response != nil, store.services.error == nil {
@@ -102,13 +112,13 @@ struct ServicesView: View {
 
             if items.isEmpty && store.services.error == nil && store.services.isLoading {
                 ATCard { ATLoadingRow(text: "读取服务列表…") }
-            } else if items.isEmpty && response == nil && store.services.error == nil {
+            } else if !itemsKnown && store.services.error == nil {
                 ATCard {
                     ATEemptyInline(message: "服务列表未下发，状态未知")
                 }
-            } else if items.isEmpty && response != nil && store.services.error == nil {
+            } else if itemsKnown && items.isEmpty && store.services.error == nil {
                 ATCard {
-                    ATEemptyInline(message: response?.items == nil ? "服务列表未下发，状态未知" : "还没有已登记的服务")
+                    ATEemptyInline(message: "还没有已登记的服务")
                 }
             } else if !items.isEmpty {
                 ATCard {
