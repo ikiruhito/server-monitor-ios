@@ -2399,7 +2399,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("执行记录 Run " + runsCountText).font(Typo.moduleTitle).monospacedDigit()
+                        Text("执行记录 Run " + (task.runs == nil ? "未知" : runsCountText)).font(Typo.moduleTitle).monospacedDigit()
                         if let runs = task.runs, runs.isEmpty {
                             ATEmptyState(symbol: "clock", message: "尚未执行")
                         } else if task.runs == nil {

@@ -2503,6 +2503,10 @@ private struct FileDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: store.shareNeedsVerification) { _, needsVerification in
                 guard !needsVerification, shareNeedsCheck else { return }
+                let noShareLink = (shareResult?.link ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                if noShareLink {
+                    shareResult = nil
+                }
                 shareNeedsCheck = false
                 localError = nil
             }
@@ -2682,6 +2686,10 @@ private struct FileDetailSheet: View {
                                     if await store.loadShares() {
                                         if store.shareNeedsVerification {
                                             store.acknowledgeShareVerification()
+                                        }
+                                        let noShareLink = (shareResult?.link ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                        if shareNeedsCheck && noShareLink {
+                                            shareResult = nil
                                         }
                                         shareNeedsCheck = false
                                         localError = nil

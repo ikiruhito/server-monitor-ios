@@ -1237,17 +1237,20 @@ struct HealthPhotoView: View {
         }
     }
 
+    @ViewBuilder
     private var savedSessionCard: some View {
-        ATCard {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                Text("本次已保存 \(sessionSaved.count) 条")
-                    .font(Typo.bodyText)
-                    .foregroundStyle(Palette.text)
-                ForEach(Array(sessionSaved.suffix(5).enumerated()), id: \.offset) { _, text in
-                    Text(text)
-                        .font(Typo.auxText)
-                        .foregroundStyle(Palette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+        if !sessionSaved.isEmpty {
+            ATCard {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    Text("本次已保存 \(sessionSaved.count) 条")
+                        .font(Typo.bodyText)
+                        .foregroundStyle(Palette.text)
+                    ForEach(Array(sessionSaved.suffix(5).enumerated()), id: \.offset) { _, text in
+                        Text(text)
+                            .font(Typo.auxText)
+                            .foregroundStyle(Palette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
@@ -1268,7 +1271,7 @@ struct HealthPhotoView: View {
     private var failedPanel: some View {
         ATCard {
             VStack(alignment: .leading, spacing: Space.md) {
-                ATSectionHeader(title: (!HealthPhotoFormat.clean(localError ?? "").isEmpty ? (localError ?? "") : (store.error ?? "")).hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
+                ATSectionHeader(title: HealthPhotoFormat.clean(!HealthPhotoFormat.clean(localError ?? "").isEmpty ? (localError ?? "") : (store.error ?? "")).hasPrefix("已取消") ? "已取消" : "识别失败", symbol: "exclamationmark.triangle.fill")
                 previewThumb
                 ATEmptyState(symbol: "exclamationmark.triangle.fill",
                              message: !HealthPhotoFormat.clean(localError ?? "").isEmpty ? (localError ?? "") : (!HealthPhotoFormat.clean(store.error ?? "").isEmpty ? (store.error ?? "") : "没读出来，换张更清晰的图或重试。"),

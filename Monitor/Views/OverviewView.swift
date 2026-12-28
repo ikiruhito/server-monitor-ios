@@ -163,9 +163,21 @@ struct HistoryTrendEntryCard: View {
 struct ServicesSummaryCard: View {
     @EnvironmentObject private var store: AppStore
 
-    private var items: [ServiceItem] { store.services.value?.items ?? store.summary.value?.services ?? [] }
+    private var items: [ServiceItem] {
+        if let detail = store.services.value?.items {
+            let summaryItems = store.summary.value?.services ?? []
+            let useSummary = store.services.error != nil && detail.isEmpty && !summaryItems.isEmpty
+            if useSummary { return summaryItems }
+            return detail
+        }
+        return store.summary.value?.services ?? []
+    }
     private var usesSummaryFallback: Bool {
-        store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
+        let summaryItems = store.summary.value?.services ?? []
+        if summaryItems.isEmpty { return false }
+        if store.services.value?.items == nil { return true }
+        let detailItems = store.services.value?.items ?? []
+        return store.services.error != nil && detailItems.isEmpty
     }
     private var down: [ServiceItem] {
         items.filter { item in
@@ -217,7 +229,7 @@ struct ServicesSummaryCard: View {
     }
 
     private var serviceWarningText: String {
-        if store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty {
+        if usesSummaryFallback {
             return store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据"
         }
         return "服务数据刷新失败，以下为上次数据"
@@ -1052,7 +1064,13 @@ struct ServicesCard: View {
     @SceneStorage("perf3.overview.servicesShowAll") private var showAll = false
 
     private var items: [ServiceItem] {
-        store.services.value?.items ?? store.summary.value?.services ?? []
+        if let detail = store.services.value?.items {
+            let summaryItems = store.summary.value?.services ?? []
+            let useSummary = store.services.error != nil && detail.isEmpty && !summaryItems.isEmpty
+            if useSummary { return summaryItems }
+            return detail
+        }
+        return store.summary.value?.services ?? []
     }
 
     private var visible: [ServiceItem] {
@@ -1126,7 +1144,11 @@ struct ServicesCard: View {
     }
 
     private var usesSummaryFallback: Bool {
-        store.services.value?.items == nil && !(store.summary.value?.services ?? []).isEmpty
+        let summaryItems = store.summary.value?.services ?? []
+        if summaryItems.isEmpty { return false }
+        if store.services.value?.items == nil { return true }
+        let detailItems = store.services.value?.items ?? []
+        return store.services.error != nil && detailItems.isEmpty
     }
 
     private var hasCoreAttentionDown: Bool {
@@ -1195,7 +1217,11 @@ struct ServicesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if store.services.error != nil, items.isEmpty, store.services.value?.items == nil, (store.summary.value?.services ?? []).isEmpty {
+            let showServiceLoadFailure = store.services.error != nil
+                && items.isEmpty
+                && (store.services.value?.items ?? []).isEmpty
+                && (store.summary.value?.services ?? []).isEmpty
+            if showServiceLoadFailure {
                 ATEmptyState(
                     symbol: "exclamationmark.triangle",
                     message: "服务状态暂时读取失败，请稍后重试",

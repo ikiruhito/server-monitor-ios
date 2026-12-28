@@ -3994,10 +3994,10 @@ struct DTNewChatView: View {
                         .frame(minHeight: 44)
                         .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
-                    .disabled(isLoadingCourses)
+                    .disabled(isLoadingCourses || !didLoadCourses)
                 }
             }
-            if isLoadingCourses {
+            if isLoadingCourses || !didLoadCourses {
                 ATLoadingRow(text: "课程列表加载中…")
             } else if let courseLoadError, !courseLoadError.isEmpty {
                 ATEmptyState(symbol: "exclamationmark.triangle", message: "无法加载课程列表：" + courseLoadError + (courseStore.courses.isEmpty ? "" : "（仍可使用上次加载的课程）"), actionTitle: "重试", action: {

@@ -4601,7 +4601,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "目标",
-                              trailing: plan.goals.isEmpty ? nil : (plan.goalsError != nil ? "\(plan.goals.count) 个目标（上次数据）" : ((plan.goals.contains { goal in goal.confirmed == nil }) ? "\(plan.goals.count) 个目标 · 确认状态未知" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)")), 
+                              trailing: plan.goals.isEmpty ? nil : (plan.goalsError != nil ? "\(plan.goals.count) 个目标（上次数据）" : "\(plan.goals.count) 个目标 · \(confirmedGoalSummary)"), 
                               symbol: "target")
                 if plan.goalsError != nil && plan.goals.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
@@ -4631,7 +4631,7 @@ struct PlanOverviewModuleView: View {
                         ATEmptyState(symbol: "target", message: "还没有目标，在下面加一个。")
                     }
                 } else {
-                    if plan.goalsError != nil {
+                    if plan.goalsError != nil || plan.goalsLoaded != true {
                         HStack(spacing: Space.sm) {
                             Text("暂未刷新成功，仍显示上次目标")
                                 .font(Typo.auxText)
