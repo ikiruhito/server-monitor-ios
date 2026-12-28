@@ -1088,14 +1088,6 @@ struct LearningHomeView: View {
                     if !showingKBSearchResults {
                         kbSelectedLibraryFiles
                     }
-                    let kbListNoticeCleared = library.kbListNotice == nil
-                    let hasKBFilesPayload = library.kbFiles != nil
-                    let kbFilesErrText = library.kbFiles?.error?.displayText ?? library.kbError
-                    if kbListNoticeCleared && hasKBFilesPayload, let err = kbFilesErrText {
-                        Label("刷新失败，以上为旧数据：\(err)", systemImage: "exclamationmark.triangle")
-                            .font(Typo.auxText).foregroundStyle(Palette.warn)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 } else if let libraries = library.kbFiles?.libraries, !libraries.isEmpty {
                     ForEach(libraries) { lib in
                         LazyVStack(alignment: .leading, spacing: Space.xxs) {
@@ -1267,8 +1259,12 @@ struct LearningHomeView: View {
             let hasLoadedFiles = library.selectedKBFiles != nil
             let prefix = (hasLoadedFiles && isSelectedStale) ? "· 上次 " : "· "
             if let loaded = library.selectedKBFiles?.count {
-                let count = kbSelectedFileCount(total: total, loaded: loaded, isStale: isSelectedStale)
-                selectedCountText = "\(prefix)\(count) 个文件"
+                if isSelectedStale && loaded == 0 && total > 0 {
+                    selectedCountText = "· 文件数暂未获取"
+                } else {
+                    let count = kbSelectedFileCount(total: total, loaded: loaded, isStale: isSelectedStale)
+                    selectedCountText = "\(prefix)\(count) 个文件"
+                }
             } else if library.selectedKBFilesError != nil {
                 selectedCountText = "· 文件数暂未获取"
             } else {

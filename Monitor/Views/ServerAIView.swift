@@ -677,7 +677,19 @@ struct ServerAIModuleView: View {
 
     private var degradedReminderCount: Int? {
         guard store.errors["services"] == nil, store.servicesLoaded else { return nil }
-        return store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
+        let count = store.services.filter { ["warn", "warning", "degraded"].contains($0.status ?? "") }.count
+        if count > 0 { return count }
+        let serviceTotalValue = store.servicesStats?.total
+        let overviewTotalValue = store.errors["overview"] == nil ? store.overview?.services?.total : nil
+        let reportedTotal: Int? = {
+            if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
+            return serviceTotalValue ?? overviewTotalValue
+        }()
+        if store.services.isEmpty {
+            return reportedTotal == 0 ? 0 : nil
+        }
+        guard let reportedTotal, reportedTotal >= 0, reportedTotal == store.services.count else { return nil }
+        return 0
     }
 
     private enum ServerHealthState {
@@ -791,13 +803,14 @@ struct ServerAIModuleView: View {
             }()
             let coversAllServices = reportedTotal.map { total in total >= 0 && total <= store.services.count } ?? false
             let allCores = store.services.filter { service in service.core == true }
+            let hasStandbyCore = allCores.contains(where: { service in service.status == "standby" })
             let cores = allCores.filter { service in service.status != "standby" }
             let hasUnknownCoreStatus = cores.contains(where: { service in statusLabel(service.status) == "未知" })
-            if coversAllServices, !allCores.isEmpty, !hasUnknownCoreStatus {
+            if coversAllServices, !allCores.isEmpty, !hasUnknownCoreStatus, !hasStandbyCore {
                 if cores.isEmpty { return nil }
                 return (cores.filter { service in service.status == "ok" }.count, cores.count)
             }
-            if store.services.contains(where: { service in service.core == true && service.status == "standby" }) {
+            if hasStandbyCore {
                 return nil
             }
         }
@@ -896,7 +909,7 @@ struct ServerAIModuleView: View {
 
     private func vitalMetric(_ label: String, _ pct: Double?) -> some View {
         let levelColor: Color? = pct.flatMap { value in
-            guard value.isFinite else { return nil }
+            guard value.isFinite, value >= 0 else { return nil }
             if value >= 95 { return Palette.danger }
             if value >= 85 { return Palette.warn }
             return nil
@@ -907,7 +920,7 @@ struct ServerAIModuleView: View {
                 .foregroundStyle(Palette.dim)
                 .lineLimit(1)
             HStack(spacing: Space.xs) {
-                Text(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "—")
+                Text(pct.flatMap { ($0.isFinite && $0 >= 0) ? String(format: "%.1f%%", $0) : nil } ?? "—")
                     .font(Typo.mono(24, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)
@@ -923,7 +936,7 @@ struct ServerAIModuleView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.stroke.opacity(0.5))
-                    if let pct, pct.isFinite {
+                    if let pct, pct.isFinite, pct >= 0 {
                         Capsule()
                             .fill(levelColor ?? Palette.accent)
                             .frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100) / 100))
@@ -935,7 +948,7 @@ struct ServerAIModuleView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
-        .accessibilityValue(pct.flatMap { $0.isFinite ? String(format: "%.1f%%", $0) : nil } ?? "暂无数据")
+        .accessibilityValue(pct.flatMap { ($0.isFinite && $0 >= 0) ? String(format: "%.1f%%", $0) : nil } ?? "暂无数据")
     }
 
     @State private var serviceSearchText = ""

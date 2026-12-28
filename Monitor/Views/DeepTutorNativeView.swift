@@ -4533,7 +4533,7 @@ struct DTBooksSection: View {
 
     @ViewBuilder
     private var content: some View {
-        if (!didLoad || isLoading) && books.isEmpty && reading.isEmpty {
+        if (isLoading || (!didLoad && errorText == nil)) && books.isEmpty && reading.isEmpty {
             ATLoadingRow(text: "学习资料加载中…")
                 .padding(.vertical, Space.md)
         } else if let errorText, books.isEmpty && reading.isEmpty {
@@ -4650,6 +4650,7 @@ struct DTBooksSection: View {
             } else if r.data.ok == nil && r.data.books.isEmpty && r.data.reading.isEmpty {
                 errorText = "无法确认学习资料是否为空，请重试"
             } else {
+                didLoad = true
                 books = r.data.books
                 reading = r.data.reading
             }
@@ -4732,7 +4733,7 @@ struct DTBookReaderView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
-                    if (isLoading || !hasLoaded) && content.isEmpty {
+                    if (isLoading || (!hasLoaded && errorText == nil)) && content.isEmpty {
                         loadingView
                     } else if let errorText, content.isEmpty {
                         errorView(errorText)
