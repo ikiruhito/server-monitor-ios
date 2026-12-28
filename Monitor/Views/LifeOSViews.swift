@@ -1248,12 +1248,13 @@ struct LifeOSHealthView: View {
     }
     private func metric(icon: String, color: Color, title: String, value: String?) -> some View {
         let fallback = store.healthUnavailableText(for: title) ?? "暂无"
-        let isPlaceholder = value == nil
+        let isPlaceholder = value == nil || value?.isEmpty == true
+        let displayValue = (value?.isEmpty == true ? nil : value) ?? fallback
         return LifeOSCard {
             VStack(spacing: Space.xs) {
                 Image(systemName: icon).foregroundStyle(color).font(.title3).accessibilityHidden(true)
                 Text(title).font(Typo.auxText).foregroundStyle(Palette.dim)
-                Text(value ?? fallback).font(Typo.mono(18, .semibold)).foregroundStyle(isPlaceholder ? Palette.dim : Palette.text)
+                Text(displayValue).font(Typo.mono(18, .semibold)).foregroundStyle(isPlaceholder ? Palette.dim : Palette.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -1372,13 +1373,13 @@ struct LifeOSLifeView: View {
         }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
         guard HKHealthStore.isHealthDataAvailable(),
-              let m = store.sleepMinutes else { return "暂无" }
+              let m = store.sleepMinutes, m > 0 else { return "暂无" }
         return "\(m / 60)h \(m % 60)min"
     }
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
-        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes != nil { return "健康 App" }
+        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes.map({ $0 > 0 }) == true { return "健康 App" }
         return "未记录"
     }
     var body: some View {
@@ -1421,7 +1422,7 @@ struct LifeOSLifeView: View {
                     VStack(spacing: Space.xs) {
                         Image(systemName: "bed.double.fill").foregroundStyle(Palette.purple).font(.title3).accessibilityHidden(true)
                         Text("睡眠").font(Typo.auxText).foregroundStyle(Palette.dim)
-                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes != nil || (store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() && store.sleepMinutes != nil)) ? Palette.text : Palette.dim)
+                        Text(sleepText).font(Typo.coreNumber).monospacedDigit().foregroundStyle((store.manualSleepMinutes != nil || (store.healthUnavailableText(for: "睡眠") == nil && HKHealthStore.isHealthDataAvailable() && store.sleepMinutes.map { $0 > 0 } == true)) ? Palette.text : Palette.dim)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("目标 \(sleepGoalText) · \(sleepSource)")
                             .font(Typo.auxText).monospacedDigit().foregroundStyle(Palette.dim)

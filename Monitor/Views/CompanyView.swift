@@ -65,8 +65,8 @@ final class AgentCardStore: ObservableObject {
 
     func loadIfNeeded(_ store: AppStore) async {
         guard !loadAttempted, store.isConfigured else { return }
-        loadAttempted = true
         if let resp = try? await store.client.v3AgentCards(config: store.config) {
+            loadAttempted = true
             let validCards = resp.cards.filter(\.isValid)
             backendCards = validCards
             // 只保留六人之间的触发边（* / Liliana / Etherea 不是图节点）。

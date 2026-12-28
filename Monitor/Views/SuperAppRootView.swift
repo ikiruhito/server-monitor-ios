@@ -4614,7 +4614,7 @@ struct PlanOverviewModuleView: View {
                             .buttonStyle(.plain)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                } else if plan.goals.isEmpty && !plan.goalsLoaded {
+                } else if plan.goals.isEmpty && plan.goalsLoaded != true {
                     ATLoadingRow(text: "读取目标…")
                 } else if plan.goals.isEmpty {
                     if let opError = plan.error {
@@ -4776,7 +4776,7 @@ struct PlanOverviewModuleView: View {
                     Text(goal.title)
                         .font(Typo.ui(20, .semibold))
                         .foregroundStyle(Palette.text)
-                    if plan.goalsError != nil {
+                    if plan.goalsError != nil || plan.goalsLoaded != true {
                         Text("暂未刷新成功，仍显示上次目标")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
@@ -5039,7 +5039,7 @@ struct PlanOverviewModuleView: View {
                     Text(entry.title)
                         .font(Typo.ui(20, .semibold))
                         .foregroundStyle(Palette.text)
-                    if plan.kbError != nil {
+                    if plan.kbError != nil || plan.kbLoaded != true {
                         Text("知识库暂时无法更新，仍显示上次内容")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)

@@ -65,6 +65,7 @@ struct PriorityStatusCard: View {
     }
 
     private var statusText: String {
+        if store.priority.error != nil { return "状态未知" }
         let raw = (task.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch raw.lowercased() {
         case "running", "in_progress": return "进行中"
@@ -414,7 +415,7 @@ struct PriorityProgressView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ATSectionHeader(title: "分配表 · 额度快照 \(quotaSnapshotText)", symbol: "person.2.badge.gearshape")
                     if !current.quotaBefore.isEmpty {
-                        Text(current.quotaBefore.keys.sorted().map { "\($0) \(current.quotaBefore[$0]?.display ?? "—")" }.joined(separator: " · "))
+                        Text(current.quotaBefore.keys.sorted().map { key in "\(key) \(current.quotaBefore[key].map { value in value.isUnknown ? "—" : value.display } ?? "—")" }.joined(separator: " · "))
                             .font(Typo.mono(11))
                             .foregroundStyle(Palette.dim)
                             .fixedSize(horizontal: false, vertical: true)
@@ -439,7 +440,7 @@ struct PriorityProgressView: View {
                                     .foregroundStyle(Palette.dim)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if !a.quota.isEmpty {
-                                    Text("额度快照：" + a.quota.keys.sorted().map { "\($0) \(a.quota[$0]?.display ?? "—")" }.joined(separator: " · "))
+                                    Text("额度快照：" + a.quota.keys.sorted().map { key in "\(key) \(a.quota[key].map { value in value.isUnknown ? "—" : value.display } ?? "—")" }.joined(separator: " · "))
                                         .font(Typo.mono(11))
                                         .foregroundStyle(Palette.dim)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -508,7 +509,7 @@ struct PriorityProgressView: View {
                                 HStack {
                                     Text(k).font(Typo.mono(11)).foregroundStyle(Palette.text)
                                     Spacer()
-                                    Text("开始前 \(current.quotaBefore[k]?.display ?? "—")")
+                                    Text("开始前 \(current.quotaBefore[k].map { value in value.isUnknown ? "—" : value.display } ?? "—")")
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }
@@ -534,7 +535,7 @@ struct PriorityProgressView: View {
                                 HStack {
                                     Text(q.key).font(Typo.mono(11)).foregroundStyle(Palette.text)
                                     Spacer()
-                                    Text("\(q.before.display) → \(q.after.display) · Δ\(q.delta.display)")
+                                    Text("\(q.before.isUnknown ? "—" : q.before.display) → \(q.after.isUnknown ? "—" : q.after.display) · Δ\(q.delta.isUnknown ? "—" : q.delta.display)")
                                         .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 }
                             }

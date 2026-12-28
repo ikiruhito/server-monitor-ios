@@ -1234,7 +1234,7 @@ struct ServicesCard: View {
                     ATEmptyState(symbol: "tray", message: "当前没有服务记录")
                 }
             } else {
-                if store.services.error != nil {
+                if store.services.error != nil || (usesSummaryFallback && store.summary.error != nil) {
                     Label(usesSummaryFallback ? (store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : "服务明细刷新失败，以下为摘要数据") : "服务列表刷新失败，以下为上次数据", systemImage: "exclamationmark.triangle.fill")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.warn)
