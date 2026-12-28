@@ -2458,11 +2458,13 @@ struct ClusterStatusPanel: View {
             guard let value = member.heartbeatAgeSeconds, value >= 0 else { return nil }
             return value + elapsed
         }
-        guard idleValues.count == members.count, heartbeatValues.count == members.count,
-              let idle = idleValues.first, idleValues.allSatisfy({ $0 == idle }),
-              let heartbeat = heartbeatValues.first, heartbeatValues.allSatisfy({ $0 == heartbeat }) else {
-            return "个体状态见各行"
-        }
+        let idleCountOK = idleValues.count == members.count
+        let heartbeatCountOK = heartbeatValues.count == members.count
+        guard idleCountOK, heartbeatCountOK else { return "个体状态见各行" }
+        guard let idle = idleValues.first, let heartbeat = heartbeatValues.first else { return "个体状态见各行" }
+        let idleUniform = idleValues.allSatisfy { $0 == idle }
+        let heartbeatUniform = heartbeatValues.allSatisfy { $0 == heartbeat }
+        guard idleUniform, heartbeatUniform else { return "个体状态见各行" }
         return "心跳均 \(ageText(heartbeat))前 · 均已待命 \(ageText(idle))"
     }
 
@@ -2476,12 +2478,13 @@ struct ClusterStatusPanel: View {
             guard let value = member.heartbeatAgeSeconds, value >= 0 else { return nil }
             return value
         }
-        guard idleValues.count == members.count, let idle = idleValues.first,
-              heartbeatValues.count == members.count, let heartbeat = heartbeatValues.first else { return false }
-        return idleValues.allSatisfy({ $0 == idle }) && heartbeatValues.allSatisfy({ $0 == heartbeat })
+        let idleCountOK = idleValues.count == members.count
+        let heartbeatCountOK = heartbeatValues.count == members.count
+        guard idleCountOK, heartbeatCountOK else { return false }
+        guard let idle = idleValues.first, let heartbeat = heartbeatValues.first else { return false }
+        return idleValues.allSatisfy { $0 == idle } && heartbeatValues.allSatisfy { $0 == heartbeat }
     }
 
-    @ViewBuilder
     private var concurrencyRow: some View {
         let c = cluster.concurrency
         let failed = c?.ok == false
@@ -4836,7 +4839,7 @@ struct PlanOverviewModuleView: View {
         ATCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "个人知识库",
-                              trailing: plan.kbEntries.isEmpty ? nil : (plan.kbError != nil ? "\(plan.kbEntries.count) 条（上次数据）" : "\(plan.kbEntries.count) 条"),
+                              trailing: plan.kbEntries.isEmpty ? nil : ((plan.kbError != nil || plan.kbLoaded != true) ? "\(plan.kbEntries.count) 条（上次数据）" : "\(plan.kbEntries.count) 条"),
                               symbol: "books.vertical")
                 if plan.kbError != nil, plan.kbEntries.isEmpty {
                     VStack(alignment: .leading, spacing: Space.sm) {
@@ -4854,7 +4857,7 @@ struct PlanOverviewModuleView: View {
                             .buttonStyle(.plain)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                } else if plan.kbEntries.isEmpty && !plan.kbLoaded {
+                } else if plan.kbEntries.isEmpty && plan.kbLoaded != true {
                     ATLoadingRow(text: "读取知识库…")
                 } else if plan.kbEntries.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xs) {

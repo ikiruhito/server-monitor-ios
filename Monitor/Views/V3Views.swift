@@ -2416,7 +2416,7 @@ struct TaskDetailView: View {
                                 }
                                 Text(runTimeText(run))
                                     .font(.caption2).foregroundStyle(Palette.dim)
-                                if let sum = run.summary, !sum.isEmpty {
+                                if let sum = run.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !sum.isEmpty {
                                     Text(sum).font(Typo.auxText).lineLimit(3)
                                 }
                             }
@@ -2753,7 +2753,7 @@ struct BackupRestoreView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(Fmt.dayTime(mtime)) · \(Fmt.ago(mtime))")
                                 .font(Typo.ui(13, .semibold)).foregroundStyle(Palette.text)
-                            let nameText = backup.filename.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let nameText = (backup.filename ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                             Text("\(sizeText) · \(nameText.isEmpty ? "文件名未知" : nameText)")
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                                 .lineLimit(1).truncationMode(.middle)

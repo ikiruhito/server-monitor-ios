@@ -2447,9 +2447,9 @@ struct DTChatView: View {
                     if !isSending && !trimmedDraft.isEmpty {
                         Button("重试") {
                             Task {
-                                if loadedSessionID == sessionID,
-                                   store.activeSessionID == sessionID,
-                                   store.error == nil || !messages.isEmpty {
+                                let isSameSession = loadedSessionID == sessionID && store.activeSessionID == sessionID
+                                let hasUsableMessages = store.error == nil || !messages.isEmpty
+                                if isSameSession, hasUsableMessages {
                                     await send()
                                 } else if !sessionID.isEmpty, !store.isLoading {
                                     await store.loadMessages(sessionID: sessionID)
@@ -2553,7 +2553,9 @@ struct DTChatView: View {
             sendNotice = "消息加载中，请稍候"
             return
         }
-        guard loadedSessionID == sessionID, store.activeSessionID == sessionID, store.error == nil || !messages.isEmpty else {
+        let isSameSession = loadedSessionID == sessionID && store.activeSessionID == sessionID
+        let hasUsableMessages = store.error == nil || !messages.isEmpty
+        guard isSameSession, hasUsableMessages else {
             sendNotice = "消息尚未加载，请先重试"
             return
         }
@@ -2747,7 +2749,9 @@ struct DTQuestionPracticeView: View {
                 .pickerStyle(.segmented)
                 .disabled(isSubmitting)
 
-                if let error = store.error, !finished, !store.isLoading, didInitialPracticeLoad, current != nil, hasCurrentSignature {
+                let hasStaleQuestionData = didInitialPracticeLoad && current != nil && hasCurrentSignature
+                let shouldShowStaleBanner = store.error != nil && !finished && !store.isLoading && hasStaleQuestionData
+                if shouldShowStaleBanner, let error = store.error {
                     let trimmedError = error.trimmingCharacters(in: .whitespacesAndNewlines)
                     Text("以下为上次加载的题卡：" + (trimmedError.isEmpty ? "题卡加载失败，请重试" : trimmedError))
                         .font(Typo.ui(12, .medium))

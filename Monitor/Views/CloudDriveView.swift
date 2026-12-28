@@ -1750,7 +1750,8 @@ struct CloudDriveModuleView: View {
                                     store.breadcrumb = []
                                     store.fileListQuota = nil
                                     store.errorText = nil
-                                    if await store.loadFiles() {
+                                    let refreshed = await store.loadFiles()
+                                    if refreshed {
                                         if store.items.contains(where: { item in !item.isDirectory && item.name == failure.name }) {
                                             uploadFailures.removeAll { pending in pending.id == failure.id }
                                         } else if let index = uploadFailures.firstIndex(where: { pending in pending.id == failure.id }) {
@@ -1763,8 +1764,12 @@ struct CloudDriveModuleView: View {
                                             )
                                         }
                                     }
-                                    if uploadFailures.contains(where: { pending in pending.id == failure.id }),
-                                       store.errorText == nil, store.fileListErrorText == nil, store.items.isEmpty, !store.loading {
+                                    let stillPending = uploadFailures.contains(where: { pending in pending.id == failure.id })
+                                    let noListErrors = store.errorText == nil && store.fileListErrorText == nil
+                                    let emptyList = store.items.isEmpty
+                                    let notLoading = !store.loading
+                                    let shouldReportRefreshFailure = !refreshed && stillPending && noListErrors && emptyList && notLoading
+                                    if shouldReportRefreshFailure {
                                         store.errorText = "刷新核对失败，请重试"
                                     }
                                 } else {
@@ -1802,15 +1807,43 @@ struct CloudDriveModuleView: View {
                     EmptyView()
                 } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source,
                           store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path {
-                    HStack(spacing: Space.sm) {
-                        Image(systemName: "folder")
-                            .foregroundColor(Palette.dim)
-                        Text("这个文件夹是空的")
-                            .font(Typo.bodyText)
-                            .foregroundColor(Palette.dim)
-                        Spacer()
+                    if store.loading {
+                        HStack(spacing: Space.sm) {
+                            Text("正在刷新，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                    } else if let err = store.fileListErrorText ?? store.errorText {
+                        HStack(spacing: Space.sm) {
+                            Image(systemName: "exclamationmark.circle")
+                                .foregroundColor(Palette.warn)
+                            Text(err.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "文件列表暂时读不到，当前显示的是上次读取的文件列表" : "\(err)，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button("重试") {
+                                Task { await store.loadFiles() }
+                            }
+                            .font(Typo.ui(13, .medium))
+                            .foregroundColor(Palette.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .frame(minHeight: 44)
+                    } else {
+                        HStack(spacing: Space.sm) {
+                            Image(systemName: "folder")
+                                .foregroundColor(Palette.dim)
+                            Text("这个文件夹是空的")
+                                .font(Typo.bodyText)
+                                .foregroundColor(Palette.dim)
+                            Spacer()
+                        }
+                        .frame(minHeight: 48)
                     }
-                    .frame(minHeight: 48)
                 } else if store.items.isEmpty {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "info.circle")
@@ -1860,6 +1893,17 @@ struct CloudDriveModuleView: View {
                             Image(systemName: "info.circle")
                                 .foregroundColor(Palette.dim)
                             Text(store.sourceOffline ? "该来源暂未连接，当前显示的是上次读取的文件列表" : "暂未获取该来源的连接状态，当前显示的是上次读取的文件列表")
+                                .font(Typo.auxText)
+                                .foregroundColor(Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                    } else if store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path {
+                        HStack(spacing: Space.sm) {
+                            Image(systemName: "info.circle")
+                                .foregroundColor(Palette.dim)
+                            Text("当前显示的是上次读取的文件列表")
                                 .font(Typo.auxText)
                                 .foregroundColor(Palette.dim)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -2527,7 +2571,10 @@ private struct FileDetailSheet: View {
                     existing.sizeBytes == item.sizeBytes &&
                     existing.modifiedAt == item.modifiedAt
                 })
-                let showsStaleFileInfo = store.errorText != nil || store.fileListErrorText != nil || store.loading || store.sourceOffline == true || store.currentSource?.id != store.source || !itemStillListed
+                let hasListError = store.errorText != nil || store.fileListErrorText != nil
+                let sourceMismatch = store.sourceOffline == true || store.currentSource?.id != store.source
+                let listLocationMismatch = store.fileListLoadedSource != store.source || store.fileListLoadedPath != store.path
+                let showsStaleFileInfo = hasListError || store.loading || sourceMismatch || listLocationMismatch || !itemStillListed
                 if showsStaleFileInfo {
                     Text("当前显示的是上次读取的文件信息")
                         .font(Typo.auxText)
