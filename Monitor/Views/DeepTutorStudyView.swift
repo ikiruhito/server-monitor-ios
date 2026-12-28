@@ -759,7 +759,7 @@ final class DTPendingStore: ObservableObject {
                 phase = .failed("答案提交失败：\(message)。本次作答结果未确认，请重试。", .submit)
                 return
             }
-            if response.graded == false {
+            if response.graded == false || (response.graded == nil && response.isCorrect == nil && dtClean(response.result) == nil) {
                 phase = .failed("答案已提交，但服务端未完成判分。本次作答结果未确认，请重试。", .submit)
                 return
             }
@@ -1173,16 +1173,9 @@ struct DTPendingQuestionCard: View {
             if dtClean(pending.questionID) != nil, dtClean(pending.prompt) != nil, !pending.isChoice || !pending.options.isEmpty {
                 questionView(pending, submitting: false)
             } else {
-                ATEmptyState(
-                    symbol: "exclamationmark.triangle",
+                failedContent(
                     message: "这道题缺少有效标识或题干内容，暂时无法提交或跳过",
-                    actionTitle: "换一题",
-                    action: {
-                        selectedOptionIndex = nil
-                        textAnswer = ""
-                        draftQuestionID = ""
-                        Task { await store.nextQuestion(courseID: trimmedCourseID) }
-                    }
+                    action: .nextQuestion
                 )
             }
         } else {

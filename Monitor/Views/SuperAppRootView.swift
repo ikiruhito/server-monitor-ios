@@ -5044,7 +5044,7 @@ struct PlanOverviewModuleView: View {
                     Text(entry.title)
                         .font(Typo.ui(20, .semibold))
                         .foregroundStyle(Palette.text)
-                    if plan.kbError != nil || plan.kbLoaded != true {
+                    if plan.kbError != nil || plan.kbLoaded != true || !plan.kbEntries.contains(where: { item in item.id == entry.id }) {
                         Text("知识库暂时无法更新，仍显示上次内容")
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)

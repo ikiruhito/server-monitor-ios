@@ -4808,6 +4808,11 @@ struct DTBookReaderView: View {
                 Task { await load(offset: pendingOffset, append: pendingAppend) }
             })
             .disabled(isLoading || isLoadingMore)
+        } else if let errorText {
+            ATEmptyState(symbol: "exclamationmark.triangle", message: errorText, actionTitle: "重试", action: {
+                Task { await load(offset: pendingOffset, append: pendingAppend) }
+            })
+            .disabled(isLoading || isLoadingMore)
         } else if canLoadMore {
             Button {
                 guard let next = nextOffset else { return }

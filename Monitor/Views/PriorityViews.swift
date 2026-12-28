@@ -434,7 +434,9 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        if statusUnknown || statusText == "状态未知" {
+                        if store.priority.error != nil && store.priority.value != nil {
+                            ATEmptyState(symbol: "person.2", message: "任务分工数据已过期，显示上次内容")
+                        } else if statusUnknown || statusText == "状态未知" {
                             ATEmptyState(symbol: "person.2", message: "任务分工状态未知，显示上次内容")
                         } else if let priority = store.priority.value,
                                   (priority.isStale == nil || priority.isStale == true) {
@@ -501,10 +503,10 @@ struct PriorityProgressView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
-                        if statusUnknown || statusText == "状态未知" {
-                            ATEmptyState(symbol: "clock", message: "进度状态未知，显示上次内容")
-                        } else if store.priority.error != nil && store.priority.value != nil {
+                        if store.priority.error != nil && store.priority.value != nil {
                             ATEmptyState(symbol: "clock", message: "进度数据已过期，显示上次内容")
+                        } else if statusUnknown || statusText == "状态未知" {
+                            ATEmptyState(symbol: "clock", message: "进度状态未知，显示上次内容")
                         } else if let priority = store.priority.value,
                                   (priority.isStale == nil || priority.isStale == true) {
                             ATEmptyState(symbol: "clock", message: priority.isStale == true ? "进度数据已过期，显示上次内容" : "进度数据新鲜度未知，显示上次内容")
