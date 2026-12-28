@@ -67,16 +67,18 @@ struct PriorityStatusCard: View {
     private var statusText: String {
         if store.priority.error != nil { return "状态未知" }
         let raw = (task.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let base: String
         switch raw.lowercased() {
-        case "running", "in_progress": return "进行中"
-        case "queued": return "排队中"
-        case "completed": return "已完成"
-        case "cancelled", "canceled": return "已取消"
-        case "failed", "error": return "失败"
-        case "unknown", "未知": return "未知"
+        case "running", "in_progress": base = "进行中"
+        case "queued": base = "排队中"
+        case "completed": base = "已完成"
+        case "cancelled", "canceled": base = "已取消"
+        case "failed", "error": base = "失败"
+        case "unknown", "未知": base = "未知"
         default:
-            return raw.isEmpty ? "未知" : raw
+            base = raw.isEmpty ? "未知" : raw
         }
+        return store.priority.value?.isStale == true ? "\(base)（旧数据）" : base
     }
 }
 
@@ -128,7 +130,7 @@ struct HighestPrioritySheet: View {
     }
 
     private var hasUnknownTaskStatus: Bool {
-        guard store.company.error == nil else { return false }
+        guard store.company.error == nil else { return true }
         var seen = Set<String>()
         var latest: [String: String] = [:]
         for event in (store.company.value?.events ?? []) {
@@ -204,6 +206,12 @@ struct HighestPrioritySheet: View {
                                                 .foregroundStyle(Palette.dim)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         } else {
+                                            if store.company.value?.isStale == nil {
+                                                Text("团队数据新鲜度未知，列表可能不是最新。")
+                                                    .font(Typo.auxText)
+                                                    .foregroundStyle(Palette.dim)
+                                                    .fixedSize(horizontal: false, vertical: true)
+                                            }
                                             if hasUnknownTaskStatus {
                                                 Text("部分任务状态未知，列表可能不完整。")
                                                     .font(Typo.auxText)
@@ -414,6 +422,16 @@ struct PriorityProgressView: View {
             } else if let err = store.priority.error {
                 let raw = String(describing: err).trimmingCharacters(in: .whitespacesAndNewlines)
                 V22WriteError(text: "进度刷新失败：\(raw.isEmpty ? "未知错误" : raw)。显示上次内容")
+            } else if store.priority.value?.isStale == true {
+                Text("任务数据已过期，显示上次内容，可能不是最新状态。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if store.priority.value != nil && store.priority.value?.isStale == nil {
+                Text("任务数据新鲜度未知，当前内容可能不是最新状态。")
+                    .font(Typo.auxText)
+                    .foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             ATCard {
@@ -426,7 +444,13 @@ struct PriorityProgressView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "person.2", message: statusUnknown || statusText == "状态未知" ? "任务分工状态未知，显示上次内容" : "还没有任务分工")
+                        if statusUnknown || statusText == "状态未知" {
+                            ATEmptyState(symbol: "person.2", message: "任务分工状态未知，显示上次内容")
+                        } else if store.priority.value?.isStale == true {
+                            ATEmptyState(symbol: "person.2", message: "任务分工数据已过期，显示上次内容")
+                        } else {
+                            ATEmptyState(symbol: "person.2", message: "还没有任务分工")
+                        }
                     } else {
                         ForEach(current.allocation) { a in
                             VStack(alignment: .leading, spacing: 3) {
@@ -486,7 +510,13 @@ struct PriorityProgressView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if current.allocation.isEmpty {
-                        ATEmptyState(symbol: "clock", message: statusUnknown || statusText == "状态未知" ? "进度状态未知，显示上次内容" : "还没有人回报进度")
+                        if statusUnknown || statusText == "状态未知" {
+                            ATEmptyState(symbol: "clock", message: "进度状态未知，显示上次内容")
+                        } else if store.priority.value?.isStale == true {
+                            ATEmptyState(symbol: "clock", message: "进度数据已过期，显示上次内容")
+                        } else {
+                            ATEmptyState(symbol: "clock", message: "还没有人回报进度")
+                        }
                     }
                 }
             }

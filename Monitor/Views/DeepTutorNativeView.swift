@@ -1626,7 +1626,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.courses.isEmpty ? nil : "\(store.courses.count) 门",
                           symbol: "graduationcap.fill")
             if store.courses.isEmpty {
-                let coursesUnavailable = store.coursesError != nil
+                let coursesUnavailable = store.coursesError != nil || (store.overview == nil && store.overviewError != nil)
                 if store.isHomeLoading || (!coursesUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil))) {
                     ATLoadingRow(text: "课程加载中…")
                 } else {
@@ -1740,7 +1740,7 @@ struct DeepTutorNativeView: View {
                           trailing: store.sessions.isEmpty ? nil : "\(store.sessions.count) 个",
                           symbol: "bubble.left.and.bubble.right.fill")
             if store.sessions.isEmpty {
-                let sessionsUnavailable = store.sessionsError != nil
+                let sessionsUnavailable = store.sessionsError != nil || (store.overview == nil && store.overviewError != nil)
                 if store.isHomeLoading || (!sessionsUnavailable && (store.isLoading || (store.overview == nil && store.overviewError == nil))) {
                     ATLoadingRow(text: "对话加载中…")
                 } else {
