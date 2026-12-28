@@ -1220,11 +1220,11 @@ struct ServicesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if usesSummaryFallback && store.services.error == nil {
-                Label(store.summary.error != nil ? "摘要数据刷新失败，以下为上次数据" : (store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据"),
-                      systemImage: store.summary.error != nil ? "exclamationmark.triangle.fill" : "info.circle")
+            if usesSummaryFallback && store.services.error == nil && store.summary.error == nil && !(store.summary.value?.services ?? []).isEmpty {
+                Label(store.services.isLoading || !store.services.hasLoadedOnce ? "服务明细读取中，以下为摘要数据" : "服务明细暂不可用，以下为摘要数据",
+                      systemImage: "info.circle")
                     .font(Typo.auxText)
-                    .foregroundStyle(store.summary.error != nil ? Palette.warn : Palette.dim)
+                    .foregroundStyle(Palette.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -1399,7 +1399,16 @@ struct QuotaSummaryCard: View {
     }
 
     private var hasAlertMetrics: Bool {
-        store.summary.value?.alerts != nil
+        guard let alerts = store.summary.value?.alerts else { return false }
+        let pushed = alerts.pushed24h
+        let silenced = alerts.silenced24h
+        let maintenance = alerts.maintenance24h
+        let pushedValue = pushed.double ?? -1
+        let silencedValue = silenced.double ?? -1
+        let maintenanceValue = maintenance.double ?? -1
+        return (!pushed.isUnknown && pushedValue.isFinite && pushedValue >= 0)
+            || (!silenced.isUnknown && silencedValue.isFinite && silencedValue >= 0)
+            || (!maintenance.isUnknown && maintenanceValue.isFinite && maintenanceValue >= 0)
     }
 
     var body: some View {

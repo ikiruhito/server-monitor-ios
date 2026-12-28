@@ -1450,7 +1450,7 @@ struct TeamModuleView: View {
     private var teamQuotaPage: some View {
         Group {
             let settingsUpdatedAt = overview.overview?.sectionLastSuccessAt["settings"]
-            let settingsStale: Bool = (overview.overview?.staleSections ?? []).contains("settings") || (settingsUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? false)
+            let settingsStale: Bool = (overview.overview?.staleSections ?? []).contains("settings") || (settingsUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? true))
             if let err = team?.error {
                 V22WriteError(text: err.displayText)
             }
@@ -1855,7 +1855,7 @@ struct CloudModuleView: View {
                 VStack(alignment: .leading, spacing: Space.md) {
                     OverviewStatusBanner()
                     let cloudUpdatedAt = overview.overview?.sectionLastSuccessAt["cloud"]
-                    let cloudStale: Bool = (overview.overview?.staleSections ?? []).contains("cloud") || (cloudUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? false)
+                    let cloudStale: Bool = (overview.overview?.staleSections ?? []).contains("cloud") || (cloudUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? (overview.overview?.cloud != nil)))
                     if (overview.error != nil || overview.overview?.cloud?.ok == false), !sources.isEmpty {
                         Text("刷新失败，显示的是上次数据")
                             .font(Typo.auxText)
@@ -1906,7 +1906,7 @@ struct CloudModuleView: View {
                                     Text("刷新失败，显示的是上次云盘状态")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.warn)
-                                } else if (overview.overview?.staleSections ?? []).contains("cloud") {
+                                } else if cloudStale {
                                     Text("内容可能不是最新")
                                         .font(Typo.auxText)
                                         .foregroundStyle(Palette.warn)
@@ -1982,7 +1982,7 @@ struct SettingsModuleView: View {
                     VStack(alignment: .leading, spacing: Space.md) {
                         ATSectionHeader(title: "今日积分预算", symbol: "creditcard.fill")
                         let settingsUpdatedAt = overview.overview?.sectionLastSuccessAt["settings"]
-                        let settingsStale: Bool = (overview.overview?.staleSections ?? []).contains("settings") || (settingsUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? false)
+                        let settingsStale: Bool = (overview.overview?.staleSections ?? []).contains("settings") || (settingsUpdatedAt.map { $0.timeIntervalSince1970 <= 0 || Date().timeIntervalSince($0) > 600 } ?? (overview.lastLoadedAt.map { Date().timeIntervalSince($0) > 600 } ?? true))
                         if overview.error != nil {
                             Text("刷新失败，显示的是上次预算数据")
                                 .font(Typo.auxText)

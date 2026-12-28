@@ -1792,11 +1792,11 @@ struct LearningHomeView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } else if overview.overview == nil {
-                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
             } else if learning?.languageChannel?.available == false
                         || (learning?.links?.languageChannel != nil && languageChannelURL == nil) {
                 languageStatusRow(symbol: "exclamationmark.triangle", iconColor: Palette.warn, title: "语言频道暂不可用", detail: "当前入口无法连接")
+            } else if overview.overview == nil {
+                languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道", detail: "状态获取中…")
             } else if learning == nil || learning?.languageChannel != nil || learning?.links?.languageChannel != nil {
                 languageStatusRow(symbol: "waveform", iconColor: Palette.dim, title: "语言频道状态暂未获取", detail: "当前无法确认入口是否可用")
             } else {

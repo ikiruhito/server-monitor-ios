@@ -1207,7 +1207,13 @@ struct LifeOSHealthView: View {
                        (trendNote.contains("失败") || trendNote.contains("不支持") || trendNote.contains("不可用") || trendNote.contains("未授权")) {
                         let trendFailed = trendNote.contains("失败") || trendNote.contains("不支持") || trendNote.contains("不可用") || trendNote.contains("未授权")
                         let trendNeedsAuth = trendNote.hasPrefix("健康权限申请失败") || trendNote.contains("未授权")
-                        ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { if trendNeedsAuth { await store.requestHealthAuthorization() } else { await store.refreshHealth() } } } : nil)
+                        let hasOldTrend = !store.weekSteps.isEmpty && store.weekSteps.contains(where: { $0.value != nil })
+                        if hasOldTrend {
+                            LifeOSStepTrend(points: store.weekSteps)
+                            ATStatusDot(color: Palette.warn, text: trendNote)
+                        } else {
+                            ATEmptyState(symbol: trendFailed ? "exclamationmark.triangle" : "tray", message: trendNote, actionTitle: trendFailed && HKHealthStore.isHealthDataAvailable() ? "重试" : nil, action: trendFailed && HKHealthStore.isHealthDataAvailable() ? { Task { if trendNeedsAuth { await store.requestHealthAuthorization() } else { await store.refreshHealth() } } } : nil)
+                        }
                     } else if !store.healthLoading,
                        !(store.trendNote ?? "").contains("失败"),
                        !(store.trendNote ?? "").contains("不支持"),
