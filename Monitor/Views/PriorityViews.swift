@@ -500,7 +500,7 @@ struct PriorityProgressView: View {
                     if current.allocation.isEmpty {
                         if statusUnknown || statusText == "状态未知" {
                             ATEmptyState(symbol: "clock", message: "进度状态未知，显示上次内容")
-                        } else if store.priority.value?.isStale == true {
+                        } else if store.priority.error != nil && store.priority.value != nil {
                             ATEmptyState(symbol: "clock", message: "进度数据已过期，显示上次内容")
                         } else {
                             ATEmptyState(symbol: "clock", message: "还没有人回报进度")
