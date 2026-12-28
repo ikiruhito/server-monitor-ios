@@ -706,7 +706,11 @@ final class CloudDriveStore: ObservableObject {
                 sources = list
             }
             if sources.isEmpty && !sourcesLoaded && (section?.sources?.isEmpty ?? true) {
-                sourcesErrorText = "云盘来源加载失败：\(detail)"
+                if error is CDError {
+                    sourcesErrorText = detail
+                } else {
+                    sourcesErrorText = "云盘来源加载失败：\(detail)"
+                }
             } else {
                 sourcesErrorText = "刷新失败，当前显示的是上次来源列表，可能已过期：\(detail)"
             }
@@ -796,6 +800,8 @@ final class CloudDriveStore: ObservableObject {
             let sameLocation = fileListLoadedSource == reqSource && fileListLoadedPath == reqPath
             if sameLocation || !(items.isEmpty && breadcrumb.isEmpty && fileListQuota == nil) {
                 fileListErrorText = "刷新失败，当前显示的是上次文件列表，可能已过期：\(detail)"
+            } else if error is CDError {
+                fileListErrorText = detail
             } else {
                 fileListErrorText = "文件列表加载失败：\(detail)"
             }
@@ -864,7 +870,11 @@ final class CloudDriveStore: ObservableObject {
             // 分享列表失败不阻塞主流程，但要让用户可见
             let detail = describeError(error)
             if shares.isEmpty {
-                sharesError = "分享列表加载失败：\(detail)"
+                if error is CDError {
+                    sharesError = detail
+                } else {
+                    sharesError = "分享列表加载失败：\(detail)"
+                }
             } else {
                 sharesError = "刷新失败，当前显示的是上次分享列表，可能已过期：\(detail)"
             }

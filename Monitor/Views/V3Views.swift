@@ -2427,7 +2427,7 @@ struct TaskDetailView: View {
 
                 V3Card {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("产物 " + artifactsCountText).font(Typo.ui(15, .semibold)).monospacedDigit()
+                        Text("产物 " + (task.artifacts == nil ? "未知" : artifactsCountText)).font(Typo.ui(15, .semibold)).monospacedDigit()
                         if let arts = task.artifacts, arts.isEmpty {
                             ATEmptyState(symbol: "doc", message: "还没有产物")
                         } else if task.artifacts == nil {

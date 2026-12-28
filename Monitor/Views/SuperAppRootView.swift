@@ -2597,6 +2597,8 @@ struct ClusterStatusPanel: View {
                 count = max(members.count, reported ?? 0)
             } else if let reported, reported >= 0 {
                 count = reported
+            } else if !cluster.agents.isEmpty {
+                count = 0
             } else {
                 count = nil
             }
