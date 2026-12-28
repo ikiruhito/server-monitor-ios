@@ -2444,13 +2444,15 @@ struct HealthPhotoView: View {
                 (kbUnknownCount > 0 ? "；其中 \(kbUnknownCount) 条未返回个人知识库写入状态" : "")
             let remainingRecognitionFailedCount = batchItems.filter { $0.error != nil }.count
             let remainingNote = remainingRecognitionFailedCount > 0 ? "；另有 \(remainingRecognitionFailedCount) 条识别失败未保存" : ""
-            if batchItems.isEmpty && savedCount == 0 && failedCount == 0 {
-                batchSaveMessage = nil
+            if savedCount == 0 && failedCount == 0 {
+                if batchItems.isEmpty {
+                    batchSaveMessage = nil
+                } else {
+                    batchSaveMessage = "未保存任何记录" + remainingNote
+                }
             } else {
                 batchSaveMessage = (savedCount == 0
-                    ? (failedCount > 0
-                        ? "保存未成功，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试"
-                        : "未保存任何记录；请先核对各条提示和健康记录，再决定是否重试")
+                    ? "保存未成功，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试"
                     : (failedCount == 0
                         ? "已保存 \(savedCount) 条记录"
                         : "已保存 \(savedCount) 条，\(failedCount) 条未完成；请先核对各条提示和健康记录，再决定是否重试")) + kbNote + remainingNote

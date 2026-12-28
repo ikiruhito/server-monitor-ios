@@ -1818,9 +1818,9 @@ struct CloudDriveModuleView: View {
                         .frame(minWidth: 44, minHeight: 44)
                     }
                     .frame(minHeight: 56)
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source, hasPendingUploadFailureForCurrentLocation {
+                } else if store.items.isEmpty, !sourceDisconnected, hasPendingUploadFailureForCurrentLocation {
                     EmptyView()
-                } else if store.items.isEmpty, !sourceDisconnected, store.currentSource?.id == store.source,
+                } else if store.items.isEmpty, !sourceDisconnected,
                           store.fileListLoadedSource == store.source, store.fileListLoadedPath == store.path {
                     if store.loading {
                         HStack(spacing: Space.sm) {
@@ -1863,7 +1863,7 @@ struct CloudDriveModuleView: View {
                     HStack(spacing: Space.sm) {
                         Image(systemName: "info.circle")
                             .foregroundColor(Palette.dim)
-                        let listUnknownText = store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : (store.currentSource?.id != store.source ? "暂未获取该来源的连接状态，请重试" : "文件列表暂时读不到")
+                        let listUnknownText = store.sourceOffline ? "该来源暂未连接，当前无法读取文件" : (sourceDisconnected ? "暂未获取该来源的连接状态，请重试" : "文件列表暂时读不到")
                         Text(listUnknownText)
                             .font(Typo.bodyText)
                             .foregroundColor(Palette.dim)

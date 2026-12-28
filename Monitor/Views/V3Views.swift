@@ -2433,13 +2433,15 @@ struct TaskDetailView: View {
                         } else if task.artifacts == nil {
                             ATEmptyState(symbol: "questionmark.circle", message: "还没拿到产物")
                         }
-                        ForEach(Array((task.artifacts ?? []).enumerated()), id: \.offset) { _, art in
-                            HStack {
-                                Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.accent)
-                                Text(art.display).font(.caption).fixedSize(horizontal: false, vertical: true)
-                                Spacer()
-                                if let ts = art.ts, ts > 0 {
-                                    Text(Fmt.dayTime(ts)).font(.caption2).foregroundStyle(Palette.dim)
+                        if let arts = task.artifacts {
+                            ForEach(Array(arts.enumerated()), id: \.offset) { _, art in
+                                HStack {
+                                    Image(systemName: "doc").font(.caption2).foregroundStyle(Palette.accent)
+                                    Text(art.display).font(.caption).fixedSize(horizontal: false, vertical: true)
+                                    Spacer()
+                                    if let ts = art.ts, ts > 0 {
+                                        Text(Fmt.dayTime(ts)).font(.caption2).foregroundStyle(Palette.dim)
+                                    }
                                 }
                             }
                         }
@@ -2964,7 +2966,7 @@ struct AIAskView: View {
                     Text(a.modeLabel).font(Typo.ui(12, .semibold))
                         .foregroundStyle(a.isFallback ? Palette.warn : Palette.accent)
                     Spacer()
-                    UpdatedStamp(ts: a.generatedTs == 0 ? nil : a.generatedTs)
+                    UpdatedStamp(ts: a.generatedTs > 0 ? a.generatedTs : nil)
                 }
                 if let fb = a.fallbackLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !fb.isEmpty {
                     Text(fb).font(Typo.ui(11)).foregroundStyle(Palette.warn)

@@ -158,8 +158,9 @@ struct DTCoursesResponse: Decodable {
     let items: [DTCourseSummary]?
     let courses: [DTCourseSummary]?
     var list: [DTCourseSummary]? {
-        if let items { return items }
+        if let items, !items.isEmpty { return items }
         if let courses { return courses }
+        if let items { return items }
         return nil
     }
 }
@@ -321,8 +322,9 @@ struct DTSessionsResponse: Decodable {
     let items: [DTSessionSummary]?
     let sessions: [DTSessionSummary]?
     var list: [DTSessionSummary]? {
-        if let items { return items }
+        if let items, !items.isEmpty { return items }
         if let sessions { return sessions }
+        if let items { return items }
         return nil
     }
 }
@@ -373,8 +375,9 @@ struct DTMessagesResponse: Decodable {
     let hasMoreBefore: Bool?
     let nextBefore: DTFlexibleText?
     var list: [DTMessage]? {
-        if let items { return items }
+        if let items, !items.isEmpty { return items }
         if let messages { return messages }
+        if let items { return items }
         return nil
     }
 
@@ -598,8 +601,9 @@ struct DTQuestionsResponse: Decodable {
     let items: [DTQuestion]?
     let questions: [DTQuestion]?
     var list: [DTQuestion]? {
-        if let items { return items }
+        if let items, !items.isEmpty { return items }
         if let questions { return questions }
+        if let items { return items }
         return nil
     }
 }
@@ -945,10 +949,10 @@ final class DeepTutorStore: ObservableObject {
         let token = courseRequestID
         isLoadingCourseDetail = true
         defer { if token == courseRequestID { isLoadingCourseDetail = false } }
-        guard !id.isEmpty else { error = "课程标识缺失"; return }
         if courseDetail?.id?.value != id {
             courseDetail = nil
         }
+        guard !id.isEmpty else { error = "课程标识缺失"; return }
         guard let api else { error = "尚未配置基础设施，请先在设置中配置"; return }
         do {
             let r: (data: DTCourseResponse, meta: SuperAppMeta?) = try await api.get(
