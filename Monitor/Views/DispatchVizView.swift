@@ -1030,7 +1030,7 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let statusesKnown = store.payload?.ok == true && members.allSatisfy { member in
+        let statusesKnown = store.error == nil && store.payload?.ok == true && members.allSatisfy { member in
             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return !status.isEmpty && status != "unknown"
         }
@@ -1316,8 +1316,9 @@ struct DispatchVizView: View {
                         ForEach(Array(routes.enumerated()), id: \.offset) { pair in
                             let slotText = (pair.element.slot ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                             let targetText = (pair.element.target ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                            let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
                             HStack(spacing: Space.xs) {
-                                Text(slotText.isEmpty ? "—" : slotText)
+                                Text(oldPrefix + (slotText.isEmpty ? "—" : slotText))
                                     .font(Typo.mono(11.5))
                                     .foregroundStyle(Palette.dim)
                                 Image(systemName: "arrow.right")

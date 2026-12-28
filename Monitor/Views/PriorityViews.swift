@@ -545,11 +545,13 @@ struct PriorityProgressView: View {
                                         ? "报告已生成，但明细未下发；开始前快照数据也未下发。"
                                         : "报告已生成，但明细未下发；当前只有开始前快照。")
                                     : (current.quotaReportPresent == false
-                                        ? (statusText == "状态未知"
-                                            ? "额度消耗报告状态未知，暂不展示消耗差值。"
-                                            : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
-                                                ? "结束后会补上消耗差值；当前只有开始前快照。"
-                                                : "还没有消耗差值；当前只有开始前快照。"))
+                                        ? (store.priority.error != nil && store.priority.value != nil
+                                            ? "额度消耗报告数据已过期，显示上次内容。"
+                                            : (statusText == "状态未知"
+                                                ? "额度消耗报告状态未知，暂不展示消耗差值。"
+                                                : (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())
+                                                    ? "结束后会补上消耗差值；当前只有开始前快照。"
+                                                    : "还没有消耗差值；当前只有开始前快照。")))
                                         : "额度消耗报告状态未知，暂不展示消耗差值。")))
                                 .font(Typo.mono(11)).foregroundStyle(Palette.dim)
                         } else if current.quotaReportKnown != true {
@@ -569,7 +571,7 @@ struct PriorityProgressView: View {
                 }
             }
 
-            if statusText != "状态未知",
+            if store.priority.error == nil && !statusUnknown && statusText != "状态未知",
                (current.isRunning || ["queued", "queued_due_to_load"].contains((current.status ?? "").lowercased())) {
                 Button {
                     showCancelConfirm = true
@@ -583,7 +585,7 @@ struct PriorityProgressView: View {
                 .tint(Palette.danger)
                 .disabled(working)
                 .accessibilityHint("会停止集中加速并恢复被暂停任务")
-            } else if statusText != "状态未知" {
+            } else if store.priority.error == nil && !statusUnknown && statusText != "状态未知" {
                 Button("完成") { onDone() }
                     .font(Typo.ui(15, .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -629,18 +631,23 @@ struct PriorityProgressView: View {
     @Environment(\.superAppTabActive) private var superAppTabActive
 
     private var statusText: String {
-        if statusUnknown || store.priority.error != nil { return "状态未知" }
+        let oldData = store.priority.error != nil && store.priority.value != nil
+        if !oldData && (statusUnknown || store.priority.error != nil) { return "状态未知" }
         let raw = (current.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let base: String
         switch raw.lowercased() {
-        case "running", "in_progress": return "集中加速中"
-        case "queued", "queued_due_to_load": return "排队中"
-        case "failed", "error": return "失败"
-        case "completed": return "已完成"
-        case "cancelled", "canceled": return "已取消"
+        case "running", "in_progress": base = "集中加速中"
+        case "queued", "queued_due_to_load": base = "排队中"
+        case "failed", "error": base = "失败"
+        case "completed": base = "已完成"
+        case "cancelled", "canceled": base = "已取消"
         default:
-            if raw.isEmpty || raw.lowercased() == "unknown" || raw == "未知" { return "状态未知" }
-            return raw
+            if raw.isEmpty || raw.lowercased() == "unknown" || raw == "未知" {
+                return oldData ? "状态未知（旧数据）" : "状态未知"
+            }
+            base = raw
         }
+        return oldData ? "\(base)（旧数据）" : base
     }
 
     private var quotaSnapshotText: String {
@@ -660,7 +667,7 @@ struct PriorityProgressView: View {
             if !s.isEmpty { return memberStatusText(s) }
         }
         if !a.progress.isUnknown { return a.progress.display }
-        if statusUnknown || statusText == "状态未知" { return "未知" }
+        if statusUnknown || store.priority.error != nil || statusText == "状态未知" { return "未知" }
         return current.isRunning ? "进行中 · 未上报" : "未上报"
     }
 

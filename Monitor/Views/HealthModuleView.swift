@@ -1386,12 +1386,12 @@ struct HealthModuleView: View {
                     Text("血糖数据状态未知")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
-                } else if glucose.list != nil && glucose.error == nil && !glucose.isLoading {
+                } else if glucose.list != nil && glucose.error == nil && !glucose.isLoading && !isRefreshingAll {
                     Text("暂无血糖记录")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                 }
-                if glucose.isLoading && (glucose.list != nil || !recentItems.isEmpty) {
+                if (glucose.isLoading || isRefreshingAll) && (glucose.list != nil || !recentItems.isEmpty) {
                     ATLoadingRow(text: "正在更新…")
                 }
                 VStack(alignment: .leading, spacing: Space.sm) {

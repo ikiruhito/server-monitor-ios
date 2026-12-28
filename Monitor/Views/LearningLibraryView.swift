@@ -1584,7 +1584,10 @@ struct LearningHomeView: View {
         let review = learning?.anki?.review
         let stats = learning?.anki?.stats
         if review?.ok == true {
-            return stats?.ok == true ? "服务正常" : "部分数据未获取"
+            if stats?.ok == true {
+                return "服务正常"
+            }
+            return stats?.ok == false ? "部分数据获取失败" : "部分数据未获取"
         }
         if review?.ok == false {
             return "连接异常"
@@ -1635,7 +1638,7 @@ struct LearningHomeView: View {
 
                         if r.ok == true, stats?.ok != true {
                             HStack(spacing: Space.sm) {
-                                Text("复习次数与保持率暂未获取")
+                                Text(stats?.ok == false ? "复习次数与保持率获取失败" : "复习次数与保持率暂未获取")
                                     .font(Typo.auxText).foregroundStyle(Palette.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
@@ -1659,6 +1662,8 @@ struct LearningHomeView: View {
                             Text("·")
                             if stats?.ok == true, let retention = stats?.retentionPct {
                                 Text("保持率 \(String(format: "%.0f", Double(retention)))%")
+                            } else if stats?.ok == false {
+                                Text("保持率获取失败")
                             } else if stats?.ok != true {
                                 Text("保持率暂未获取")
                             } else {

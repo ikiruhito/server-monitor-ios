@@ -1182,9 +1182,10 @@ struct ServerAIModuleView: View {
     }
 
     private var alertsPanel: some View {
-        let active: [MonitorAlertItem] = store.errors["alerts"] == nil ? store.activeAlerts : []
+        let alertsFailed = store.errors["alerts"] != nil || (store.alerts != nil && store.alerts?.ok != true)
+        let active: [MonitorAlertItem] = alertsFailed ? [] : store.activeAlerts
         let overviewActive = store.errors["overview"] == nil ? store.overview?.alerts?.active : nil
-        let alertActive = (store.errors["alerts"] == nil ? store.alerts?.active : nil).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        let alertActive = (alertsFailed ? nil : store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let validOverviewActive = overviewActive.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let reportedActive: Int?
         if let alertActive {
@@ -1196,7 +1197,7 @@ struct ServerAIModuleView: View {
         }
         let shouldShow = reportedActive.map { value in value > 0 } ?? true
         return Group {
-            if store.errors["alerts"] != nil {
+            if alertsFailed {
                 luxuryPanel(delay: 0.16) {
                     HStack(spacing: Space.sm) {
                         Circle().fill(Palette.warn).frame(width: 8, height: 8)
@@ -1368,8 +1369,13 @@ struct ServerAIModuleView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
                     }
-                    if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
-                       used.isFinite, used >= 0, budget.isFinite, budget > 0 {
+                    let pointsUsed = d.points?.todayUsed
+                    let pointsBudget = d.points?.teamBudget
+                    let usedValid = pointsUsed.map { (value: Double) -> Bool in value.isFinite && value >= 0 } ?? false
+                    let budgetValid = pointsBudget.map { (value: Double) -> Bool in value.isFinite && value >= 0 } ?? false
+                    let budgetPositive = budgetValid && (pointsBudget ?? 0) > 0
+                    let budgetZero = budgetValid && (pointsBudget ?? 0) == 0
+                    if let used = pointsUsed, let budget = pointsBudget, usedValid, budgetPositive {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             HStack {
                                 Text("今日积分").font(Typo.auxText).foregroundStyle(Palette.dim)
@@ -1389,12 +1395,11 @@ struct ServerAIModuleView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("今日积分")
                         .accessibilityValue("已使用 " + String(format: "%.2f", used) + "，总额 " + String(format: "%.0f", budget))
-                    } else if let used = d.points?.todayUsed, let budget = d.points?.teamBudget,
-                              used.isFinite, used >= 0, budget.isFinite, budget == 0 {
+                    } else if let used = pointsUsed, let budget = pointsBudget, usedValid, budgetZero {
                         metricText("今日积分", String(format: "%.2f / %.0f", used, budget))
-                    } else if let used = d.points?.todayUsed, used.isFinite, used >= 0 {
+                    } else if let used = pointsUsed, usedValid {
                         metricText("今日积分", String(format: "%.2f / —", used))
-                    } else if let budget = d.points?.teamBudget, budget.isFinite, budget >= 0 {
+                    } else if let budget = pointsBudget, budgetValid {
                         metricText("今日积分", String(format: "— / %.0f", budget))
                     }
                     HStack(spacing: Space.sm) {
