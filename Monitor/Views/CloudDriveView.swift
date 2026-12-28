@@ -2510,7 +2510,9 @@ private struct FileDetailSheet: View {
                     shareResult = nil
                 }
                 shareNeedsCheck = false
-                localError = nil
+                if localError == "请求已返回，但未拿到分享信息，请关闭本页，在「我的分享」中核对，避免重复创建。" {
+                    localError = nil
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -2581,7 +2583,7 @@ private struct FileDetailSheet: View {
                     MetricRow(label: "大小", value: item.sizeBytes == nil ? "—" : item.displaySize)
                 }
                 MetricRow(label: "修改时间", value: cdDateText(item.modifiedAt) ?? "—")
-                MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.sourceLabel(for: store.source, fallback: store.source == "muse" ? "Muse 云盘" : "个人电脑"))
+                MetricRow(label: "来源", value: store.source == "server" ? "服务器" : store.source == "muse" ? "Muse 云盘" : store.sourceLabel(for: store.source, fallback: "—"))
                 let itemStillListed = store.items.contains(where: { existing in
                     existing.itemId == item.itemId &&
                     existing.name == item.name &&

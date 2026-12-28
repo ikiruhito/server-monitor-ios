@@ -1198,18 +1198,16 @@ struct BackupSettingsView: View {
                     ResultBanner(
                         symbol: manager.lastNoticeIsWarning ? "exclamationmark.triangle.fill" : "checkmark.seal.fill",
                         color: manager.lastNoticeIsWarning ? Palette.warn : Palette.ok,
-                        title: manager.lastNoticeIsWarning ? "提示" : "完成",
+                        title: manager.lastNoticeIsWarning == true ? "提示" : "完成",
                         detail: notice
                     )
                 }
                 if let error = manager.lastError,
                    !error.hasPrefix("读取备份状态失败"),
-                   !error.hasPrefix("还没配置服务器，读不了备份状态"),
-                   !(error == "服务器上还没有备份" && manager.status != nil) {
-                    let isEmptyBackup = error == "服务器上还没有备份"
-                    ResultBanner(symbol: isEmptyBackup ? "tray" : "exclamationmark.triangle.fill",
-                                 color: isEmptyBackup ? Palette.warn : Palette.danger,
-                                 title: isEmptyBackup ? "服务器还没有备份" : "操作未完成", detail: isEmptyBackup ? "可以先点「手动备份」，把本机数据保存到服务器。" : error)
+                   !error.hasPrefix("还没配置服务器，读不了备份状态") {
+                    ResultBanner(symbol: "exclamationmark.triangle.fill",
+                                 color: Palette.danger,
+                                 title: "操作未完成", detail: error)
                 }
             }
         }
@@ -1296,7 +1294,7 @@ struct BackupSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
-                    get: { manager.autoEnabled },
+                    get: { manager.autoEnabled == true },
                     set: { manager.autoEnabled = $0 }
                 )) {
                     Text("自动备份（每日最多一次）")

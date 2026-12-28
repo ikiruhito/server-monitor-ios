@@ -1227,9 +1227,11 @@ enum TeamTextClean {
     }
 
     static func messageText(_ text: String?, status: String? = nil, multiline: Bool = false) -> String {
-        guard let text, !text.isEmpty else { return "—" }
         let normalizedStatus = (status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let explicitlyFailed = normalizedStatus == "failed" || normalizedStatus == "error"
+        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return explicitlyFailed ? "这次没跑完，可重新发送。" : "—"
+        }
         let exitCodeEvidence = text.range(
             of: #"(?mi)^\s*(退出码|exit code)\s*[:：=]\s*[1-9][0-9]*\s*$"#,
             options: .regularExpression) != nil

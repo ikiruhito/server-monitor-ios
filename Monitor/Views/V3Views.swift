@@ -951,9 +951,9 @@ struct QuotaMetric: View {
 
 // MARK: - 额度卡（3.0.15：卡面 = 名称 + 5 项指标一行 + 一句说明 + 默认收起的“详情”）
 
-private func latencyText(_ ms: Double?) -> String {
+private func latencyText(_ ms: Int?) -> String {
     guard let ms else { return "未知" }
-    return "\(QuotaFmt.plain(ms.rounded())) ms"
+    return "\(ms) ms"
 }
 
 struct ProviderQuotaCard: View {
@@ -1073,12 +1073,12 @@ struct ProviderQuotaCard: View {
         return s.isEmpty ? "后端未提供" : s.joined(separator: " · ")
     }
     private var tokenSub: String {
-        let inUnknown = (p.tokensInToday?.isUnknownValue ?? true) || (p.tokensInToday?.value == nil)
-        let outUnknown = (p.tokensOutToday?.isUnknownValue ?? true) || (p.tokensOutToday?.value == nil)
+        let inUnknown = p.tokensInToday?.value == nil
+        let outUnknown = p.tokensOutToday?.value == nil
         if inUnknown && outUnknown { return "入/出 后端未提供" }
         var parts: [String] = []
-        if !inUnknown, let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(Double(i)))") } else { parts.append("入 未知") }
-        if !outUnknown, let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(Double(o)))") } else { parts.append("出 未知") }
+        if !inUnknown, let i = p.tokensInToday?.value { parts.append("入 \(QuotaFmt.num(i.double))") } else { parts.append("入 未知") }
+        if !outUnknown, let o = p.tokensOutToday?.value { parts.append("出 \(QuotaFmt.num(o.double))") } else { parts.append("出 未知") }
         return parts.joined(separator: " / ")
     }
     private var cacheDetail: String {
@@ -1456,6 +1456,8 @@ struct ChannelQuotaCard: View {
                             ForEach(mu) { m in
                                 detailRow("模型用量", "\(m.model ?? "?") · 调用 \(m.callsTotal.map(QuotaFmt.plain) ?? "未知") · Token \(m.tokensTotal.map { (v: Double) -> String in QuotaFmt.num(v) } ?? "未知")")
                             }
+                        } else if c.modelUsage == nil {
+                            detailRow("模型用量", "未知")
                         }
                         detailRow("最近测试", lastTestText)
                         if let lc = c.lastCallTs, lc > 0 { detailRow("最近调用", "\(Fmt.dayTime(lc)) · \(Fmt.ago(lc))") }
@@ -2423,10 +2425,12 @@ struct TaskDetailView: View {
                                         Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
                                     } else if run.state == "completed" || run.state == "failed" || isUnknownState(run.state ?? "") {
                                         Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)
-                                    } else {
+                                    } else if run.state == "running" {
                                         TimelineView(.periodic(from: .now, by: 60)) { _ in
                                             Text(runDuration(run)).font(.caption2).foregroundStyle(Palette.dim)
                                         }
+                                    } else {
+                                        Text("时长未知").font(.caption2).foregroundStyle(Palette.dim)
                                     }
                                 }
                                 Text(runTimeText(run))
@@ -2729,12 +2733,12 @@ struct BackupRestoreView: View {
             if restoring {
                 ATLoadingRow(text: "正在恢复，请稍候…")
             }
-            if let error, !restoring, !creating {
+            if let error {
                 if backups.isEmpty {
                     if !loading {
                         if loadedOnce {
                             DataStateView(kind: .stale, text: "\(error)，上次列表为空")
-                        } else {
+                        } else if !restoring && !creating {
                             ATEmptyState(symbol: "exclamationmark.triangle", message: error, actionTitle: "重试", action: { Task { await load() } })
                         }
                     }
