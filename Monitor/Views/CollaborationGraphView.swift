@@ -116,7 +116,7 @@ struct CollaborationGraphView: View {
                 HStack {
                     SectionHeader(title: "协作关系",
                                   trailing: loadedOnce && loadError == nil && !ordered.isEmpty
-                                      ? "真实 \(realEdges.count) 条/\(aggregatedReal.count) 对" + ((agentCards.watchIsBackend || !dedupedWatch.isEmpty) ? " · 触发 \(dedupedWatch.count)" : "") : nil,
+                                      ? "真实 \(realEdges.count) 条/\(aggregatedReal.count) 对" + (agentCards.watchIsBackend ? " · 触发 \(dedupedWatch.count)" : (dedupedWatch.isEmpty ? "" : " · 静态触发 \(dedupedWatch.count)")) : nil,
                                   symbol: "arrow.triangle.branch")
                     Spacer()
                     UpdatedStamp(ts: generatedTs)
@@ -336,7 +336,7 @@ struct CollaborationGraphView: View {
             parts += dedupedWatch.filter { $0.fromName == focusedName || $0.toName == focusedName }
                 .prefix(max(0, 4 - parts.count)).map { "\($0.fromName) → \($0.toName)（触发）" }
         }
-        if parts.isEmpty && showWatch && !agentCards.watchIsBackend {
+        if parts.isEmpty && showWatch && !agentCards.watchIsBackend && dedupedWatch.isEmpty {
             return "触发链数据尚未读取，暂无法确认 \(focusedName) 的关联边"
         }
         return parts.isEmpty ? "\(focusedName) 暂无可见关联边" : "关联边：" + parts.joined(separator: " · ")
@@ -345,15 +345,17 @@ struct CollaborationGraphView: View {
     private var liveChains: [V3CooperationEdge] { dedupedWatch.filter { isWorking($0.toName) } }
     private var liveChainLine: String {
         if ordered.isEmpty { return "成员数据未知，无法判断下游成员是否工作中" }
+        if loadError != nil && liveChains.isEmpty {
+            return "协作记录读取失败，暂无法判断下游成员是否工作中"
+        }
         if !loadedOnce || (!agentCards.watchIsBackend && dedupedWatch.isEmpty) {
             return "触发链数据尚未读取，暂无法判断下游成员是否工作中"
         }
         if liveChains.isEmpty {
-            if loadError != nil { return "协作记录读取失败，暂无法判断下游成员是否工作中" }
-            if !agentCards.watchIsBackend { return "触发链数据尚未读取，暂无法判断下游成员是否工作中" }
             return "暂无下游成员工作中的触发链"
         }
-        return "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
+        let stalePrefix = loadError != nil ? "上次数据（刷新失败）：" : ""
+        return stalePrefix + "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }
     /// 仅按下游成员工作中排序，不代表触发已发生；默认只露 6 条，信息减法。
     private var visibleWatchEdges: [V3CooperationEdge] {

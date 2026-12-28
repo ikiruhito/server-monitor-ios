@@ -233,7 +233,7 @@ struct TrendingPanel: View {
                                         selected = s.platform
                                         expanded = false
                                     } label: {
-                                        Text(s.ok ? (s.stale == true && !s.items.isEmpty ? "\(displayLabel) · 缓存" : displayLabel) : (s.items.isEmpty ? "\(displayLabel) · 不可用" : "\(displayLabel) · 缓存"))
+                                        Text(s.ok ? (s.stale == true && (!s.itemsKnown || !s.items.isEmpty) ? "\(displayLabel) · 缓存" : (s.itemsKnown ? displayLabel : "\(displayLabel) · 未知")) : (s.items.isEmpty ? "\(displayLabel) · 不可用" : "\(displayLabel) · 缓存"))
                                             .font(Typo.ui(13, isSelected ? .semibold : .regular))
                                             .fixedSize(horizontal: true, vertical: false)
                                             .padding(.horizontal, Space.md)
@@ -367,7 +367,7 @@ struct TrendingPanel: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        if s.ok, s.stale == true, !s.items.isEmpty {
+                        if s.stale == true, !s.items.isEmpty {
                             ATStatusDot(color: Palette.warn, text: "数据较旧，显示缓存内容")
                         }
                     }

@@ -2527,7 +2527,7 @@ struct ClusterStatusPanel: View {
         let verdictUnknown: Int? = (cluster.agents.isEmpty && countsKnown) ? (v?.total).flatMap { (total: Int) -> Int? in total >= knownCount ? total - knownCount : nil } : nil
         let incomplete = cluster.agents.isEmpty && (!countsKnown || verdictUnknown == nil)
         let unknownCount = cluster.agents.filter { agent in !knownStages.contains(normalizedStage(agent)) }.count + (cluster.agents.isEmpty ? (verdictUnknown ?? 0) : 0)
-        let workingKnown = (v?.working ?? -1) >= 0 || !cluster.agents.isEmpty
+        let workingKnown = (v?.working ?? -1) >= 0 || (!cluster.agents.isEmpty && unknownCount == 0)
         let workingPart: String
         if workingCount > 0 {
             workingPart = unknownCount > 0 ? "正在干活 \(workingCount) 人，\(unknownCount) 人状态未知" : (incomplete ? "正在干活 \(workingCount) 人，其余状态未知" : "正在干活 \(workingCount) 人")

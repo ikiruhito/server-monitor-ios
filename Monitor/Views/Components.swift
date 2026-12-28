@@ -109,7 +109,7 @@ struct MetricRow: View, Equatable {
 
 /// 进度条（内存/磁盘/swap）。
 struct MeterBar: View {
-    let fraction: Double
+    let fraction: Double?
     var color: Color = Palette.ok
     var height: CGFloat = 5
     var showTicks: Bool = true
@@ -118,9 +118,11 @@ struct MeterBar: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.stroke.opacity(0.7))
-                Capsule()
-                    .fill(color)
-                    .frame(width: geo.size.width * min(max(fraction, 0), 1))
+                if let fraction {
+                    Capsule()
+                        .fill(color)
+                        .frame(width: geo.size.width * min(max(fraction, 0), 1))
+                }
                 if showTicks {
                     HStack(spacing: 0) {
                         ForEach(0..<4, id: \.self) { _ in
@@ -137,7 +139,11 @@ struct MeterBar: View {
         .frame(height: height)
         .clipShape(Capsule())
         .accessibilityLabel("占用比例")
-        .accessibilityValue("\(Int((min(max(fraction, 0), 1) * 100).rounded()))%")
+        .accessibilityValue(accessibilityText)
+    }
+    private var accessibilityText: String {
+        guard let fractionValue = fraction else { return "未知" }
+        return "\(Int((min(max(fractionValue, 0), 1) * 100).rounded()))%"
     }
 }
 

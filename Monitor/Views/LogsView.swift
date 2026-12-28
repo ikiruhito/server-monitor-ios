@@ -144,6 +144,13 @@ struct LogsView: View {
                         )
                     } else if let visible = visible {
                         TimelineList(items: visible)
+                    } else {
+                        ATEmptyState(
+                            symbol: "text.line.last.and.arrowtriangle.forward",
+                            message: "日志数据未知",
+                            actionTitle: "重试",
+                            action: { Task { await store.loadLogs() } }
+                        )
                     }
                 }
             }
