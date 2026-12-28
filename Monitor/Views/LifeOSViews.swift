@@ -1379,8 +1379,9 @@ struct LifeOSLifeView: View {
     private var sleepSource: String {
         if store.manualSleepMinutes != nil { return "手动记录" }
         if let unavailable = store.healthUnavailableText(for: "睡眠") { return unavailable }
-        if HKHealthStore.isHealthDataAvailable(), store.sleepMinutes.map({ $0 > 0 }) == true { return "健康 App" }
-        return "未记录"
+        guard HKHealthStore.isHealthDataAvailable() else { return "暂未获取" }
+        guard let m = store.sleepMinutes else { return "暂未获取" }
+        return m > 0 ? "健康 App" : "未记录"
     }
     var body: some View {
         LifeOSScreen(title: "生活", icon: "square.grid.2x2.fill") {

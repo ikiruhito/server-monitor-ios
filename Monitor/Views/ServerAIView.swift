@@ -1182,9 +1182,9 @@ struct ServerAIModuleView: View {
     }
 
     private var alertsPanel: some View {
-        let active = store.activeAlerts
+        let active: [MonitorAlertItem] = store.errors["alerts"] == nil ? store.activeAlerts : []
         let overviewActive = store.errors["overview"] == nil ? store.overview?.alerts?.active : nil
-        let alertActive = (store.alerts?.active).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
+        let alertActive = (store.errors["alerts"] == nil ? store.alerts?.active : nil).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let validOverviewActive = overviewActive.flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let reportedActive: Int?
         if let alertActive {

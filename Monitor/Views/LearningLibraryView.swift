@@ -566,7 +566,12 @@ final class LearningLibraryStore: ObservableObject {
                     files = nil
                 }
             } else if r.data.singleLibrary == nil, let directFiles = r.data.files {
-                files = directFiles
+                if directFiles.isEmpty {
+                    libraryError = "读取知识库文件状态未知"
+                    files = nil
+                } else {
+                    files = directFiles
+                }
             } else if let single = r.data.singleLibrary {
                 if single.name != kb {
                     libraryError = "响应中未找到知识库「\(kb)」的文件列表"

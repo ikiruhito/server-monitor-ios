@@ -1030,7 +1030,7 @@ struct DispatchVizView: View {
     }
 
     private func memberFilterCell(_ filter: MemberFilter, members: [DispatchPayload.Member]) -> some View {
-        let statusesKnown = store.payload?.ok == true && store.error == nil && members.allSatisfy { member in
+        let statusesKnown = store.payload?.ok == true && members.allSatisfy { member in
             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return !status.isEmpty && status != "unknown"
         }
