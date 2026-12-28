@@ -58,7 +58,7 @@ final class AgentCardStore: ObservableObject {
             }
             backendWatchEdges = filtered
         }
-        if resp.agentCards != nil || backendWatchEdges?.isEmpty == false {
+        if resp.agentCards != nil || resp.backendWatchEdges != nil {
             loadAttempted = true
         }
     }
@@ -813,9 +813,9 @@ struct TeamMemberDetailView: View {
                                 .disabled(sending || (employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
                             if let messageError { V22WriteError(text: messageError) }
-                            if conv.isEmpty, store.teamMessages.isLoading {
+                            if conv.isEmpty, store.teamMessages.isLoading, !(employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 ATLoadingRow(text: "读取对话…")
-                            } else if conv.isEmpty, store.teamMessages.error != nil {
+                            } else if conv.isEmpty, store.teamMessages.error != nil, !(employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 ATEmptyState(
                                     symbol: "bubble.left.and.bubble.right",
                                     message: (store.teamMessages.value?.messages != nil && !(employee.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

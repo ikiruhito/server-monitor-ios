@@ -604,7 +604,7 @@ struct ServerAIModuleView: View {
                         if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
                         return serviceTotalValue ?? overviewTotalValue
                     }()
-                    let servicesTruncated = (reportedServiceTotal ?? 0) > store.services.count
+                    let servicesTruncated = reportedServiceTotal.map { total in total != store.services.count } ?? false
                     let servicesTotalUnknown = reportedServiceTotal == nil
                     let listedCoreDown: Int? = (store.errors["services"] == nil && store.servicesLoaded)
                         ? store.services.filter { $0.status == "down" && $0.core == true }.count
@@ -740,7 +740,7 @@ struct ServerAIModuleView: View {
         }()
         let serviceTotal: Int? = hasServiceList ? max(reportedTotal ?? store.services.count, store.services.count) : ov.services?.total
         let listedDownCount = hasServiceList ? store.services.filter { $0.status == "down" }.count : 0
-        let servicesTruncated = (reportedTotal ?? 0) > store.services.count
+        let servicesTruncated = reportedTotal.map { total in total != store.services.count } ?? false
         let reportedDown = (store.errors["services"] == nil ? store.servicesStats?.downCount : nil)
             .flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (ov.services?.downCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let downCount: Int? = hasServiceList ? ((servicesTruncated || reportedTotal == nil) ? max(listedDownCount, reportedDown ?? listedDownCount) : listedDownCount) : reportedDown
@@ -764,7 +764,7 @@ struct ServerAIModuleView: View {
             .flatMap { (value: Int) -> Int? in value >= 0 ? value : nil } ?? (ov.services?.unknownCount).flatMap { (value: Int) -> Int? in value >= 0 ? value : nil }
         let serviceListComplete = store.errors["services"] == nil
             && reportedTotal != nil
-            && (reportedTotal ?? 0) <= store.services.count
+            && (reportedTotal.map { total in total == store.services.count } ?? false)
         let unknownCountKnown = reportedUnknownServices != nil || serviceListComplete
         let hasUnknownService = (reportedUnknownServices ?? 0) > 0
             || (store.errors["services"] == nil && store.services.contains(where: { statusLabel($0.status) == "未知" }))
@@ -807,7 +807,7 @@ struct ServerAIModuleView: View {
                 if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
                 return serviceTotalValue ?? overviewTotalValue
             }()
-            let coversAllServices = reportedTotal.map { total in total >= 0 && total <= store.services.count } ?? false
+            let coversAllServices = reportedTotal.map { total in total >= 0 && total == store.services.count } ?? false
             let allCores = store.services.filter { service in service.core == true }
             let hasStandbyCore = allCores.contains(where: { service in service.status == "standby" })
             let cores = allCores.filter { service in service.status != "standby" }
@@ -972,7 +972,7 @@ struct ServerAIModuleView: View {
             if let serviceTotalValue, let overviewTotalValue { return max(serviceTotalValue, overviewTotalValue) }
             return serviceTotalValue ?? overviewTotalValue
         }()
-        let servicesTruncated = (reportedTotal ?? 0) > sorted.count
+        let servicesTruncated = reportedTotal.map { total in total != sorted.count } ?? false
         return luxuryPanel(delay: 0.12) {
             VStack(alignment: .leading, spacing: Space.sm) {
                 HStack(spacing: Space.xs) {
@@ -987,7 +987,7 @@ struct ServerAIModuleView: View {
                 }
                 if !sorted.isEmpty && store.errors["services"] == nil {
                     HStack(spacing: Space.sm) {
-                        Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : "共 \(sorted.count)" } ?? "已返回 \(sorted.count)").foregroundStyle(Palette.dim)
+                        Text(reportedTotal.map { total in total > sorted.count ? "已返回 \(sorted.count)/\(total)" : (total == sorted.count ? "共 \(sorted.count)" : "已返回 \(sorted.count)") } ?? "已返回 \(sorted.count)").foregroundStyle(Palette.dim)
                         let okCount = sorted.filter { $0.status == "ok" }.count
                         if okCount > 0 {
                             Text("正常 \(okCount)").foregroundStyle(Palette.text)
@@ -1195,7 +1195,7 @@ struct ServerAIModuleView: View {
         } else {
             reportedActive = active.isEmpty ? nil : active.count
         }
-        let shouldShow = reportedActive.map { value in value > 0 } ?? true
+        let shouldShow = alertsFailed || (reportedActive.map { value in value > 0 } ?? true)
         return Group {
             if alertsFailed {
                 luxuryPanel(delay: 0.16) {

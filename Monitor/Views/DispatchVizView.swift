@@ -678,7 +678,7 @@ struct DispatchVizView: View {
             if let items = p.queue?.items, !items.isEmpty {
                 queueCard(items)
                 if let count = p.queue?.count, count > items.count {
-                    let stale = store.error != nil || p.ok != true
+                    let stale = store.error != nil
                     Text((stale ? "上次读取：" : "") + "队列共 \(count) 项，仅返回 \(items.count) 项明细。")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.text)
@@ -713,7 +713,7 @@ struct DispatchVizView: View {
     }
 
     private func queueEmptyText(_ queue: DispatchPayload.Queue?) -> String {
-        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
+        let oldPrefix = store.error == nil ? "" : "上次读取："
         if let count = queue?.count {
             if count > 0 {
                 return oldPrefix + "队列中有 \(count) 项积压，明细还没拿到。"
@@ -739,7 +739,7 @@ struct DispatchVizView: View {
                 .font(Typo.moduleTitle)
                 .foregroundStyle(Palette.text)
             if let updated = DispatchFmt.dayClock(p.generatedAt) {
-                Text("\(store.error == nil && p.ok == true ? "更新于" : "上次更新于") \(updated)")
+                Text("\(store.error == nil ? "更新于" : "上次更新于") \(updated)")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.dim)
                     .lineLimit(1)
@@ -820,7 +820,7 @@ struct DispatchVizView: View {
                            ? "另有 \(memberIdle) 名成员未在干活，其中 \(attention) 名需要处理。"
                            : "另有 \(memberIdle) 名成员未在干活，包含待命、空闲或状态未分类成员。")
                         : (attention == 0 && (memberWorking ?? 0) > 0 ? "所有已上报成员都在干活。" : "状态未知")
-                    Text((store.error == nil && store.payload?.ok == true) ? summary : "上次读取：\(summary)")
+                    Text(store.error == nil ? summary : "上次读取：\(summary)")
                         .font(Typo.auxText)
                         .foregroundStyle(Palette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -872,7 +872,7 @@ struct DispatchVizView: View {
             LazyVStack(alignment: .leading, spacing: Space.sm) {
                 SectionHeader(title: "排队中",
                               trailing: {
-                                  let stale = store.error != nil || store.payload?.ok != true
+                                  let stale = store.error != nil
                                   if items.isEmpty && stale { return "上次读取：暂未获取" }
                                   let countText = items.count > 50 ? "\(items.count) 条（显示前 50）" : "\(items.count) 条"
                                   return (stale ? "上次读取：" : "") + countText
@@ -929,7 +929,7 @@ struct DispatchVizView: View {
                     title: "成员",
                     trailing: members.flatMap { list -> String? in
                         guard !list.isEmpty else { return nil }
-                        let oldPrefix = (store.error == nil && store.payload?.ok == true) ? "" : "上次读取："
+                        let oldPrefix = store.error == nil ? "" : "上次读取："
                         let known = list.filter { member in
                             let status = (member.status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                             return !status.isEmpty && status != "unknown"
@@ -1017,7 +1017,7 @@ struct DispatchVizView: View {
                         .tint(Palette.accent)
                     }
                 } else {
-                    let stale = store.error != nil || store.payload?.ok != true
+                    let stale = store.error != nil
                     let unavailable = members == nil || store.payload?.ok != true
                     let emptyText = unavailable ? "成员数据暂未获取" : "暂无成员上报"
                     Label(stale ? "上次读取：\(emptyText)" : emptyText, systemImage: "person.3")
@@ -1174,8 +1174,10 @@ struct DispatchVizView: View {
                 SectionHeader(
                     title: "任务时间线",
                     trailing: orders.map { list in
-                        let stale = store.error != nil || store.payload?.ok != true
-                        if list.isEmpty && store.payload?.ok != true { return "上次读取：任务记录暂未获取" }
+                        let stale = store.error != nil
+                        if list.isEmpty && store.payload?.ok != true {
+                            return (stale ? "上次读取：" : "") + "任务记录暂未获取"
+                        }
                         return (stale ? "上次读取：" : "") + "共 \(list.count) 条"
                     },
                     symbol: "timeline.selection"

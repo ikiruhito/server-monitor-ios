@@ -475,7 +475,7 @@ struct ServiceDetailView: View {
     @State private var request: ServiceActionRequest?
 
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
-    private var itemInLatestList: Bool { store.services.value?.items.contains(where: { $0.id == item.id }) == true }
+    private var itemInLatestList: Bool { store.services.value?.items?.contains(where: { $0.id == item.id }) == true }
     private var writeEnabled: Bool { itemInLatestList && store.services.error == nil && policy?.writeGatewayEnabled == true }
 
     private func statusColor(for item: ServiceItem) -> Color {
@@ -491,7 +491,7 @@ struct ServiceDetailView: View {
     }
 
     var body: some View {
-        let item = store.services.value?.items.first { $0.id == self.item.id } ?? self.item
+        let item = store.services.value?.items?.first(where: { $0.id == self.item.id }) ?? self.item
         V22Page(title: serviceDisplayName(item, fallback: "服务详情"), subtitle: item.purpose) {
             if item.isDangerous || (policy?.dangerExtraWarning.contains(servicePolicyId(item)) == true) {
                 ATCard {
@@ -539,7 +539,7 @@ struct ServiceDetailView: View {
                     .accessibilityElement(children: .combine)
                     detailLine("内存", item.memoryMb.isUnknown ? "未知" : Fmt.mb(item.memoryMb))
                     detailLine("运行时长", item.uptimeS.isUnknown ? "未知" : Fmt.uptime(item.uptimeS))
-                    detailLine("重启次数", item.restarts.value == nil ? "未知" : item.restarts.display)
+                    detailLine("重启次数", item.restarts.isUnknown ? "未知" : item.restarts.display)
                     if let note = item.note, !note.isEmpty { detailLine("说明", note) }
                     if let opsNote = item.opsNote, !opsNote.isEmpty { detailLine("操作说明", opsNote) }
                     if item.unit != nil || item.serviceId != nil {
@@ -663,11 +663,11 @@ struct ServiceActionSheet: View {
     private var policy: ServiceRegistryPolicy? { store.services.value?.registry?.policy }
 
     private var currentItem: ServiceItem {
-        store.services.value?.items.first { $0.id == request.item.id } ?? request.item
+        store.services.value?.items?.first(where: { $0.id == request.item.id }) ?? request.item
     }
 
     private var actionAllowed: Bool {
-        guard store.services.value?.items.contains(where: { $0.id == currentItem.id }) == true else { return false }
+        guard store.services.value?.items?.contains(where: { $0.id == currentItem.id }) == true else { return false }
         return serviceActionAllowed(item: currentItem, action: request.action, writeEnabled: store.services.error == nil && policy?.writeGatewayEnabled == true, policy: policy)
     }
 
@@ -754,7 +754,7 @@ struct ServiceActionSheet: View {
 
                     if let errorText { V22WriteError(text: errorText) }
                     if !actionAllowed {
-                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items == nil ? "服务列表状态暂未获取，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items.contains(where: { $0.id == currentItem.id }) == false ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。")))))
+                        Text(store.services.error != nil ? "状态刷新失败，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items == nil ? "服务列表状态暂未获取，不能继续执行。请关闭后刷新核对。" : (store.services.value?.items?.contains(where: { $0.id == currentItem.id }) == false ? "该服务已不在最新列表中，不能继续执行。" : (policy?.writeGatewayEnabled == true ? "当前服务状态或操作策略已变化，请关闭后刷新核对。" : (policy?.writeGatewayEnabled == false ? "后端未开启写操作，不能继续执行。" : "写网关状态未知，不能继续执行。")))))
                             .font(Typo.auxText)
                             .foregroundStyle(Palette.warn)
                             .fixedSize(horizontal: false, vertical: true)

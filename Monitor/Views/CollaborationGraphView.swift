@@ -352,13 +352,13 @@ struct CollaborationGraphView: View {
             return "触发链数据尚未读取，暂无法判断下游成员是否工作中"
         }
         if liveChains.isEmpty {
-            return "暂无下游成员工作中的触发链"
+            return agentCards.watchIsBackend ? "暂无下游成员工作中的触发链" : "静态触发定义中暂无下游成员工作中的触发链"
         }
         let stalePrefix: String
         if loadError != nil {
             stalePrefix = agentCards.watchIsBackend ? "上次数据（刷新失败）：" : "刷新失败，以下为静态触发定义（非后端记录）："
         } else {
-            stalePrefix = ""
+            stalePrefix = agentCards.watchIsBackend ? "" : "以下为静态触发定义（非后端记录）："
         }
         return stalePrefix + "下游成员工作中的触发链（不代表触发已发生）：" + liveChains.prefix(3).map { "\($0.fromName) → \($0.toName)" }.joined(separator: " · ")
     }

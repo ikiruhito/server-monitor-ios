@@ -530,7 +530,7 @@ final class LearningLibraryStore: ObservableObject {
                             ?? (lib.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                         files = nil
                     } else if let libFiles = lib.files {
-                        if libFiles.isEmpty, lib.fileCount == nil {
+                        if libFiles.isEmpty, (lib.fileCount == nil || (lib.fileCount ?? 0) < 0) {
                             libraryError = "读取知识库文件状态未知"
                             files = nil
                         } else if libFiles.isEmpty, let total = lib.fileCount, total > 0 {
@@ -540,7 +540,7 @@ final class LearningLibraryStore: ObservableObject {
                             files = libFiles
                         }
                     } else if let directFiles = r.data.files {
-                        if directFiles.isEmpty, lib.fileCount == nil {
+                        if directFiles.isEmpty, (lib.fileCount == nil || (lib.fileCount ?? 0) < 0) {
                             libraryError = "读取知识库文件状态未知"
                             files = nil
                         } else if directFiles.isEmpty, let total = lib.fileCount, total > 0 {
@@ -576,7 +576,7 @@ final class LearningLibraryStore: ObservableObject {
                         ?? (single.ok == nil ? "读取知识库文件状态未知" : "读取知识库文件失败")
                     files = nil
                 } else if let singleFiles = single.files {
-                    if singleFiles.isEmpty, single.fileCount == nil {
+                    if singleFiles.isEmpty, (single.fileCount == nil || (single.fileCount ?? 0) < 0) {
                         libraryError = "读取知识库文件状态未知"
                         files = nil
                     } else if singleFiles.isEmpty, let total = single.fileCount, total > 0 {
@@ -1019,7 +1019,7 @@ struct LearningHomeView: View {
     ) -> String {
         let prefix = hasKBError ? "上次 " : ""
         if isOK && !hasError {
-            if let total = fileCount {
+            if let total = fileCount, total >= 0 {
                 let count = max(total, loadedFileCount ?? total)
                 return prefix + "\(count) 个文件"
             }

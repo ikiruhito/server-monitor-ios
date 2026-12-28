@@ -511,7 +511,7 @@ struct HealthModuleView: View {
 
     private var healthRecordsPanel: some View {
         Group {
-            if !healthRecords.isEmpty || healthRecordsFailed || healthRecordsUnknown {
+            if !healthRecords.isEmpty || healthRecordsFailed || healthRecordsUnknown || isLoadingHealthRecords {
                 ATCard {
                     VStack(alignment: .leading, spacing: Space.sm) {
                         ATSectionHeader(title: "其他健康记录", symbol: "clock.arrow.circlepath")
@@ -983,7 +983,7 @@ struct HealthModuleView: View {
                         Text(hint).font(Typo.auxText).foregroundStyle(Palette.warn)
                     }
                 }
-                if weight.error != nil {
+                if weight.error != nil && (!weight.isLoading || weight.latestEntry != nil || !recentItems.isEmpty) {
                     HStack {
                         Label((weight.latestEntry == nil && recentItems.isEmpty) ? (weight.error.flatMap { value -> String? in value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value } ?? "操作失败，请重试") : ((weight.error?.contains("未知") == true) ? "\(weight.error ?? "")，当前为上次成功数据" : "操作未完成，当前为上次成功数据"), systemImage: "exclamationmark.circle")
                             .font(Typo.auxText)
